@@ -56,6 +56,12 @@ impl Default for Limits {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SyncReport {
+    pub pulled: usize,
+    pub pushed: usize,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct AppDataConfig {
     /// Records peers that receive synced writes. The transport owns identity,
@@ -152,6 +158,46 @@ impl AppDataHost {
     /// Called when the sync runner cannot reach any peer.
     pub fn mark_offline(&self) {
         self.status.active.store(false, Ordering::Release);
+    }
+
+    pub fn sync_synced_with(&mut self, peer: &mut Self) -> anyhow::Result<SyncReport> {
+        let Some(local_store) = self.synced.as_ref().cloned() else {
+            return Err(anyhow::anyhow!("synced scope is not ready"));
+        };
+        let Some(peer_store) = peer.synced.as_ref().cloned() else {
+            return Err(anyhow::anyhow!("synced scope is not ready"));
+        };
+
+        self.mark_sync_started();
+        peer.mark_sync_started();
+
+        let mut report = SyncReport {
+            pulled: 0,
+            pushed: 0,
+        };
+        {
+            let mut local = local_store.lock().expect("appdata store poisoned");
+            let mut remote = peer_store.lock().expect("appdata store poisoned");
+
+            let local_vector = local.vector(SYNCED_BOOK)?;
+            let remote_vector = remote.vector(SYNCED_BOOK)?;
+
+            let to_pull = remote.dump(SYNCED_BOOK, Some(&local_vector))?;
+            report.pulled = to_pull.len();
+            for op in to_pull {
+                local.apply_op(&op)?;
+            }
+
+            let to_push = local.dump(SYNCED_BOOK, Some(&remote_vector))?;
+            report.pushed = to_push.len();
+            for op in to_push {
+                remote.apply_op(&op)?;
+            }
+        }
+
+        self.mark_sync_complete();
+        peer.mark_sync_complete();
+        Ok(report)
     }
 
     pub fn limits(&self) -> Limits {
@@ -613,6 +659,86 @@ mod tests {
         assert_eq!(
             all.iter().map(|meta| meta.key.as_str()).collect::<Vec<_>>(),
             vec!["a", "b", "dashboards/x"]
+        );
+    }
+
+    #[tokio::test]
+    async fn synced_appdata_syncs_across_two_devices() {
+        let left_dir = tempfile::tempdir().unwrap();
+        let right_dir = tempfile::tempdir().unwrap();
+        let left_root = left_dir.keep();
+        let right_root = right_dir.keep();
+
+        let mut left = AppDataHost::new_with_config(
+            &left_root,
+            "dev.grafana.viewer",
+            Some("user"),
+            AppDataConfig {
+                sync_peers: vec!["right".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        let mut right = AppDataHost::new_with_config(
+            &right_root,
+            "dev.grafana.viewer",
+            Some("user"),
+            AppDataConfig {
+                sync_peers: vec!["left".into()],
+                ..Default::default()
+            },
+        )
+        .unwrap();
+
+        let left_handle = left.open(appdata::Scope::Synced).unwrap();
+        let generation = left
+            .set(
+                r(&left_handle),
+                "dashboards/fleet".into(),
+                b"{\"title\":\"Fleet\"}".to_vec(),
+            )
+            .unwrap();
+
+        let outcome = left.sync_synced_with(&mut right).await.unwrap();
+        assert!(
+            outcome.pushed >= 1,
+            "the dashboard must be pushed to the peer"
+        );
+        assert!(outcome.pulled >= 0);
+
+        let right_handle = right.open(appdata::Scope::Synced).unwrap();
+        assert_eq!(
+            right
+                .get(r(&right_handle), "dashboards/fleet".into())
+                .unwrap(),
+            Some(b"{\"title\":\"Fleet\"}".to_vec())
+        );
+        assert_eq!(
+            right.sync_state(r(&right_handle)).unwrap(),
+            appdata::SyncState::Synced
+        );
+        assert!(
+            right
+                .get_meta(r(&right_handle), "dashboards/fleet".into())
+                .unwrap()
+                .unwrap()
+                .generation
+                >= generation
+        );
+
+        right
+            .set_if_generation(
+                r(&right_handle),
+                "dashboards/fleet".into(),
+                b"{\"title\":\"Fleet edited\"}".to_vec(),
+                generation,
+            )
+            .unwrap();
+        right.sync_synced_with(&mut left).await.unwrap();
+        assert_eq!(
+            left.get(r(&left_handle), "dashboards/fleet".into())
+                .unwrap(),
+            Some(b"{\"title\":\"Fleet edited\"}".to_vec())
         );
     }
 
