@@ -17,7 +17,7 @@ wasmtime::component::bindgen!({
     world: "host",
 });
 
-use soil::time::time as api;
+pub use soil::time::time as api;
 
 /// Monotonic epoch for this host process.
 ///
@@ -28,7 +28,7 @@ fn monotonic_epoch() -> Instant {
     *EPOCH.get_or_init(Instant::now)
 }
 
-fn monotonic_ms() -> u64 {
+pub fn monotonic_ms() -> u64 {
     u64::try_from(monotonic_epoch().elapsed().as_millis()).unwrap_or(u64::MAX)
 }
 
@@ -55,7 +55,7 @@ impl api::Host for WasiHost {
 
 /// The current wall-clock instant, resolved in the host's timezone.
 #[cfg(unix)]
-fn wall_clock() -> std::result::Result<api::DateTime, api::Error> {
+pub fn wall_clock() -> std::result::Result<api::DateTime, api::Error> {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|_| api::Error::NotReady)?;
@@ -97,7 +97,7 @@ fn wall_clock() -> std::result::Result<api::DateTime, api::Error> {
 
 /// No wall clock off Unix — report `not-ready` rather than fabricate one.
 #[cfg(not(unix))]
-fn wall_clock() -> std::result::Result<api::DateTime, api::Error> {
+pub fn wall_clock() -> std::result::Result<api::DateTime, api::Error> {
     Err(api::Error::NotReady)
 }
 

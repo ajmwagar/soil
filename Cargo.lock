@@ -7439,6 +7439,7 @@ name = "soil-command"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ed25519-dalek 2.2.0",
  "serde",
  "serde_json",
  "sha2 0.10.9",

@@ -11,6 +11,9 @@ anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+# Command grants are publisher-signed. The runner verifies a leaf signature and
+# never owns a key or an authorization table; trust roots live beside policy.
+ed25519-dalek = { version = "2", default-features = false, features = ["std"] }
 soil = { path = "../soil" }
 # A Spore can install commands, so the registry reads Spore manifests too.
 soil-spore = { path = "../soil-spore" }

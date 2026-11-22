@@ -5,7 +5,7 @@
 //! only the host capabilities configured for that command.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::Duration,
@@ -23,7 +23,12 @@ use wasmtime_wasi::{
     },
 };
 
-use ::soil::records_host::RecordsBookHost;
+use ::soil::{records_host::RecordsBookHost, vfs_host::VfsHost};
+
+pub mod cli;
+pub mod grants;
+
+use grants::{GrantSet, TrustStore};
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,9 +47,12 @@ struct CommandMeta {
     summary: String,
     module: String,
     /// Capabilities the command imports. A standalone package has no
-    /// `spore.toml` grants section, so it declares them here.
+    /// `spore.toml` grants section, so it declares them here. `grants` is the
+    /// preferred table; `requires` remains the flat compatibility form.
     #[serde(default)]
     requires: Vec<String>,
+    #[serde(default)]
+    grants: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -91,10 +99,12 @@ pub struct CommandEntry {
     pub summary: String,
     /// The package directory that declares it.
     pub package: PathBuf,
-    /// Capabilities the package declares for this command. A command is run by a
-    /// host that links some of them and not others, so the registry checks this
-    /// before it promises a program.
-    pub requires: Vec<String>,
+    /// The effective grant set. For a signed standalone command this is the
+    /// signed statement, checked against the module and `command.toml`; for a
+    /// legacy command it is the declaration the caller installed.
+    pub grants: GrantSet,
+    /// True only when a publisher signature was verified for this entry.
+    pub signed: bool,
     pub module: PathBuf,
     pub timeout_ms: u64,
     pub max_stdout_bytes: usize,
@@ -113,11 +123,41 @@ pub struct Refusal {
     pub reason: String,
 }
 
-pub mod cli;
+/// What the runner links. Linking is not granting: every interface below is in
+/// the linker once, and each caller's signed grant decides what its component
+/// may actually import and call.
+pub const RUNNER_CAPABILITIES: &[&str] = &[
+    "soil:records",
+    "soil:time",
+    "soil:unibus",
+    "soil:vfs",
+    "soil:vfs-mut",
+    "soil:vfs-cid",
+    "soil:index",
+];
 
-/// What the runner can link for a command. A package that requires anything
-/// else is refused by the registry instead of failing at instantiation.
-pub const RUNNER_CAPABILITIES: &[&str] = &["soil:records", "soil:unibus"];
+/// Scan policy. The defaults are the migration path: unsigned commands keep
+/// working, while a command that carries a signed grant is held to it.
+#[derive(Debug, Clone, Default)]
+pub struct LoadOptions {
+    pub require_signature: bool,
+    pub trust: Option<PathBuf>,
+}
+
+impl LoadOptions {
+    /// Turn on the strict path a host that ships signed commands should use.
+    #[must_use]
+    pub fn require_signature(mut self, require: bool) -> Self {
+        self.require_signature = require;
+        self
+    }
+
+    #[must_use]
+    pub fn trust(mut self, path: impl Into<PathBuf>) -> Self {
+        self.trust = Some(path.into());
+        self
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct CommandRegistry {
@@ -149,6 +189,14 @@ impl CommandRegistry {
     /// store installed. Nothing has to be copied between them - the install tree
     /// is the package, and its manifest already says which commands it carries.
     pub fn scan_roots(roots: &[PathBuf]) -> Result<Self> {
+        Self::scan_roots_with(roots, &LoadOptions::default())
+    }
+
+    /// Scan with an explicit trust policy. A host that ships signed commands
+    /// passes `require_signature`; a permissive development shell leaves it
+    /// off and still enforces any signature a package does carry.
+    pub fn scan_roots_with(roots: &[PathBuf], options: &LoadOptions) -> Result<Self> {
+        let trust = TrustStore::load(options.trust.as_deref())?;
         let mut registry = Self::over(roots.to_vec());
         for root in roots {
             let directory = match std::fs::read_dir(root) {
@@ -173,7 +221,7 @@ impl CommandRegistry {
                 if !package.is_dir() {
                     continue;
                 }
-                registry.collect(&package);
+                registry.collect(&package, options, &trust);
             }
         }
         Ok(registry)
@@ -189,9 +237,9 @@ impl CommandRegistry {
 
     /// Add every command one package directory declares, or record why it
     /// cannot. A package is a unit: one broken command refuses all of them.
-    fn collect(&mut self, package: &Path) {
+    fn collect(&mut self, package: &Path, options: &LoadOptions, trust: &TrustStore) {
         let entries = if package.join("command.toml").is_file() {
-            standalone_command(package).map(|entry| vec![entry])
+            standalone_command(package, options, trust).map(|entry| vec![entry])
         } else if package.join("spore.toml").is_file() {
             // A Spore installs commands too. The package owns both faces - a
             // canvas and a terminal program - and the shell should not care
@@ -214,7 +262,7 @@ impl CommandRegistry {
     }
 
     fn offer(&mut self, entry: CommandEntry) {
-        if let Some(missing) = unsupported(&entry.requires) {
+        if let Some(missing) = unsupported(entry.grants.as_set()) {
             self.refused.push(Refusal {
                 name: entry.name.clone(),
                 reason: format!(
@@ -425,13 +473,12 @@ fn make_executable(_path: &Path) -> Result<()> {
 /// `wasi:*` is always satisfied: the runner is a WASI p2 host. A `soil:*` grant
 /// is only satisfied if this runner links it, and the caller is told which one
 /// rather than handed a linker error at the first run.
-fn unsupported(requires: &[String]) -> Option<Vec<String>> {
-    let missing: Vec<String> = requires
+fn unsupported(grants: &BTreeSet<String>) -> Option<Vec<String>> {
+    let missing: Vec<String> = grants
         .iter()
         .filter(|grant| {
-            grant
-                .strip_prefix("soil:")
-                .is_some_and(|_| !RUNNER_CAPABILITIES.contains(&grant.as_str()))
+            !soil_spore::WASI_BASELINE.contains(&grant.as_str())
+                && !RUNNER_CAPABILITIES.contains(&grant.as_str())
         })
         .cloned()
         .collect();
@@ -553,7 +600,11 @@ fn package_name(package: &Path) -> String {
 }
 
 /// One package that stands alone: `command.toml` beside its module.
-fn standalone_command(package: &Path) -> Result<CommandEntry> {
+fn standalone_command(
+    package: &Path,
+    options: &LoadOptions,
+    trust: &TrustStore,
+) -> Result<CommandEntry> {
     let manifest_path = package.join("command.toml");
     let source = std::fs::read_to_string(&manifest_path)
         .with_context(|| format!("read {}", manifest_path.display()))?;
@@ -572,14 +623,27 @@ fn standalone_command(package: &Path) -> Result<CommandEntry> {
     if !module.is_file() {
         bail!("command {} module missing", manifest.command.name);
     }
+    let declared = grants::declared(
+        manifest.command.requires.clone(),
+        &manifest.command.grants,
+    );
+    let grant_set = grants::resolve(
+        package,
+        &manifest.command.name,
+        &manifest.command.version,
+        &module,
+        declared,
+        options.require_signature,
+        trust,
+    )?;
+    let signed = package.join(grants::GRANT_FILE).is_file();
     Ok(CommandEntry {
         name: manifest.command.name,
         version: manifest.command.version,
         summary: manifest.command.summary,
         package: package.to_path_buf(),
-        // A standalone `command.toml` is the package's whole contract; the
-        // runner either satisfies `requires` or refuses the command.
-        requires: manifest.command.requires,
+        grants: grant_set,
+        signed,
         module,
         timeout_ms: manifest.limits.timeout_ms,
         max_stdout_bytes: manifest.limits.max_stdout_bytes,
@@ -610,7 +674,10 @@ fn spore_commands(package: &Path) -> Result<Vec<CommandEntry>> {
             version: manifest.spore.version.clone(),
             summary: command.summary.clone(),
             package: package.to_path_buf(),
-            requires: manifest.grants.keys().cloned().collect(),
+            grants: GrantSet::new(manifest.grants.keys().cloned()),
+            // Spore package verification is the Spore path's job; this is not
+            // a standalone command signature.
+            signed: false,
             module,
             timeout_ms: limits.timeout_ms,
             max_stdout_bytes: limits.max_stdout_bytes,
@@ -643,6 +710,30 @@ pub struct RunOutput {
     pub stderr: Vec<u8>,
 }
 
+/// Refuse a component whose real imports exceed the signed grant.
+///
+/// WASI baseline packages are the linker's vocabulary, not authority, so they
+/// are allowed without a manifest line. Every other package must be in the
+/// effective grant set.
+fn preflight_imports(entry: &CommandEntry, module: &[u8]) -> Result<()> {
+    let imported = soil_spore::imported_packages(module)
+        .map_err(|error| anyhow::anyhow!("inspect command imports: {error}"))?;
+    let undeclared: Vec<String> = imported
+        .into_iter()
+        .filter(|package| !soil_spore::WASI_BASELINE.contains(&package.as_str()))
+        .filter(|package| !entry.grants.contains(package))
+        .collect();
+    if !undeclared.is_empty() {
+        bail!(
+            "command {} imports {} but its grant does not include {}",
+            entry.name,
+            undeclared.join(", "),
+            if undeclared.len() == 1 { "it" } else { "them" }
+        );
+    }
+    Ok(())
+}
+
 pub struct CommandRunner {
     engine: Engine,
     records: Option<RecordsBinding>,
@@ -650,6 +741,10 @@ pub struct CommandRunner {
     /// bus) for a command that declares `soil:unibus`, so a missing hub costs
     /// a publish, not the command run.
     bus: Option<Arc<dyn ::soil::Bus>>,
+    /// The workspace a command with `soil:vfs` reads and writes. This is host
+    /// policy, not a manifest field: the signed grant says whether, the host
+    /// says where.
+    vfs_root: Option<PathBuf>,
     components: Mutex<BTreeMap<PathBuf, Arc<wasmtime::component::Component>>>,
 }
 
@@ -662,8 +757,15 @@ impl CommandRunner {
             engine,
             records,
             bus,
+            vfs_root: None,
             components: Mutex::new(BTreeMap::new()),
         })
+    }
+
+    #[must_use]
+    pub fn with_vfs_root(mut self, root: impl Into<PathBuf>) -> Self {
+        self.vfs_root = Some(root.into());
+        self
     }
 
     pub fn run(&self, entry: &CommandEntry, request: &RunRequest) -> Result<RunOutput> {
@@ -685,6 +787,15 @@ impl CommandRunner {
                 component
             }
         };
+        // The component's real imports are checked against the signed grant
+        // before the linker is even consulted. Linking everything is safe only
+        // because a caller cannot start with an import its grant does not cover.
+        let module_bytes = std::fs::read(&entry.module)
+            .with_context(|| format!("read {}", entry.module.display()))?;
+        preflight_imports(entry, &module_bytes)?;
+
+        // One linker, every capability. The grant is enforced in the host
+        // methods and by the preflight above, never by choosing what to link.
         let mut linker = wasmtime::component::Linker::<Host>::new(&self.engine);
         wasmtime_wasi::p2::add_to_linker_sync(&mut linker)?;
         let records = match &self.records {
@@ -698,28 +809,20 @@ impl CommandRunner {
             ),
             None => None,
         };
-        if records.is_some() {
-            ::soil::records_host::add_to_linker::<Host>(&mut linker)?;
-        }
-        // The grant is the command's own declaration, not the caller's wish: a
-        // command that lists `soil:unibus` in `requires` gets the interface,
-        // and one that does not cannot reach the bus even if the host has one.
-        let bus = if entry.requires.iter().any(|cap| cap == "soil:unibus") {
-            // A declared capability is always linked. Without a configured hub
-            // the host answers `unavailable`; a command that publishes after
-            // its write still succeeds and can retry later.
-            Some(
-                self.bus
-                    .clone()
-                    .map(|bus| ::soil::unibus::BusHost::new(Some(bus)))
-                    .unwrap_or_else(|| ::soil::unibus::BusHost::new(None)),
-            )
-        } else {
-            None
+        ::soil::records_host::add_to_linker::<Host>(&mut linker)?;
+        ::soil::unibus::add_to_linker::<Host>(&mut linker)?;
+        ::soil::time::add_to_linker::<Host>(&mut linker)?;
+        ::soil::vfs_host::add_to_linker::<Host>(&mut linker)?;
+        ::soil::vfs_host::add_mutation_to_linker::<Host>(&mut linker)?;
+        let bus = self
+            .bus
+            .clone()
+            .map(|bus| ::soil::unibus::BusHost::new(Some(bus)))
+            .unwrap_or_else(|| ::soil::unibus::BusHost::new(None));
+        let vfs = match &self.vfs_root {
+            Some(root) => Some(VfsHost::open(root).context("open VFS for command")?),
+            None => None,
         };
-        if bus.is_some() {
-            ::soil::unibus::add_to_linker::<Host>(&mut linker)?;
-        }
 
         let stdout = MemoryOutputPipe::new(entry.max_stdout_bytes);
         let stderr = MemoryOutputPipe::new(entry.max_stderr_bytes);
@@ -745,7 +848,9 @@ impl CommandRunner {
                 table: wasmtime::component::ResourceTable::new(),
                 limits,
                 records,
-                bus,
+                bus: Some(bus),
+                vfs,
+                grants: entry.grants.clone(),
             },
         );
         store.limiter(|host| &mut host.limits);
@@ -787,10 +892,46 @@ struct Host {
     table: wasmtime::component::ResourceTable,
     limits: StoreLimits,
     records: Option<RecordsBookHost>,
-    /// `soil:unibus`, when the command declared it and the caller supplied a
-    /// bus. The command publishes through this; the records host never learns
-    /// the bus exists, which is what keeps the two capabilities independent.
+    /// `soil:unibus`, always linked. The grant decides whether `publish` and
+    /// `poll` answer or return `denied`.
     bus: Option<::soil::unibus::BusHost>,
+    /// `soil:vfs` / `soil:vfs-mut` / `soil:vfs-cid` / `soil:index`, always
+    /// linked. A missing root or grant answers `denied`.
+    vfs: Option<VfsHost>,
+    grants: GrantSet,
+}
+
+impl Host {
+    fn require(&self, grant: &str) -> bool {
+        self.grants.contains(grant)
+    }
+
+    fn records(&mut self) -> Result<&mut RecordsBookHost, ::soil::records_host::records::Error> {
+        if !self.require("soil:records") {
+            return Err(::soil::records_host::records::Error::Denied);
+        }
+        self.records
+            .as_mut()
+            .ok_or(::soil::records_host::records::Error::Denied)
+    }
+
+    fn vfs(&mut self) -> Result<&mut VfsHost, ::soil::vfs_host::vfs::Error> {
+        if !self.require("soil:vfs") {
+            return Err(::soil::vfs_host::vfs::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::vfs::Error::Denied)
+    }
+
+    fn vfs_mut(&mut self) -> Result<&mut VfsHost, ::soil::vfs_host::vfs_mut::Error> {
+        if !self.require("soil:vfs-mut") {
+            return Err(::soil::vfs_host::vfs_mut::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)
+    }
 }
 
 impl WasiView for Host {
@@ -810,6 +951,9 @@ impl ::soil::unibus::bus::Host for Host {
         destination: Option<String>,
         ttl_ms: u64,
     ) -> Result<::soil::unibus::bus::Receipt, ::soil::unibus::bus::Error> {
+        if !self.require("soil:unibus") {
+            return Err(::soil::unibus::bus::Error::Unavailable);
+        }
         let bus = self
             .bus
             .as_mut()
@@ -823,6 +967,9 @@ impl ::soil::unibus::bus::Host for Host {
         cursor: Option<String>,
         limit: u32,
     ) -> Result<::soil::unibus::bus::Page, ::soil::unibus::bus::Error> {
+        if !self.require("soil:unibus") {
+            return Err(::soil::unibus::bus::Error::Unavailable);
+        }
         let bus = self
             .bus
             .as_mut()
@@ -836,9 +983,7 @@ impl ::soil::records_host::records::Host for Host {
         &mut self,
         key: ::soil::records_host::records::Key,
     ) -> Result<::soil::records_host::records::Entry, ::soil::records_host::records::Error> {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .get(key)
     }
 
@@ -848,9 +993,7 @@ impl ::soil::records_host::records::Host for Host {
         cursor: Option<String>,
         limit: u32,
     ) -> Result<::soil::records_host::records::Page, ::soil::records_host::records::Error> {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .scan(collection, cursor, limit)
     }
 
@@ -861,9 +1004,7 @@ impl ::soil::records_host::records::Host for Host {
         limit: u32,
     ) -> Result<::soil::records_host::records::PackedPage, ::soil::records_host::records::Error>
     {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .scan_packed(collection, cursor, limit)
     }
 
@@ -871,9 +1012,7 @@ impl ::soil::records_host::records::Host for Host {
         &mut self,
         entry: ::soil::records_host::records::Entry,
     ) -> Result<::soil::records_host::records::Entry, ::soil::records_host::records::Error> {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .upsert(entry)
     }
 
@@ -884,9 +1023,7 @@ impl ::soil::records_host::records::Host for Host {
         entry: ::soil::records_host::records::Entry,
     ) -> Result<::soil::records_host::records::CasResult, ::soil::records_host::records::Error>
     {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .compare_and_swap(key, expected, entry)
     }
 
@@ -894,9 +1031,7 @@ impl ::soil::records_host::records::Host for Host {
         &mut self,
         key: ::soil::records_host::records::Key,
     ) -> Result<(), ::soil::records_host::records::Error> {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .delete(key)
     }
 
@@ -905,9 +1040,7 @@ impl ::soil::records_host::records::Host for Host {
         since: Option<String>,
         limit: u32,
     ) -> Result<::soil::records_host::records::Page, ::soil::records_host::records::Error> {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .changes(since, limit)
     }
 
@@ -916,10 +1049,261 @@ impl ::soil::records_host::records::Host for Host {
         entries: Vec<::soil::records_host::records::Entry>,
     ) -> Result<::soil::records_host::records::ApplyResult, ::soil::records_host::records::Error>
     {
-        self.records
-            .as_mut()
-            .ok_or(::soil::records_host::records::Error::Denied)?
+        self.records()?
             .apply(entries)
+    }
+}
+
+impl ::soil::time::api::Host for Host {
+    fn monotonic_ms(&mut self) -> Result<u64, ::soil::time::api::Error> {
+        if !self.require("soil:time") {
+            return Err(::soil::time::api::Error::Denied);
+        }
+        Ok(::soil::time::monotonic_ms())
+    }
+
+    fn wall_clock(&mut self) -> Result<::soil::time::api::DateTime, ::soil::time::api::Error> {
+        if !self.require("soil:time") {
+            return Err(::soil::time::api::Error::Denied);
+        }
+        ::soil::time::wall_clock()
+    }
+
+    fn tick(&mut self, timeout_ms: u32) -> Result<Option<u64>, ::soil::time::api::Error> {
+        if !self.require("soil:time") {
+            return Err(::soil::time::api::Error::Denied);
+        }
+        if timeout_ms > 0 {
+            std::thread::sleep(Duration::from_millis(u64::from(timeout_ms.min(50))));
+        }
+        Ok(Some(::soil::time::monotonic_ms()))
+    }
+}
+
+impl ::soil::vfs_host::vfs::Host for Host {
+    fn ls(
+        &mut self,
+        parent: String,
+        offset: u64,
+        limit: u32,
+    ) -> Result<::soil::vfs_host::vfs::Page, ::soil::vfs_host::vfs::Error> {
+        self.vfs()?.ls(parent, offset, limit)
+    }
+
+    fn stat(
+        &mut self,
+        path: String,
+    ) -> Result<::soil::vfs_host::vfs::Entry, ::soil::vfs_host::vfs::Error> {
+        self.vfs()?.stat(path)
+    }
+
+    fn read(
+        &mut self,
+        path: String,
+        offset: u64,
+        length: u32,
+    ) -> Result<::soil::vfs_host::vfs::Chunk, ::soil::vfs_host::vfs::Error> {
+        self.vfs()?.read(path, offset, length)
+    }
+}
+
+impl ::soil::vfs_host::cid::Host for Host {
+    fn find(
+        &mut self,
+        content_id: String,
+        offset: u64,
+        limit: u32,
+    ) -> Result<::soil::vfs_host::cid::Page, ::soil::vfs_host::cid::Error> {
+        if !self.require("soil:vfs-cid") {
+            return Err(::soil::vfs_host::cid::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::cid::Error::Denied)?
+            .find(content_id, offset, limit)
+    }
+}
+
+impl ::soil::vfs_host::index::Host for Host {
+    fn browse(
+        &mut self,
+        parent: String,
+        order: ::soil::vfs_host::index::Order,
+        offset: u64,
+        limit: u32,
+    ) -> Result<::soil::vfs_host::index::Page, ::soil::vfs_host::index::Error> {
+        if !self.require("soil:index") {
+            return Err(::soil::vfs_host::index::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::index::Error::Denied)?
+            .browse(parent, order, offset, limit)
+    }
+
+    fn search(
+        &mut self,
+        query: ::soil::vfs_host::index::Query,
+    ) -> Result<::soil::vfs_host::index::Page, ::soil::vfs_host::index::Error> {
+        if !self.require("soil:index") {
+            return Err(::soil::vfs_host::index::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::index::Error::Denied)?
+            .search(query)
+    }
+
+    fn knn(
+        &mut self,
+        query: ::soil::vfs_host::index::KnnQuery,
+    ) -> Result<::soil::vfs_host::index::Page, ::soil::vfs_host::index::Error> {
+        if !self.require("soil:index") {
+            return Err(::soil::vfs_host::index::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::index::Error::Denied)?
+            .knn(query)
+    }
+
+    fn state(
+        &mut self,
+    ) -> Result<::soil::vfs_host::index::IndexState, ::soil::vfs_host::index::Error> {
+        if !self.require("soil:index") {
+            return Err(::soil::vfs_host::index::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::index::Error::Denied)?
+            .state()
+    }
+
+    fn refresh(
+        &mut self,
+    ) -> Result<::soil::vfs_host::index::IndexState, ::soil::vfs_host::index::Error> {
+        if !self.require("soil:index") {
+            return Err(::soil::vfs_host::index::Error::Denied);
+        }
+        self.vfs
+            .as_mut()
+            .ok_or(::soil::vfs_host::index::Error::Denied)?
+            .refresh()
+    }
+}
+
+impl ::soil::vfs_host::vfs_mut::Host for Host {
+    fn begin_write(
+        &mut self,
+        path: String,
+        media_type: String,
+        expected_size: Option<u64>,
+        expected_version: Option<u64>,
+        mode: Option<u32>,
+    ) -> Result<
+        wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+        ::soil::vfs_host::vfs_mut::Error,
+    > {
+        let writer = self.vfs_mut()?.begin_writer(
+            path,
+            media_type,
+            expected_size,
+            expected_version,
+            mode,
+        )?;
+        self.table
+            .push(writer)
+            .map_err(|_| ::soil::vfs_host::vfs_mut::Error::OverBudget)
+    }
+
+    fn write(
+        &mut self,
+        path: String,
+        data: Vec<u8>,
+        media_type: String,
+        expected_version: Option<u64>,
+        mode: Option<u32>,
+    ) -> Result<::soil::vfs_host::vfs_mut::WriteResult, ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?
+            .write(path, data, media_type, expected_version, mode)
+    }
+
+    fn chmod(
+        &mut self,
+        path: String,
+        mode: u32,
+    ) -> Result<::soil::vfs_host::vfs_mut::WriteResult, ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?.chmod(path, mode)
+    }
+
+    fn remove(&mut self, path: String) -> Result<(), ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?.remove(path)
+    }
+
+    fn mkdir(&mut self, path: String) -> Result<(), ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?.mkdir(path)
+    }
+
+    fn rmdir(&mut self, path: String) -> Result<(), ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?.rmdir(path)
+    }
+
+    fn rename(
+        &mut self,
+        source: String,
+        target: String,
+    ) -> Result<::soil::vfs_host::vfs_mut::WriteResult, ::soil::vfs_host::vfs_mut::Error> {
+        self.vfs_mut()?.rename(source, target)
+    }
+}
+
+impl ::soil::vfs_host::vfs_mut::HostWriter for Host {
+    fn write(
+        &mut self,
+        writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+        data: Vec<u8>,
+    ) -> Result<u64, ::soil::vfs_host::vfs_mut::Error> {
+        if !self.require("soil:vfs-mut") {
+            return Err(::soil::vfs_host::vfs_mut::Error::Denied);
+        }
+        self.table
+            .get_mut(&writer)
+            .map_err(|_| ::soil::vfs_host::vfs_mut::Error::Invalid)?
+            .write(&data)
+    }
+
+    fn finish(
+        &mut self,
+        writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+    ) -> Result<::soil::vfs_host::vfs_mut::WriteResult, ::soil::vfs_host::vfs_mut::Error> {
+        if !self.require("soil:vfs-mut") {
+            return Err(::soil::vfs_host::vfs_mut::Error::Denied);
+        }
+        self.table
+            .get_mut(&writer)
+            .map_err(|_| ::soil::vfs_host::vfs_mut::Error::Invalid)?
+            .finish()
+    }
+
+    fn abort(
+        &mut self,
+        writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+    ) -> Result<(), ::soil::vfs_host::vfs_mut::Error> {
+        if !self.require("soil:vfs-mut") {
+            return Err(::soil::vfs_host::vfs_mut::Error::Denied);
+        }
+        self.table
+            .get_mut(&writer)
+            .map_err(|_| ::soil::vfs_host::vfs_mut::Error::Invalid)?
+            .abort()
+    }
+
+    fn drop(
+        &mut self,
+        writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+    ) -> Result<(), wasmtime::Error> {
+        let _ = self.table.delete(writer);
+        Ok(())
     }
 }
 
@@ -1002,10 +1386,9 @@ mod tests {
         .unwrap();
         let registry = CommandRegistry::scan(dir.path()).unwrap();
         let entry = registry.get("mb").unwrap();
-        assert_eq!(
-            entry.requires,
-            vec!["soil:records".to_string(), "soil:unibus".to_string()]
-        );
+        assert!(entry.grants.contains("soil:records"));
+        assert!(entry.grants.contains("soil:unibus"));
+        assert!(!entry.signed);
     }
 
     #[test]

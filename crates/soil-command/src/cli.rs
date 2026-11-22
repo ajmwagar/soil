@@ -15,7 +15,9 @@ use std::sync::Arc;
 
 use anyhow::{Context, Result, bail};
 
-use crate::{CommandRegistry, CommandRunner, RecordsBinding, RunRequest};
+use crate::{
+    CommandRegistry, CommandRunner, LoadOptions, RecordsBinding, RunRequest,
+};
 
 fn on_path(dir: &std::path::Path) -> bool {
     std::env::var_os("PATH")
@@ -58,6 +60,10 @@ fn run_as(args: Vec<String>, subcommand: &[&str]) -> Result<i32> {
     let mut book = None;
     let mut collection = None;
     let mut unibus_config: Option<PathBuf> = None;
+    let mut vfs_root: Option<PathBuf> = None;
+    let mut require_signature = std::env::var_os("FUNGOS_COMMAND_REQUIRE_SIGNATURE")
+        .is_some_and(|value| value != "0" && !value.is_empty());
+    let mut trust: Option<PathBuf> = None;
     // Nothing is inherited: a command gets exactly the variables a caller names.
     let mut env = Vec::new();
     let mut list = false;
@@ -121,6 +127,18 @@ fn run_as(args: Vec<String>, subcommand: &[&str]) -> Result<i32> {
                 ));
                 i += 2;
             }
+            "--vfs-root" => {
+                vfs_root = Some(PathBuf::from(args.get(i + 1).context("--vfs-root DIR")?));
+                i += 2;
+            }
+            "--trust" => {
+                trust = Some(PathBuf::from(args.get(i + 1).context("--trust FILE")?));
+                i += 2;
+            }
+            "--require-signature" => {
+                require_signature = true;
+                i += 1;
+            }
             "--list" => {
                 list = true;
                 i += 1;
@@ -147,7 +165,11 @@ fn run_as(args: Vec<String>, subcommand: &[&str]) -> Result<i32> {
     } else {
         roots
     };
-    let registry = CommandRegistry::scan_roots(&roots)?;
+    let options = LoadOptions {
+        require_signature,
+        trust,
+    };
+    let registry = CommandRegistry::scan_roots_with(&roots, &options)?;
     // A package that could not be read is worth saying out loud, but it is not a
     // reason to refuse the commands that did load.
     for refusal in registry.refused() {
@@ -235,7 +257,11 @@ fn run_as(args: Vec<String>, subcommand: &[&str]) -> Result<i32> {
         }
         None => None,
     };
-    let output = CommandRunner::new(records, bus)?.run(
+    let mut runner = CommandRunner::new(records, bus)?;
+    if let Some(root) = vfs_root {
+        runner = runner.with_vfs_root(root);
+    }
+    let output = runner.run(
         &entry,
         &RunRequest {
             args: args[i + 1..].to_vec(),
