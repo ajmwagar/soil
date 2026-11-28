@@ -7,7 +7,7 @@ use std::{
 };
 
 use crate::http_host::HttpTransport;
-use crate::records_host::{RecordsBookHost, records};
+use crate::records_host::{RecordsBookHost, RecordsBackend, records};
 use crate::stream::{StreamHub, StreamInfo, StreamSession, duplex as stream_api};
 use crate::vfs_host::{VfsHost, VfsWriter, cid, index, vfs, vfs_mut};
 use anyhow::Result;
@@ -66,7 +66,7 @@ pub struct WasiHostBuilder {
     bus: Option<Arc<dyn Bus>>,
     /// Shared across requests on purpose: one SQLite store per process, not one
     /// per invocation.
-    records: Option<Arc<Mutex<RecordsBookHost>>>,
+    records: Option<Arc<Mutex<RecordsBackend>>>,
     /// `soil:http` policy and route. Absent means the interface is not linked.
     http: Option<Arc<HttpCapability>>,
     /// One registry per hosted Spore: the guest writes it and the service
@@ -85,6 +85,10 @@ pub struct WasiHostBuilder {
     vfs: Option<VfsHost>,
     /// Optional host-accepted byte streams.
     streams: Option<Arc<StreamHub>>,
+    /// Headers the host adds to every inbound request before the guest sees it.
+    /// They carry host-resolved context (Desktop catalog, account), never client
+    /// authority.
+    request_headers: Vec<(String, String)>,
 }
 
 /// What a Spore's granted dependencies look like from the host, for `/readyz`.
@@ -210,12 +214,32 @@ impl WasiHostBuilder {
     /// interface without a book configured fails at instantiation, naming the
     /// import, rather than answering `unsupported` on the first call.
     pub fn records_book(mut self, book: RecordsBookHost) -> Self {
-        self.records = Some(Arc::new(Mutex::new(book)));
+        self.records = Some(Arc::new(Mutex::new(RecordsBackend::single(book))));
+        self
+    }
+
+    /// Link `soil:records` to named book grants. The Spore names a namespace
+    /// (for example a Desktop id); it never receives a book id or host path.
+    pub fn records_namespaces(mut self, host: crate::records_host::NamespacedRecordsHost) -> Self {
+        self.records = Some(Arc::new(Mutex::new(RecordsBackend::namespaced(host))));
         self
     }
 
     pub fn has_records(&self) -> bool {
         self.records.is_some()
+    }
+
+    /// Add a host-owned header to every incoming request before the guest runs.
+    /// Used for the resolved Desktop catalog/account, not for client-supplied
+    /// authority.
+    pub fn request_header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.request_headers.push((name.into(), value.into()));
+        self
+    }
+
+    #[must_use]
+    pub fn request_headers(&self) -> &[(String, String)] {
+        &self.request_headers
     }
 
     /// Link `soil:http` for this host.
@@ -337,7 +361,7 @@ pub struct WasiHost {
     context: Option<HttpContext>,
     credentials: Option<Arc<dyn CredentialProvider>>,
     bus: Option<Arc<dyn Bus>>,
-    records: Option<Arc<Mutex<RecordsBookHost>>>,
+    records: Option<Arc<Mutex<RecordsBackend>>>,
     soil_http: Option<Arc<HttpCapability>>,
     /// `Some` only when the manifest granted `soil:metrics`.
     metrics: Option<Arc<Metrics>>,
@@ -679,7 +703,7 @@ impl WasiHost {
     /// blocked writer delays the next request instead of deadlocking the runtime.
     fn with_records<T>(
         &mut self,
-        call: impl FnOnce(&mut RecordsBookHost) -> std::result::Result<T, records::Error>,
+        call: impl FnOnce(&mut RecordsBackend) -> std::result::Result<T, records::Error>,
     ) -> std::result::Result<T, records::Error> {
         let Some(records) = &self.records else {
             return Err(records::Error::Unsupported);

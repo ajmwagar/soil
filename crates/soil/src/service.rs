@@ -7,6 +7,7 @@ use std::{convert::Infallible, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use bytes::Bytes;
+use http::header::{HeaderName, HeaderValue};
 use http_body::Body;
 use http_body_util::{BodyExt, Full};
 use hyper::{server::conn::http1, service::service_fn};
@@ -300,11 +301,18 @@ impl HttpService {
         B::Error: Into<wasmtime_wasi_http::Error>,
     {
         if let Some(pool) = &self.pool {
-            return Self::try_handle_pooled(Arc::clone(pool), request, context).await;
+            return Self::try_handle_pooled(
+                Arc::clone(pool),
+                request,
+                context,
+                self.builder.request_headers().to_vec(),
+            )
+            .await;
         }
         let mut store = Store::new(self.pre.engine(), self.builder.build()?);
         store.data_mut().set_http_context(context);
         let (sender, receiver) = tokio::sync::oneshot::channel();
+        let request = add_headers(request, self.builder.request_headers())?;
         let request = store
             .data_mut()
             .http()
@@ -355,6 +363,7 @@ impl HttpService {
         pool: Arc<WarmPool>,
         request: hyper::Request<B>,
         context: HttpContext,
+        headers: Vec<(String, String)>,
     ) -> Result<hyper::Response<HyperOutgoingBody>>
     where
         B: Body<Data = Bytes> + Send + 'static,
@@ -363,6 +372,7 @@ impl HttpService {
         let (mut warm, permit) = pool.checkout().await?;
         warm.store.data_mut().set_http_context(context);
         let (sender, receiver) = tokio::sync::oneshot::channel();
+        let request = add_headers(request, &headers)?;
         let request = warm
             .store
             .data_mut()
@@ -406,6 +416,22 @@ impl HttpService {
             }
         }
     }
+}
+
+/// Add host-resolved headers to an inbound request before the guest sees it.
+fn add_headers<B>(
+    mut request: hyper::Request<B>,
+    headers: &[(String, String)],
+) -> Result<hyper::Request<B>> {
+    for (name, value) in headers {
+        let name = HeaderName::from_bytes(name.as_bytes())
+            .with_context(|| format!("request header name {name:?}"))?;
+        let value = HeaderValue::from_str(value)
+            .with_context(|| format!("request header {name} value"))?;
+        // Host authority wins over any client-supplied header of the same name.
+        request.headers_mut().insert(name, value);
+    }
+    Ok(request)
 }
 
 /// Abort a guest task if the request is dropped before it produces a response.

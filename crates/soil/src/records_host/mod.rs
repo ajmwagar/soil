@@ -56,6 +56,109 @@ pub struct RecordsBookHost {
     schema: SchemaPolicy,
 }
 
+/// The linked `soil:records` backend: one book or a set of named book grants.
+///
+/// A namespaced host lets a Spore choose a collection name (for example a
+/// Desktop id) without ever receiving a host path or book id. The host owns the
+/// mapping; an unknown or unauthorized namespace is denied.
+pub enum RecordsBackend {
+    Single(RecordsBookHost),
+    Namespaced(NamespacedRecordsHost),
+}
+
+impl RecordsBackend {
+    pub fn single(book: RecordsBookHost) -> Self {
+        Self::Single(book)
+    }
+
+    pub fn namespaced(host: NamespacedRecordsHost) -> Self {
+        Self::Namespaced(host)
+    }
+}
+
+impl records::Host for RecordsBackend {
+    fn get(&mut self, key: records::Key) -> std::result::Result<records::Entry, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::get(book, key),
+            Self::Namespaced(host) => records::Host::get(host, key),
+        }
+    }
+
+    fn scan(
+        &mut self,
+        collection: String,
+        cursor: Option<String>,
+        limit: u32,
+    ) -> std::result::Result<records::Page, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::scan(book, collection, cursor, limit),
+            Self::Namespaced(host) => records::Host::scan(host, collection, cursor, limit),
+        }
+    }
+
+    fn scan_packed(
+        &mut self,
+        collection: String,
+        cursor: Option<String>,
+        limit: u32,
+    ) -> std::result::Result<records::PackedPage, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::scan_packed(book, collection, cursor, limit),
+            Self::Namespaced(host) => records::Host::scan_packed(host, collection, cursor, limit),
+        }
+    }
+
+    fn upsert(
+        &mut self,
+        entry: records::Entry,
+    ) -> std::result::Result<records::Entry, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::upsert(book, entry),
+            Self::Namespaced(host) => records::Host::upsert(host, entry),
+        }
+    }
+
+    fn compare_and_swap(
+        &mut self,
+        key: records::Key,
+        expected: Option<records::Version>,
+        entry: records::Entry,
+    ) -> std::result::Result<records::CasResult, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::compare_and_swap(book, key, expected, entry),
+            Self::Namespaced(host) => records::Host::compare_and_swap(host, key, expected, entry),
+        }
+    }
+
+    fn delete(&mut self, key: records::Key) -> std::result::Result<(), records::Error> {
+        match self {
+            Self::Single(book) => records::Host::delete(book, key),
+            Self::Namespaced(host) => records::Host::delete(host, key),
+        }
+    }
+
+    fn changes(
+        &mut self,
+        since: Option<String>,
+        limit: u32,
+    ) -> std::result::Result<records::Page, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::changes(book, since, limit),
+            Self::Namespaced(host) => records::Host::changes(host, since, limit),
+        }
+    }
+
+    fn apply(
+        &mut self,
+        entries: Vec<records::Entry>,
+    ) -> std::result::Result<records::ApplyResult, records::Error> {
+        match self {
+            Self::Single(book) => records::Host::apply(book, entries),
+            Self::Namespaced(host) => records::Host::apply(host, entries),
+        }
+    }
+}
+
 impl RecordsBookHost {
     /// Accept any non-empty schema in this collection.
     pub fn open(
