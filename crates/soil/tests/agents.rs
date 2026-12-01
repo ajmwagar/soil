@@ -43,11 +43,6 @@ fn control_is_not_granted_by_observe_alone() {
     assert!(!<WasiHost as control::Host>::interrupt(&mut host, "missing".into()).is_ok());
     assert!(<WasiHost as metrics::Host>::stats(&mut host, None, None).is_err());
 
-    let mut host = WasiHostBuilder::new(WasiHostPolicy::default())
-        .agents(Box::new(FixtureAgents::new()))
-        .agents_metrics(true)
-        .build()
-        .expect("agent host");
     let mut control_only = WasiHostBuilder::new(WasiHostPolicy::default())
         .agents(Box::new(FixtureAgents::new()))
         .agents_observe(false)

@@ -56,17 +56,11 @@ async fn get(address: std::net::SocketAddr, path: &str) -> String {
     // without pulling an HTTP client into the test.
     let mut out = String::new();
     let mut rest = body;
-    loop {
-        let Some((line, tail)) = rest.split_once("\r\n") else {
-            break;
-        };
+    while let Some((line, tail)) = rest.split_once("\r\n") {
         let Ok(size) = usize::from_str_radix(line.trim(), 16) else {
             break;
         };
-        if size == 0 {
-            break;
-        }
-        if tail.len() < size {
+        if size == 0 || tail.len() < size {
             break;
         }
         out.push_str(&tail[..size]);
