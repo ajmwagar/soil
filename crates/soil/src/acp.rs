@@ -1113,17 +1113,16 @@ fn owner_from_session(value: Option<&Value>) -> Option<Owner> {
 }
 
 fn goal_from_session(session: &Value, started_at_ms: u64) -> Option<Goal> {
-    if let Some(goal) = session.get("goal") {
-        if let Some(text) = goal
+    if let Some(goal) = session.get("goal")
+        && let Some(text) = goal
             .get("text")
             .and_then(Value::as_str)
             .filter(|text| !text.trim().is_empty())
-        {
-            return Some(Goal {
-                text: text.to_string(),
-                set_at_ms: number_at(goal, &["setAtMs", "set_at_ms"]).max(started_at_ms),
-            });
-        }
+    {
+        return Some(Goal {
+            text: text.to_string(),
+            set_at_ms: number_at(goal, &["setAtMs", "set_at_ms"]).max(started_at_ms),
+        });
     }
     session
         .get("summary")
@@ -1159,12 +1158,10 @@ fn agent_from_session(
         .get("phase")
         .and_then(Value::as_str)
         .and_then(phase_from_name)
-        .unwrap_or_else(|| {
-            if archived {
-                Phase::Finished
-            } else {
-                Phase::Idle
-            }
+        .unwrap_or(if archived {
+            Phase::Finished
+        } else {
+            Phase::Idle
         });
     Some(Agent {
         id: id.to_string(),

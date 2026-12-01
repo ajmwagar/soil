@@ -430,9 +430,12 @@ impl metrics::Host for WasiHost {
                 }
             }
             let model_ms: u64 = agents.iter().map(|row| row.usage.model_time_ms).sum();
-            if model_ms > 0 {
-                report.tokens_per_second_milli =
-                    report.output_tokens.saturating_mul(1000) / model_ms;
+            if let Some(rate) = report
+                .output_tokens
+                .saturating_mul(1000)
+                .checked_div(model_ms)
+            {
+                report.tokens_per_second_milli = rate;
             }
             for entry in by_harness.values_mut() {
                 let harness_ms: u64 = agents
@@ -440,9 +443,12 @@ impl metrics::Host for WasiHost {
                     .filter(|row| row.harness == entry.harness)
                     .map(|row| row.usage.model_time_ms)
                     .sum();
-                if harness_ms > 0 {
-                    entry.tokens_per_second_milli =
-                        entry.output_tokens.saturating_mul(1000) / harness_ms;
+                if let Some(rate) = entry
+                    .output_tokens
+                    .saturating_mul(1000)
+                    .checked_div(harness_ms)
+                {
+                    entry.tokens_per_second_milli = rate;
                 }
             }
             report.by_harness = by_harness.into_values().collect();
