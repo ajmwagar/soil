@@ -401,6 +401,12 @@ impl metrics::Host for WasiHost {
                 report.input_tokens += row.usage.input_tokens;
                 report.output_tokens += row.usage.output_tokens;
                 report.turns += row.usage.turns;
+                report.tool_calls += row.usage.tool_calls;
+                report.tool_errors += row.usage.tool_errors;
+                let measured = row.usage.model_time_ms > 0;
+                if measured {
+                    report.measured_agents += 1;
+                }
                 let entry =
                     by_harness
                         .entry(row.harness.clone())
@@ -417,6 +423,27 @@ impl metrics::Host for WasiHost {
                 entry.agents += 1;
                 entry.input_tokens += row.usage.input_tokens;
                 entry.output_tokens += row.usage.output_tokens;
+                entry.tool_calls += row.usage.tool_calls;
+                entry.tool_errors += row.usage.tool_errors;
+                if measured {
+                    entry.measured_agents += 1;
+                }
+            }
+            let model_ms: u64 = agents.iter().map(|row| row.usage.model_time_ms).sum();
+            if model_ms > 0 {
+                report.tokens_per_second_milli =
+                    report.output_tokens.saturating_mul(1000) / model_ms;
+            }
+            for entry in by_harness.values_mut() {
+                let harness_ms: u64 = agents
+                    .iter()
+                    .filter(|row| row.harness == entry.harness)
+                    .map(|row| row.usage.model_time_ms)
+                    .sum();
+                if harness_ms > 0 {
+                    entry.tokens_per_second_milli =
+                        entry.output_tokens.saturating_mul(1000) / harness_ms;
+                }
             }
             report.by_harness = by_harness.into_values().collect();
             report
