@@ -67,6 +67,7 @@ impl FixtureAgents {
                 input_tokens: 512_883,
                 output_tokens: 42_107,
                 turns: 19,
+                ..Usage::default()
             },
             vec![
                 activity(ActivityKind::You, "serve hooks", Status::Ok, epoch_ms(), Some(1_400)),
@@ -135,6 +136,7 @@ impl FixtureAgents {
                 input_tokens: 190_442,
                 output_tokens: 18_003,
                 turns: 8,
+                ..Usage::default()
             },
             vec![
                 activity(
@@ -188,6 +190,7 @@ impl FixtureAgents {
                 input_tokens: 402_118,
                 output_tokens: 29_884,
                 turns: 12,
+                ..Usage::default()
             },
             vec![
                 activity(
@@ -241,6 +244,7 @@ impl FixtureAgents {
                 input_tokens: 44_210,
                 output_tokens: 9_600,
                 turns: 4,
+                ..Usage::default()
             },
             vec![
                 activity(
@@ -318,6 +322,7 @@ impl FixtureAgents {
                 input_tokens: 88_102,
                 output_tokens: 6_440,
                 turns: 6,
+                ..Usage::default()
             },
             vec![
                 activity(
@@ -397,6 +402,7 @@ impl FixtureAgents {
                 actor: owner.into(),
                 display_name: Some(owner.into()),
             }),
+            parent: None,
             activity,
             prompts,
             usage,

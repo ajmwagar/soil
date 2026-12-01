@@ -164,6 +164,7 @@ fn agent(value: soil_agent_host::Agent) -> types::Agent {
             set_at_ms: goal.set_at_ms,
         }),
         owner: value.owner.map(owner),
+        parent: value.parent,
         activity: value
             .activity
             .into_iter()
@@ -207,9 +208,9 @@ fn agent(value: soil_agent_host::Agent) -> types::Agent {
             input_tokens: value.usage.input_tokens,
             output_tokens: value.usage.output_tokens,
             turns: value.usage.turns,
-            tool_calls: 0,
-            tool_errors: 0,
-            model_time_ms: 0,
+            tool_calls: value.usage.tool_calls,
+            tool_errors: value.usage.tool_errors,
+            model_time_ms: value.usage.model_time_ms,
         },
         revision: value.revision,
         started_at_ms: value.started_at_ms,
@@ -269,6 +270,7 @@ impl observe::Host for WasiHost {
                                 phase: soil_agent_host::Phase::Idle,
                                 goal: None,
                                 owner: None,
+                                parent: None,
                                 activity: Vec::new(),
                                 prompts: vec![prompt],
                                 usage: Default::default(),
@@ -399,6 +401,12 @@ impl metrics::Host for WasiHost {
                 report.input_tokens += row.usage.input_tokens;
                 report.output_tokens += row.usage.output_tokens;
                 report.turns += row.usage.turns;
+                report.tool_calls += row.usage.tool_calls;
+                report.tool_errors += row.usage.tool_errors;
+                let measured = row.usage.model_time_ms > 0;
+                if measured {
+                    report.measured_agents += 1;
+                }
                 let entry =
                     by_harness
                         .entry(row.harness.clone())
@@ -415,6 +423,33 @@ impl metrics::Host for WasiHost {
                 entry.agents += 1;
                 entry.input_tokens += row.usage.input_tokens;
                 entry.output_tokens += row.usage.output_tokens;
+                entry.tool_calls += row.usage.tool_calls;
+                entry.tool_errors += row.usage.tool_errors;
+                if measured {
+                    entry.measured_agents += 1;
+                }
+            }
+            let model_ms: u64 = agents.iter().map(|row| row.usage.model_time_ms).sum();
+            if let Some(rate) = report
+                .output_tokens
+                .saturating_mul(1000)
+                .checked_div(model_ms)
+            {
+                report.tokens_per_second_milli = rate;
+            }
+            for entry in by_harness.values_mut() {
+                let harness_ms: u64 = agents
+                    .iter()
+                    .filter(|row| row.harness == entry.harness)
+                    .map(|row| row.usage.model_time_ms)
+                    .sum();
+                if let Some(rate) = entry
+                    .output_tokens
+                    .saturating_mul(1000)
+                    .checked_div(harness_ms)
+                {
+                    entry.tokens_per_second_milli = rate;
+                }
             }
             report.by_harness = by_harness.into_values().collect();
             report

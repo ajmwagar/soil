@@ -239,6 +239,7 @@ fn task_from_body(body: &[u8]) -> Option<Task> {
             .to_string(),
         title: value.get("title").and_then(Value::as_str).map(str::to_string),
         model: value.get("model").and_then(Value::as_str).map(str::to_string),
+        parent: value.get("parent").and_then(Value::as_str).map(str::to_string),
     })
 }
 
@@ -253,6 +254,9 @@ fn session_body(created: &Created) -> String {
     }
     if let Some(model) = &created.model {
         body["model"] = json!(model);
+    }
+    if let Some(parent) = &created.parent {
+        body["parent"] = json!(parent);
     }
     body.to_string()
 }
@@ -292,7 +296,7 @@ mod tests {
     use super::*;
     use crate::unibus::MemoryBus;
 
-    const TASK: &[u8] = br#"{"text":"fix the flaky test","harness":"operator","environment":"boat","title":"flaky lane"}"#;
+    const TASK: &[u8] = br#"{"text":"fix the flaky test","harness":"operator","environment":"boat","title":"flaky lane","parent":"pi:test:director"}"#;
 
     /// An adapter that only knows how many times it was told to re-list.
     #[derive(Default)]
@@ -361,6 +365,7 @@ mod tests {
                 title: task.title.clone().unwrap_or_else(|| task.text.clone()),
                 workspace: None,
                 model: None,
+                parent: task.parent.clone(),
             })
         }
     }
@@ -392,6 +397,7 @@ mod tests {
         assert_eq!(asked[0].text, "fix the flaky test");
         assert_eq!(asked[0].harness, "operator");
         assert_eq!(asked[0].environment, "boat");
+        assert_eq!(asked[0].parent.as_deref(), Some("pi:test:director"));
         drop(asked);
 
         let notices = body_of(&bus, SESSION_NOTICE);
@@ -399,6 +405,7 @@ mod tests {
         assert_eq!(notices[0]["id"], "session-1");
         assert_eq!(notices[0]["title"], "flaky lane");
         assert_eq!(notices[0]["harness"], "operator");
+        assert_eq!(notices[0]["parent"], "pi:test:director");
         // The creating host shows the row now, not on its next notice read.
         assert_eq!(agents.refreshed, 1);
     }

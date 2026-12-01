@@ -11,7 +11,8 @@ package). Built with:
 cargo build --target wasm32-wasip2 --release
 ```
 
-The checked-in binary was built by the fleet builder with Rust 1.98.1. The
+The checked-in binary was rebuilt for the canonical parent-bearing 0.2 contract
+with Rust 1.98.1. It was originally built by the fleet builder. The
 `wasi:cli@0.2.9` imports are the Rust WASI target's imports; the other WASI
 interfaces are `0.2.12` from `wit/deps`. The test only consumes the committed
 binary, so a clean checkout does not build the fixture.

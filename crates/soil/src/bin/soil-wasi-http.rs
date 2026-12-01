@@ -64,6 +64,9 @@ async fn run() -> Result<()> {
                 let backend = ::soil::acp::AcpBackend::attach_http(url)
                     .map_err(|error| anyhow::anyhow!("attach ACP at {url}: {error}"))?;
                 builder = builder.agents(Box::new(backend));
+                if options.agents_metrics {
+                    builder = builder.agents_metrics(true);
+                }
             }
             other => bail!("--agents must be acp, got {other:?}"),
         }
@@ -96,6 +99,7 @@ struct Options {
     records: Option<(PathBuf, String, String)>,
     unibus: Option<PathBuf>,
     agents: Option<String>,
+    agents_metrics: bool,
     acp_url: Option<String>,
     /// Reuse this many instantiated Spore instances instead of one per request.
     instances: usize,
@@ -180,6 +184,7 @@ impl Options {
                     options.unibus = Some(PathBuf::from(value));
                 }
                 "--agents" => options.agents = Some(next(&mut args, "--agents")?),
+                "--agents-metrics" => options.agents_metrics = true,
                 "--acp-url" => options.acp_url = Some(next(&mut args, "--acp-url")?),
                 "--reuse-instances" => {
                     options.instances = next(&mut args, "--reuse-instances")?
@@ -282,4 +287,6 @@ usage: soil-wasi-http [OPTIONS] COMPONENT.wasm
                               credential stays in the host.
   --agents acp               link soil:agents/observe through a real ACP HTTP
                               harness. Read-only; control is not linked.
+  --agents-metrics           also grant the read-only soil:agents/metrics
+                              aggregate for an attached ACP harness.
   --acp-url URL              ACP HTTP endpoint (default http://127.0.0.1:47821).";
