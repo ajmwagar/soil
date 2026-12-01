@@ -651,6 +651,7 @@ impl AcpBackend {
         agent.title = created.title.clone();
         agent.workspace = created.workspace.clone();
         agent.model = created.model.clone();
+        agent.parent = created.parent.clone();
         agent.phase = Phase::Idle;
         agent.revision += 1;
         agent.updated_at_ms = started_at_ms;
@@ -960,6 +961,11 @@ impl Sessions for AcpBackend {
         if let Some(model) = task.model.as_deref().filter(|model| !model.trim().is_empty()) {
             params["model"] = json!(model);
         }
+        if let Some(parent) = task.parent.as_deref().filter(|parent| !parent.trim().is_empty()) {
+            // An ACP harness may ignore this extension; the host still records
+            // the relation it was given and never invents one later.
+            params["parent"] = json!(parent);
+        }
         let reply = self
             .acp
             .request("session/new", params, REQUEST_TIMEOUT)
@@ -1010,6 +1016,11 @@ fn created_from(
             .or(workspace)
             .map(str::to_string),
         model: None,
+        parent: reply
+            .get("parent")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| task.parent.clone()),
     })
 }
 
@@ -1069,6 +1080,10 @@ fn agent_from_session(
         },
         goal,
         owner: None,
+        parent: session
+            .get("parent")
+            .and_then(Value::as_str)
+            .map(str::to_string),
         activity: Vec::new(),
         prompts: Vec::new(),
         usage: Usage::default(),
@@ -1089,6 +1104,7 @@ fn agent_stub(id: &str, started_at_ms: u64, harness: &str, device: Option<&str>)
         phase: Phase::Thinking,
         goal: None,
         owner: None,
+        parent: None,
         activity: Vec::new(),
         prompts: Vec::new(),
         usage: Usage::default(),
@@ -1119,11 +1135,13 @@ fn merge_listed(
             let changed = existing.title != listed.title
                 || existing.workspace != listed.workspace
                 || existing.model != listed.model
-                || existing.device != listed.device;
+                || existing.device != listed.device
+                || existing.parent != listed.parent;
             existing.title = listed.title;
             existing.workspace = listed.workspace;
             existing.model = listed.model;
             existing.device = listed.device;
+            existing.parent = listed.parent;
             if existing.prompts.is_empty() {
                 existing.phase = listed.phase;
             }
@@ -1472,6 +1490,7 @@ mod tests {
             environment: String::new(),
             title: title.map(str::to_string),
             model: None,
+            parent: None,
         }
     }
 
@@ -1500,6 +1519,20 @@ mod tests {
         assert_eq!(created.workspace.as_deref(), Some("/w"));
         // Nothing sets a model, so the row says nothing.
         assert_eq!(created.model, None);
+    }
+
+    #[test]
+    fn a_task_parent_becomes_the_created_hierarchy_relation() {
+        let mut task = task(None, "child work");
+        task.parent = Some("pi:test:director".into());
+        let created = created_from(
+            &json!({"sessionId": "s10"}),
+            &task,
+            "pi",
+            Some("/w"),
+        )
+        .expect("a reply with an id");
+        assert_eq!(created.parent.as_deref(), Some("pi:test:director"));
     }
 
     #[test]
