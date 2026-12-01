@@ -79,6 +79,8 @@ pub mod time;
 // announced on the bus. Host-side only — a Spore never starts a process.
 #[cfg(feature = "acp")]
 pub mod acp;
+#[cfg(feature = "agents")]
+pub mod agents;
 #[cfg(feature = "dispatch")]
 pub mod dispatch;
 #[cfg(feature = "git")]

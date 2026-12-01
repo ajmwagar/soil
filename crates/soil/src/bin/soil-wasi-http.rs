@@ -11,9 +11,7 @@ use std::{env, fs, path::PathBuf, process::ExitCode, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use soil::records_host::RecordsBookHost;
-use soil::{
-    HttpPolicy, HttpService, NetworkPolicy, UnibusBus, WasiHostBuilder, WasiHostPolicy,
-};
+use soil::{HttpPolicy, HttpService, NetworkPolicy, UnibusBus, WasiHostBuilder, WasiHostPolicy};
 use tokio::net::TcpListener;
 use wasmtime_wasi::FsPerms;
 
@@ -56,6 +54,20 @@ async fn run() -> Result<()> {
             .with_context(|| format!("connect the Unibus hub for {}", path.display()))?;
         builder = builder.bus(Arc::new(bus));
     }
+    if let Some(provider) = options.agents.as_deref() {
+        match provider {
+            "acp" => {
+                let url = options
+                    .acp_url
+                    .as_deref()
+                    .unwrap_or("http://127.0.0.1:47821");
+                let backend = ::soil::acp::AcpBackend::attach_http(url)
+                    .map_err(|error| anyhow::anyhow!("attach ACP at {url}: {error}"))?;
+                builder = builder.agents(Box::new(backend));
+            }
+            other => bail!("--agents must be acp, got {other:?}"),
+        }
+    }
     let mut service = HttpService::from_bytes(&bytes, builder)?;
     if options.instances > 0 {
         service = service.with_pool(options.instances);
@@ -83,6 +95,8 @@ struct Options {
     preopens: Vec<(PathBuf, String, FsPerms)>,
     records: Option<(PathBuf, String, String)>,
     unibus: Option<PathBuf>,
+    agents: Option<String>,
+    acp_url: Option<String>,
     /// Reuse this many instantiated Spore instances instead of one per request.
     instances: usize,
 }
@@ -165,6 +179,8 @@ impl Options {
                     let value = next(&mut args, "--unibus")?;
                     options.unibus = Some(PathBuf::from(value));
                 }
+                "--agents" => options.agents = Some(next(&mut args, "--agents")?),
+                "--acp-url" => options.acp_url = Some(next(&mut args, "--acp-url")?),
                 "--reuse-instances" => {
                     options.instances = next(&mut args, "--reuse-instances")?
                         .parse()
@@ -263,4 +279,7 @@ usage: soil-wasi-http [OPTIONS] COMPONENT.wasm
   --unibus CONFIG.json       connect the Unibus hub named by an unibus-sdk
                               `ClientConfig` and link soil:unibus, so a Spore
                               that imports it can poll and publish frames. The
-                              credential stays in the host.";
+                              credential stays in the host.
+  --agents acp               link soil:agents/observe through a real ACP HTTP
+                              harness. Read-only; control is not linked.
+  --acp-url URL              ACP HTTP endpoint (default http://127.0.0.1:47821).";
