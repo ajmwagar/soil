@@ -369,7 +369,7 @@ impl metrics::Host for WasiHost {
         if !self.agents_metrics_granted() {
             return Err(types::Error::Denied);
         }
-        Ok(observe(self, |backend| {
+        observe(self, |backend| {
             let agents = backend.list();
             let mut by_harness = std::collections::BTreeMap::new();
             let mut report = metrics::Report {
@@ -418,7 +418,7 @@ impl metrics::Host for WasiHost {
             }
             report.by_harness = by_harness.into_values().collect();
             report
-        })?)
+        })
     }
 }
 
