@@ -285,6 +285,14 @@ interface types {
     /// Who it belongs to. Present on a shared desktop; a `principal` scope may
     /// leave it out, because every row already belongs to that principal.
     owner: option<owner>,
+    /// The session that created and owns this one, when it is a child.
+    ///
+    /// This is the one hierarchy relation every surface uses: a Director or PM
+    /// row is the parent of the workers it dispatches. A root session has no
+    /// parent. Adapters that cannot attest one leave it absent; a view must not
+    /// invent a parent from a project name, a process tree, or a dashboard's
+    /// local bookkeeping.
+    parent: option<string>,
     /// Oldest first, bounded by the host.
     activity: list<activity>,
     prompts: list<prompt>,
@@ -443,11 +451,16 @@ interface dispatch {
     environment: string,
     title: option<string>,
     model: option<string>,
+    /// The session that asked for this child, when the dispatcher knows one.
+    /// The host records it on the created agent; it is not process authority.
+    parent: option<string>,
   }
 
   record started {
     agent-id: string,
     conversation: string,
+    /// The canonical parent recorded on the new agent, when one was named.
+    parent: option<string>,
   }
 
   dispatch: func(task: task) -> result<started, error>;
