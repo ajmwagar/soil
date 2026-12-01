@@ -14,6 +14,7 @@ default = [
     "principal",
     "http",
     "wasi",
+    "agents",
     "model2vec",
     "cli",
 ]
@@ -55,7 +56,7 @@ dispatch = ["wasi", "dep:soil-agent-host"]
 # agent record every other adapter speaks. Host-side only.
 acp = ["dep:soil-agent-host"]
 # canonical soil:agents binding for WASI HTTP hosts
-agents = ["dep:soil-agent-host"]
+agents = ["wasi", "vfs", "dep:soil-agent-host"]
 creds = ["dep:base64", "dep:ed25519-dalek", "dep:hmac", "dep:sha2", "dep:tempfile"]
 # The WASI p2 profile around the capabilities: `wasi:http` in and out,
 # clocks, filesystem, sockets, the credential and bus sessions, and the policy
@@ -63,7 +64,6 @@ creds = ["dep:base64", "dep:ed25519-dalek", "dep:hmac", "dep:sha2", "dep:tempfil
 # set of hosts into a runner, which is why the modules written against it
 # (context, creds, host, service, time, unibus) are behind this feature.
 wasi = [
-    "agents",
     "http",
     "records",
     "unibus",
@@ -85,6 +85,8 @@ cli = [
     "records",
     "http",
     "wasi",
+    "acp",
+    "agents",
     "dep:clap",
     "dep:tiny_http",
     "dep:tokio",

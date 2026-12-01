@@ -11,9 +11,7 @@ use std::{env, fs, path::PathBuf, process::ExitCode, sync::Arc};
 
 use anyhow::{Context, Result, bail};
 use soil::records_host::RecordsBookHost;
-use soil::{
-    HttpPolicy, HttpService, NetworkPolicy, UnibusBus, WasiHostBuilder, WasiHostPolicy,
-};
+use soil::{HttpPolicy, HttpService, NetworkPolicy, UnibusBus, WasiHostBuilder, WasiHostPolicy};
 use tokio::net::TcpListener;
 use wasmtime_wasi::FsPerms;
 
@@ -59,7 +57,10 @@ async fn run() -> Result<()> {
     if let Some(provider) = options.agents.as_deref() {
         match provider {
             "acp" => {
-                let url = options.acp_url.as_deref().unwrap_or("http://127.0.0.1:47821");
+                let url = options
+                    .acp_url
+                    .as_deref()
+                    .unwrap_or("http://127.0.0.1:47821");
                 let backend = ::soil::acp::AcpBackend::attach_http(url)
                     .map_err(|error| anyhow::anyhow!("attach ACP at {url}: {error}"))?;
                 builder = builder.agents(Box::new(backend));

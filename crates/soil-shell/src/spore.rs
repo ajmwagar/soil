@@ -906,7 +906,10 @@ async fn serve(spore: Spore, run: Run) -> Result<()> {
             }
             other => bail!("unknown --agents provider {other:?}; use acp or recorded"),
         };
-        builder = builder.agents(backend).agents_control(control)
+        builder = builder
+            .agents(backend)
+            .agents_observe(observe)
+            .agents_control(control)
             .agents_metrics(grants.contains_key("soil:agents.metrics"))
             .agents_dispatch(grants.contains_key("soil:agents.dispatch"));
     }

@@ -85,10 +85,15 @@ pub struct WasiHostBuilder {
     vfs: Option<VfsHost>,
     /// Optional host-accepted byte streams.
     streams: Option<Arc<StreamHub>>,
+    #[cfg(feature = "agents")]
     agents: Option<Arc<Mutex<Box<dyn soil_agent_host::AgentBackend>>>>,
+    #[cfg(feature = "agents")]
     agents_observe: bool,
+    #[cfg(feature = "agents")]
     agents_control: bool,
+    #[cfg(feature = "agents")]
     agents_metrics: bool,
+    #[cfg(feature = "agents")]
     agents_dispatch: bool,
 }
 
@@ -141,6 +146,7 @@ impl WasiHostBuilder {
         if self.http.is_some() {
             checks.push(("http", "ok"));
         }
+        #[cfg(feature = "agents")]
         if self.agents.is_some() {
             checks.push(("agents", "ok"));
         }
@@ -259,17 +265,27 @@ impl WasiHostBuilder {
     }
 
     /// Bind the canonical roster. Observe is read-only; control is separate.
+    #[cfg(feature = "agents")]
     pub fn agents(mut self, backend: Box<dyn soil_agent_host::AgentBackend>) -> Self {
         self.agents = Some(Arc::new(Mutex::new(backend)));
         self.agents_observe = true;
         self
     }
+    #[cfg(feature = "agents")]
+    pub fn agents_observe(mut self, granted: bool) -> Self { self.agents_observe = granted; self }
+    #[cfg(feature = "agents")]
     pub fn agents_control(mut self, granted: bool) -> Self { self.agents_control = granted; self }
+    #[cfg(feature = "agents")]
     pub fn agents_metrics(mut self, granted: bool) -> Self { self.agents_metrics = granted; self }
+    #[cfg(feature = "agents")]
     pub fn agents_dispatch(mut self, granted: bool) -> Self { self.agents_dispatch = granted; self }
+    #[cfg(feature = "agents")]
     pub fn has_agents_observe(&self) -> bool { self.agents.is_some() && self.agents_observe }
+    #[cfg(feature = "agents")]
     pub fn has_agents_control(&self) -> bool { self.agents.is_some() && self.agents_control }
+    #[cfg(feature = "agents")]
     pub fn has_agents_metrics(&self) -> bool { self.agents.is_some() && self.agents_metrics }
+    #[cfg(feature = "agents")]
     pub fn has_agents_dispatch(&self) -> bool { self.agents.is_some() && self.agents_dispatch }
 
     /// Create fresh WASI state for one component invocation.
@@ -306,10 +322,15 @@ impl WasiHostBuilder {
             codec: self.codec.clone(),
             vfs: self.vfs.clone(),
             streams: self.streams.clone(),
+            #[cfg(feature = "agents")]
             agents: self.agents.clone(),
+            #[cfg(feature = "agents")]
             agents_observe: self.agents_observe,
+            #[cfg(feature = "agents")]
             agents_control: self.agents_control,
+            #[cfg(feature = "agents")]
             agents_metrics: self.agents_metrics,
+            #[cfg(feature = "agents")]
             agents_dispatch: self.agents_dispatch,
         })
     }
@@ -372,10 +393,15 @@ pub struct WasiHost {
     pub(crate) codec: Option<Arc<Mutex<crate::codec_host::CodecHost>>>,
     vfs: Option<VfsHost>,
     streams: Option<Arc<StreamHub>>,
+    #[cfg(feature = "agents")]
     agents: Option<Arc<Mutex<Box<dyn soil_agent_host::AgentBackend>>>>,
+    #[cfg(feature = "agents")]
     agents_observe: bool,
+    #[cfg(feature = "agents")]
     agents_control: bool,
+    #[cfg(feature = "agents")]
     agents_metrics: bool,
+    #[cfg(feature = "agents")]
     agents_dispatch: bool,
 }
 
@@ -705,10 +731,15 @@ impl WasiHost {
     pub(crate) fn bus(&self) -> Option<Arc<dyn Bus>> {
         self.bus.clone()
     }
+    #[cfg(feature = "agents")]
     pub(crate) fn agents(&self) -> Option<Arc<Mutex<Box<dyn soil_agent_host::AgentBackend>>>> { self.agents.clone() }
+    #[cfg(feature = "agents")]
     pub(crate) fn agents_observe_granted(&self) -> bool { self.agents_observe }
+    #[cfg(feature = "agents")]
     pub(crate) fn agents_control_granted(&self) -> bool { self.agents_control }
+    #[cfg(feature = "agents")]
     pub(crate) fn agents_metrics_granted(&self) -> bool { self.agents_metrics }
+    #[cfg(feature = "agents")]
     pub(crate) fn agents_dispatch_granted(&self) -> bool { self.agents_dispatch }
 
     /// Run one `soil:records` call under the shared book lock.
