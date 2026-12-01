@@ -48,6 +48,20 @@ fn control_is_not_granted_by_observe_alone() {
         .agents_metrics(true)
         .build()
         .expect("agent host");
-    let report = <WasiHost as metrics::Host>::stats(&mut host, None, None).expect("metrics");
+    let mut control_only = WasiHostBuilder::new(WasiHostPolicy::default())
+        .agents(Box::new(FixtureAgents::new()))
+        .agents_observe(false)
+        .agents_control(true)
+        .build()
+        .expect("agent host");
+    assert!(<WasiHost as observe::Host>::agents(&mut control_only).is_err());
+    assert!(<WasiHost as control::Host>::interrupt(&mut control_only, "op-7f3a".into()).is_ok());
+
+    let mut metric_host = WasiHostBuilder::new(WasiHostPolicy::default())
+        .agents(Box::new(FixtureAgents::new()))
+        .agents_metrics(true)
+        .build()
+        .expect("agent host");
+    let report = <WasiHost as metrics::Host>::stats(&mut metric_host, None, None).expect("metrics");
     assert!(report.agents >= 1);
 }
