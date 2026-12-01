@@ -7947,6 +7947,7 @@ dependencies = [
  "serde",
  "serde_json",
  "soil",
+ "soil-agent-host",
  "soil-agent-records",
  "soil-command",
  "soil-dev-host",

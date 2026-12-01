@@ -102,6 +102,22 @@ impl CommandService {
                 |state| state,
             )?;
         }
+        #[cfg(feature = "agents")]
+        if self.builder.has_agents_observe() {
+            crate::agents::add_observe_to_linker(&mut linker).context("link soil:agents/observe")?;
+        }
+        #[cfg(feature = "agents")]
+        if self.builder.has_agents_control() {
+            crate::agents::add_control_to_linker(&mut linker).context("link soil:agents/control")?;
+        }
+        #[cfg(feature = "agents")]
+        if self.builder.has_agents_metrics() {
+            crate::agents::add_metrics_to_linker(&mut linker).context("link soil:agents/metrics")?;
+        }
+        #[cfg(feature = "agents")]
+        if self.builder.has_agents_dispatch() {
+            crate::agents::add_dispatch_to_linker(&mut linker).context("link soil:agents/dispatch")?;
+        }
 
         let mut store = Store::new(&self.engine, self.builder.build()?);
         let instance = linker

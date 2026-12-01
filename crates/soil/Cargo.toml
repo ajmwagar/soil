@@ -14,6 +14,7 @@ default = [
     "principal",
     "http",
     "wasi",
+    "agents",
     "model2vec",
     "cli",
 ]
@@ -54,6 +55,8 @@ dispatch = ["wasi", "dep:soil-agent-host"]
 # The ACP client: one harness conversation over stdio, normalized into the same
 # agent record every other adapter speaks. Host-side only.
 acp = ["dep:soil-agent-host"]
+# canonical soil:agents binding for WASI HTTP hosts
+agents = ["wasi", "vfs", "dep:soil-agent-host"]
 creds = ["dep:base64", "dep:ed25519-dalek", "dep:hmac", "dep:sha2", "dep:tempfile"]
 # The WASI p2 profile around the capabilities: `wasi:http` in and out,
 # clocks, filesystem, sockets, the credential and bus sessions, and the policy
@@ -82,6 +85,8 @@ cli = [
     "records",
     "http",
     "wasi",
+    "acp",
+    "agents",
     "dep:clap",
     "dep:tiny_http",
     "dep:tokio",
