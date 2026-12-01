@@ -215,6 +215,18 @@ impl HttpService {
                 HasSelf<super::host::WasiHost>,
             >(&mut linker, |state| state)?;
         }
+        if builder.has_agents_observe() {
+            crate::agents::add_observe_to_linker(&mut linker).context("link soil:agents/observe")?;
+        }
+        if builder.has_agents_control() {
+            crate::agents::add_control_to_linker(&mut linker).context("link soil:agents/control")?;
+        }
+        if builder.has_agents_metrics() {
+            crate::agents::add_metrics_to_linker(&mut linker).context("link soil:agents/metrics")?;
+        }
+        if builder.has_agents_dispatch() {
+            crate::agents::add_dispatch_to_linker(&mut linker).context("link soil:agents/dispatch")?;
+        }
         let pre = ProxyPre::new(linker.instantiate_pre(&component)?)
             .map_err(anyhow::Error::from)
             .context("component must export wasi:http/incoming-handler")?;

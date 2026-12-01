@@ -17,7 +17,7 @@ anyhow = "1"
 # outliving the node it advertises.
 libc = "0.2"
 fungos-vfs = { git = "https://github.com/mycelium-linux/fungos-vfs.git", rev = "8ad45a7fb1ce01fbbc6f764d10524baf5a24c0af" }
-soil = { path = "../soil" }
+soil = { path = "../soil", features = ["acp"] }
 serde = { version = "1", features = ["derive"] }
 # Hosting any `.spore`: the launcher is the generic one, so it links the host
 # instead of re-implementing it per product.
@@ -35,6 +35,7 @@ soil-command = { path = "../soil-command" }
 canvas-winit = { path = "../canvas-winit" }
 soil-webgpu = { path = "../soil-webgpu" }
 soil-agent-records = { path = "../soil-agent-records" }
+soil-agent-host = { path = "../soil-agent-host" }
 image = { version = "0.25", default-features = false, features = ["png"] }
 pollster = "0.4"
 http = "1"

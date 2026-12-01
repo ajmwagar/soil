@@ -66,6 +66,10 @@ pub struct Run {
     /// binary is one runner: which surfaces it lands on is a request, not a
     /// separate executable.
     pub present: crate::present::Request,
+    /// `soil:agents` provider for the HTTP surface: `acp` or `recorded`.
+    pub agents: Option<String>,
+    /// ACP HTTP endpoint for `--agents acp`.
+    pub acp_url: Option<String>,
 }
 
 pub fn parse(args: &[String]) -> Result<(PathBuf, Run)> {
@@ -78,6 +82,8 @@ pub fn parse(args: &[String]) -> Result<(PathBuf, Run)> {
         bail!("usage: soil spore run <spore-dir|package.spore> [options]");
     };
     let mut run = Run {
+        agents: None,
+        acp_url: None,
         listen: None,
         unibus_config: None,
         hubs: Vec::new(),
@@ -256,6 +262,14 @@ pub fn parse(args: &[String]) -> Result<(PathBuf, Run)> {
             // `soil:agents`. Needs `--records ROOT` beside it.
             "--agent-session" => {
                 run.present.agent_session = Some(value(index + 1)?);
+                index += 2;
+            }
+            "--agents" => {
+                run.agents = Some(value(index + 1)?);
+                index += 2;
+            }
+            "--acp-url" => {
+                run.acp_url = Some(value(index + 1)?);
                 index += 2;
             }
             "--bind" => {
@@ -868,6 +882,33 @@ async fn serve(spore: Spore, run: Run) -> Result<()> {
                 },
             )?,
         );
+    }
+    if let Some(provider) = run.agents.as_deref() {
+        let grants = &spore.manifest.grants;
+        let observe = grants.contains_key("soil:agents") || grants.contains_key("soil:agents.observe");
+        let control = grants.contains_key("soil:agents.control");
+        if !observe && !control {
+            bail!("--agents {provider} needs a soil:agents or soil:agents.observe grant");
+        }
+        let backend: Box<dyn soil_agent_host::AgentBackend> = match provider {
+            "acp" => {
+                let url = run.acp_url.as_deref().unwrap_or("http://127.0.0.1:47821");
+                Box::new(::soil::acp::AcpBackend::attach_http(url).map_err(|error| anyhow::anyhow!("attach ACP at {url}: {error}"))?)
+            }
+            "recorded" => {
+                let session = run.present.agent_session.as_deref().ok_or_else(|| anyhow::anyhow!("--agents recorded needs --agent-session ID|all"))?;
+                let root = run.present.records_root.clone().or_else(crate::present::default_records_root).ok_or_else(|| anyhow::anyhow!("--agents recorded needs --records ROOT"))?;
+                if session == "all" {
+                    Box::new(soil_agent_records::RecordedSessions::open(&root).with_context(|| format!("open recorded sessions in {}", root.display()))?)
+                } else {
+                    Box::new(soil_agent_records::RecordsAgents::open(&root, session).with_context(|| format!("open the transcript of {session} in {}", root.display()))?)
+                }
+            }
+            other => bail!("unknown --agents provider {other:?}; use acp or recorded"),
+        };
+        builder = builder.agents(backend).agents_control(control)
+            .agents_metrics(grants.contains_key("soil:agents.metrics"))
+            .agents_dispatch(grants.contains_key("soil:agents.dispatch"));
     }
     let service = Arc::new(
         HttpService::from_bytes_named(spore.manifest.spore.id.clone(), &wasm, builder)
