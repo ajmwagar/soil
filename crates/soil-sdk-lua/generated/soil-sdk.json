@@ -821,6 +821,10 @@
                 {
                   "name": "conversation",
                   "type": "string"
+                },
+                {
+                  "name": "parent",
+                  "type": "option<string>"
                 }
               ],
               "kind": "record",
@@ -848,6 +852,10 @@
                 },
                 {
                   "name": "model",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "parent",
                   "type": "option<string>"
                 }
               ],
@@ -1263,6 +1271,10 @@
                 {
                   "name": "owner",
                   "type": "option<owner>"
+                },
+                {
+                  "name": "parent",
+                  "type": "option<string>"
                 },
                 {
                   "name": "activity",

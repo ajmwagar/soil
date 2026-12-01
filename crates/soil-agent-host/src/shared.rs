@@ -225,6 +225,7 @@ mod tests {
                 phase: Phase::Idle,
                 goal: None,
                 owner: None,
+                parent: None,
                 activity: Vec::new(),
                 prompts: Vec::new(),
                 usage: Usage::default(),
@@ -263,6 +264,7 @@ mod tests {
                 environment: "boat".to_string(),
                 title: Some("lane".to_string()),
                 model: None,
+                parent: None,
             })
             .expect("create");
 
@@ -288,6 +290,7 @@ mod tests {
                 phase: Phase::Idle,
                 goal: None,
                 owner: None,
+                parent: None,
                 activity: Vec::new(),
                 prompts: Vec::new(),
                 usage: Usage::default(),
@@ -301,6 +304,7 @@ mod tests {
                 title,
                 workspace: None,
                 model: None,
+                parent: None,
             })
         }
     }

@@ -18,6 +18,12 @@ goal, activity, prompts, usage — plus the three things a person may do to it
 (answer, send, interrupt). An **adapter** translates one harness into it. Views
 are written against the contract and never learn which harness is underneath.
 
+The agent record carries one hierarchy relation: `parent`. A Director or PM
+row is the parent of the children it dispatched; a root has no parent. The field
+is an observation recorded by the host or adapter, not process authority and not
+a dashboard-local org chart. Absence stays absent: a view must not infer a
+parent from a workspace path, a process tree, or a PM state directory.
+
 Two interfaces, so the authority splits with the grant:
 
 | Interface | Needs | Functions |

@@ -164,6 +164,7 @@ fn agent(value: soil_agent_host::Agent) -> types::Agent {
             set_at_ms: goal.set_at_ms,
         }),
         owner: value.owner.map(owner),
+        parent: value.parent,
         activity: value
             .activity
             .into_iter()
@@ -207,9 +208,9 @@ fn agent(value: soil_agent_host::Agent) -> types::Agent {
             input_tokens: value.usage.input_tokens,
             output_tokens: value.usage.output_tokens,
             turns: value.usage.turns,
-            tool_calls: 0,
-            tool_errors: 0,
-            model_time_ms: 0,
+            tool_calls: value.usage.tool_calls,
+            tool_errors: value.usage.tool_errors,
+            model_time_ms: value.usage.model_time_ms,
         },
         revision: value.revision,
         started_at_ms: value.started_at_ms,
@@ -269,6 +270,7 @@ impl observe::Host for WasiHost {
                                 phase: soil_agent_host::Phase::Idle,
                                 goal: None,
                                 owner: None,
+                                parent: None,
                                 activity: Vec::new(),
                                 prompts: vec![prompt],
                                 usage: Default::default(),
