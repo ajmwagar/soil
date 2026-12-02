@@ -1,0 +1,23 @@
+[package]
+name = "manimgx-take"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "Low-level ManimGX take writer and inspector; no Python"
+publish = false
+
+[lib]
+name = "manimgx_take"
+path = "src/lib.rs"
+
+[[bin]]
+name = "manimgx-take"
+path = "src/main.rs"
+
+[dev-dependencies]
+ruzstd = "0.9"
+
+[dependencies]
+base64 = "0.22"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
