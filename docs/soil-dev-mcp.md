@@ -59,6 +59,16 @@ MCP (streamable HTTP, JSON-RPC, loopback only, `POST /mcp`):
 | `soil_dev_apply` | `apply` + `--enable-apply` | checkpoint the function table, evaluate changed forms, write the source atomically; a failure restores the checkpoint and writes nothing |
 | `soil_dev_rollback` | `apply` + `--enable-apply` | restore the previous applied revision |
 | `soil_dev_export` | `read` | current/staged diff, `spore.toml` digest, git HEAD/commit when the source is in a checkout |
+| `soil_symbols` | `read` | fingerprints of every definition in the live image; what a patch binds to |
+| `soil_patch_list` / `soil_patch_inspect` | `read` | installed durable patches, activation, quarantine, evidence |
+| `soil_patch_install` | `patch` | verify + store an immutable signed manifest/payload, run its tests, record evidence |
+| `soil_patch_test` | `patch` | re-run a patch's tests in a disposable composition |
+| `soil_patch_enable` / `soil_patch_disable` / `soil_patch_reorder` / `soil_patch_rollback` | `patch` | CAS-guarded activation changes that recompose base + patches |
+| `soil_patch_export` | `read` | reviewable diff for selected patches; no commit, no merge |
+
+Durable patches are documented in [`soil-patches.md`](soil-patches.md); the
+two-tweak canary is [`soil-patches-canary.md`](soil-patches-canary.md). They are
+off unless the process is started with `--spore-id` and `--patch-root`.
 
 Also `GET /healthz` on the same loopback listener (instance, revision, uptime).
 
@@ -129,7 +139,7 @@ Reproduce:
 
 ```sh
 export CMAKE_POLICY_VERSION_MINIMUM=3.5   # audiopus_sys in this workspace
-cargo test -p soil-lang --test soil_dev_mcp --test runtime
+cargo test -p soil-lang --test soil_dev_mcp --test soil_patches --test runtime
 
 cp crates/soil-lang/examples/harness.soil /tmp/image.soil
 cat > /tmp/subjects.json <<'JSON'

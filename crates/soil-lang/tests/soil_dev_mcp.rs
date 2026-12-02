@@ -453,9 +453,17 @@ fn a_checkout_is_not_written_without_the_repo_flag() {
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(dir.join(".git/refs/heads")).unwrap();
     fs::write(dir.join(".git/HEAD"), "ref: refs/heads/main\n").unwrap();
-    fs::write(dir.join(".git/refs/heads/main"), "1111111111111111111111111111111111111111\n").unwrap();
+    fs::write(
+        dir.join(".git/refs/heads/main"),
+        "1111111111111111111111111111111111111111\n",
+    )
+    .unwrap();
     let source = dir.join("image.soil");
-    fs::write(&source, "(defun answer () 41)\n(defun label (n) (str \"n=\" n))\n").unwrap();
+    fs::write(
+        &source,
+        "(defun answer () 41)\n(defun label (n) (str \"n=\" n))\n",
+    )
+    .unwrap();
 
     let mut child = Command::new(env!("CARGO_BIN_EXE_soil-dev-mcp"))
         .arg("--source")
@@ -474,7 +482,12 @@ fn a_checkout_is_not_written_without_the_repo_flag() {
     reader.read_line(&mut line).unwrap();
     let url = line.trim().trim_start_matches("soil-dev-mcp: ").to_string();
 
-    let exported = call(&url, "ffffffffffffffff-test", "soil_dev_export", serde_json::json!({}));
+    let exported = call(
+        &url,
+        "ffffffffffffffff-test",
+        "soil_dev_export",
+        serde_json::json!({}),
+    );
     assert_eq!(exported["repo"]["head"], "ref: refs/heads/main");
     assert_eq!(
         exported["repo"]["commit"],
@@ -488,9 +501,17 @@ fn a_checkout_is_not_written_without_the_repo_flag() {
         serde_json::json!({"content": "(defun answer () 42)\n(defun label (n) (str \"n=\" n))\n"}),
     );
     assert_eq!(staged["staged"], true);
-    let refused = call(&url, "ffffffffffffffff-test", "soil_dev_apply", serde_json::json!({}));
+    let refused = call(
+        &url,
+        "ffffffffffffffff-test",
+        "soil_dev_apply",
+        serde_json::json!({}),
+    );
     let message = refused["error"].as_str().unwrap();
-    assert!(message.contains("--allow-repo-write"), "unexpected refusal: {message}");
+    assert!(
+        message.contains("--allow-repo-write"),
+        "unexpected refusal: {message}"
+    );
     assert_eq!(
         fs::read_to_string(&source).unwrap(),
         "(defun answer () 41)\n(defun label (n) (str \"n=\" n))\n"
@@ -507,8 +528,16 @@ fn a_worktree_gitfile_binds_the_patch_to_its_commit() {
     let gitdir = dir.join("gitdir");
     fs::create_dir_all(&checkout).unwrap();
     fs::create_dir_all(&gitdir).unwrap();
-    fs::write(checkout.join(".git"), format!("gitdir: {}\n", gitdir.display())).unwrap();
-    fs::write(gitdir.join("HEAD"), "2222222222222222222222222222222222222222\n").unwrap();
+    fs::write(
+        checkout.join(".git"),
+        format!("gitdir: {}\n", gitdir.display()),
+    )
+    .unwrap();
+    fs::write(
+        gitdir.join("HEAD"),
+        "2222222222222222222222222222222222222222\n",
+    )
+    .unwrap();
     let source = checkout.join("image.soil");
     fs::write(&source, "(defun answer () 41)\n").unwrap();
 
@@ -527,7 +556,12 @@ fn a_worktree_gitfile_binds_the_patch_to_its_commit() {
     let mut line = String::new();
     reader.read_line(&mut line).unwrap();
     let url = line.trim().trim_start_matches("soil-dev-mcp: ").to_string();
-    let exported = call(&url, "gggggggggggggggg-test", "soil_dev_export", serde_json::json!({}));
+    let exported = call(
+        &url,
+        "gggggggggggggggg-test",
+        "soil_dev_export",
+        serde_json::json!({}),
+    );
     assert_eq!(exported["repo"]["root"], checkout.display().to_string());
     assert_eq!(
         exported["repo"]["commit"],

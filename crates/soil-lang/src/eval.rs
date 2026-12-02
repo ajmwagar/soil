@@ -166,6 +166,29 @@ impl Runtime {
         Ok(())
     }
 
+    /// Drop every definition, returning the image to an empty program. The
+    /// patch composer rebuilds `base + enabled patches` from here, which is what
+    /// makes disable deterministic instead of a subtraction over live state.
+    pub fn reset_functions(&mut self) {
+        self.functions.clear();
+    }
+
+    /// Move a definition to a private name. A `wrap` patch uses this to keep the
+    /// original callable while the public name becomes the wrapper.
+    pub fn rename_function(&mut self, from: &str, to: &str) -> Result<()> {
+        if self.functions.contains_key(to) {
+            bail!("cannot rename `{from}` to `{to}`: the target name is already defined");
+        }
+        let function = self
+            .functions
+            .remove(from)
+            .ok_or_else(|| anyhow!("unknown function `{from}`"))?;
+        let mut function = function;
+        function.name = to.to_string();
+        self.functions.insert(to.to_string(), function);
+        Ok(())
+    }
+
     pub fn has_function(&self, name: &str) -> bool {
         self.functions.contains_key(name)
     }

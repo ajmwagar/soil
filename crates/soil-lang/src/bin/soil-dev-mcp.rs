@@ -47,7 +47,9 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use soil_lang::patch::{self, Manifest, PatchStore, Payload, StoredPatch};
 use soil_lang::sexp::{Value, parse_document};
 use soil_lang::{FakeHost, Host, HostChain, NativeHost, Runtime, SoilRecordsHost, SystemTimeHost};
 
@@ -62,6 +64,7 @@ struct Perms {
     eval: bool,
     stage: bool,
     apply: bool,
+    patch: bool,
 }
 
 impl Perms {
@@ -74,7 +77,8 @@ impl Perms {
                 "eval" => perms.eval = true,
                 "stage" => perms.stage = true,
                 "apply" => perms.apply = true,
-                other => bail!("unknown permission `{other}` (read, eval, stage, apply)"),
+                "patch" => perms.patch = true,
+                other => bail!("unknown permission `{other}` (read, eval, stage, apply, patch)"),
             }
         }
         Ok(perms)
@@ -93,6 +97,9 @@ impl Perms {
         }
         if self.apply {
             names.push("apply");
+        }
+        if self.patch {
+            names.push("patch");
         }
         names
     }
@@ -135,6 +142,79 @@ struct History {
     revision: String,
 }
 
+/// Per-instance patch activation. This is deliberately a separate file from the
+/// immutable patch payloads: the payload is shared and content-addressed, the
+/// activation is per desktop and owned by Loam in production.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct Activation {
+    spore: String,
+    base: String,
+    /// Ordered. Composition is exactly this list.
+    enabled: Vec<String>,
+    generation: u64,
+    #[serde(default)]
+    history: Vec<Vec<String>>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+struct TestResult {
+    name: String,
+    expect: String,
+    actual: Option<String>,
+    ok: bool,
+    error: Option<String>,
+}
+
+struct TestEvidence {
+    all_passed: bool,
+    results: Vec<TestResult>,
+    effective: String,
+    digest: String,
+}
+
+impl TestEvidence {
+    fn digest(&self) -> Result<String> {
+        patch::cid_of_value(&serde_json::to_value(&self.results)?)
+    }
+    fn value(&self) -> serde_json::Value {
+        serde_json::json!(self.results)
+    }
+}
+
+fn load_activation(path: &Path, spore: &str, base: &str) -> Result<Activation> {
+    if !path.is_file() {
+        return Ok(Activation {
+            spore: spore.to_string(),
+            base: base.to_string(),
+            ..Activation::default()
+        });
+    }
+    let bytes = fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    let mut activation: Activation =
+        serde_json::from_slice(&bytes).with_context(|| format!("parse {}", path.display()))?;
+    if !activation.spore.is_empty() && activation.spore != spore {
+        bail!(
+            "activation state {} belongs to Spore `{}`, not `{spore}`",
+            path.display(),
+            activation.spore
+        );
+    }
+    activation.spore = spore.to_string();
+    Ok(activation)
+}
+
+fn decode_key(text: &str) -> Result<[u8; 32]> {
+    if text.len() != 64 {
+        bail!("key needs 64 hex characters, got {}", text.len());
+    }
+    let mut bytes = [0u8; 32];
+    for (index, byte) in bytes.iter_mut().enumerate() {
+        *byte = u8::from_str_radix(&text[index * 2..index * 2 + 2], 16)
+            .context("key contains a non-hex digit")?;
+    }
+    Ok(bytes)
+}
+
 struct Instance {
     name: String,
     source: PathBuf,
@@ -151,6 +231,14 @@ struct Instance {
     grants: Vec<String>,
     apply_enabled: bool,
     allow_repo_write: bool,
+    spore_id: String,
+    store: Option<PatchStore>,
+    state_path: PathBuf,
+    trusted_keys: Vec<[u8; 32]>,
+    allow_unsigned: bool,
+    activation: Activation,
+    quarantined: Vec<patch::Quarantine>,
+    effective: String,
 }
 
 impl Instance {
@@ -165,6 +253,11 @@ impl Instance {
         limits: Limits,
         apply_enabled: bool,
         allow_repo_write: bool,
+        spore_id: String,
+        store: Option<PatchStore>,
+        state_path: PathBuf,
+        trusted_keys: Vec<[u8; 32]>,
+        allow_unsigned: bool,
     ) -> Result<Self> {
         let mut instance = Self {
             name,
@@ -182,6 +275,14 @@ impl Instance {
             grants,
             apply_enabled,
             allow_repo_write,
+            spore_id,
+            store,
+            state_path,
+            trusted_keys,
+            allow_unsigned,
+            activation: Activation::default(),
+            quarantined: Vec::new(),
+            effective: String::new(),
         };
         instance.runtime.clear_budget();
         for prelude in preludes {
@@ -202,6 +303,12 @@ impl Instance {
         let document = parse_document(&bytes)?;
         instance.runtime.load(&bytes)?;
         instance.forms = form_map(&document);
+        instance.effective = instance.revision.clone();
+        if instance.store.is_some() {
+            instance.activation =
+                load_activation(&instance.state_path, &instance.spore_id, &instance.revision)?;
+            instance.recompose("system")?;
+        }
         instance.audit(
             "system",
             "open",
@@ -267,6 +374,7 @@ impl Instance {
                 "max_source_bytes": self.limits.source_bytes,
                 "memory": "unbounded by this host (Rust heap)",
             },
+            "patches": self.patch_state(),
             "apply_enabled": self.apply_enabled,
             "evaluations": self.evaluations,
             "uptime_ms": self.started.elapsed().as_millis() as u64,
@@ -439,6 +547,18 @@ impl Instance {
             .unwrap_or_default();
         self.revision = staged.revision.clone();
         self.generation += 1;
+        let mut patch_report = serde_json::Value::Null;
+        if self.store.is_some() {
+            self.activation.base = self.revision.clone();
+            self.activation.generation += 1;
+            self.recompose(subject)?;
+            self.save_activation()?;
+            patch_report = serde_json::json!({
+                "enabled": self.activation.enabled,
+                "effective_revision": self.effective,
+                "quarantined": self.quarantined,
+            });
+        }
         self.audit(
             subject,
             "apply",
@@ -455,6 +575,7 @@ impl Instance {
             "changed_forms": changed,
             "value": soil_lang::to_json(&value),
             "source": self.source.display().to_string(),
+            "patches": patch_report,
             "note": "hot source reload of changed forms into this image; a running Spore is replaced by `loam edit apply`",
         }))
     }
@@ -477,6 +598,18 @@ impl Instance {
             .unwrap_or_default();
         self.revision = previous.revision;
         self.generation += 1;
+        let mut patch_report = serde_json::Value::Null;
+        if self.store.is_some() {
+            self.activation.base = self.revision.clone();
+            self.activation.generation += 1;
+            self.recompose(subject)?;
+            self.save_activation()?;
+            patch_report = serde_json::json!({
+                "enabled": self.activation.enabled,
+                "effective_revision": self.effective,
+                "quarantined": self.quarantined,
+            });
+        }
         self.audit(
             subject,
             "rollback",
@@ -489,6 +622,7 @@ impl Instance {
             "rolled_back": true,
             "revision": self.revision,
             "generation": self.generation,
+            "patches": patch_report,
         }))
     }
 
@@ -571,6 +705,534 @@ impl Instance {
             })),
             "repo": repo_binding(&self.source),
         })
+    }
+
+    /// Symbol fingerprints of the live image. Patch authors bind operations to
+    /// these values; they are computed from the parsed form, not the raw text,
+    /// so whitespace and comments do not invalidate a tweak.
+    fn symbols(&self) -> serde_json::Value {
+        let symbols: serde_json::Map<String, serde_json::Value> = self
+            .forms
+            .iter()
+            .map(|(name, form)| (name.clone(), serde_json::json!(patch::fingerprint(form))))
+            .collect();
+        serde_json::json!({
+            "base_revision": self.revision,
+            "effective_revision": self.effective,
+            "symbols": symbols,
+        })
+    }
+
+    // ---- durable patches -------------------------------------------------
+
+    fn patch_state(&self) -> serde_json::Value {
+        serde_json::json!({
+            "spore": self.spore_id,
+            "store": self.store.as_ref().map(|store| store.root.display().to_string()),
+            "state": self.state_path.display().to_string(),
+            "activation_generation": self.activation.generation,
+            "enabled": self.activation.enabled,
+            "effective_revision": self.effective,
+            "quarantined": self.quarantined,
+            "note": "payloads are immutable and content-addressed; this activation is per instance",
+        })
+    }
+
+    fn store(&self) -> Result<&PatchStore> {
+        self.store
+            .as_ref()
+            .context("this image has no --patch-root; durable patches are disabled")
+    }
+
+    /// Rebuild the live image as `base + ordered enabled patches`. Deterministic:
+    /// the same base, activation list, and payloads produce the same functions
+    /// and the same effective revision.
+    fn recompose(&mut self, subject: &str) -> Result<()> {
+        let Some(store) = &self.store else {
+            self.effective = self.revision.clone();
+            return Ok(());
+        };
+        let store = PatchStore::new(store.root.clone());
+        let base = fs::read_to_string(&self.source)?;
+        let mut patches = Vec::new();
+        let mut quarantined = Vec::new();
+        for cid in &self.activation.enabled {
+            match store.load(cid, &self.trusted_keys, self.allow_unsigned) {
+                Ok(patch) => patches.push(patch),
+                Err(error) => quarantined.push(patch::Quarantine {
+                    cid: cid.clone(),
+                    name: "?".into(),
+                    reason: format!("cannot load: {error:#}"),
+                }),
+            }
+        }
+        let report = patch::compose(
+            &mut self.runtime,
+            &base,
+            &self.revision,
+            &patches,
+            &self.spore_id,
+            &self.grants,
+            self.limits.apply_steps,
+            self.limits.depth,
+        )?;
+        self.forms = report.forms;
+        quarantined.extend(report.quarantined);
+        self.quarantined = quarantined;
+        self.effective = report.effective;
+        self.audit(
+            subject,
+            "compose",
+            &serde_json::json!({
+                "base": self.revision,
+                "enabled": self.activation.enabled,
+                "applied": report.applied,
+                "effective": self.effective,
+                "quarantined": self.quarantined,
+            }),
+        )?;
+        Ok(())
+    }
+
+    fn save_activation(&self) -> Result<()> {
+        if let Some(parent) = self.state_path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let bytes = serde_json::to_vec_pretty(&self.activation)?;
+        write_atomic(&self.state_path, &bytes)
+    }
+
+    fn check_generation(&self, expected: Option<u64>) -> Result<()> {
+        if let Some(expected) = expected
+            && expected != self.activation.generation
+        {
+            bail!(
+                "stale activation generation: expected {expected}, current {}",
+                self.activation.generation
+            );
+        }
+        Ok(())
+    }
+
+    fn patch_install(
+        &mut self,
+        manifest: &serde_json::Value,
+        payload: &serde_json::Value,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        let store = self
+            .store
+            .clone()
+            .context("this image has no --patch-root; durable patches are disabled")?;
+        let manifest: Manifest = serde_json::from_value(manifest.clone())
+            .context("manifest does not match the soil.patch schema")?;
+        let payload: Payload = serde_json::from_value(payload.clone())
+            .context("payload does not match { ops: [...] }")?;
+        if manifest.spore != self.spore_id {
+            bail!(
+                "patch targets Spore `{}`, this image is `{}`",
+                manifest.spore,
+                self.spore_id
+            );
+        }
+        for grant in &manifest.grants {
+            if !self.grants.iter().any(|granted| granted == grant) {
+                bail!("patch asks for `{grant}`, which this image was not granted");
+            }
+        }
+        let stored = store.install(&manifest, &payload, &self.trusted_keys, self.allow_unsigned)?;
+        let evidence = self.run_patch_tests(&stored)?;
+        if !evidence.all_passed {
+            bail!(
+                "patch `{}` failed its own tests: {}",
+                stored.manifest.name,
+                evidence
+                    .results
+                    .iter()
+                    .filter(|result| !result.ok)
+                    .map(|result| format!(
+                        "{} (expected {:?}, got {:?}{})",
+                        result.name,
+                        result.expect,
+                        result.actual,
+                        result
+                            .error
+                            .as_ref()
+                            .map(|error| format!(", {error}"))
+                            .unwrap_or_default()
+                    ))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            );
+        }
+        let evidence_path = store.patch_dir(&stored.cid).join("evidence.json");
+        let evidence_value = serde_json::json!({
+            "cid": stored.cid,
+            "base": self.revision,
+            "effective": evidence.effective,
+            "ran_at_ms": now_ms(),
+            "results": evidence.results,
+            "digest": evidence.digest,
+        });
+        write_atomic(&evidence_path, &serde_json::to_vec_pretty(&evidence_value)?)?;
+        self.audit(
+            subject,
+            "patch.install",
+            &serde_json::json!({
+                "cid": stored.cid,
+                "name": stored.manifest.name,
+                "verified": stored.verified,
+                "evidence": evidence.digest,
+            }),
+        )?;
+        Ok(serde_json::json!({
+            "installed": true,
+            "cid": stored.cid,
+            "name": stored.manifest.name,
+            "version": stored.manifest.version,
+            "verified": stored.verified,
+            "payload": stored.manifest.payload,
+            "tests": evidence.value(),
+            "evidence": evidence_path.display().to_string(),
+            "enabled": self.activation.enabled.iter().any(|cid| cid == &stored.cid),
+        }))
+    }
+
+    fn run_patch_tests(&mut self, stored: &StoredPatch) -> Result<TestEvidence> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        let checkpoint = self.runtime.snapshot_functions();
+        let forms_before = self.forms.clone();
+        let mut patches = Vec::new();
+        for cid in &self.activation.enabled {
+            if cid == &stored.cid {
+                continue;
+            }
+            if let Ok(patch) = store.load(cid, &self.trusted_keys, self.allow_unsigned) {
+                patches.push(patch);
+            }
+        }
+        patches.push(stored.clone());
+        let base = fs::read_to_string(&self.source)?;
+        let report = patch::compose(
+            &mut self.runtime,
+            &base,
+            &self.revision,
+            &patches,
+            &self.spore_id,
+            &self.grants,
+            self.limits.apply_steps,
+            self.limits.depth,
+        )?;
+        if let Some(quarantine) = report
+            .quarantined
+            .iter()
+            .find(|quarantine| quarantine.cid == stored.cid)
+        {
+            let reason = quarantine.reason.clone();
+            self.runtime.restore_functions(checkpoint);
+            self.forms = forms_before;
+            self.recompose("system")?;
+            bail!("patch is incompatible with this image: {reason}");
+        }
+        let mut results = Vec::new();
+        for test in &stored.manifest.tests {
+            let outcome = self.eval_in_composition(&test.source);
+            let (ok, actual, error) = match outcome {
+                Ok(value) => {
+                    let actual = format!("{value}");
+                    (actual == test.expect.trim(), Some(actual), None)
+                }
+                Err(error) => (false, None, Some(brief_error(&format!("{error:#}")))),
+            };
+            results.push(TestResult {
+                name: test.name.clone(),
+                expect: test.expect.clone(),
+                actual,
+                ok,
+                error,
+            });
+        }
+        self.runtime.restore_functions(checkpoint);
+        self.forms = forms_before;
+        self.recompose("system")?;
+        let mut evidence = TestEvidence {
+            all_passed: results.iter().all(|result| result.ok),
+            results,
+            effective: report.effective,
+            digest: String::new(),
+        };
+        evidence.digest = evidence.digest()?;
+        Ok(evidence)
+    }
+
+    fn eval_in_composition(&mut self, source: &str) -> Result<Value> {
+        self.runtime.set_budget(
+            self.limits.apply_steps,
+            self.limits.depth,
+            Some(Instant::now() + self.limits.timeout),
+        );
+        let result = self.runtime.load(source);
+        self.runtime.clear_budget();
+        result
+    }
+
+    fn patch_test(&mut self, cid: &str, subject: &str) -> Result<serde_json::Value> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        let stored = store.load(cid, &self.trusted_keys, self.allow_unsigned)?;
+        let evidence = self.run_patch_tests(&stored)?;
+        self.audit(
+            subject,
+            "patch.test",
+            &serde_json::json!({
+                "cid": cid,
+                "passed": evidence.all_passed,
+                "digest": evidence.digest,
+            }),
+        )?;
+        Ok(serde_json::json!({
+            "cid": cid,
+            "passed": evidence.all_passed,
+            "digest": evidence.digest,
+            "results": evidence.value(),
+        }))
+    }
+
+    fn patch_enable(
+        &mut self,
+        cid: &str,
+        expected: Option<u64>,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        self.check_generation(expected)?;
+        if self.activation.enabled.iter().any(|enabled| enabled == cid) {
+            bail!("patch {cid} is already enabled");
+        }
+        store.load(cid, &self.trusted_keys, self.allow_unsigned)?;
+        let previous = self.activation.clone();
+        self.activation
+            .history
+            .push(self.activation.enabled.clone());
+        if self.activation.history.len() > MAX_HISTORY {
+            self.activation.history.remove(0);
+        }
+        self.activation.enabled.push(cid.to_string());
+        self.activation.generation += 1;
+        if let Err(error) = self.recompose(subject) {
+            self.activation = previous;
+            let _ = self.recompose("system");
+            return Err(error);
+        }
+        if let Some(quarantine) = self.quarantined.iter().find(|item| item.cid == cid) {
+            let reason = quarantine.reason.clone();
+            self.activation = previous;
+            let _ = self.recompose("system");
+            bail!("cannot enable {cid}: {reason}");
+        }
+        self.save_activation()?;
+        self.audit(
+            subject,
+            "patch.enable",
+            &serde_json::json!({
+                "cid": cid,
+                "generation": self.activation.generation,
+                "effective": self.effective,
+            }),
+        )?;
+        Ok(self.patch_state())
+    }
+
+    fn patch_disable(
+        &mut self,
+        cid: &str,
+        expected: Option<u64>,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        self.store()?;
+        self.check_generation(expected)?;
+        if !self.activation.enabled.iter().any(|enabled| enabled == cid) {
+            bail!("patch {cid} is not enabled");
+        }
+        let previous = self.activation.clone();
+        self.activation
+            .history
+            .push(self.activation.enabled.clone());
+        if self.activation.history.len() > MAX_HISTORY {
+            self.activation.history.remove(0);
+        }
+        self.activation.enabled.retain(|enabled| enabled != cid);
+        self.activation.generation += 1;
+        if let Err(error) = self.recompose(subject) {
+            self.activation = previous;
+            let _ = self.recompose("system");
+            return Err(error);
+        }
+        self.save_activation()?;
+        self.audit(
+            subject,
+            "patch.disable",
+            &serde_json::json!({
+                "cid": cid,
+                "generation": self.activation.generation,
+                "effective": self.effective,
+            }),
+        )?;
+        Ok(self.patch_state())
+    }
+
+    fn patch_reorder(
+        &mut self,
+        cids: Vec<String>,
+        expected: Option<u64>,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        self.store()?;
+        self.check_generation(expected)?;
+        let mut previous_set = self.activation.enabled.clone();
+        let mut requested = cids.clone();
+        previous_set.sort();
+        requested.sort();
+        if previous_set != requested {
+            bail!(
+                "reorder must be a permutation of the enabled set ({:?}), got {:?}",
+                self.activation.enabled,
+                cids
+            );
+        }
+        let previous = self.activation.clone();
+        self.activation
+            .history
+            .push(self.activation.enabled.clone());
+        if self.activation.history.len() > MAX_HISTORY {
+            self.activation.history.remove(0);
+        }
+        self.activation.enabled = cids;
+        self.activation.generation += 1;
+        if let Err(error) = self.recompose(subject) {
+            self.activation = previous;
+            let _ = self.recompose("system");
+            return Err(error);
+        }
+        if let Some(quarantine) = self.quarantined.first() {
+            let reason = format!("{} ({})", quarantine.reason, quarantine.name);
+            self.activation = previous;
+            let _ = self.recompose("system");
+            bail!("reorder would quarantine a patch: {reason}");
+        }
+        self.save_activation()?;
+        self.audit(
+            subject,
+            "patch.reorder",
+            &serde_json::json!({
+                "enabled": self.activation.enabled,
+                "generation": self.activation.generation,
+                "effective": self.effective,
+            }),
+        )?;
+        Ok(self.patch_state())
+    }
+
+    fn patch_rollback(&mut self, subject: &str) -> Result<serde_json::Value> {
+        self.store()?;
+        let previous = self
+            .activation
+            .history
+            .pop()
+            .context("no activation to roll back")?;
+        self.activation.enabled = previous;
+        self.activation.generation += 1;
+        self.recompose(subject)?;
+        self.save_activation()?;
+        self.audit(
+            subject,
+            "patch.rollback",
+            &serde_json::json!({
+                "enabled": self.activation.enabled,
+                "generation": self.activation.generation,
+                "effective": self.effective,
+                "quarantined": self.quarantined,
+            }),
+        )?;
+        Ok(self.patch_state())
+    }
+
+    fn patch_export(&self, cids: Option<Vec<String>>) -> Result<serde_json::Value> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        let selected = cids.unwrap_or_else(|| self.activation.enabled.clone());
+        let mut patches = Vec::new();
+        for cid in &selected {
+            patches.push(store.load(cid, &self.trusted_keys, self.allow_unsigned)?);
+        }
+        // Composition order is the activation order (or the caller's list):
+        // dependency order must win over the advisory `order` field.
+        let base = fs::read_to_string(&self.source)?;
+        let rendered = patch::render(
+            &base,
+            &patches,
+            &self.spore_id,
+            &self.grants,
+            &self.revision,
+        )
+        .with_context(|| format!("export order {selected:?}"))?;
+        let diff = line_diff(&base, &rendered);
+        let cids: Vec<String> = patches.iter().map(|patch| patch.cid.clone()).collect();
+        Ok(serde_json::json!({
+            "cids": cids,
+            "base_revision": self.revision,
+            "export_effective": patch::sha256_hex(
+                format!("{}:{}", self.revision, cids.join(",")).as_bytes()
+            ),
+            "diff": diff,
+            "note": "selective export only: no commit, no merge, base source unchanged",
+        }))
+    }
+
+    fn patch_list(&self) -> Result<serde_json::Value> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        let mut patches = Vec::new();
+        for cid in store.list()? {
+            let entry = store.load(&cid, &self.trusted_keys, self.allow_unsigned);
+            let (name, version, verified) = match &entry {
+                Ok(patch) => (
+                    patch.manifest.name.clone(),
+                    patch.manifest.version.clone(),
+                    patch.verified,
+                ),
+                Err(_) => ("?".into(), "?".into(), false),
+            };
+            patches.push(serde_json::json!({
+                "cid": cid,
+                "name": name,
+                "version": version,
+                "verified": verified,
+                "enabled": self.activation.enabled.iter().any(|enabled| enabled == &cid),
+                "quarantined": self.quarantined.iter().find(|item| &item.cid == &cid),
+                "load_error": entry.err().map(|error| brief_error(&format!("{error:#}"))),
+            }));
+        }
+        Ok(serde_json::json!({
+            "spore": self.spore_id,
+            "enabled": self.activation.enabled,
+            "patches": patches,
+        }))
+    }
+
+    fn patch_inspect(&self, cid: &str) -> Result<serde_json::Value> {
+        let store = PatchStore::new(self.store()?.root.clone());
+        let stored = store.load(cid, &self.trusted_keys, self.allow_unsigned)?;
+        let evidence = fs::read(store.patch_dir(cid).join("evidence.json"))
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok());
+        Ok(serde_json::json!({
+            "cid": stored.cid,
+            "manifest": stored.manifest,
+            "payload": stored.payload,
+            "verified": stored.verified,
+            "enabled": self.activation.enabled.iter().any(|enabled| enabled == cid),
+            "quarantined": self.quarantined.iter().find(|item| item.cid == cid),
+            "evidence": evidence,
+            "dir": store.patch_dir(cid).display().to_string(),
+        }))
     }
 }
 
@@ -723,7 +1385,10 @@ fn repo_binding(source: &Path) -> Option<serde_json::Value> {
         } else {
             fs::read_to_string(&dot_git)
                 .ok()
-                .and_then(|text| text.strip_prefix("gitdir: ").map(|path| path.trim().to_string()))
+                .and_then(|text| {
+                    text.strip_prefix("gitdir: ")
+                        .map(|path| path.trim().to_string())
+                })
                 .map(|path| {
                     let path = PathBuf::from(path);
                     if path.is_absolute() {
@@ -782,6 +1447,11 @@ struct Config {
     apply_enabled: bool,
     allow_remote_listen: bool,
     allow_repo_write: bool,
+    spore_id: Option<String>,
+    patch_root: Option<PathBuf>,
+    state_dir: Option<PathBuf>,
+    trust_keys: Vec<[u8; 32]>,
+    allow_unsigned: bool,
     limits: Limits,
     listen_set: bool,
 }
@@ -802,6 +1472,11 @@ fn parse_config() -> Result<Config> {
         apply_enabled: false,
         allow_remote_listen: false,
         allow_repo_write: false,
+        spore_id: None,
+        patch_root: None,
+        state_dir: None,
+        trust_keys: Vec::new(),
+        allow_unsigned: false,
         limits: Limits::default(),
         listen_set: false,
     };
@@ -843,6 +1518,15 @@ fn parse_config() -> Result<Config> {
             "--enable-apply" => config.apply_enabled = true,
             "--allow-remote-listen" => config.allow_remote_listen = true,
             "--allow-repo-write" => config.allow_repo_write = true,
+            "--spore-id" => config.spore_id = Some(value("--spore-id")?),
+            "--patch-root" => config.patch_root = Some(PathBuf::from(value("--patch-root")?)),
+            "--state-dir" => config.state_dir = Some(PathBuf::from(value("--state-dir")?)),
+            "--trust-patch-key" => {
+                let hex = value("--trust-patch-key")?;
+                let bytes = decode_key(&hex).context("--trust-patch-key wants 32 hex bytes")?;
+                config.trust_keys.push(bytes);
+            }
+            "--allow-unsigned-dev" => config.allow_unsigned = true,
             "--steps" => config.limits.steps = value("--steps")?.parse()?,
             "--apply-steps" => config.limits.apply_steps = value("--apply-steps")?.parse()?,
             "--depth" => config.limits.depth = value("--depth")?.parse()?,
@@ -859,6 +1543,8 @@ fn parse_config() -> Result<Config> {
                      \x20 [--prelude FILE]... [--load FILE]... [--records-root DIR] [--vfs-root DIR]\n\
                      \x20 [--book NAME] [--subject NAME:PERMS:TOKEN]... [--subjects-file FILE]\n\
                      \x20 [--enable-apply] [--allow-remote-listen] [--allow-repo-write]\n\
+                     \x20 [--spore-id ID --patch-root DIR [--state-dir DIR]\n\
+                     \x20  [--trust-patch-key HEX]... [--allow-unsigned-dev]]\n\
                      \x20 [--steps N] [--apply-steps N] [--depth N] [--timeout-ms N]\n\
                      \x20 [--max-source-bytes N] [--audit FILE]\n\
                      \n\
@@ -1043,6 +1729,34 @@ fn main() -> Result<()> {
             },
         );
     }
+    if config.patch_root.is_some() && config.spore_id.is_none() {
+        bail!("--patch-root needs --spore-id: a patch is bound to its target Spore");
+    }
+    let spore_id = config
+        .spore_id
+        .clone()
+        .unwrap_or_else(|| "dev.unnamed".to_string());
+    let store = config
+        .patch_root
+        .as_ref()
+        .map(|root| PatchStore::new(root.clone()));
+    let state_path = config
+        .state_dir
+        .clone()
+        .unwrap_or_else(|| {
+            config
+                .patch_root
+                .clone()
+                .unwrap_or_else(|| {
+                    config
+                        .source
+                        .parent()
+                        .unwrap_or(Path::new("."))
+                        .to_path_buf()
+                })
+                .join("instances")
+        })
+        .join(format!("{}.json", config.instance));
     let instance = Instance::open(
         config.instance.clone(),
         config.source.clone(),
@@ -1054,6 +1768,11 @@ fn main() -> Result<()> {
         config.limits,
         config.apply_enabled,
         config.allow_repo_write,
+        spore_id,
+        store,
+        state_path,
+        config.trust_keys.clone(),
+        config.allow_unsigned,
     )?;
     let mut state = ServerState {
         instance,
@@ -1236,6 +1955,81 @@ fn call_tool(
             require(subject, "read")?;
             Ok(instance.export())
         }
+        "soil_symbols" => {
+            require(subject, "read")?;
+            Ok(instance.symbols())
+        }
+        "soil_patch_list" => {
+            require(subject, "read")?;
+            instance.patch_list()
+        }
+        "soil_patch_inspect" => {
+            require(subject, "read")?;
+            let cid = string_arg(arguments, "cid")?;
+            instance.patch_inspect(cid)
+        }
+        "soil_patch_install" => {
+            require(subject, "patch")?;
+            let manifest = arguments
+                .get("manifest")
+                .context("`manifest` is required")?;
+            let payload = arguments.get("payload").context("`payload` is required")?;
+            instance.patch_install(manifest, payload, &subject.name)
+        }
+        "soil_patch_test" => {
+            require(subject, "patch")?;
+            let cid = string_arg(arguments, "cid")?;
+            instance.patch_test(cid, &subject.name)
+        }
+        "soil_patch_enable" => {
+            require(subject, "patch")?;
+            let cid = string_arg(arguments, "cid")?;
+            let expected = arguments
+                .get("expect_generation")
+                .and_then(|value| value.as_u64());
+            instance.patch_enable(cid, expected, &subject.name)
+        }
+        "soil_patch_disable" => {
+            require(subject, "patch")?;
+            let cid = string_arg(arguments, "cid")?;
+            let expected = arguments
+                .get("expect_generation")
+                .and_then(|value| value.as_u64());
+            instance.patch_disable(cid, expected, &subject.name)
+        }
+        "soil_patch_reorder" => {
+            require(subject, "patch")?;
+            let cids = arguments
+                .get("cids")
+                .and_then(|value| value.as_array())
+                .context("`cids` must be an array")?
+                .iter()
+                .map(|value| value.as_str().map(str::to_string))
+                .collect::<Option<Vec<_>>>()
+                .context("`cids` must contain strings")?;
+            let expected = arguments
+                .get("expect_generation")
+                .and_then(|value| value.as_u64());
+            instance.patch_reorder(cids, expected, &subject.name)
+        }
+        "soil_patch_rollback" => {
+            require(subject, "patch")?;
+            instance.patch_rollback(&subject.name)
+        }
+        "soil_patch_export" => {
+            require(subject, "read")?;
+            let cids = arguments
+                .get("cids")
+                .and_then(|value| value.as_array())
+                .map(|items| {
+                    items
+                        .iter()
+                        .filter_map(|value| value.as_str().map(str::to_string))
+                        .collect::<Vec<_>>()
+                })
+                .filter(|cids| !cids.is_empty());
+            instance.patch_export(cids)
+        }
         other => bail!("unknown tool: {other}"),
     }
 }
@@ -1246,6 +2040,7 @@ fn require(subject: &Subject, permission: &str) -> Result<()> {
         "eval" => subject.perms.eval,
         "stage" => subject.perms.stage,
         "apply" => subject.perms.apply,
+        "patch" => subject.perms.patch,
         _ => false,
     };
     if !allowed {
@@ -1314,6 +2109,97 @@ fn tool_specs() -> Vec<serde_json::Value> {
             "name": "soil_dev_export",
             "description": "Export the reproducible patch: current revision, staged diff, optional spore.toml digest, and repository HEAD/commit when the source lives in a git checkout. Requires the read permission. Read-only.",
             "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_symbols",
+            "description": "Return the fingerprint of every definition in the live (composed) image. A patch's replace/wrap operations bind to these fingerprints. Requires read. Read-only.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_list",
+            "description": "List installed durable patches: content id, name, version, signature status, whether each is enabled in this instance, and any quarantine diagnostic. Requires read. Read-only.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_inspect",
+            "description": "Show one patch manifest, payload operations, verification status, activation, quarantine, and recorded test evidence. Requires read. Read-only.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"cid": {"type": "string"}},
+                "required": ["cid"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_install",
+            "description": "Verify and store an immutable, content-addressed patch (manifest + payload). Checks target Spore, capability ceiling, signature against trusted keys, payload hash, and runs the manifest's own tests before storing evidence. Install does not enable. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "manifest": {"type": "object", "description": "Signed soil.patch manifest."},
+                    "payload": {"type": "object", "description": "{\"ops\": [...]} add/replace/wrap operations."}
+                },
+                "required": ["manifest", "payload"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_test",
+            "description": "Re-run a patch's declared tests in a disposable composition of base + enabled + this patch, then restore the live image. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"cid": {"type": "string"}},
+                "required": ["cid"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_enable",
+            "description": "Append a patch to this instance's ordered activation and recompose base + enabled patches from scratch. Refuses (and reverts) when the patch would be quarantined: wrong Spore, capability escalation, missing dependency, conflict, base revision change, fingerprint mismatch, or untrusted signature. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cid": {"type": "string"},
+                    "expect_generation": {"type": "integer", "description": "CAS guard on the activation generation."}
+                },
+                "required": ["cid"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_disable",
+            "description": "Remove a patch from the ordered activation and recompose from the base. The payload stays installed. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cid": {"type": "string"},
+                    "expect_generation": {"type": "integer"}
+                },
+                "required": ["cid"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_reorder",
+            "description": "Set the ordered activation to a permutation of the enabled set and recompose. Refuses (and reverts) if the new order would quarantine a patch. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cids": {"type": "array", "items": {"type": "string"}},
+                    "expect_generation": {"type": "integer"}
+                },
+                "required": ["cids"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_rollback",
+            "description": "Restore the previous activation order and recompose. Requires patch.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_export",
+            "description": "Render base + selected patches (default: enabled order) into a reviewable unified diff without touching the base file, committing, or merging. Dependencies must be included in the selection. Requires read.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cids": {"type": "array", "items": {"type": "string"}}
+                }
+            }
         }),
     ]
 }
