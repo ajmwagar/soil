@@ -1,0 +1,21 @@
+{
+  "lease_ms": 30000,
+  "providers": [
+    {
+      "provider_id": "soil-dev-image",
+      "node_id": "agora-one",
+      "producer_id": "soil-dev-mcp",
+      "transport": "streamable_http",
+      "endpoint": "http://127.0.0.1:8801/mcp",
+      "reexport_to_unibus": false,
+      "mutation_overrides": {
+        "soil_dev_inspect": "read_only",
+        "soil_dev_eval": "mutating",
+        "soil_dev_stage": "read_only",
+        "soil_dev_apply": "mutating",
+        "soil_dev_rollback": "mutating",
+        "soil_dev_export": "read_only"
+      }
+    }
+  ]
+}

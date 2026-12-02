@@ -10,6 +10,7 @@
 
 use std::collections::HashMap;
 use std::path::Path;
+use std::time::Instant;
 
 use crate::sexp::{Value, parse_all};
 use anyhow::{Context, Result, anyhow, bail};
@@ -25,7 +26,29 @@ pub struct Runtime {
     functions: HashMap<String, Function>,
     host: Box<dyn Host>,
     args: Vec<String>,
+    /// Remaining evaluation steps when a budget is installed. `None` means the
+    /// runtime is unbounded, which is what every pre-REPL caller wants.
+    fuel: Option<u64>,
+    /// Current recursion depth and its ceiling. The ceiling is always armed so
+    /// a runaway image fails with a named reason instead of a stack overflow.
+    depth: usize,
+    max_depth: usize,
+    /// Wall-clock ceiling, checked every `DEADLINE_STRIDE` steps rather than on
+    /// every call so the clock does not dominate interpretation.
+    deadline: Option<Instant>,
 }
+
+/// How often `spend` consults the wall clock.
+const DEADLINE_STRIDE: u64 = 1024;
+/// Deep enough for the harness and the bootstrap evaluator, shallow enough that
+/// an accidental infinite recursion is caught before the Rust stack is gone.
+const DEFAULT_MAX_DEPTH: usize = 128;
+
+/// Opaque snapshot of a runtime's function table, used to checkpoint an image
+/// before a staged patch is evaluated. `Runtime` owns the meaning of this value;
+/// callers only hand it back to `restore_functions`.
+#[derive(Clone)]
+pub struct FunctionSnapshot(HashMap<String, Function>);
 
 pub trait Host {
     fn granted(&self, interface: &str, function: &str) -> bool;
@@ -76,11 +99,71 @@ impl Runtime {
             functions: HashMap::new(),
             host,
             args: Vec::new(),
+            fuel: None,
+            depth: 0,
+            max_depth: DEFAULT_MAX_DEPTH,
+            deadline: None,
         }
     }
 
     pub fn set_args(&mut self, args: Vec<String>) {
         self.args = args;
+    }
+
+    /// Install a step budget and optional wall-clock ceiling for subsequent
+    /// evaluations. Both are per-image state, not global: a dev session can be
+    /// bounded while the same process keeps an unbounded internal image.
+    pub fn set_budget(&mut self, steps: u64, max_depth: usize, deadline: Option<Instant>) {
+        self.fuel = Some(steps);
+        self.max_depth = max_depth.max(1);
+        self.deadline = deadline;
+    }
+
+    pub fn clear_budget(&mut self) {
+        self.fuel = None;
+        self.max_depth = DEFAULT_MAX_DEPTH;
+        self.deadline = None;
+    }
+
+    pub fn fuel_remaining(&self) -> Option<u64> {
+        self.fuel
+    }
+
+    /// Checkpoint just the function table: the part of the image a source reload
+    /// can change. Host state (VFS writes, records) is deliberately not captured.
+    pub fn snapshot_functions(&self) -> FunctionSnapshot {
+        FunctionSnapshot(self.functions.clone())
+    }
+
+    pub fn restore_functions(&mut self, snapshot: FunctionSnapshot) {
+        self.functions = snapshot.0;
+    }
+
+    /// One evaluation step: pay fuel, enforce the recursion ceiling, and — every
+    /// `DEADLINE_STRIDE` steps — honour the wall clock. The clock check is
+    /// deliberately coarse so a bounded eval is not slowed by `Instant::now`.
+    fn spend(&mut self) -> Result<()> {
+        if let Some(remaining) = self.fuel {
+            if remaining == 0 {
+                bail!("evaluation budget exhausted: the image ran out of steps");
+            }
+            self.fuel = Some(remaining - 1);
+            if remaining % DEADLINE_STRIDE == 0
+                && let Some(deadline) = self.deadline
+                && Instant::now() >= deadline
+            {
+                self.fuel = Some(0);
+                bail!("evaluation budget exhausted: the image passed its wall-clock ceiling");
+            }
+        }
+        if self.depth >= self.max_depth {
+            self.fuel = Some(0);
+            bail!(
+                "evaluation depth limit of {} exceeded; the image did not converge",
+                self.max_depth
+            );
+        }
+        Ok(())
     }
 
     pub fn has_function(&self, name: &str) -> bool {
@@ -160,6 +243,18 @@ impl Runtime {
     }
 
     fn eval(&mut self, expression: &Value, env: &mut HashMap<String, Value>) -> Result<Value> {
+        self.spend()?;
+        self.depth += 1;
+        let result = self.eval_inner(expression, env);
+        self.depth -= 1;
+        result
+    }
+
+    fn eval_inner(
+        &mut self,
+        expression: &Value,
+        env: &mut HashMap<String, Value>,
+    ) -> Result<Value> {
         match expression {
             Value::Nil
             | Value::Bool(_)
