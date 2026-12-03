@@ -39,17 +39,21 @@
 //! `apply`/`rollback` also require `--enable-apply`. Production mutation is off
 //! by default; a token's `apply` permission alone is not enough.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fs;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use soil_lang::patch::{self, Manifest, PatchStore, Payload, StoredPatch};
+use soil_lang::patch::{
+    self, Manifest, PatchStore, Payload, Profile, ProfileConflict, ProfileOp, StoredPatch,
+};
 use soil_lang::sexp::{Value, parse_document};
 use soil_lang::{FakeHost, Host, HostChain, NativeHost, Runtime, SoilRecordsHost, SystemTimeHost};
 
@@ -181,6 +185,16 @@ impl TestEvidence {
     }
 }
 
+fn read_json_file<T: DeserializeOwned>(path: &Path) -> Result<Option<T>> {
+    if !path.is_file() {
+        return Ok(None);
+    }
+    let bytes = fs::read(path).with_context(|| format!("read {}", path.display()))?;
+    serde_json::from_slice(&bytes)
+        .map(Some)
+        .with_context(|| format!("parse {}", path.display()))
+}
+
 fn load_activation(path: &Path, spore: &str, base: &str) -> Result<Activation> {
     if !path.is_file() {
         return Ok(Activation {
@@ -239,6 +253,32 @@ struct Instance {
     activation: Activation,
     quarantined: Vec<patch::Quarantine>,
     effective: String,
+    /// None keeps the pre-sync behaviour: the activation list is the truth.
+    /// Some(device) makes the replicable profile the desired state, with
+    /// device-local overrides applied after it.
+    device_id: Option<String>,
+    profile: Profile,
+    profile_path: PathBuf,
+    overrides: BTreeMap<String, bool>,
+    overrides_path: PathBuf,
+    sync_path: PathBuf,
+    sync_state: SyncState,
+    applied_enabled: Vec<String>,
+    patch_vfs_root: Option<PathBuf>,
+    vfs_bin: String,
+}
+
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct SyncState {
+    /// Last revision this device exported to a peer/store.
+    last_export: Option<String>,
+    /// Last revision observed from each peer device.
+    peers: BTreeMap<String, String>,
+    /// Last order this device actually applied. Used as the baseline when a
+    /// concurrent reorder is conflicted, so a restart cannot let a conflict
+    /// collapse the image to nothing (and a tombstone is not undone by it).
+    #[serde(default)]
+    last_applied: Vec<String>,
 }
 
 impl Instance {
@@ -258,9 +298,19 @@ impl Instance {
         state_path: PathBuf,
         trusted_keys: Vec<[u8; 32]>,
         allow_unsigned: bool,
+        device_id: Option<String>,
+        profile_scope: String,
+        org_devices: Vec<String>,
+        patch_vfs_root: Option<PathBuf>,
+        vfs_bin: String,
+        state_root: PathBuf,
     ) -> Result<Self> {
+        let device = device_id.clone().unwrap_or_else(|| "local".to_string());
+        let profile_path = state_root.join(format!("{name}.profile.json"));
+        let overrides_path = state_root.join(format!("{name}.overrides.json"));
+        let sync_path = state_root.join(format!("{name}.sync.json"));
         let mut instance = Self {
-            name,
+            name: name.clone(),
             source: source.clone(),
             runtime: Runtime::new(host),
             revision: String::new(),
@@ -275,7 +325,6 @@ impl Instance {
             grants,
             apply_enabled,
             allow_repo_write,
-            spore_id,
             store,
             state_path,
             trusted_keys,
@@ -283,6 +332,17 @@ impl Instance {
             activation: Activation::default(),
             quarantined: Vec::new(),
             effective: String::new(),
+            device_id: device_id.clone(),
+            profile: Profile::empty(&spore_id, &device, &profile_scope, org_devices),
+            profile_path,
+            overrides: BTreeMap::new(),
+            overrides_path,
+            sync_path,
+            sync_state: SyncState::default(),
+            applied_enabled: Vec::new(),
+            spore_id,
+            patch_vfs_root,
+            vfs_bin,
         };
         instance.runtime.clear_budget();
         for prelude in preludes {
@@ -304,17 +364,63 @@ impl Instance {
         instance.runtime.load(&bytes)?;
         instance.forms = form_map(&document);
         instance.effective = instance.revision.clone();
+        if instance.device_id.is_some() {
+            if let Some(loaded) = read_json_file::<Profile>(&instance.profile_path)? {
+                if loaded.spore != instance.spore_id {
+                    bail!(
+                        "profile {} targets Spore `{}`, this image is `{}`",
+                        instance.profile_path.display(),
+                        loaded.spore,
+                        instance.spore_id
+                    );
+                }
+                instance.profile = loaded;
+            }
+            if instance.profile.scope == "org"
+                && !instance.profile.acl.iter().any(|item| item == &device)
+            {
+                bail!(
+                    "device `{device}` is not in the org ACL {:?}; refusing to open the profile",
+                    instance.profile.acl
+                );
+            }
+            instance.overrides =
+                read_json_file::<BTreeMap<String, bool>>(&instance.overrides_path)?
+                    .unwrap_or_default();
+            instance.sync_state =
+                read_json_file::<SyncState>(&instance.sync_path)?.unwrap_or_default();
+            let (desired, _) = instance.desired_with_overrides();
+            instance.activation.enabled = desired;
+            instance.activation.base = instance.revision.clone();
+        }
         if instance.store.is_some() {
-            instance.activation =
-                load_activation(&instance.state_path, &instance.spore_id, &instance.revision)?;
+            if instance.device_id.is_none() {
+                instance.activation =
+                    load_activation(&instance.state_path, &instance.spore_id, &instance.revision)?;
+            }
             instance.recompose("system")?;
+            instance.applied_enabled = instance
+                .activation
+                .enabled
+                .iter()
+                .filter(|cid| !instance.quarantined.iter().any(|item| &item.cid == *cid))
+                .cloned()
+                .collect();
+            if instance.device_id.is_some() {
+                instance.save_profile()?;
+                instance.save_sync()?;
+            }
         }
         instance.audit(
             "system",
             "open",
             &serde_json::json!({
-                "revision": instance.revision.clone(),
+                "revision": instance.revision,
+                "effective": instance.effective,
                 "source": source.display().to_string(),
+                "device": instance.device_id,
+                "enabled": instance.activation.enabled,
+                "quarantined": instance.quarantined,
             }),
         )?;
         Ok(instance)
@@ -723,6 +829,332 @@ impl Instance {
         })
     }
 
+    // ---- activation profiles --------------------------------------------
+
+    /// Enabled order for whichever layer owns activation in this process.
+    fn enabled_now(&self) -> Vec<String> {
+        if self.device_id.is_some() {
+            self.desired_with_overrides().0
+        } else {
+            self.activation.enabled.clone()
+        }
+    }
+
+    fn local_device(&self) -> &str {
+        self.device_id.as_deref().unwrap_or("local")
+    }
+
+    /// Desired enabled order from the replicable profile, then device-local
+    /// overrides. A conflicted target keeps the state this device already had:
+    /// a conflict is surfaced, never used to turn something off silently.
+    fn desired_with_overrides(&self) -> (Vec<String>, Vec<ProfileConflict>) {
+        let previous = if self.activation.enabled.is_empty() {
+            self.sync_state.last_applied.clone()
+        } else {
+            self.activation.enabled.clone()
+        };
+        let (mut enabled, conflicts) = patch::desired_state(&self.profile);
+        for conflict in &conflicts {
+            if conflict.target == "order" {
+                // Keep the previous order for the patches that are still
+                // enabled, and append newly enabled ones in profile order.
+                let mut ordered = Vec::new();
+                for cid in &previous {
+                    if enabled.contains(cid) {
+                        ordered.push(cid.clone());
+                    }
+                }
+                for cid in &enabled {
+                    if !ordered.contains(cid) {
+                        ordered.push(cid.clone());
+                    }
+                }
+                enabled = ordered;
+            } else if previous.contains(&conflict.target) && !enabled.contains(&conflict.target) {
+                let index = previous
+                    .iter()
+                    .position(|cid| cid == &conflict.target)
+                    .unwrap_or(0)
+                    .min(enabled.len());
+                enabled.insert(index, conflict.target.clone());
+            } else if !previous.contains(&conflict.target) {
+                enabled.retain(|cid| cid != &conflict.target);
+            }
+        }
+        for (cid, on) in &self.overrides {
+            if *on {
+                if !enabled.contains(cid) {
+                    enabled.push(cid.clone());
+                }
+            } else {
+                enabled.retain(|item| item != cid);
+            }
+        }
+        (enabled, conflicts)
+    }
+
+    fn save_profile(&self) -> Result<()> {
+        if self.device_id.is_none() {
+            return Ok(());
+        }
+        let bytes = serde_json::to_vec_pretty(&self.profile)?;
+        write_atomic(&self.profile_path, &bytes)?;
+        self.vfs_put(
+            &bytes,
+            &format!("profiles/{}/{}.json", self.spore_id, self.local_device()),
+        )
+    }
+
+    fn save_sync(&self) -> Result<()> {
+        if self.device_id.is_none() {
+            return Ok(());
+        }
+        write_atomic(
+            &self.sync_path,
+            &serde_json::to_vec_pretty(&self.sync_state)?,
+        )
+    }
+
+    fn vfs_put(&self, bytes: &[u8], path: &str) -> Result<()> {
+        let Some(root) = &self.patch_vfs_root else {
+            return Ok(());
+        };
+        let temporary =
+            std::env::temp_dir().join(format!("soil-vfs-{}-{}.json", std::process::id(), now_ms()));
+        fs::write(&temporary, bytes)?;
+        let put = Command::new(&self.vfs_bin)
+            .arg("put")
+            .arg("--root")
+            .arg(root)
+            .arg(&temporary)
+            .arg(path)
+            .arg("--media-type")
+            .arg("application/json")
+            .output()
+            .with_context(|| format!("run {} put", self.vfs_bin))?;
+        let _ = fs::remove_file(&temporary);
+        if !put.status.success() {
+            bail!(
+                "{} put {path} failed: {}",
+                self.vfs_bin,
+                String::from_utf8_lossy(&put.stderr).trim()
+            );
+        }
+        let get = Command::new(&self.vfs_bin)
+            .arg("get")
+            .arg("--root")
+            .arg(root)
+            .arg(path)
+            .output()
+            .with_context(|| format!("run {} get", self.vfs_bin))?;
+        if !get.status.success() {
+            bail!(
+                "{} get {path} failed after put: {}",
+                self.vfs_bin,
+                String::from_utf8_lossy(&get.stderr).trim()
+            );
+        }
+        if get.stdout != bytes {
+            bail!("VFS readback for {path} does not match what was written");
+        }
+        Ok(())
+    }
+
+    fn append_profile_op(&mut self, kind: &str, target: &str, payload: &str) -> Result<()> {
+        let op = ProfileOp::new(
+            self.local_device(),
+            self.profile.next_lamport(),
+            kind,
+            target,
+            payload,
+            now_ms(),
+        );
+        self.profile.ops.push(op);
+        self.profile.ops.sort_by(|left, right| {
+            left.lamport
+                .cmp(&right.lamport)
+                .then_with(|| left.actor.cmp(&right.actor))
+                .then_with(|| left.id.cmp(&right.id))
+        });
+        self.profile.revision = patch::profile_revision(&self.profile.ops);
+        self.profile.conflicts = patch::profile_conflicts(&self.profile.ops);
+        self.profile.device = self.local_device().to_string();
+        Ok(())
+    }
+
+    /// Rebuild the applied image from the desired profile and this device's
+    /// local checks. Desired, applied, and quarantined are reported separately.
+    fn reconcile(&mut self, subject: &str) -> Result<serde_json::Value> {
+        let (desired, conflicts) = self.desired_with_overrides();
+        self.profile.conflicts = conflicts;
+        self.activation.enabled = desired.clone();
+        self.activation.base = self.revision.clone();
+        self.recompose(subject)?;
+        self.applied_enabled = desired
+            .iter()
+            .filter(|cid| !self.quarantined.iter().any(|item| &item.cid == *cid))
+            .cloned()
+            .collect();
+        self.sync_state.last_applied = self.applied_enabled.clone();
+        self.save_profile()?;
+        self.save_sync()?;
+        self.audit(
+            subject,
+            "profile.reconcile",
+            &serde_json::json!({
+                "desired": desired,
+                "applied": self.applied_enabled,
+                "quarantined": self.quarantined,
+                "conflicts": self.profile.conflicts,
+                "revision": self.profile.revision,
+            }),
+        )?;
+        Ok(self.profile_status())
+    }
+
+    fn profile_status(&self) -> serde_json::Value {
+        serde_json::json!({
+            "device": self.local_device(),
+            "profile": {
+                "schema": self.profile.schema,
+                "device": self.profile.device,
+                "spore": self.profile.spore,
+                "scope": self.profile.scope,
+                "acl": self.profile.acl,
+                "revision": self.profile.revision,
+                "ops": self.profile.ops,
+                "conflicts": self.profile.conflicts,
+            },
+            "desired": self.activation.enabled,
+            "applied": self.applied_enabled,
+            "quarantined": self.quarantined,
+            "overrides": self.overrides,
+            "sync": {
+                "last_export": self.sync_state.last_export,
+                "peers": self.sync_state.peers,
+                "offline_ops": self.sync_state.last_export.as_deref()
+                    != Some(self.profile.revision.as_str()),
+            },
+            "note": "desired is the merged profile; applied is what this device verified locally; overrides are device-local and never exported",
+        })
+    }
+
+    fn profile_export(&mut self, subject: &str) -> Result<serde_json::Value> {
+        self.profile.device = self.local_device().to_string();
+        self.profile.revision = patch::profile_revision(&self.profile.ops);
+        self.profile.conflicts = patch::profile_conflicts(&self.profile.ops);
+        self.save_profile()?;
+        self.sync_state.last_export = Some(self.profile.revision.clone());
+        self.save_sync()?;
+        self.audit(
+            subject,
+            "profile.export",
+            &serde_json::json!({"revision": self.profile.revision, "ops": self.profile.ops.len()}),
+        )?;
+        Ok(serde_json::json!({
+            "profile": self.profile,
+            "revision": self.profile.revision,
+            "overrides_excluded": true,
+            "conflicts": self.profile.conflicts,
+        }))
+    }
+
+    fn profile_import(
+        &mut self,
+        value: &serde_json::Value,
+        expect_revision: Option<&str>,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        let remote: Profile = serde_json::from_value(value.clone())
+            .context("imported profile does not match the activation profile schema")?;
+        if let Some(expected) = expect_revision
+            && expected != self.profile.revision
+        {
+            bail!(
+                "stale profile: expected revision {expected}, this device is at {}",
+                self.profile.revision
+            );
+        }
+        if remote.spore != self.spore_id {
+            bail!(
+                "profile targets Spore `{}`, this image is `{}`",
+                remote.spore,
+                self.spore_id
+            );
+        }
+        if self.profile.scope != "org" && remote.scope == "org" {
+            bail!(
+                "an org profile needs this device started with --profile-scope org and an explicit ACL"
+            );
+        }
+        if self.profile.scope == "org" {
+            if !self.profile.acl.iter().any(|item| item == &remote.device) {
+                bail!(
+                    "device `{}` is not in the org ACL {:?}",
+                    remote.device,
+                    self.profile.acl
+                );
+            }
+            for op in &remote.ops {
+                if !self.profile.acl.iter().any(|item| item == &op.actor) {
+                    bail!(
+                        "operation {} was authored by `{}`, who is not in the org ACL",
+                        op.id,
+                        op.actor
+                    );
+                }
+            }
+        }
+        let merged = patch::merge_profiles(&self.profile, &remote, self.local_device())?;
+        self.profile = merged;
+        self.sync_state
+            .peers
+            .insert(remote.device.clone(), remote.revision.clone());
+        self.save_sync()?;
+        let status = self.reconcile(subject)?;
+        self.audit(
+            subject,
+            "profile.import",
+            &serde_json::json!({
+                "from": remote.device,
+                "revision": self.profile.revision,
+                "conflicts": self.profile.conflicts,
+            }),
+        )?;
+        Ok(serde_json::json!({
+            "imported": true,
+            "from": remote.device,
+            "revision": self.profile.revision,
+            "conflicts": self.profile.conflicts,
+            "status": status,
+        }))
+    }
+
+    fn set_override(
+        &mut self,
+        cid: &str,
+        enabled: bool,
+        subject: &str,
+    ) -> Result<serde_json::Value> {
+        if !self.activation.enabled.contains(&cid.to_string())
+            && !self.desired_with_overrides().0.contains(&cid.to_string())
+            && !self.profile.ops.iter().any(|op| op.target == cid)
+        {
+            bail!("patch {cid} is not part of this profile; install/enable it first");
+        }
+        self.overrides.insert(cid.to_string(), enabled);
+        write_atomic(
+            &self.overrides_path,
+            &serde_json::to_vec_pretty(&self.overrides)?,
+        )?;
+        self.audit(
+            subject,
+            "profile.override",
+            &serde_json::json!({"cid": cid, "enabled": enabled}),
+        )?;
+        self.reconcile(subject)
+    }
+
     // ---- durable patches -------------------------------------------------
 
     fn patch_state(&self) -> serde_json::Value {
@@ -875,6 +1307,20 @@ impl Instance {
             "digest": evidence.digest,
         });
         write_atomic(&evidence_path, &serde_json::to_vec_pretty(&evidence_value)?)?;
+        for (file, vfs_path) in [
+            (
+                "manifest.json",
+                format!("patches/{}/manifest.json", stored.cid),
+            ),
+            (
+                "payload.json",
+                format!("patches/{}/payload.json", stored.cid),
+            ),
+        ] {
+            let bytes = fs::read(store.patch_dir(&stored.cid).join(file))?;
+            self.vfs_put(&bytes, &vfs_path)
+                .with_context(|| format!("register {vfs_path} in the VFS"))?;
+        }
         self.audit(
             subject,
             "patch.install",
@@ -1009,6 +1455,28 @@ impl Instance {
             bail!("patch {cid} is already enabled");
         }
         store.load(cid, &self.trusted_keys, self.allow_unsigned)?;
+        if self.device_id.is_some() {
+            let before = self.profile.ops.len();
+            self.append_profile_op("enable", cid, "")?;
+            self.reconcile(subject)?;
+            if let Some(quarantine) = self.quarantined.iter().find(|item| item.cid == cid) {
+                let reason = quarantine.reason.clone();
+                self.profile.ops.truncate(before);
+                self.profile.revision = patch::profile_revision(&self.profile.ops);
+                let _ = self.reconcile("system");
+                bail!("cannot enable {cid}: {reason}");
+            }
+            self.audit(
+                subject,
+                "patch.enable",
+                &serde_json::json!({
+                    "cid": cid,
+                    "revision": self.profile.revision,
+                    "role": "profile",
+                }),
+            )?;
+            return Ok(self.profile_status());
+        }
         let previous = self.activation.clone();
         self.activation
             .history
@@ -1050,8 +1518,22 @@ impl Instance {
     ) -> Result<serde_json::Value> {
         self.store()?;
         self.check_generation(expected)?;
-        if !self.activation.enabled.iter().any(|enabled| enabled == cid) {
+        if !self.enabled_now().iter().any(|enabled| enabled == cid) {
             bail!("patch {cid} is not enabled");
+        }
+        if self.device_id.is_some() {
+            self.append_profile_op("disable", cid, "")?;
+            self.reconcile(subject)?;
+            self.audit(
+                subject,
+                "patch.disable",
+                &serde_json::json!({
+                    "cid": cid,
+                    "revision": self.profile.revision,
+                    "role": "profile",
+                }),
+            )?;
+            return Ok(self.profile_status());
         }
         let previous = self.activation.clone();
         self.activation
@@ -1092,12 +1574,32 @@ impl Instance {
         let mut requested = cids.clone();
         previous_set.sort();
         requested.sort();
-        if previous_set != requested {
-            bail!(
-                "reorder must be a permutation of the enabled set ({:?}), got {:?}",
-                self.activation.enabled,
-                cids
-            );
+        let current = self.enabled_now();
+        let mut current_set = current.clone();
+        current_set.sort();
+        if current_set != requested {
+            bail!("reorder must be a permutation of the enabled set ({current:?}), got {cids:?}",);
+        }
+        if self.device_id.is_some() {
+            let before = self.profile.ops.len();
+            self.append_profile_op("reorder", "order", &cids.join(","))?;
+            self.reconcile(subject)?;
+            if let Some(conflict) = self.profile.conflicts.first() {
+                let detail = conflict.detail.clone();
+                let target = conflict.target.clone();
+                self.profile.ops.truncate(before);
+                self.profile.revision = patch::profile_revision(&self.profile.ops);
+                let _ = self.reconcile("system");
+                bail!("reorder conflicts on `{target}`: {detail}");
+            }
+            if let Some(quarantine) = self.quarantined.first() {
+                let reason = format!("{} ({})", quarantine.reason, quarantine.name);
+                self.profile.ops.truncate(before);
+                self.profile.revision = patch::profile_revision(&self.profile.ops);
+                let _ = self.reconcile("system");
+                bail!("reorder would quarantine a patch: {reason}");
+            }
+            return Ok(self.profile_status());
         }
         let previous = self.activation.clone();
         self.activation
@@ -1287,6 +1789,7 @@ fn now_ms() -> u64 {
 
 fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
     let dir = path.parent().unwrap_or(Path::new("."));
+    fs::create_dir_all(dir).with_context(|| format!("create {}", dir.display()))?;
     let file_name = path
         .file_name()
         .and_then(|name| name.to_str())
@@ -1452,6 +1955,11 @@ struct Config {
     state_dir: Option<PathBuf>,
     trust_keys: Vec<[u8; 32]>,
     allow_unsigned: bool,
+    device_id: Option<String>,
+    profile_scope: String,
+    org_devices: Vec<String>,
+    patch_vfs_root: Option<PathBuf>,
+    vfs_bin: String,
     limits: Limits,
     listen_set: bool,
 }
@@ -1477,6 +1985,11 @@ fn parse_config() -> Result<Config> {
         state_dir: None,
         trust_keys: Vec::new(),
         allow_unsigned: false,
+        device_id: None,
+        profile_scope: "personal".into(),
+        org_devices: Vec::new(),
+        patch_vfs_root: None,
+        vfs_bin: "fungos-vfs".into(),
         limits: Limits::default(),
         listen_set: false,
     };
@@ -1527,6 +2040,13 @@ fn parse_config() -> Result<Config> {
                 config.trust_keys.push(bytes);
             }
             "--allow-unsigned-dev" => config.allow_unsigned = true,
+            "--device-id" => config.device_id = Some(value("--device-id")?),
+            "--profile-scope" => config.profile_scope = value("--profile-scope")?,
+            "--org-device" => config.org_devices.push(value("--org-device")?),
+            "--patch-vfs-root" => {
+                config.patch_vfs_root = Some(PathBuf::from(value("--patch-vfs-root")?))
+            }
+            "--vfs-bin" => config.vfs_bin = value("--vfs-bin")?,
             "--steps" => config.limits.steps = value("--steps")?.parse()?,
             "--apply-steps" => config.limits.apply_steps = value("--apply-steps")?.parse()?,
             "--depth" => config.limits.depth = value("--depth")?.parse()?,
@@ -1544,7 +2064,9 @@ fn parse_config() -> Result<Config> {
                      \x20 [--book NAME] [--subject NAME:PERMS:TOKEN]... [--subjects-file FILE]\n\
                      \x20 [--enable-apply] [--allow-remote-listen] [--allow-repo-write]\n\
                      \x20 [--spore-id ID --patch-root DIR [--state-dir DIR]\n\
-                     \x20  [--trust-patch-key HEX]... [--allow-unsigned-dev]]\n\
+                     \x20  [--trust-patch-key HEX]... [--allow-unsigned-dev]\n\
+                     \x20  [--device-id ID] [--profile-scope personal|org] [--org-device ID]...\n\
+                     \x20  [--patch-vfs-root DIR] [--vfs-bin PATH]]\n\
                      \x20 [--steps N] [--apply-steps N] [--depth N] [--timeout-ms N]\n\
                      \x20 [--max-source-bytes N] [--audit FILE]\n\
                      \n\
@@ -1729,6 +2251,12 @@ fn main() -> Result<()> {
             },
         );
     }
+    if config.device_id.is_some() && config.patch_root.is_none() {
+        bail!("--device-id needs --patch-root: a profile activates installed patches");
+    }
+    if config.profile_scope == "org" && config.org_devices.is_empty() {
+        bail!("--profile-scope org needs at least one --org-device (the ACL)");
+    }
     if config.patch_root.is_some() && config.spore_id.is_none() {
         bail!("--patch-root needs --spore-id: a patch is bound to its target Spore");
     }
@@ -1757,6 +2285,7 @@ fn main() -> Result<()> {
                 .join("instances")
         })
         .join(format!("{}.json", config.instance));
+    let state_root = state_path.parent().unwrap_or(Path::new(".")).to_path_buf();
     let instance = Instance::open(
         config.instance.clone(),
         config.source.clone(),
@@ -1773,6 +2302,12 @@ fn main() -> Result<()> {
         state_path,
         config.trust_keys.clone(),
         config.allow_unsigned,
+        config.device_id.clone(),
+        config.profile_scope.clone(),
+        config.org_devices.clone(),
+        config.patch_vfs_root.clone(),
+        config.vfs_bin.clone(),
+        state_root,
     )?;
     let mut state = ServerState {
         instance,
@@ -1968,6 +2503,35 @@ fn call_tool(
             let cid = string_arg(arguments, "cid")?;
             instance.patch_inspect(cid)
         }
+        "soil_patch_profile" => {
+            require(subject, "read")?;
+            Ok(instance.profile_status())
+        }
+        "soil_patch_profile_export" => {
+            require(subject, "patch")?;
+            instance.profile_export(&subject.name)
+        }
+        "soil_patch_profile_import" => {
+            require(subject, "patch")?;
+            let profile = arguments.get("profile").context("`profile` is required")?;
+            let expected = arguments
+                .get("expect_revision")
+                .and_then(|value| value.as_str());
+            instance.profile_import(profile, expected, &subject.name)
+        }
+        "soil_patch_override" => {
+            require(subject, "patch")?;
+            let cid = string_arg(arguments, "cid")?;
+            let enabled = arguments
+                .get("enabled")
+                .and_then(|value| value.as_bool())
+                .context("`enabled` must be a boolean")?;
+            instance.set_override(cid, enabled, &subject.name)
+        }
+        "soil_patch_reconcile" => {
+            require(subject, "patch")?;
+            instance.reconcile(&subject.name)
+        }
         "soil_patch_install" => {
             require(subject, "patch")?;
             let manifest = arguments
@@ -1987,6 +2551,16 @@ fn call_tool(
             let expected = arguments
                 .get("expect_generation")
                 .and_then(|value| value.as_u64());
+            if let Some(revision) = arguments
+                .get("expect_revision")
+                .and_then(|value| value.as_str())
+                && revision != instance.profile.revision
+            {
+                bail!(
+                    "stale profile: expected revision {revision}, this device is at {}",
+                    instance.profile.revision
+                );
+            }
             instance.patch_enable(cid, expected, &subject.name)
         }
         "soil_patch_disable" => {
@@ -1995,6 +2569,16 @@ fn call_tool(
             let expected = arguments
                 .get("expect_generation")
                 .and_then(|value| value.as_u64());
+            if let Some(revision) = arguments
+                .get("expect_revision")
+                .and_then(|value| value.as_str())
+                && revision != instance.profile.revision
+            {
+                bail!(
+                    "stale profile: expected revision {revision}, this device is at {}",
+                    instance.profile.revision
+                );
+            }
             instance.patch_disable(cid, expected, &subject.name)
         }
         "soil_patch_reorder" => {
@@ -2010,6 +2594,16 @@ fn call_tool(
             let expected = arguments
                 .get("expect_generation")
                 .and_then(|value| value.as_u64());
+            if let Some(revision) = arguments
+                .get("expect_revision")
+                .and_then(|value| value.as_str())
+                && revision != instance.profile.revision
+            {
+                bail!(
+                    "stale profile: expected revision {revision}, this device is at {}",
+                    instance.profile.revision
+                );
+            }
             instance.patch_reorder(cids, expected, &subject.name)
         }
         "soil_patch_rollback" => {
@@ -2189,6 +2783,45 @@ fn tool_specs() -> Vec<serde_json::Value> {
         serde_json::json!({
             "name": "soil_patch_rollback",
             "description": "Restore the previous activation order and recompose. Requires patch.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_profile",
+            "description": "Show the replicable activation profile: scope, ACL, revision, operations, conflicts, desired order, applied order, quarantine, device-local overrides, and sync/offline status. Requires read. Read-only.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_profile_export",
+            "description": "Return this device's signed-payload activation profile for replication (VFS/Unibus/peer). Device-local overrides are excluded. Records the exported revision for offline status. Requires patch.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }),
+        serde_json::json!({
+            "name": "soil_patch_profile_import",
+            "description": "Merge a peer activation profile: set-union of operations by id, CAS on this device's revision, org ACL enforcement, deterministic conflict surfacing. Reconciles desired state with local signature/fingerprint/grant checks. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "profile": {"type": "object"},
+                    "expect_revision": {"type": "string"}
+                },
+                "required": ["profile"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_override",
+            "description": "Set a device-local activation override for one patch. Overrides are never exported or synced. Requires patch.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "cid": {"type": "string"},
+                    "enabled": {"type": "boolean"}
+                },
+                "required": ["cid", "enabled"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_patch_reconcile",
+            "description": "Re-run local reconciliation: desired profile plus overrides, signature/fingerprint/grant/dependency checks, composition, quarantine diagnostics. Requires patch.",
             "inputSchema": {"type": "object", "properties": {}}
         }),
         serde_json::json!({

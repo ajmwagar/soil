@@ -65,10 +65,17 @@ MCP (streamable HTTP, JSON-RPC, loopback only, `POST /mcp`):
 | `soil_patch_test` | `patch` | re-run a patch's tests in a disposable composition |
 | `soil_patch_enable` / `soil_patch_disable` / `soil_patch_reorder` / `soil_patch_rollback` | `patch` | CAS-guarded activation changes that recompose base + patches |
 | `soil_patch_export` | `read` | reviewable diff for selected patches; no commit, no merge |
+| `soil_patch_profile` | `read` | desired vs applied order, conflicts, overrides, sync/offline |
+| `soil_patch_profile_export` / `soil_patch_profile_import` | `patch` | replicable profile; CAS on revision; ACL; deterministic merge |
+| `soil_patch_override` | `patch` | device-local override, never exported |
+| `soil_patch_reconcile` | `patch` | re-run local checks and composition |
 
 Durable patches are documented in [`soil-patches.md`](soil-patches.md); the
 two-tweak canary is [`soil-patches-canary.md`](soil-patches-canary.md). They are
-off unless the process is started with `--spore-id` and `--patch-root`.
+off unless the process is started with `--spore-id` and `--patch-root`. Sync is
+off unless `--device-id` is set; `--patch-vfs-root` registers payloads and
+profiles in an existing `fungos-vfs` root, and `--profile-scope org --org-device`
+enables the explicit ACL. See `soil-patch-sync-canary.md` for a two-host run.
 
 Also `GET /healthz` on the same loopback listener (instance, revision, uptime).
 

@@ -1,0 +1,152 @@
+// Durable, content-addressed Soil patches and their activation profiles.
+//
+// The payload is immutable and signed. Activation is per-instance desired
+// state, versioned and replicable; the applied image is whatever this device
+// could verify locally. Loam owns install/enable/disable/reconcile/rollback on
+// a desktop; VFS owns persistence and replication; Soil owns the execution
+// semantics (add/replace/wrap, quarantine, stated reload).
+//
+// A patch never edits the base source. Composition is `base + ordered enabled
+// patches`, rebuilt from the base; disabling is reconstruction, not reverse
+// edits. A base revision change or a symbol fingerprint mismatch quarantines a
+// patch with a diagnostic and never silently rebases it.
+
+package soil:patch@0.1.0;
+
+interface types {
+  enum error {
+    denied,
+    not-found,
+    invalid,
+    unsupported,
+    stale,
+    conflict,
+    incompatible,
+    io,
+  }
+
+  enum visibility {
+    /// Private to the enrolled devices of one person.
+    personal,
+    /// Shared under an explicit device allow-list.
+    org,
+  }
+
+  record operation {
+    /// Content id of the operation; merges are set-union by id.
+    id: string,
+    actor: string,
+    /// Causal counter. Ties between different intents on one target are a
+    /// conflict, not a last-writer-wins resolution.
+    lamport: u64,
+    kind: string,
+    target: string,
+    payload: string,
+    at-ms: u64,
+  }
+
+  record conflict {
+    target: string,
+    a: string,
+    b: string,
+    detail: string,
+  }
+
+  record profile {
+    schema: u32,
+    spore: string,
+    scope: visibility,
+    /// Device ids allowed to contribute when scope is `org`.
+    acl: list<string>,
+    device: string,
+    /// Digest of the sorted operation ids; compare-and-swap value.
+    revision: string,
+    ops: list<operation>,
+    conflicts: list<conflict>,
+  }
+
+  record quarantine {
+    cid: string,
+    name: string,
+    reason: string,
+  }
+
+  record applied {
+    /// Ordered cids actually composed on this device after local checks.
+    enabled: list<string>,
+    effective-revision: string,
+    quarantined: list<quarantine>,
+  }
+
+  record manifest {
+    schema: u32,
+    spore: string,
+    name: string,
+    version: string,
+    author-subject: string,
+    author-key: string,
+    payload: string,
+    cid: string,
+    base: string,
+    grants: list<string>,
+    depends: list<string>,
+    conflicts: list<string>,
+    order: s64,
+  }
+
+  record symbols {
+    base-revision: string,
+    effective-revision: string,
+    /// symbol -> fingerprint of the parsed definition.
+    values: list<tuple<string, string>>,
+  }
+}
+
+/// Reading and evaluating the live image a patch targets.
+interface image {
+  use types.{error, symbols};
+
+  inspect: func() -> result<symbols, error>;
+  /// Bounded evaluation in the live image. A step budget is host policy.
+  eval: func(source: string) -> result<string, error>;
+  fingerprints: func() -> result<symbols, error>;
+}
+
+/// Authoring and storing immutable payloads.
+interface store {
+  use types.{error, manifest, quarantine};
+
+  install: func(manifest: string, payload: string) -> result<manifest, error>;
+  installed: func() -> result<list<manifest>, error>;
+  inspect: func(cid: string) -> result<manifest, error>;
+  /// Reviewable source diff for a selected set; never a commit or a merge.
+  render: func(cids: list<string>) -> result<string, error>;
+}
+
+/// Desired activation state: versioned, replicable, conflict-surfacing.
+interface activation {
+  use types.{applied, conflict, error, profile};
+
+  /// The desired profile for this instance, after merging local and peer ops.
+  current: func() -> result<profile, error>;
+  /// Merge a peer profile. `expect-revision` is the CAS guard for this device's
+  /// current profile. Concurrent contradictory operations surface as conflicts;
+  /// nothing is silently overwritten.
+  merge: func(profile: profile, expect-revision: option<string>) -> result<profile, error>;
+  enable: func(cid: string) -> result<profile, error>;
+  disable: func(cid: string) -> result<profile, error>;
+  reorder: func(cids: list<string>) -> result<profile, error>;
+  /// Device-local override; never exported or synced.
+  override: func(cid: string, enabled: bool) -> result<profile, error>;
+  /// Reconcile desired state against this device: signature trust, Spore id,
+  /// base revision, fingerprints, grants, dependencies, local readiness.
+  reconcile: func() -> result<applied, error>;
+  last-applied: func() -> result<applied, error>;
+  rollback: func() -> result<profile, error>;
+}
+
+world patch-host {
+  import image;
+  import store;
+  import activation;
+}

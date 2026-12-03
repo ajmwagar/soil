@@ -750,3 +750,264 @@ fn rename_form(text: &str, symbol: &str, renamed: &str) -> Result<String> {
     next.push_str(&text[end..]);
     Ok(next)
 }
+
+// ---- activation profiles -------------------------------------------------
+//
+// The payload is immutable; activation is a versioned, replicable desired-state
+// log. Operations are merged as a set (idempotent), applied deterministically by
+// `(lamport, actor, id)`, and concurrent contradictory intents on one target are
+// surfaced as a conflict instead of being resolved last-writer-wins. A `disable`
+// is a tombstone in that log: it outlives the session and keeps winning over
+// older enables, so a merge cannot resurrect a tweak that was turned off.
+
+pub const PROFILE_SCHEMA: u32 = 1;
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProfileOp {
+    /// Content id of the operation; merge is set-union by this id.
+    pub id: String,
+    /// Device that authored the operation.
+    pub actor: String,
+    /// Causal counter. Ties between different intents on one target conflict.
+    pub lamport: u64,
+    /// `enable`, `disable`, or `reorder`.
+    pub kind: String,
+    /// Patch cid, or `order` for a reorder.
+    pub target: String,
+    /// Empty for enable/disable; comma-separated cids for reorder.
+    #[serde(default)]
+    pub payload: String,
+    #[serde(default)]
+    pub at_ms: u64,
+}
+
+impl ProfileOp {
+    pub fn new(
+        actor: &str,
+        lamport: u64,
+        kind: &str,
+        target: &str,
+        payload: &str,
+        at_ms: u64,
+    ) -> Self {
+        let id = sha256_hex(
+            format!("{actor}\u{1f}{lamport}\u{1f}{kind}\u{1f}{target}\u{1f}{payload}").as_bytes(),
+        );
+        Self {
+            id,
+            actor: actor.to_string(),
+            lamport,
+            kind: kind.to_string(),
+            target: target.to_string(),
+            payload: payload.to_string(),
+            at_ms,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ProfileConflict {
+    pub target: String,
+    pub a: String,
+    pub b: String,
+    pub detail: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Profile {
+    pub schema: u32,
+    pub spore: String,
+    /// `personal` (enrolled devices of one person) or `org` (explicit ACL).
+    pub scope: String,
+    /// Device ids allowed to contribute when `scope` is `org`.
+    #[serde(default)]
+    pub acl: Vec<String>,
+    /// Device this copy was authored/exported from.
+    pub device: String,
+    /// Digest of the sorted operation ids; the compare-and-swap value.
+    pub revision: String,
+    pub ops: Vec<ProfileOp>,
+    /// Recomputed on merge; persisted for diagnostics only.
+    #[serde(default)]
+    pub conflicts: Vec<ProfileConflict>,
+}
+
+impl Profile {
+    pub fn empty(spore: &str, device: &str, scope: &str, acl: Vec<String>) -> Self {
+        Self {
+            schema: PROFILE_SCHEMA,
+            spore: spore.to_string(),
+            scope: scope.to_string(),
+            acl,
+            device: device.to_string(),
+            revision: profile_revision(&[]),
+            ops: Vec::new(),
+            conflicts: Vec::new(),
+        }
+    }
+
+    pub fn next_lamport(&self) -> u64 {
+        self.ops.iter().map(|op| op.lamport).max().unwrap_or(0) + 1
+    }
+}
+
+pub fn profile_revision(ops: &[ProfileOp]) -> String {
+    let mut ids: Vec<&str> = ops.iter().map(|op| op.id.as_str()).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    sha256_hex(ids.join(",").as_bytes())
+}
+
+/// Merge two profiles. Same schema and Spore only; operations are a set keyed by
+/// id, so importing the same profile twice is a no-op. The caller enforces the
+/// org ACL and the CAS expectation; this function is pure and deterministic.
+pub fn merge_profiles(local: &Profile, remote: &Profile, device: &str) -> Result<Profile> {
+    if local.schema != PROFILE_SCHEMA || remote.schema != PROFILE_SCHEMA {
+        bail!("unsupported activation profile schema");
+    }
+    if local.spore != remote.spore {
+        bail!(
+            "profile targets Spore `{}`, this instance is `{}`",
+            remote.spore,
+            local.spore
+        );
+    }
+    let scope = if local.scope == "org" || remote.scope == "org" {
+        "org"
+    } else {
+        "personal"
+    };
+    let mut acl = local.acl.clone();
+    for device_id in &remote.acl {
+        if !acl.contains(device_id) {
+            acl.push(device_id.clone());
+        }
+    }
+    acl.sort();
+    acl.dedup();
+    let mut ops = local.ops.clone();
+    for op in &remote.ops {
+        match ops.iter().find(|existing| existing.id == op.id) {
+            Some(existing) if existing != op => {
+                bail!(
+                    "operation {} has different content in the two profiles",
+                    op.id
+                )
+            }
+            Some(_) => {}
+            None => ops.push(op.clone()),
+        }
+    }
+    ops.sort_by(|left, right| {
+        left.lamport
+            .cmp(&right.lamport)
+            .then_with(|| left.actor.cmp(&right.actor))
+            .then_with(|| left.id.cmp(&right.id))
+    });
+    ops.dedup_by(|left, right| left.id == right.id);
+    let conflicts = profile_conflicts(&ops);
+    Ok(Profile {
+        schema: PROFILE_SCHEMA,
+        spore: local.spore.clone(),
+        scope: scope.to_string(),
+        acl,
+        device: device.to_string(),
+        revision: profile_revision(&ops),
+        ops,
+        conflicts,
+    })
+}
+
+/// Targets with two or more maximum-lamport operations that disagree. Those
+/// targets are left at their previous applied state until a later operation
+/// resolves them; the conflict is reported, never guessed away.
+pub fn profile_conflicts(ops: &[ProfileOp]) -> Vec<ProfileConflict> {
+    let mut targets: BTreeMap<String, Vec<&ProfileOp>> = BTreeMap::new();
+    for op in ops {
+        targets.entry(op.target.clone()).or_default().push(op);
+    }
+    let mut conflicts = Vec::new();
+    for (target, entries) in targets {
+        let Some(max) = entries.iter().map(|op| op.lamport).max() else {
+            continue;
+        };
+        let top: Vec<&&ProfileOp> = entries.iter().filter(|op| op.lamport == max).collect();
+        if top.len() < 2 {
+            continue;
+        }
+        let first = top[0];
+        for other in &top[1..] {
+            if first.kind != other.kind || first.payload != other.payload {
+                conflicts.push(ProfileConflict {
+                    target: target.clone(),
+                    a: first.id.clone(),
+                    b: other.id.clone(),
+                    detail: format!(
+                        "{} from {} and {} from {} are concurrent and disagree",
+                        first.kind, first.actor, other.kind, other.actor
+                    ),
+                });
+            }
+        }
+    }
+    conflicts
+}
+
+/// Desired enabled order after deterministic merge. Targets with a conflict are
+/// skipped entirely, so a conflict cannot half-apply.
+pub fn desired_state(profile: &Profile) -> (Vec<String>, Vec<ProfileConflict>) {
+    let conflicts = profile_conflicts(&profile.ops);
+    let conflicted: Vec<&str> = conflicts.iter().map(|item| item.target.as_str()).collect();
+    let mut winners: BTreeMap<String, &ProfileOp> = BTreeMap::new();
+    for op in &profile.ops {
+        if conflicted.contains(&op.target.as_str()) {
+            continue;
+        }
+        let replace = winners
+            .get(&op.target)
+            .map(|current| {
+                (op.lamport, op.actor.as_str(), op.id.as_str())
+                    > (current.lamport, current.actor.as_str(), current.id.as_str())
+            })
+            .unwrap_or(true);
+        if replace {
+            winners.insert(op.target.clone(), op);
+        }
+    }
+    let mut order: Vec<(&ProfileOp,)> = winners.values().map(|op| (*op,)).collect();
+    order.sort_by(|left, right| {
+        (left.0.lamport, left.0.actor.as_str(), left.0.id.as_str()).cmp(&(
+            right.0.lamport,
+            right.0.actor.as_str(),
+            right.0.id.as_str(),
+        ))
+    });
+    let mut enabled: Vec<String> = Vec::new();
+    for (op,) in order {
+        match op.kind.as_str() {
+            "enable" => {
+                if !enabled.contains(&op.target) {
+                    enabled.push(op.target.clone());
+                }
+            }
+            "disable" => enabled.retain(|cid| cid != &op.target),
+            "reorder" => {
+                let requested: Vec<String> = op
+                    .payload
+                    .split(',')
+                    .filter(|cid| !cid.is_empty())
+                    .map(str::to_string)
+                    .collect();
+                // A reorder may only permute the enabled set; new or missing
+                // patches are a separate enable/disable operation.
+                if requested.len() == enabled.len()
+                    && requested.iter().all(|cid| enabled.contains(cid))
+                {
+                    enabled = requested;
+                }
+            }
+            _ => {}
+        }
+    }
+    (enabled, conflicts)
+}

@@ -162,6 +162,64 @@ patch pinned to the old base (or whose symbol changed) is quarantined and shown
 in `soil_dev_inspect`. Restoring the base revision clears the quarantine. There
 is no destructive source edit and no automatic rebase.
 
+## Activation profiles and replication
+
+Desired activation is a versioned log, separate from the immutable payloads and
+from what a device actually applied:
+
+```text
+Profile { schema, spore, scope: personal|org, acl, device, revision, ops, conflicts }
+ProfileOp { id, actor, lamport, kind: enable|disable|reorder, target, payload, at_ms }
+```
+
+- Operations merge as a **set by id**, so importing the same profile twice is a
+  no-op. `revision` is the digest of the sorted ids and is the compare-and-swap
+  value.
+- Application is deterministic: winners per target are applied by
+  `(lamport, actor, id)`. Two maximum-lamport operations that disagree on one
+  target are a **conflict**; that target is left at the state this device already
+  applied and the conflict is reported. There is no last-writer-wins.
+- A `disable` is a **tombstone**: it outlives the process and keeps winning over
+  older enables, so merging an old profile cannot resurrect a tweak.
+- `scope: personal` is the default for one person's enrolled devices.
+  `scope: org` requires an explicit device ACL; a profile from a device outside
+  it is refused, as is a profile whose operations were authored outside it.
+- Device-local **overrides** live in a separate file, are applied after the
+  profile, and are never exported. Desired, applied, quarantined, and offline
+  state are reported separately.
+- Offline is normal: operations accumulate in the profile; `profile_export`
+  records the exported revision and `profile_import` records each peer revision,
+  so `offline_ops` says whether this device has operations a peer has not seen.
+
+Each device independently re-checks signature trust, Spore id, base revision,
+symbol fingerprints, grants, dependencies, and local readiness before it
+activates anything. An incompatible patch is quarantined on that device only;
+the base keeps running and other devices are unaffected.
+
+`wit/soil-patch.wit` is the native contract (`image`, `store`, `activation`),
+including `render` for selective export and `merge` for profiles. The Loam
+lifecycle (`install/enable/disable/reconcile/rollback`) is the production owner;
+this canary is the dev-image implementation of the same model.
+
+### Persistence and replication
+
+`--patch-vfs-root` registers each install into an existing `fungos-vfs` root at
+content-addressed paths and verifies the readback:
+
+```text
+patches/<cid>/manifest.json
+patches/<cid>/payload.json
+profiles/<spore>/<device>.json
+```
+
+`--device-id` turns on the profile layer; its per-device state, overrides, and
+sync markers live under `--state-dir`. Replication is the existing
+`fungos-vfs sync pull` over SSH (or its QUIC peer), not a new service. A peer
+materializes `patches/` with `fungos-vfs export` and imports the profile JSON;
+payloads and desired state travel separately.
+
+Evidence from two hosts (agora-one and batty): `docs/soil-patch-sync-canary.md`.
+
 ## Git export
 
 `soil_patch_export` renders `base + selected patches` into a unified diff. The
