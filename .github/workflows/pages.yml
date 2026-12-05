@@ -20,9 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Read bootstrap pin
+        id: bootstrap
+        run: echo "commit=$(cat bootstrap/soil-rust.commit)" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         with:
           repository: ajmwagar/soil-rust
+          ref: ${{ steps.bootstrap.outputs.commit }}
           path: soil-rust
 
       - uses: dtolnay/rust-toolchain@stable
