@@ -83,9 +83,11 @@
 
           (el "h2" (list (attr :id "mycelium")) (list (txt "Where this meets Mycelium")))
           (el "p" (list (attr :class "body")) (list (txt "Mycelium is the workspace and fleet around the Spore. The recipe gallery shows which use cases are verified, experimental, or still concept, with links to the receipts instead of a benchmark claim.")))
+          (el "p" (list (attr :class "body")) (list (txt "The Mycelium start guide separates the signed release path from a source build. Owner-default capability exposure and trusted-device consent are labelled candidates, and the clean-fleet quickstart is explicitly candidate-only until its tests pass.")))
           (el "div" (list (attr :class "actions"))
             (list
               (a "https://mycelium.fpl.dev/recipes" "btn primary" (list (txt "Open the Mycelium recipe gallery")))
+              (a "https://mycelium.fpl.dev/docs/self-hosting" "btn" (list (txt "Read the Mycelium start guide")))
               (a "https://github.com/mycelium-linux/mycelium" "btn" (list (txt "Mycelium source")))))
 
           (el "div" (list (attr :class "agent-note"))
