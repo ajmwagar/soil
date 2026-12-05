@@ -173,3 +173,18 @@
         (if (rt/text-equal? (rt/car pair) key)
             (rt/cdr pair)
             (rt/field (rt/cdr record) key)))))
+
+;;; compiler-facing aliases -------------------------------------------------
+;;; The compiler lowers unknown calls by name. These aliases let the Stage 3
+;;; module resolve the primitive floor already implemented above.
+
+(defun nil? (value) (rt/nil? value))
+(defun first (pair) (rt/first pair))
+(defun rest (pair) (rt/rest pair))
+(defun length (list) (rt/length list))
+(defun append (left right) (rt/append left right))
+(defun reverse (list) (rt/reverse list))
+(defun cons (car cdr) (rt/cons car cdr))
+(defun car (cell) (rt/car cell))
+(defun cdr (cell) (rt/cdr cell))
+(defun field (record key) (rt/field record key))
