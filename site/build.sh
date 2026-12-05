@@ -65,6 +65,15 @@ run_soil \
   core/ui.soil \
   core/highlight.soil \
   site/copy.soil \
+  site/soil-lang.soil \
+  site/agents.soil \
+  > site/dist/agents.html
+
+run_soil \
+  core/prelude.soil \
+  core/ui.soil \
+  core/highlight.soil \
+  site/copy.soil \
   site/book-copy.soil \
   site/lisp-code.soil \
   site/soil-lang.soil \
