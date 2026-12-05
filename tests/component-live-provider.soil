@@ -1,0 +1,30 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; A Soil provider with a host-owned safe-point handler.
+(package "marbles:facade@0.1.0")
+(world "provider")
+(interface "facets")
+
+(import "soil:records/records@0.1.0" "scan" records-scan
+  (i32 i32 i32 i32 i32 i32 i32) unit)
+(import "loam:image/handler@0.1.0" "override" handler-override
+  () i32)
+(import "loam:image/handler@0.1.0" "value" handler-value
+  () i32)
+
+(defun-export-i32 record-count
+  (begin
+    (if-i32
+      (i32.eq
+        (handler-override)
+        (i32.const -1))
+      (begin
+        (void-call
+          (records-scan
+            (string-ptr "records") (string-len "records")
+            (i32.const 0) (i32.const 0) (i32.const 0)
+            (i32.const 64)
+            (i32.const 4096)))
+        (i32.load (i32.const 4104)))
+      (handler-value))))
+
+(export record-count -> u32)

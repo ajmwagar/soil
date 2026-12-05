@@ -1,0 +1,5 @@
+package marbles:facade@0.1.0;
+
+interface facets {
+  record-count: func() -> u32;
+}

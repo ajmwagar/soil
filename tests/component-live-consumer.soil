@@ -1,0 +1,9 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; A Soil consumer that exposes the live probe used by the image host.
+(package "marbles:consumer@0.1.0")
+(world "consumer")
+
+(import "marbles:facade/facets@0.1.0" "record-count" record-count () i32)
+
+(defun-export-i32 probe (record-count))
+(export probe -> u32)

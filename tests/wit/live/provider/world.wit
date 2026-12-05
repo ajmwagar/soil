@@ -1,0 +1,11 @@
+package marbles:facade@0.1.0;
+
+interface facets {
+  record-count: func() -> u32;
+}
+
+world provider {
+  import soil:records/records@0.1.0;
+  import loam:image/handler@0.1.0;
+  export facets;
+}

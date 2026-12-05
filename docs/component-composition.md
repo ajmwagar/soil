@@ -145,6 +145,17 @@ automatically a CLI command or MCP tool. The next generator should take
 descriptor, so a WIT export does not require a hand-written command or a Rust
 host to become callable.
 
+## Live image provider seam
+
+`tests/component-live-provider.soil` keeps the same facade and adds the generic
+`loam:image/handler@0.1.0` import. `tests/component-live-consumer.soil` exports
+`probe` for Loam's native live image. The live host and the safe-point REPL are
+documented in `mycelium-linux/loam` `docs/live-image.md`; this repository's
+`scripts/test-component-live.sh` builds and composes the two Soil components.
+
+The handler is host state, not compiled-code hot swapping, and the first slice
+is transient: restart replay and durable VFS patch rollback are not part of it.
+
 ## Remaining compiler/linker gaps
 
 - General canonical-ABI **decoding** in Soil (strings, lists, records, options)
