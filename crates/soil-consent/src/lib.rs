@@ -18,6 +18,7 @@ use std::{
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+pub mod bound;
 pub mod client;
 pub mod wire;
 

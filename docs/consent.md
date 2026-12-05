@@ -50,3 +50,31 @@ No UI, no decision, a closed surface or a timeout all deny.
 The first adapter is `unibus-consent`, which lowers an approved request into a
 normal `NodeGrant`. A `ScopedGrant`/MCP adapter and Mycelium scope adapter use
 the same decision.
+
+## Bound request and decision (additive)
+
+`soil-consent::bound` adds a typed, exact-binding request/decision path without
+changing the existing broker or popup wire shape. It binds:
+
+```text
+request_id, requester, requester_kind, requester_device, principal, target,
+resource, action, payload_digest, effects, scope, audience, nonce,
+issued_at_ms, expires_at_ms
+```
+
+A `BoundDecision` carries the same binding plus the approver device, principal,
+actor, presence method and decision time. `authorize_decision` checks expiry,
+single-use nonce, exact binding, approver grant and revocation, scope, and
+human presence. The host supplies canonical grant/revocation evidence through
+the `ConsentTrust` trait; this module does not issue or persist grants.
+
+The smallest step-up increment accepts only `LocalHostPresence`, verified by the
+host. WebAuthn UV and TOTP are represented but rejected as `StepUpUnavailable`
+until an fpl-auth relying-party verifier and independent user verification are
+wired. No OTP code is accepted, no credential is forwarded, and an agent cannot
+approve its own request. A human on the requester's same trusted device can
+approve only through distinct verified presence; other trusted devices are
+eligible without target-host access.
+
+Denials return a `DenialCode` plus `remediation` so callers can tell the user
+what to do (new request, different device, narrower scope, re-enroll, etc.).
