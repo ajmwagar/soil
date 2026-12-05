@@ -1,0 +1,73 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Soil-native Launcher/Store UI fixture. No host calls, no install.
+
+(defconst ui/D0 "0000000000000000000000000000000000000000000000000000000000000000")
+(defconst ui/D1 "1111111111111111111111111111111111111111111111111111111111111111")
+(defconst ui/D2 "2222222222222222222222222222222222222222222222222222222222222222")
+
+(defun ui/test-index ()
+  (json-decode
+    "{\"schema\":1,\"source\":\"fleet\",\"checkpoint\":{\"seq\":3,\"root\":\"r\",\"signature\":\"\"},\"entries\":[
+      {\"seq\":1,\"kind\":\"add\",\"spore_id\":\"dev.demo.one\",\"version\":\"1.0.0\",\"digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"devices\":[\"desktop\"]},
+      {\"seq\":2,\"kind\":\"add\",\"spore_id\":\"dev.demo.two\",\"version\":\"2.0.0\",\"digest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"devices\":[\"desktop\"]},
+      {\"seq\":3,\"kind\":\"add\",\"spore_id\":\"dev.demo.three\",\"version\":\"3.0.0\",\"digest\":\"2222222222222222222222222222222222222222222222222222222222222222\",\"devices\":[\"phone\"]}
+    ],\"revocations\":[]}"))
+
+(defun ui/test-status ()
+  (json-decode
+    "{\"installs\":[
+      {\"id\":\"dev.demo.one\",\"version\":\"1.0.0\",\"package_digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"current\":\"gen-one\",\"previous\":null},
+      {\"id\":\"dev.demo.two\",\"version\":\"1.0.0\",\"package_digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"current\":\"gen-two\",\"previous\":\"gen-two-old\"},
+      {\"id\":\"dev.demo.only\",\"version\":\"0.9.0\",\"package_digest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"current\":\"gen-only\",\"previous\":null}
+    ]}"))
+
+(defun ui/test-state ()
+  (spore-store-ui/initial-state (ui/test-index) (ui/test-status)))
+
+(defun ui/row-state (rows id)
+  (field (find (lambda (row) (= (field row :id) id)) rows) :state))
+
+(defun test/spore-store-ui-catalog-installed-parity ()
+  (let ((rows (spore-store-ui/rows (ui/test-state))))
+    (and
+      (= (length rows) 4)
+      (= (ui/row-state rows "dev.demo.one") "current")
+      (= (ui/row-state rows "dev.demo.two") "update")
+      (= (ui/row-state rows "dev.demo.three") "available")
+      (= (ui/row-state rows "dev.demo.only") "installed-only"))))
+
+(defun test/spore-store-ui-search-and-selection ()
+  (let ((state (ui/test-state)))
+    (let ((searched (spore-store-ui/update state (spore-store-ui/action-with "search" :q "two"))))
+      (let ((rows (spore-store-ui/visible-rows searched)))
+        (and
+          (= (length rows) 1)
+          (= (field (first rows) :id) "dev.demo.two")
+          (= (field (spore-store-ui/update searched (spore-store-ui/action-with "select" :id "dev.demo.two")) :selected)
+             "dev.demo.two"))))))
+
+(defun test/spore-store-ui-renders-store-and-detail ()
+  (let ((state (spore-store-ui/update (ui/test-state) (spore-store-ui/action-with "select" :id "dev.demo.two"))))
+    (let ((html (spore-store-ui/page state)))
+      (and
+        (string-contains? html "Spore Store")
+        (string-contains? html "dev.demo.two")
+        (string-contains? html "Exact revision")
+        (string-contains? html "update ready")
+        (string-contains? html "Install is a native host action")
+        (not (string-contains? html "data-action=\"install\""))))))
+
+(defun test/spore-store-ui-launcher-only-installed ()
+  (let ((state (spore-store-ui/update (ui/test-state) (spore-store-ui/action-with "route" :route "launcher"))))
+    (let ((html (spore-store-ui/page state)))
+      (and
+        (string-contains? html "Spore launcher")
+        (string-contains? html "dev.demo.one")
+        (string-contains? html "dev.demo.only")
+        (not (string-contains? html "dev.demo.three"))))))
+
+(defun test/spore-store-ui-install-is-not-a-soil-action ()
+  (let ((state (spore-store-ui/update (ui/test-state) (spore-store-ui/action "install"))))
+    (and
+      (nil? (field state :selected))
+      (not (string-contains? (spore-store-ui/page state) "data-action=\"install\"")))))
