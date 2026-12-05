@@ -1,0 +1,205 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Soil-native Launcher/Store surface.
+;
+; This is application logic, not a host capability. It reads a catalog that the
+; native owner has already verified and the installed state that Loam already
+; reports. It selects and renders; it never installs, launches, or verifies.
+;
+; The legacy Lua Store/Launcher and their UI fixtures remain the behavioral
+; reference until this surface reaches parity.
+
+(defun spore-store-ui/initial-state (catalog status)
+  (list
+    (list :catalog catalog)
+    (list :status status)
+    (list :route "store")
+    (list :query "")
+    (list :selected nil)))
+
+(defun spore-store-ui/action (op)
+  (list (list :op op)))
+
+(defun spore-store-ui/action-with (op key value)
+  (list (list :op op) (list key value)))
+
+(defun spore-store-ui/installed (status id)
+  (find
+    (lambda (entry) (= (field entry :id) id))
+    (or-empty (field status :installs))))
+
+(defun spore-store-ui/catalog-has? (catalog id)
+  (not (nil? (spore-store/find-id id catalog))))
+
+(defun spore-store-ui/state-of (entry installed)
+  (cond
+    ((nil? installed) "available")
+    ((= (field installed :package_digest) (field entry :digest)) "current")
+    (else "update")))
+
+(defun spore-store-ui/catalog-row (entry installed)
+  (list
+    (list :id (field entry :spore_id))
+    (list :version (field entry :version))
+    (list :digest (field entry :digest))
+    (list :devices (field entry :devices))
+    (list :installed (not (nil? installed)))
+    (list :installed_digest (if (nil? installed) nil (field installed :package_digest)))
+    (list :generation (if (nil? installed) nil (field installed :current)))
+    (list :state (spore-store-ui/state-of entry installed))))
+
+(defun spore-store-ui/installed-only-row (installed)
+  (list
+    (list :id (field installed :id))
+    (list :version (field installed :version))
+    (list :digest (field installed :package_digest))
+    (list :devices nil)
+    (list :installed #t)
+    (list :installed_digest (field installed :package_digest))
+    (list :generation (field installed :current))
+    (list :state "installed-only")))
+
+(defun spore-store-ui/rows (state)
+  (let ((catalog (spore-store/catalog (field state :catalog))))
+    (append
+      (map
+        (lambda (entry)
+          (spore-store-ui/catalog-row
+            entry
+            (spore-store-ui/installed (field state :status) (field entry :spore_id))))
+        catalog)
+      (map
+        'spore-store-ui/installed-only-row
+        (filter
+          (lambda (installed)
+            (not (spore-store-ui/catalog-has? catalog (field installed :id))))
+          (or-empty (field (field state :status) :installs)))))))
+
+(defun spore-store-ui/search (rows query)
+  (if (= query "")
+      rows
+      (filter
+        (lambda (row)
+          (or
+            (string-contains? (field row :id) query)
+            (string-contains? (field row :version) query)
+            (string-contains? (field row :digest) query)))
+        rows)))
+
+(defun spore-store-ui/visible-rows (state)
+  (spore-store-ui/search
+    (spore-store-ui/rows state)
+    (field state :query)))
+
+(defun spore-store-ui/installed-rows (state)
+  (filter (lambda (row) (field row :installed))
+    (spore-store-ui/rows state)))
+
+(defun spore-store-ui/selected-row (state)
+  (let ((id (field state :selected)))
+    (if (nil? id)
+        nil
+        (find (lambda (row) (= (field row :id) id))
+          (spore-store-ui/rows state)))))
+
+(defun spore-store-ui/update (state action)
+  (let ((op (field action :op)))
+    (cond
+      ((= op "search")
+        (assoc :query (field action :q)
+          (assoc :selected nil state)))
+      ((= op "clear")
+        (assoc :query "" (assoc :selected nil state)))
+      ((= op "select")
+        (assoc :selected (field action :id) state))
+      ((= op "route")
+        (assoc :route (field action :route) (assoc :selected nil state)))
+      ; An install is a host decision. This Soil surface records no request
+      ; until the native verified-catalog/install-exact contract exists.
+      (else state))))
+
+(defun spore-store-ui/state-label (row)
+  (cond
+    ((= (field row :state) "current") "installed")
+    ((= (field row :state) "update") "update ready")
+    ((= (field row :state) "installed-only") "installed, not in catalog")
+    (else "available")))
+
+(defun spore-store-ui/state-tone (row)
+  (cond
+    ((= (field row :state) "current") "good")
+    ((= (field row :state) "update") "warn")
+    ((= (field row :state) "installed-only") "warn")
+    (else "neutral")))
+
+(defun spore-store-ui/short (value)
+  (if (nil? value) "-" value))
+
+(defun spore-store-ui/row-view (row)
+  (ui/card
+    (field row :id)
+    (str (field row :version) " · " (spore-store-ui/state-label row))
+    (list
+      (ui/row
+        (list
+          (ui/badge (spore-store-ui/state-label row) (spore-store-ui/state-tone row))
+          (ui/text (str "digest " (spore-store-ui/short (field row :digest))) #t)
+          (ui/text (str "generation " (spore-store-ui/short (field row :generation))) #t)))
+      (ui/row
+        (list
+          (ui/button "Select" (str "select:" (field row :id)) "primary"))))))
+
+(defun spore-store-ui/detail-view (row)
+  (if (nil? row)
+      (ui/empty "No Spore selected" "Choose a row to inspect its exact revision.")
+      (ui/card (field row :id) "Exact revision"
+        (list
+          (ui/kv
+            (list
+              (list "version" (field row :version))
+              (list "digest" (field row :digest))
+              (list "state" (spore-store-ui/state-label row))
+              (list "installed digest" (spore-store-ui/short (field row :installed_digest)))
+              (list "generation" (spore-store-ui/short (field row :generation)))))
+          (ui/text
+            "Install is a native host action. This Soil surface only selects an exact digest; it does not install, verify, or grant."
+            #t)))))
+
+(defun spore-store-ui/search-view (state)
+  (el "form"
+    (list (attr :class "ui-row") (attr :data-action "search"))
+    (list
+      (ui/input "q" (field state :query) "Search id, version or digest" "search")
+      (ui/button "Search" "search" "primary")
+      (ui/button "Clear" "clear" "ghost"))))
+
+(defun spore-store-ui/store-view (state)
+  (ui/stack
+    (list
+      (ui/kicker "SOIL STORE")
+      (ui/heading 1 "Spore Store")
+      (ui/text "A read-only catalog and installed-revision view. Installation stays native and authorized." #t)
+      (spore-store-ui/search-view state)
+      (ui/grid (map 'spore-store-ui/row-view (spore-store-ui/visible-rows state)))
+      (spore-store-ui/detail-view (spore-store-ui/selected-row state)))))
+
+(defun spore-store-ui/launcher-view (state)
+  (ui/stack
+    (list
+      (ui/kicker "SOIL LAUNCHER")
+      (ui/heading 1 "Spore launcher")
+      (ui/text "Installed packages and their current generation." #t)
+      (if (nil? (spore-store-ui/installed-rows state))
+          (ui/empty "No installed Spores" "The host has not reported any installs.")
+          (ui/grid (map 'spore-store-ui/row-view (spore-store-ui/installed-rows state))))
+      (spore-store-ui/detail-view (spore-store-ui/selected-row state)))))
+
+(defun spore-store-ui/view (state)
+  (if (= (field state :route) "launcher")
+      (spore-store-ui/launcher-view state)
+      (spore-store-ui/store-view state)))
+
+(defun spore-store-ui/page (state)
+  (render-page
+    (if (= (field state :route) "launcher") "Spore launcher" "Spore Store")
+    (ui/base-css)
+    (spore-store-ui/view state)))

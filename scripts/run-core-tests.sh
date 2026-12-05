@@ -45,6 +45,7 @@ FIXTURES=(
   examples/legacy/frigate_automation.soil
   examples/home/home.soil
   examples/home/ui.soil
+  examples/spore-store/ui.soil
   examples/home/dashboard.soil
   examples/hue/hue.soil
   examples/hue/hue_cli.soil
@@ -68,6 +69,7 @@ TESTS=(
   tests/package-resolution.soil
   tests/image.soil
   tests/spore-store.soil
+  tests/spore-store-ui.soil
   tests/selfhost.soil
   tests/edit.soil
   tests/safe-eval.soil
