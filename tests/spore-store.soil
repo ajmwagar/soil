@@ -1,0 +1,102 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Pure Spore Store resolver tests. No host calls, no install.
+
+(defconst store/D0 "0000000000000000000000000000000000000000000000000000000000000000")
+(defconst store/D1 "1111111111111111111111111111111111111111111111111111111111111111")
+(defconst store/D2 "2222222222222222222222222222222222222222222222222222222222222222")
+
+(defun store/test-index ()
+  (json-decode
+    "{\"schema\":1,\"source\":\"fleet\",\"checkpoint\":{\"seq\":4,\"root\":\"r\",\"signature\":\"\"},\"entries\":[
+      {\"seq\":1,\"kind\":\"add\",\"spore_id\":\"dev.demo.one\",\"version\":\"0.1.0\",\"digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"devices\":[\"desktop\",\"laptop\"]},
+      {\"seq\":2,\"kind\":\"add\",\"spore_id\":\"dev.demo.phone\",\"version\":\"0.1.0\",\"digest\":\"1111111111111111111111111111111111111111111111111111111111111111\",\"devices\":[\"phone\"]},
+      {\"seq\":3,\"kind\":\"add\",\"spore_id\":\"dev.demo.yanked\",\"version\":\"0.1.0\",\"digest\":\"1111111111111111111111111111111111111111111111111111111111111111\"},
+      {\"seq\":4,\"kind\":\"yank\",\"spore_id\":\"dev.demo.yanked\",\"version\":\"0.1.0\",\"digest\":\"1111111111111111111111111111111111111111111111111111111111111111\"}
+    ],\"revocations\":[]}"))
+
+(defun store/test-desired (source device packages)
+  (list
+    (list :schema 1)
+    (list :source source)
+    (list :device device)
+    (list :packages packages)))
+
+(defun store/package (id digest version)
+  (list
+    (list :spore_id id)
+    (list :digest digest)
+    (list :version version)))
+
+(defun store/skip-reason (result id)
+  (let ((hit
+          (find
+            (lambda (entry) (= (field entry :spore_id) id))
+            (or-empty (field result :skipped)))))
+    (field hit :reason)))
+
+(defun test/spore-store-exact-digest-and-device ()
+  (let ((desired
+          (store/test-desired "fleet" "desktop"
+            (list
+              (store/package "dev.demo.one" store/D0 "0.1.0")
+              (store/package "dev.demo.phone" store/D1 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #t)))
+      (and
+        (= (field result :ok) #t)
+        (= (length (field result :packages)) 1)
+        (= (field (first (field result :packages)) :spore_id) "dev.demo.one")
+        (= (store/skip-reason result "dev.demo.phone") "wrong-device")))))
+
+(defun test/spore-store-source-mismatch ()
+  (let ((desired
+          (store/test-desired "other" "desktop"
+            (list (store/package "dev.demo.one" store/D0 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #t)))
+      (and (= (field result :ok) #f)
+           (= (field result :error) "source-mismatch")))))
+
+(defun test/spore-store-duplicate-selector ()
+  (let ((desired
+          (store/test-desired "fleet" "desktop"
+            (list
+              (store/package "dev.demo.one" store/D0 "0.1.0")
+              (store/package "dev.demo.one" store/D0 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #t)))
+      (and (= (field result :ok) #f)
+           (= (field result :error) "duplicate-desired-package")))))
+
+(defun test/spore-store-yanked-is-not-installable ()
+  (let ((desired
+          (store/test-desired "fleet" "desktop"
+            (list (store/package "dev.demo.yanked" store/D1 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #t)))
+      (and (= (length (or-empty (field result :packages))) 0)
+           (= (store/skip-reason result "dev.demo.yanked") "not-in-catalog")))))
+
+(defun test/spore-store-digest-is-identity ()
+  (let ((desired
+          (store/test-desired "fleet" "desktop"
+            (list (store/package "dev.demo.one" store/D2 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #t)))
+      (and (= (length (or-empty (field result :packages))) 0)
+           (= (store/skip-reason result "dev.demo.one") "digest-mismatch")))))
+
+(defun test/spore-store-revoked-key-is-not-catalog ()
+  (let ((index
+          (json-decode
+            "{\"schema\":1,\"source\":\"fleet\",\"checkpoint\":{\"seq\":1,\"root\":\"r\",\"signature\":\"\"},\"entries\":[{\"seq\":1,\"kind\":\"add\",\"spore_id\":\"dev.demo.one\",\"version\":\"0.1.0\",\"digest\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"publisher\":\"mycelium:test\",\"publisher_key\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}],\"revocations\":[{\"publisher\":\"mycelium:test\",\"fingerprint\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\"revoked_at\":1,\"reason\":\"lost\",\"signature\":\"\"}]}")))
+    (let ((desired
+            (store/test-desired "fleet" "desktop"
+              (list (store/package "dev.demo.one" store/D0 "0.1.0")))))
+      (let ((result (spore-store/resolve desired index #t)))
+        (and (= (length (or-empty (field result :packages))) 0)
+             (= (store/skip-reason result "dev.demo.one") "not-in-catalog"))))))
+
+(defun test/spore-store-unverified-metadata-is-never-authority ()
+  (let ((desired
+          (store/test-desired "fleet" "desktop"
+            (list (store/package "dev.demo.one" store/D0 "0.1.0")))))
+    (let ((result (spore-store/resolve desired (store/test-index) #f)))
+      (and (= (field result :ok) #f)
+           (= (field result :error) "unverified-metadata")
+           (nil? (spore-store/selected result))))))
