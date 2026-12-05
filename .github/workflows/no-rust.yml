@@ -1,0 +1,13 @@
+name: no-rust
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  canonical-soil:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Canonical soil has no Rust implementation
+        run: ./scripts/check-no-rust.sh
