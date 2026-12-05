@@ -1,0 +1,22 @@
+schema = 1
+
+[spore]
+id = "marbles.facade"
+name = "marbles-facade"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "A Soil provider that projects the bound soil:records collection"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "canvas"
+surfaces = ["canvas"]
+
+[grants]
+"soil:records" = "scan the host-bound records collection"

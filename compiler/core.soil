@@ -124,6 +124,15 @@
       (str (compiler/expr (nth 1 expr) texts) "    i64.load\n"))
     ((= (str (first expr)) "i32.add")
       (str (compiler/expr (nth 1 expr) texts) (compiler/expr (nth 2 expr) texts) "    i32.add\n"))
+    ((= (str (first expr)) "i32.eq")
+      (str (compiler/expr (nth 1 expr) texts) (compiler/expr (nth 2 expr) texts) "    i32.eq\n"))
+    ((= (str (first expr)) "if-i32")
+      (str (compiler/expr (nth 1 expr) texts)
+           "    if (result i32)\n"
+           (compiler/expr (nth 2 expr) texts)
+           "    else\n"
+           (compiler/expr (nth 3 expr) texts)
+           "    end\n"))
     ((= (str (first expr)) "i32.store")
       (str (compiler/expr (nth 1 expr) texts) (compiler/expr (nth 2 expr) texts) "    i32.store\n"))
     ((= (str (first expr)) "i32.store8")
@@ -229,6 +238,28 @@
          (compiler/params-i32 (nth 2 form))
          "\n"
          (if (nil? (nth 3 form)) "" (compiler/expr (nth 3 form) texts))
+         "  )\n")))
+
+;;; A scalar interface export. Unlike `defun-export`, the body is arbitrary
+;;; Soil code and the result is one core i32. The prefix comes from the
+;;; `(interface ...)` declaration, so the component encoder finds
+;;; `<package>/<interface>@<version>#<name>`.
+(defun compiler/defun-export-i32 (form texts prefix)
+  (let ((name (str (nth 1 form))))
+    (str "  (func (export \"" prefix name "\")"
+         " (result i32)\n"
+         (compiler/body-drop (drop 2 form) texts)
+         "  )\n")))
+
+;;; A core function with an explicit component export name. This is for worlds
+;;; whose export belongs to another package (for example
+;;; `wasi:cli/run@0.2.0#run`) rather than the source's own interface.
+(defun compiler/defun-core-export-i32 (form texts)
+  (let ((name (str (nth 1 form))))
+    (str "  (func $" name " (export \"" (str (nth 2 form)) "\")"
+         (compiler/params-i32 (nth 3 form))
+         " (result i32)\n"
+         (compiler/body-drop (drop 4 form) texts)
          "  )\n")))
 
 
@@ -569,6 +600,10 @@
                  (compiler/defun-i32-void form texts))
                ((compiler/decl? form "defun-export")
                  (compiler/defun-export form records prefix))
+               ((compiler/decl? form "defun-export-i32")
+                 (compiler/defun-export-i32 form texts prefix))
+               ((compiler/decl? form "defun-core-export-i32")
+                 (compiler/defun-core-export-i32 form texts))
                (else ""))
              (compiler/forms (rest forms) records prefix texts)))))
 
@@ -709,8 +744,18 @@
 ;;; Core export name for an interface function:
 ;;;   <package>/<interface>@<version>#<function>
 ;;; World-level exports keep the plain name.
+(defun compiler/interface-decl (forms)
+  (cond
+    ((nil? forms) nil)
+    ((compiler/decl? (first forms) "interface") (first forms))
+    (else (compiler/interface-decl (rest forms)))))
+
 (defun compiler/export-prefix (forms)
-  (if (nil? (compiler/records forms))
+  ;; A record forces an interface in the generated WIT. An explicit
+  ;; `(interface ...)` does the same for scalar-only interfaces, which is how a
+  ;; Soil provider exports a WIT interface to the Loam linker.
+  (if (and (nil? (compiler/records forms))
+           (nil? (compiler/interface-decl forms)))
       ""
       (let ((parts (compiler/split-at (string-chars (compiler/decl forms "package" "soil:guest@0.1.0")) "")))
         (str (first parts) "/"
@@ -869,7 +914,7 @@
 (defun compiler/wit (source)
   (let ((forms (wasm/expand-forms (read source))))
     (let ((records (compiler/records forms)))
-      (if (nil? records)
+      (if (and (nil? records) (nil? (compiler/interface-decl forms)))
           (str "package " (compiler/decl forms "package" "soil:guest@0.1.0") ";\n\n"
                "world " (compiler/decl forms "world" "guest") " {\n"
                (compiler/wit-exports (compiler/exports forms))

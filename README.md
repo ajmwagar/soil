@@ -37,6 +37,7 @@ WebAssembly. You may use any Wasm runtime you like. However Soil is designed to 
 | [`site/`](site) | The soil-lang.org landing page and getting-started guide |
 | [`tests/`](tests) | Core tests and the migrated Loam-host corpus |
 | [`docs/`](docs) | Language, compiler, object-model, package, Spore, safe-eval, and LSP/edit notes |
+| [`docs/component-composition.md`](docs/component-composition.md) | Soil provider/consumer composition through Loam, with grant and version gates |
 
 ## Core and std
 
