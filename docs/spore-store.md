@@ -515,6 +515,12 @@ The displayed score is the mean pulled toward a prior — the mean of reviews of
 own ratings never set the centre they are pulled toward, so one five-star review
 reads as "one person liked it" rather than "perfect".
 
+## Fleet desired sets
+
+A signed catalog is not an owner-authorized install set. The bounded desired-set
+resolver is documented in [`fleet-spore-desired.md`](fleet-spore-desired.md);
+it selects exact digests for a device and never installs or grants.
+
 ## The planner
 
 `soil-store` is the crate that answers the two questions a storefront has to get

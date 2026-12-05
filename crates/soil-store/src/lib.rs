@@ -19,6 +19,7 @@
 use std::fmt;
 
 pub mod cid;
+pub mod desired;
 pub mod index;
 pub mod listing;
 pub mod media;
@@ -28,6 +29,7 @@ pub mod review;
 pub mod serve;
 pub mod snapshot;
 
+pub use desired::{DesiredPackage, DesiredSet, Resolved, SkipReason, Skipped};
 pub use index::{Checkpoint, Delegation, Entry, EntryKind, Index, Revocation, SCHEMA, Verified};
 pub use listing::{Listing, Shot};
 pub use plan::{Class, Installed, Plan, Update, plan};

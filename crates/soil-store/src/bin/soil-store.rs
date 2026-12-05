@@ -45,6 +45,9 @@ fn run(args: Vec<String>) -> Result<()> {
         return Ok(());
     }
 
+    if matches!(command, "desired") {
+        return desired(rest);
+    }
     if matches!(command, "index") {
         return build_index(rest);
     }
@@ -186,6 +189,53 @@ fn run(args: Vec<String>) -> Result<()> {
             )));
         }
     }
+    Ok(())
+}
+
+/// Resolve an owner-selected desired set against a catalog.
+///
+/// This is read-only. With `--operator-key` it verifies the existing signed
+/// index first; without one it says `verified: false` rather than pretending a
+/// parsed index is trusted. It never fetches a package, installs, or grants.
+fn desired(rest: &[String]) -> Result<()> {
+    let index_path = named(rest, "--index").ok_or_else(|| Error::Invalid(usage()))?;
+    let desired_path = named(rest, "--desired").ok_or_else(|| Error::Invalid(usage()))?;
+    let index = Index::read(Path::new(&index_path))?;
+    let desired = soil_store::DesiredSet::parse(
+        &std::fs::read_to_string(&desired_path)
+            .map_err(|error| Error::Io(format!("{desired_path}: {error}")))?,
+    )?;
+    let verified = match named(rest, "--operator-key") {
+        Some(path) => {
+            let key =
+                std::fs::read(&path).map_err(|error| Error::Io(format!("{path}: {error}")))?;
+            index.verify(&key)?;
+            true
+        }
+        None => false,
+    };
+    let resolved = desired.resolve(&index)?;
+    let packages: Vec<_> = resolved
+        .packages
+        .values()
+        .map(|entry| {
+            serde_json::json!({
+                "spore_id": entry.spore_id,
+                "version": entry.version,
+                "digest": entry.digest,
+                "package": entry.package,
+                "devices": entry.devices,
+            })
+        })
+        .collect();
+    let value = serde_json::json!({
+        "source": resolved.source,
+        "device": resolved.device,
+        "verified": verified,
+        "packages": packages,
+        "skipped": resolved.skipped,
+    });
+    println!("{value}");
     Ok(())
 }
 
