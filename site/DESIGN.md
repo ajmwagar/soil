@@ -19,7 +19,7 @@ pitch.
 ## Structure
 
 Specimen sheet → why another language → core/std index → Loam runtime →
-real programs → closing. Do not fall back to hero → three features → CTA.
+real programs → agent workflow → closing. Do not fall back to hero → three features → CTA.
 
 ## Voice
 
