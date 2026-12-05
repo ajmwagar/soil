@@ -1,0 +1,28 @@
+schema = 1
+
+[spore]
+id = "marbles.consumer"
+name = "marbles-consumer"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "A Soil command that consumes the installed records facade"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "native"
+surfaces = ["native"]
+
+[grants]
+"marbles:facade" = "call the installed records facade"
+"soil:records" = "the composed provider reads the bound records collection, not the consumer"
+
+[[commands]]
+name = "marbles-compose"
+summary = "Run the composed records facade consumer"
+module = "module.wasm"

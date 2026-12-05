@@ -224,6 +224,29 @@ scripts/test-component-resource.sh  # pollable resource handle + method
 scripts/test-component-abi.sh       # option, result, variant exports
 ```
 
+### Scalar interface exports and composition
+
+A scalar interface export uses a normal `defun` body, with the interface prefix
+coming from `(interface ...)`:
+
+```soil
+(package "acme:counter@0.1.0")
+(world "counter")
+(interface "counter")
+
+(defun-export-i32 answer (i32.const 42))
+(export answer -> u32)
+```
+
+The provider/consumer path is exercised end to end through Loam:
+
+```sh
+scripts/test-component-compose.sh
+```
+
+See [`docs/component-composition.md`](../docs/component-composition.md) for the
+grant, version and live-image boundaries.
+
 Resource handles are i32 table indices at the core ABI boundary. The host owns
 the table; the component adapter lowers/borrows/drops them.
 

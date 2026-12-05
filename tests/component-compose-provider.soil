@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; A Soil provider over an existing capability.
+;
+; It imports `soil:records` and exports a smaller, typed facade. The imported
+; core function is the canonical `scan` ABI: six flattened parameters plus a
+; pointer to the indirect `result<page,error>` return area.
+;
+; This is a real call, not a declaration: the facade reads the page's entry
+; count from the host's return area. The host records binding selects the
+; collection, so this provider counts every live record the host grants it.
+
+(package "marbles:facade@0.1.0")
+(world "provider")
+(interface "facets")
+
+(import "soil:records/records@0.1.0" "scan" records-scan
+  (i32 i32 i32 i32 i32 i32 i32) unit)
+
+;; result<page,error> returns through an indirect area:
+;;   0  result discriminant (u8; 0 = ok)
+;;   4  page.entries.ptr
+;;   8  page.entries.len
+;;   12 page.next discriminant
+;;   16 page.next.ptr
+;;   20 page.next.len
+;;
+;; The provider does not inspect entry bodies; it only projects the length.
+(defun-export-i32 record-count
+  (begin
+    (void-call
+      (records-scan
+        (string-ptr "records") (string-len "records")
+        (i32.const 0) (i32.const 0) (i32.const 0)
+        (i32.const 64)
+        (i32.const 4096)))
+    (i32.load (i32.const 4104))))
+
+(export record-count -> u32)

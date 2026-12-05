@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; A Soil consumer that imports the provider facade and runs as a WASI command.
+;
+; The core export name is explicit because it belongs to `wasi:cli`, not to
+; this source's package. The consumer does not import soil:records; only the
+; provider does, so the records authority is the provider's, not ambient here.
+;
+; The command succeeds only when the provider's real count is exactly 1. That
+; makes the exit code a check of the composed call, not just of startup.
+
+(package "marbles:consumer@0.1.0")
+(world "consumer")
+
+(import "marbles:facade/facets@0.1.0" "record-count" record-count () i32)
+
+(defun-core-export-i32 run "wasi:cli/run@0.2.0#run" ()
+  (if-i32
+    (i32.eq (record-count) (i32.const 1))
+    (i32.const 0)
+    (i32.const 1)))
