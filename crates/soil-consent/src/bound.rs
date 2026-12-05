@@ -14,7 +14,12 @@
 
 use crate::{Effect, Scope};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    fs,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
 /// Longest bound request lifetime accepted by this increment.
 pub const MAX_BOUND_LIFETIME_MS: u64 = 300_000;
@@ -55,6 +60,7 @@ pub enum DenialCode {
     Replay,
     ScopeTooBroad,
     DeniedByApprover,
+    StorageUnavailable,
 }
 
 impl DenialCode {
@@ -80,6 +86,9 @@ impl DenialCode {
             Self::ScopeTooBroad => "Approve once or use the narrower requested scope.",
             Self::DeniedByApprover => {
                 "Request a narrower scope or ask the owner for a new request."
+            }
+            Self::StorageUnavailable => {
+                "Check replay-store permissions and disk, then retry; do not approve without durable replay protection."
             }
         }
     }
@@ -187,6 +196,207 @@ pub struct ReplayCache {
     consumed: BTreeMap<(String, String), u64>,
 }
 
+/// Durable or in-memory replay protection used by [`authorize_decision`].
+pub trait ReplayGuard {
+    fn consume(
+        &mut self,
+        request_id: &str,
+        nonce: &str,
+        expires_at_ms: u64,
+        now_ms: u64,
+    ) -> Result<(), Denial>;
+}
+
+impl ReplayGuard for ReplayCache {
+    fn consume(
+        &mut self,
+        request_id: &str,
+        nonce: &str,
+        expires_at_ms: u64,
+        now_ms: u64,
+    ) -> Result<(), Denial> {
+        self.consume(request_id, nonce, expires_at_ms, now_ms)
+    }
+}
+
+const REPLAY_FILE_VERSION: u32 = 1;
+const MAX_REPLAY_ENTRIES: usize = 65_536;
+
+#[derive(Debug, Serialize, Deserialize)]
+struct ReplayEntry {
+    request_id: String,
+    nonce: String,
+    expires_at_ms: u64,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct ReplayFile {
+    version: u32,
+    entries: Vec<ReplayEntry>,
+}
+
+/// Root-owned, atomically replaced replay journal. The file contains request
+/// ids/nonces/expiry only; no request payload, credential or decision reason.
+#[derive(Debug)]
+pub struct FileReplayCache {
+    path: PathBuf,
+    consumed: BTreeMap<(String, String), u64>,
+}
+
+impl FileReplayCache {
+    pub fn open(path: impl Into<PathBuf>) -> Result<Self, String> {
+        let path = path.into();
+        if !path.exists() {
+            return Ok(Self {
+                path,
+                consumed: BTreeMap::new(),
+            });
+        }
+        let metadata = fs::symlink_metadata(&path)
+            .map_err(|error| format!("inspect replay store {}: {error}", path.display()))?;
+        if metadata.file_type().is_symlink() || !metadata.is_file() {
+            return Err(format!(
+                "replay store {} must be a regular file",
+                path.display()
+            ));
+        }
+        let file: ReplayFile = serde_json::from_slice(
+            &fs::read(&path)
+                .map_err(|error| format!("read replay store {}: {error}", path.display()))?,
+        )
+        .map_err(|error| format!("parse replay store {}: {error}", path.display()))?;
+        if file.version != REPLAY_FILE_VERSION {
+            return Err(format!(
+                "replay store {} has unsupported version {}",
+                path.display(),
+                file.version
+            ));
+        }
+        if file.entries.len() > MAX_REPLAY_ENTRIES {
+            return Err(format!(
+                "replay store {} exceeds {} entries",
+                path.display(),
+                MAX_REPLAY_ENTRIES
+            ));
+        }
+        let mut consumed = BTreeMap::new();
+        for entry in file.entries {
+            if entry.request_id.is_empty() || entry.nonce.is_empty() {
+                return Err(format!(
+                    "replay store {} has an empty entry",
+                    path.display()
+                ));
+            }
+            if consumed
+                .insert((entry.request_id, entry.nonce), entry.expires_at_ms)
+                .is_some()
+            {
+                return Err(format!(
+                    "replay store {} has a duplicate entry",
+                    path.display()
+                ));
+            }
+        }
+        Ok(Self { path, consumed })
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    pub fn len(&self) -> usize {
+        self.consumed.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.consumed.is_empty()
+    }
+
+    pub fn is_consumed(&self, request_id: &str, nonce: &str) -> bool {
+        self.consumed
+            .contains_key(&(request_id.to_owned(), nonce.to_owned()))
+    }
+
+    fn persist(&self) -> Result<(), Denial> {
+        let parent = self
+            .path
+            .parent()
+            .ok_or_else(|| Denial::new(DenialCode::StorageUnavailable))?;
+        fs::create_dir_all(parent).map_err(|_| Denial::new(DenialCode::StorageUnavailable))?;
+        let entries = self
+            .consumed
+            .iter()
+            .map(|((request_id, nonce), expires_at_ms)| ReplayEntry {
+                request_id: request_id.clone(),
+                nonce: nonce.clone(),
+                expires_at_ms: *expires_at_ms,
+            })
+            .collect();
+        let bytes = serde_json::to_vec(&ReplayFile {
+            version: REPLAY_FILE_VERSION,
+            entries,
+        })
+        .map_err(|_| Denial::new(DenialCode::StorageUnavailable))?;
+        if bytes.len() > 16 * 1024 * 1024 {
+            return Err(Denial::new(DenialCode::StorageUnavailable));
+        }
+        let temporary = self.path.with_extension(format!(
+            "tmp-{}-{}",
+            std::process::id(),
+            self.consumed.len()
+        ));
+        let mut options = fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options
+            .open(&temporary)
+            .map_err(|_| Denial::new(DenialCode::StorageUnavailable))?;
+        let result = (|| {
+            file.write_all(&bytes)
+                .map_err(|_| Denial::new(DenialCode::StorageUnavailable))?;
+            file.sync_all()
+                .map_err(|_| Denial::new(DenialCode::StorageUnavailable))?;
+            fs::rename(&temporary, &self.path)
+                .map_err(|_| Denial::new(DenialCode::StorageUnavailable))
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&temporary);
+        }
+        result
+    }
+}
+
+impl ReplayGuard for FileReplayCache {
+    fn consume(
+        &mut self,
+        request_id: &str,
+        nonce: &str,
+        expires_at_ms: u64,
+        now_ms: u64,
+    ) -> Result<(), Denial> {
+        self.consumed.retain(|_, expiry| *expiry > now_ms);
+        let key = (request_id.to_owned(), nonce.to_owned());
+        if self.consumed.contains_key(&key) {
+            return Err(Denial::new(DenialCode::Replay));
+        }
+        if self.consumed.len() >= MAX_REPLAY_ENTRIES {
+            return Err(Denial::new(DenialCode::StorageUnavailable));
+        }
+        self.consumed.insert(key, expires_at_ms);
+        if let Err(error) = self.persist() {
+            // A failed write must not leave a non-durable allow in memory.
+            self.consumed
+                .remove(&(request_id.to_owned(), nonce.to_owned()));
+            return Err(error);
+        }
+        Ok(())
+    }
+}
+
 impl ReplayCache {
     pub fn new() -> Self {
         Self::default()
@@ -257,11 +467,11 @@ pub fn validate_request(request: &BoundRequest, now_ms: u64) -> Result<(), Denia
 /// Validate one exact decision, check canonical trust/revocation, consume the
 /// nonce, and return the approval that a caller may lower into an existing
 /// grant/action path.
-pub fn authorize_decision(
+pub fn authorize_decision<R: ReplayGuard + ?Sized>(
     request: &BoundRequest,
     decision: &BoundDecision,
     trust: &dyn ConsentTrust,
-    replay: &mut ReplayCache,
+    replay: &mut R,
     now_ms: u64,
 ) -> Result<ValidatedApproval, Denial> {
     validate_request(request, now_ms)?;
@@ -551,5 +761,46 @@ mod tests {
         let err = authorize_decision(&invalid, &decision(), &trust, &mut ReplayCache::new(), 300)
             .unwrap_err();
         assert_eq!(err.code, DenialCode::InvalidRequest);
+    }
+
+    #[test]
+    fn durable_replay_survives_reopen_and_prunes_expiry() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("replay.json");
+        let bound = request();
+        let approval = decision();
+        let trust = Trust::new().allow("oidc:https://sso.fpl.dev#avery", "studio");
+
+        let mut store = FileReplayCache::open(&path).unwrap();
+        authorize_decision(&bound, &approval, &trust, &mut store, 300).unwrap();
+        assert!(store.is_consumed("req-1", "0123456789abcdef"));
+        drop(store);
+
+        let mut reopened = FileReplayCache::open(&path).unwrap();
+        let err = authorize_decision(&bound, &approval, &trust, &mut reopened, 300).unwrap_err();
+        assert_eq!(err.code, DenialCode::Replay);
+
+        // Entries are pruned at a later nonce/expiry window; the old key is gone.
+        let mut later = request();
+        later.request_id = "req-2".into();
+        later.nonce = "fedcba9876543210".into();
+        later.issued_at_ms = 1_100;
+        later.expires_at_ms = 2_000;
+        let mut later_decision = decision();
+        later_decision.request_id = "req-2".into();
+        later_decision.nonce = "fedcba9876543210".into();
+        later_decision.decided_at_ms = 1_200;
+        later_decision.approver.presence_verified_at_ms = 1_200;
+        authorize_decision(&later, &later_decision, &trust, &mut reopened, 1_300).unwrap();
+        assert!(!reopened.is_consumed("req-1", "0123456789abcdef"));
+        assert!(reopened.is_consumed("req-2", "fedcba9876543210"));
+    }
+
+    #[test]
+    fn corrupt_replay_store_fails_closed() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("replay.json");
+        std::fs::write(&path, b"not-json").unwrap();
+        assert!(FileReplayCache::open(&path).is_err());
     }
 }

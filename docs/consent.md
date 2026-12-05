@@ -78,3 +78,9 @@ eligible without target-host access.
 
 Denials return a `DenialCode` plus `remediation` so callers can tell the user
 what to do (new request, different device, narrower scope, re-enroll, etc.).
+
+`ReplayCache` is in-memory for tests and single-process use. `FileReplayCache`
+is an optional root-owned, atomically replaced journal of request id/nonce/expiry
+entries; a failed write removes the in-memory allow and returns
+`StorageUnavailable`, so a decision cannot be accepted without durable replay
+protection.
