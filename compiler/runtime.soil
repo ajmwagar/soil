@@ -306,7 +306,11 @@
 (defun rt/equal (left right)
   (if (and (rt/text-object? left) (rt/text-object? right))
       (rt/text-equal? left right)
-      (i64.eq left right)))
+      (if (and (rt/list-object? left) (rt/list-object? right))
+          (if (rt/equal (rt/car left) (rt/car right))
+              (rt/equal (rt/cdr left) (rt/cdr right))
+              0)
+          (i64.eq left right))))
 
 (defun rt/string? (value)
   (and (rt/text-object? value)

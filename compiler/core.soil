@@ -105,11 +105,6 @@
            (compiler/str-expr (rest args) texts)
            "    call $rt/str2\n"))))
 
-(defun compiler/equal-expr (expr texts)
-  (str (compiler/expr (nth 1 expr) texts)
-       (compiler/expr (nth 2 expr) texts)
-       "    call $rt/equal\n"))
-
 (defun compiler/expr (expr texts)
   (cond
     ((nil? expr)
@@ -127,8 +122,6 @@
       (str "    i32.const " (compiler/string-len (nth 1 expr)) "\n"))
     ((= (str (first expr)) "str")
       (compiler/str-expr (rest expr) texts))
-    ((= (str (first expr)) "=")
-      (compiler/equal-expr expr texts))
     ((= (str (first expr)) "begin")
       (compiler/body-drop (rest expr) texts))
     ((= (str (first expr)) "if")
@@ -1280,8 +1273,17 @@
     ((atom form) form)
     (else (wasm/list-form (wasm/quote-list form)))))
 
+(defun wasm/name-index? (name names index)
+  (cond
+    ((nil? names) nil)
+    ((= name (str (first names))) index)
+    (else (wasm/name-index? name (rest names) (+ index 1)))))
+
+(defun wasm/call-at (index)
+  (append (list 16) (wasm/uleb index)))
+
 (defun wasm/call-index (name names)
-  (append (list 16) (wasm/uleb (wasm/index-of name names 0))))
+  (wasm/call-at (wasm/index-of name names 0)))
 
 (defun wasm/emit-str (args env consts names locals)
   (cond
@@ -1344,9 +1346,13 @@
           ((= head "=")
             (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
               (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
-                (list (append (append (first left) (first right))
-                              (wasm/call-index "rt/equal" names))
-                      (nth 1 right)))))
+                (let ((equal-index (wasm/name-index? "rt/equal" names 0)))
+                  (if (nil? equal-index)
+                      (list (wasm/cat (list (first left) (first right) (list 81 173)))
+                            (nth 1 right))
+                      (list (append (append (first left) (first right))
+                                    (wasm/call-at equal-index))
+                            (nth 1 right)))))))
           ((= head "quote")
             (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals))
           ((= head "list")
