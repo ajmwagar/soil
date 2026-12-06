@@ -11,7 +11,7 @@
 ; element is a character code, so equality is the same loop for strings and
 ; symbols (rt/text-equal?).
 
-(memory 64)
+(memory 8192)
 (global 32768)
 
 (defconst rt/nil 0)

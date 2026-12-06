@@ -1628,7 +1628,7 @@
   (let ((pages (wasm/memory-decl forms)))
     (if (nil? pages)
         nil
-        (wasm/section 5 (list 1 0 pages)))))
+        (wasm/section 5 (append (list 1 0) (wasm/uleb pages))))))
 
 (defun wasm/global-section (forms)
   (let ((value (wasm/global-decl forms)))
