@@ -1,0 +1,23 @@
+schema = 1
+
+[spore]
+id = "marbles.alpha.consumer.live"
+name = "marbles-alpha-consumer-live"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Soil Framework Alpha live probe consumer"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "canvas"
+surfaces = ["canvas"]
+
+[grants]
+"marbles:facade" = "call the installed task facade"
+"soil:records" = "the composed provider uses the bound records host"
