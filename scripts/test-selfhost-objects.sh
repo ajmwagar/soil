@@ -71,5 +71,12 @@ check rt/test-object-header-kind 134
 check 'rt/test-string->bytes-utf8-3' 172
 check 'rt/test-string->bytes-utf8-4-first' 240
 check 'rt/test-string->bytes-utf8-4-last' 128
+check rt/test-read-number-3 128
+check rt/test-read-number-neg -1
+check rt/test-read-list-num 1
+check rt/test-read-symbol 3
+check rt/test-read-bool 1
+check rt/test-read-string-escape 3
+check rt/test-read-empty-list 1
 
 printf 'selfhost-objects: ok\n'

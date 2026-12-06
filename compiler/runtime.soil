@@ -441,3 +441,168 @@
 (defun car (cell) (rt/car cell))
 (defun cdr (cell) (rt/cdr cell))
 (defun field (record key) (rt/field record key))
+
+;;; Minimal reader -----------------------------------------------------------
+;; The self-hosted compiler needs `read` in the target module. The interpreter
+;; supplies it during bootstrap; this is the pure-Soil replacement for the
+;; compiler's source subset: lists, symbols, numbers, strings, quote, comments.
+
+(defun rt/ws? (c)
+  (if (i64.eq c 32) 1
+    (if (i64.eq c 9) 1
+      (if (i64.eq c 10) 1
+        (if (i64.eq c 13) 1 0)))))
+
+(defun rt/delim? (c)
+  (if (rt/ws? c) 1
+    (if (i64.eq c 40) 1
+      (if (i64.eq c 41) 1
+        (if (i64.eq c 39) 1
+          (if (i64.eq c 59) 1
+            (if (i64.eq c 34) 1 0)))))))
+
+(defun rt/read-comment (src i n)
+  (if (>= i n) i
+    (if (i64.eq (rt/string-get src i) 10)
+        (+ i 1)
+        (rt/read-comment src (+ i 1) n))))
+
+(defun rt/read-skip (src i n)
+  (if (>= i n) i
+    (let ((c (rt/string-get src i)))
+      (cond
+        ((rt/ws? c) (rt/read-skip src (+ i 1) n))
+        ((i64.eq c 59) (rt/read-skip src (rt/read-comment src (+ i 1) n) n))
+        (else i)))))
+
+(defun rt/chars->string (chars)
+  (let ((len (rt/length chars)))
+    (let ((out (rt/string-new len)))
+      (rt/chars-fill out chars 0)
+      out)))
+
+(defun rt/chars-fill (out chars i)
+  (if (i64.eq chars rt/nil)
+      out
+      (begin
+        (rt/string-set out i (rt/car chars))
+        (rt/chars-fill out (rt/cdr chars) (+ i 1)))))
+
+(defun rt/read-token (src i n acc)
+  (if (>= i n)
+      (list (rt/chars->string (rt/reverse acc)) i)
+      (let ((c (rt/string-get src i)))
+        (if (rt/delim? c)
+            (list (rt/chars->string (rt/reverse acc)) i)
+            (rt/read-token src (+ i 1) n (rt/cons c acc))))))
+
+(defun rt/number-token? (text i n)
+  (if (>= i n) 1
+    (let ((c (rt/string-get text i)))
+      (cond
+        ((and (i64.eq i 0) (i64.eq c 45)) (rt/number-token? text (+ i 1) n))
+        ((and (>= c 48) (<= c 57)) (rt/number-token? text (+ i 1) n))
+        (else 0)))))
+
+(defun rt/parse-int-loop (text i n acc)
+  (if (>= i n) acc
+    (rt/parse-int-loop text (+ i 1) n
+      (+ (* acc 10) (- (rt/string-get text i) 48)))))
+
+(defun rt/parse-int (text)
+  (if (i64.eq (rt/string-length text) 0)
+      0
+      (if (i64.eq (rt/string-get text 0) 45)
+          (- 0 (rt/parse-int-loop text 1 (rt/string-length text) 0))
+          (rt/parse-int-loop text 0 (rt/string-length text) 0))))
+
+(defun rt/text-copy (text)
+  (let ((len (rt/string-length text)))
+    (let ((out (rt/symbol-new len)))
+      (rt/string-copy out text 0 0 len 0)
+      out)))
+
+(defun rt/nil-token? (text)
+  (and (i64.eq (rt/string-length text) 3)
+       (and (i64.eq (rt/string-get text 0) 110)
+            (and (i64.eq (rt/string-get text 1) 105)
+                 (i64.eq (rt/string-get text 2) 108)))))
+
+(defun rt/boolean-token? (text)
+  (and (i64.eq (rt/string-length text) 2)
+       (i64.eq (rt/string-get text 0) 35)))
+
+(defun rt/boolean-value (text)
+  (if (i64.eq (rt/string-get text 1) 116) 1 0))
+
+(defun rt/read-atom-form (text)
+  (cond
+    ((rt/nil-token? text) rt/nil)
+    ((rt/boolean-token? text) (rt/boolean-value text))
+    ((rt/number-token? text 0 (rt/string-length text))
+     (rt/parse-int text))
+    (else (rt/text-copy text))))
+
+(defun rt/read-escape (c)
+  (cond
+    ((i64.eq c 110) 10)
+    ((i64.eq c 116) 9)
+    ((i64.eq c 114) 13)
+    (else c)))
+
+(defun rt/read-string-loop (src i n acc)
+  (if (>= i n)
+      (list (rt/chars->string (rt/reverse acc)) i)
+      (let ((c (rt/string-get src i)))
+        (if (i64.eq c 34)
+            (list (rt/chars->string (rt/reverse acc)) (+ i 1))
+            (if (i64.eq c 92)
+                (if (>= (+ i 1) n)
+                    (list (rt/chars->string (rt/reverse acc)) (+ i 1))
+                    (rt/read-string-loop src (+ i 2) n
+                      (rt/cons (rt/read-escape (rt/string-get src (+ i 1))) acc)))
+                (rt/read-string-loop src (+ i 1) n (rt/cons c acc)))))))
+
+(defun rt/read-form (src i n)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (list rt/nil i)
+        (let ((c (rt/string-get src i)))
+          (cond
+            ((i64.eq c 40) (rt/read-list src (+ i 1) n))
+            ((i64.eq c 34) (rt/read-string-loop src (+ i 1) n rt/nil))
+            ((i64.eq c 39)
+             (let ((r (rt/read-form src (+ i 1) n)))
+               (list (rt/cons (rt/text-copy "quote") (rt/cons (rt/first r) rt/nil))
+                     (rt/first (rt/rest r)))))
+            (else
+             (let ((r (rt/read-token src i n rt/nil)))
+               (list (rt/read-atom-form (rt/first r))
+                     (rt/first (rt/rest r))))))))))
+
+(defun rt/read-list (src i n)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (list rt/nil i)
+        (if (i64.eq (rt/string-get src i) 41)
+            (list rt/nil (+ i 1))
+            (let ((head (rt/read-form src i n)))
+              (let ((tail (rt/read-list src (rt/first (rt/rest head)) n)))
+                (list (rt/cons (rt/first head) (rt/first tail))
+                      (rt/first (rt/rest tail)))))))))
+
+(defun rt/read-forms (src i n acc)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (rt/reverse acc)
+        (let ((head (rt/read-form src i n)))
+          (rt/read-forms src (rt/first (rt/rest head)) n
+            (rt/cons (rt/first head) acc))))))
+
+(defun read (source)
+  (rt/read-forms source 0 (rt/string-length source) rt/nil))
+
+;;; Diagnostics are intentionally a no-op in the self-hosted target. The
+;;; interpreter prints them during bootstrap; the compiled compiler must not
+;;; depend on a host stdout import to reach the fixed point.
+(defun println (value) value)
