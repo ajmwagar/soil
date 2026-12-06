@@ -125,3 +125,21 @@
 
 (defun rt/test-atom-number ()
   (rt/atom? (* 64 1024)))
+
+(defun rt/test-string->bytes-utf8-first ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/first (rt/string->bytes text)))))
+
+(defun rt/test-string->bytes-utf8-second ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/nth 1 (rt/string->bytes text)))))
+
+(defun rt/test-string-eq-operator ()
+  (if (= (rt/str2 "a" "b") "ab") 1 0))
+
+(defun rt/test-string-char-eq-operator ()
+  (if (= (rt/first (rt/string-chars "x")) "x") 1 0))

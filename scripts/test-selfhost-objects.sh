@@ -58,5 +58,9 @@ check rt/test-string-chars 1
 check rt/test-string-join 3
 check 'rt/test-string->bytes-utf8' 2
 check rt/test-atom-number 1
+check 'rt/test-string->bytes-utf8-first' 195
+check 'rt/test-string->bytes-utf8-second' 169
+check rt/test-string-eq-operator 1
+check rt/test-string-char-eq-operator 1
 
 printf 'selfhost-objects: ok\n'

@@ -23,8 +23,9 @@ The canonical soil worktree is based on the fresh soil master head above.
 - Object predicates and list helpers: `rt/string?`, `rt/symbol?`,
   `rt/keyword?`, `rt/atom?`, `rt/min`, `rt/max`, `rt/nth`, `rt/drop`.
 - Heap objects now carry a high bit tag; `value->string` no longer guesses from
-  numeric heap ranges. `string-chars` returns one-character strings, and
-  `string->bytes` performs UTF-8 encoding.
+  numeric heap ranges. `string-chars` returns one-character strings,
+  `string->bytes` performs UTF-8 encoding, and text `=` lowers to content
+  equality (`rt/equal`) while runtime-internal numeric comparisons use `i64.eq`.
 - Removed the remaining `map`/`lambda` use from the compiler's own compile path;
   quote/list conversion now uses named recursive helpers.
 - `nil` lowers to `i64.const 0` in both targets.
@@ -49,21 +50,23 @@ Result:
   "blocker": "macroexpand",
   "exit_code": 1,
   "soil_wasm_sha256": "97959ed1f963c15786ef3c09a01b28cadc4ad991aa9828f94c6c027e4a1cfd4d",
-  "runtime_sha256": "4f2ea70adc29c9d90a2ad607596037ac486b8ca71ecf393750bc40f08fea9a9b",
-  "core_sha256": "91f395a95ed12022c016bbc23e4ffd1159462d941177441268e0dafe942de226",
+  "runtime_sha256": "372e8062e06cad69b4862371657f1b3adc5ec360365a98b8c62c105194514817",
+  "core_sha256": "bf5c41acabd768b3d7d651e31e686319b88dce61c2aac29d113d7419ed78a0e3",
   "output_sha256": "35b27e422cf334f5b4ac3a0e21a69a250d829eb8f7dad885a55fdce1957505c3"
 }
 ```
 
 This advances the prior canonical blocker from `missing index str` to
-`missing index macroexpand`. It is not a fixed point and does not claim Stage 3
-or Stage 4 completion.
+`missing index macroexpand`. The output hash is stable because the blocked
+output is only the missing-index diagnostic prefix; the source hashes above are
+the identity that changed. It is not a fixed point and does not claim Stage 3 or
+Stage 4 completion.
 
 ## Tests
 
 - `SOIL_WASM=$HOME/.local/share/soil/current/bin/soil-wasm.wasm scripts/run-core-tests.sh`:
   `203 passed, 0 failed, 0 skipped`.
-- `scripts/test-selfhost-objects.sh`: `34/34` probes pass.
+- `scripts/test-selfhost-objects.sh`: `37/37` probes pass.
 - selfhost compiler tests (`compiler/core.soil tests/selfhost.soil tests/selfhost-main.soil`):
   `true`.
 - `scripts/test-wit-export.sh`: pass.

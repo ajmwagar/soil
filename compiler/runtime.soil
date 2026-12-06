@@ -85,13 +85,13 @@
 (defun rt/text-equal-loop (a b i n)
   (if (>= i n)
       1
-      (if (= (rt/string-get a i) (rt/string-get b i))
+      (if (i64.eq (rt/string-get a i) (rt/string-get b i))
           (rt/text-equal-loop a b (+ i 1) n)
           0)))
 
 ;;; Equality is by content, not identity, so a string can name a symbol.
 (defun rt/text-equal? (a b)
-  (if (= (rt/string-length a) (rt/string-length b))
+  (if (i64.eq (rt/string-length a) (rt/string-length b))
       (rt/text-equal-loop a b 0 (rt/string-length a))
       0))
 
@@ -161,9 +161,9 @@
 
 (defun rt/text-object? (value)
   (and (not (< value 0))
-       (= (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
+       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
        (let ((kind (rt/kind value)))
-         (or (= kind rt/kind-string) (= kind rt/kind-symbol)))))
+         (or (i64.eq kind rt/kind-string) (i64.eq kind rt/kind-symbol)))))
 
 (defun rt/value->string (value)
   (if (rt/text-object? value)
@@ -241,15 +241,15 @@
 
 (defun rt/json-escaped-char (code)
   (cond
-    ((= code 34) 34)
-    ((= code 92) 92)
-    ((= code 10) 110)
-    ((= code 9) 116)
-    ((= code 13) 114)
+    ((i64.eq code 34) 34)
+    ((i64.eq code 92) 92)
+    ((i64.eq code 10) 110)
+    ((i64.eq code 9) 116)
+    ((i64.eq code 13) 114)
     (else code)))
 
 (defun rt/json-needs-escape? (code)
-  (or (= code 34) (= code 92) (= code 10) (= code 9) (= code 13)))
+  (or (i64.eq code 34) (i64.eq code 92) (i64.eq code 10) (i64.eq code 9) (i64.eq code 13)))
 
 (defun rt/json-fill (out text index length out-index)
   (if (>= index length)
@@ -289,7 +289,7 @@
 (defun rt/drop (count list)
   (if (<= count 0)
       list
-      (if (= list rt/nil)
+      (if (i64.eq list rt/nil)
           rt/nil
           (rt/drop (- count 1) (rt/cdr list)))))
 
@@ -300,22 +300,27 @@
 
 (defun rt/list-object? (value)
   (and (not (< value 0))
-       (= (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
-       (= (rt/kind value) rt/kind-cons)))
+       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
+       (i64.eq (rt/kind value) rt/kind-cons)))
+
+(defun rt/equal (left right)
+  (if (and (rt/text-object? left) (rt/text-object? right))
+      (rt/text-equal? left right)
+      (i64.eq left right)))
 
 (defun rt/string? (value)
   (and (rt/text-object? value)
-       (= (rt/kind value) rt/kind-string)))
+       (i64.eq (rt/kind value) rt/kind-string)))
 
 (defun rt/keyword? (value)
   (and (rt/text-object? value)
-       (= (rt/kind value) rt/kind-symbol)
+       (i64.eq (rt/kind value) rt/kind-symbol)
        (> (rt/string-length value) 0)
-       (= (rt/string-get value 0) 58)))
+       (i64.eq (rt/string-get value 0) 58)))
 
 (defun rt/symbol? (value)
   (and (rt/text-object? value)
-       (= (rt/kind value) rt/kind-symbol)
+       (i64.eq (rt/kind value) rt/kind-symbol)
        (not (rt/keyword? value))))
 
 (defun rt/atom? (value)
@@ -328,7 +333,7 @@
   (if (> left right) left right))
 
 (defun rt/nil? (value)
-  (if (= value rt/nil) 1 0))
+  (if (i64.eq value rt/nil) 1 0))
 
 (defun rt/first (pair)
   (rt/car pair))
@@ -337,17 +342,17 @@
   (rt/cdr pair))
 
 (defun rt/length (list)
-  (if (= list rt/nil)
+  (if (i64.eq list rt/nil)
       0
       (+ 1 (rt/length (rt/cdr list)))))
 
 (defun rt/append (left right)
-  (if (= left rt/nil)
+  (if (i64.eq left rt/nil)
       right
       (rt/cons (rt/car left) (rt/append (rt/cdr left) right))))
 
 (defun rt/reverse (list)
-  (if (= list rt/nil)
+  (if (i64.eq list rt/nil)
       rt/nil
       (rt/append (rt/reverse (rt/cdr list)) (rt/cons (rt/car list) rt/nil))))
 
@@ -360,14 +365,14 @@
   (rt/cons (rt/cons name value) env))
 
 (defun rt/env-lookup (env name)
-  (if (= env rt/nil)
+  (if (i64.eq env rt/nil)
       0
       (if (rt/text-equal? (rt/car (rt/car env)) name)
           (rt/cdr (rt/car env))
           (rt/env-lookup (rt/cdr env) name))))
 
 (defun rt/field (record key)
-  (if (= record 0)
+  (if (i64.eq record 0)
       0
       (let ((pair (rt/car record)))
         (if (rt/text-equal? (rt/car pair) key)

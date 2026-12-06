@@ -104,9 +104,10 @@ scripts/selfhost-stage3-receipt.sh
 ```
 
 The 2026-12-06 increment lowered variadic `str` to `rt/str2`, added the text
-predicates, UTF-8 `string->bytes`, one-character-string `string-chars`,
-`string-join`, `json-encode`, `nth` and `drop`, tagged heap objects, and removed
-the remaining `map`/`lambda` use from the compiler's own compile path. The next
+predicates, content-equality `=`, UTF-8 `string->bytes`, one-character-string
+`string-chars`, `string-join`, `json-encode`, `nth` and `drop`, tagged heap
+objects, and removed the remaining `map`/`lambda` use from the compiler's own
+compile path. The next
 blocker is implementing `read`/`eval`/`macroexpand` inside the compiled program.
 
 The binary backend lowers a call it does not define to a call by name. Compiling
