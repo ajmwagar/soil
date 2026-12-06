@@ -1,0 +1,46 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+
+(defun test/diagnostic-native-record ()
+  (let ((d (diag/make
+             (list
+               (list :code "compiler.missing-symbol")
+               (list :phase "stage3/target-link")
+               (list :severity "error")
+               (list :message "target function is missing")
+               (list :span (diag/span "compiler/core.soil" 120 138))
+               (list :form "(macroexpand form)")
+               (list :symbol "macroexpand")
+               (list :expected "callable")
+               (list :actual "unbound")
+               (list :operands (list 1 2 3 4))
+               (list :frames (list (diag/frame
+                                     (diag/frame-handle "s1" 7 0 "wasm/expand-tree")
+                                     "compiler/core.soil" (diag/span "compiler/core.soil" 120 138)
+                                     "call macroexpand" 118 8484)))
+               (list :digests (list (list :kind "runtime" :sha256 "c0a3861f")))
+               (list :reproduction "scripts/selfhost-stage3-receipt.sh")
+               (list :cause "macroexpand not defined in target module")))))
+    (and (= (field d :schema) "soil.diagnostic.v1")
+         (= (field d :code) "compiler.missing-symbol")
+         (= (field d :phase) "stage3/target-link")
+         (= (field d :symbol) "macroexpand")
+         (= (field (field d :span) :state) "known")
+         (= (field (first (field d :frames)) :wasm_offset) 8484)
+         (= (field (field (first (field d :frames)) :handle) :raw_pointer) nil))))
+
+(defun test/diagnostic-unknown-is-explicit ()
+  (let ((d (diag/make (list (list :code "x") (list :message "m")))))
+    (and (= (field (field d :span) :state) "unknown")
+         (= (field (field d :form) :state) "unknown")
+         (= (field (field d :expected) :state) "unknown"))))
+
+(defun test/diagnostic-redacts-operands ()
+  (let ((d (diag/make (list (list :operands (list "a" "b" "c"))))))
+    (and (string-contains? (field d :operands) "[")
+         (not (string-contains? (field d :operands) "secret")))))
+
+(defun test/diagnostic-json-is-derived ()
+  (let ((d (diag/make (list (list :code "c") (list :message "m")))))
+    (let ((decoded (diag/from-json (diag/to-json d))))
+      (and (= (field decoded :code) "c")
+           (= (field decoded :schema) "soil.diagnostic.v1")))))

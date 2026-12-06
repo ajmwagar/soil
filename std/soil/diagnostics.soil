@@ -1,0 +1,106 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Native Soil diagnostic/condition/debugger projection.
+;
+; The native record is an ordinary Soil assoc list/record: field access and
+; json-encode already operate on it. JSON, JSONL, LSP, DAP and WIT are external
+; adapters over this same value; they are not a second schema truth.
+
+(defun diag/text (value fallback)
+  (if (or (nil? value) (= value "")) fallback value))
+
+(defun diag/list (value)
+  (if (nil? value) nil value))
+
+(defun diag/unknown (what)
+  (list (list :state "unknown") (list :reason what)))
+
+(defun diag/span (source-id start end)
+  (if (or (nil? source-id) (nil? start) (nil? end))
+      (diag/unknown "parser did not retain a source span")
+      (list
+        (list :source_id source-id)
+        (list :start start)
+        (list :end end)
+        (list :state "known"))))
+
+(defun diag/frame-handle (session generation index function)
+  (list
+    (list :kind "theseus.frame-handle")
+    (list :session session)
+    (list :generation generation)
+    (list :index index)
+    (list :function function)
+    (list :raw_pointer nil)))
+
+(defun diag/frame (handle source span ir wasm-index offset)
+  (list
+    (list :handle handle)
+    (list :source span)
+    (list :ir ir)
+    (list :wasm_function_index wasm-index)
+    (list :wasm_offset offset)))
+
+(defun diag/redact (value limit)
+  (let ((text (diag/text (json-encode value) "null")))
+    (if (> (length (string-chars text)) limit)
+        (str (string-join (take limit (string-chars text)) "") "…")
+        text)))
+
+(defun diag/make (body)
+  (let ((code (field body :code))
+        (phase (field body :phase))
+        (severity (field body :severity))
+        (message (field body :message)))
+    (append
+      (list
+        (list :schema "soil.diagnostic.v1")
+        (list :code (diag/text code "soil.unknown"))
+        (list :phase (diag/text phase "unknown"))
+        (list :severity (diag/text severity "error"))
+        (list :message (diag/text message "unknown diagnostic"))
+        (list :span (if (nil? (field body :span))
+                        (diag/unknown "no source span")
+                        (field body :span)))
+        (list :form (if (nil? (field body :form))
+                        (diag/unknown "form unavailable")
+                        (field body :form)))
+        (list :symbol (if (nil? (field body :symbol))
+                          (diag/unknown "symbol unavailable")
+                          (field body :symbol)))
+        (list :expected (if (nil? (field body :expected))
+                            (diag/unknown "expected type unavailable")
+                            (field body :expected)))
+        (list :actual (if (nil? (field body :actual))
+                          (diag/unknown "actual type unavailable")
+                          (field body :actual)))
+        (list :operands (diag/redact (diag/list (field body :operands)) 256))
+        (list :expansion_chain (diag/list (field body :expansion_chain)))
+        (list :frames (diag/list (field body :frames)))
+        (list :digests (diag/list (field body :digests)))
+        (list :reproduction (diag/text (field body :reproduction) "not recorded"))
+        (list :cause (diag/text (field body :cause) "unknown"))
+        (list :redaction (list (list :operand_limit 256) (list :secrets "none"))))
+      (diag/list (field body :extra)))))
+
+(defun diag/field (diagnostic key)
+  (field diagnostic key))
+
+(defun diag/human (diagnostic)
+  (let ((span (field diagnostic :span)))
+    (str
+      (field diagnostic :severity) ": " (field diagnostic :code)
+      " [" (field diagnostic :phase) "]\n"
+      (field diagnostic :message) "\n"
+      " at " (if (= (field span :state) "known")
+                  (str (field span :source_id) ":"
+                       (field span :start) "-" (field span :end))
+                  "unknown source span") "\n"
+      " expected=" (diag/redact (field diagnostic :expected) 80)
+      " actual=" (diag/redact (field diagnostic :actual) 80) "\n"
+      " cause=" (field diagnostic :cause))))
+
+(defun diag/to-json (diagnostic)
+  (json-encode diagnostic))
+
+(defun diag/from-json (line)
+  (json-decode line))
