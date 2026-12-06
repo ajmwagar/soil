@@ -1086,7 +1086,10 @@
 (defun wasm/lookup (name env)
   (cond
     ((nil? env) nil)
-    ((= name (first (first env))) (nth 1 (first env)))
+    ;; Return a one-element list, not the raw local index. Local index 0 is
+    ;; valid but is also the target runtime's nil sentinel; a raw 0 would make
+    ;; the first parameter look absent.
+    ((= name (first (first env))) (list (nth 1 (first env))))
     (else (wasm/lookup name (rest env)))))
 
 (defun wasm/const-value (name consts)
@@ -1450,7 +1453,7 @@
       (let ((local (wasm/lookup (str expr) env)))
         (if (nil? local)
             (list (wasm/int (wasm/const-value (str expr) consts)) locals)
-            (list (wasm/local-get local) locals))))
+            (list (wasm/local-get (first local)) locals))))
     ((wasm/string-literal? expr)
       (wasm/emit-string expr names locals))
     ((atom expr)
@@ -1504,7 +1507,10 @@
             ;; expression makes the emitter look it up as a local/const and
             ;; turns a valid quote into `wasm/int nil`.
             (if (symbol? (nth 1 expr))
-                (wasm/emit-string (wasm/key-text (nth 1 expr)) names locals)
+                (let ((text (str (wasm/key-text (nth 1 expr)) "")))
+                  (if (= text "rt/nil")
+                      (list (wasm/int 0) locals)
+                      (wasm/emit-string text names locals)))
                 (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals)))
           ((= head "list")
             (wasm/emit (wasm/list-form (rest expr)) env consts names locals))
