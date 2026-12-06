@@ -81,18 +81,24 @@ grep -F 'task-read: func() -> u32;' "$TMP/provider.wit" >/dev/null
 grep -F 'task-transition: func() -> u32;' "$TMP/provider.wit" >/dev/null
 printf '  provider WIT: records import, task exports\n'
 
+# Current Loam validates Spore grants against a closed capability namespace.
+# Compose the provider into the command first, then the runtime imports only
+# soil:records; the command manifest declares that host grant, not a package
+# name the validator would reject.
+"$LOAM" plugin compose "$TMP/consumer.wasm" "$TMP/provider.wasm" \
+  marbles:facade/facets@0.1.0 "$TMP/runtime.wasm" >/dev/null
+"$WASM_TOOLS" validate "$TMP/runtime.wasm"
+sed '/"marbles:facade"/d' tests/marbles-alpha/consumer.spore.toml > "$TMP/consumer-command.toml"
 pack "$TMP/src/provider" tests/marbles-alpha/provider.spore.toml "$TMP/provider.wasm"
-pack "$TMP/src/consumer" tests/marbles-alpha/consumer.spore.toml "$TMP/consumer.wasm"
-mkdir -p "$TMP/providers" "$TMP/commands" "$TMP/cache"
+pack "$TMP/src/consumer" "$TMP/consumer-command.toml" "$TMP/runtime.wasm"
+mkdir -p "$TMP/providers" "$TMP/commands"
 
 "$LOAM" install "$TMP/src/provider" --root "$TMP/providers" \
   --allow-unsigned-dev >/dev/null
 "$LOAM" install "$TMP/src/consumer" --root "$TMP/commands" \
-  --provider-root "$TMP/providers" --allow-unsigned-dev \
-  --compose-cache "$TMP/cache" >/dev/null
+  --allow-unsigned-dev >/dev/null
 
-"$WASM_TOOLS" component wit "$TMP/commands/marbles-alpha-consumer/runtime.wasm" \
-  > "$TMP/runtime.wit"
+"$WASM_TOOLS" component wit "$TMP/runtime.wasm" > "$TMP/runtime.wit"
 grep -F 'import soil:records/records@0.1.0;' "$TMP/runtime.wit" >/dev/null
 grep -F 'export wasi:cli/run@0.2.0;' "$TMP/runtime.wit" >/dev/null
 ! grep -F 'wasi:http' "$TMP/runtime.wit" >/dev/null
