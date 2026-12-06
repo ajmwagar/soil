@@ -50,8 +50,8 @@ Result:
   "blocker": "macroexpand",
   "exit_code": 1,
   "soil_wasm_sha256": "97959ed1f963c15786ef3c09a01b28cadc4ad991aa9828f94c6c027e4a1cfd4d",
-  "runtime_sha256": "372e8062e06cad69b4862371657f1b3adc5ec360365a98b8c62c105194514817",
-  "core_sha256": "bf5c41acabd768b3d7d651e31e686319b88dce61c2aac29d113d7419ed78a0e3",
+  "runtime_sha256": "ff9c4abe0b3bc0c725f1833e78fbd4d2978158ac11941574495fc3a9721242b1",
+  "core_sha256": "a3c2544b2ff388b98b5490f7500b8d5808fbccf622b95d193ec3cf6beffebe30",
   "output_sha256": "35b27e422cf334f5b4ac3a0e21a69a250d829eb8f7dad885a55fdce1957505c3"
 }
 ```

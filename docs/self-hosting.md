@@ -104,7 +104,7 @@ scripts/selfhost-stage3-receipt.sh
 ```
 
 The 2026-12-06 increment lowered variadic `str` to `rt/str2`, added the text
-predicates, content-equality `=`, UTF-8 `string->bytes`, one-character-string
+predicates, conditional content-equality `=` (only when `rt/equal` is in the target), UTF-8 `string->bytes`, one-character-string
 `string-chars`, `string-join`, `json-encode`, `nth` and `drop`, tagged heap
 objects, and removed the remaining `map`/`lambda` use from the compiler's own
 compile path. The next
