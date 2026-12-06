@@ -5,11 +5,100 @@
       "grants": [
         "soil:http"
       ],
-      "handles": [],
+      "handles": [
+        {
+          "kind": "borrow",
+          "resource": "response-stream",
+          "resource_type_id": 8,
+          "type_id": 10
+        },
+        {
+          "kind": "own",
+          "resource": "response-stream",
+          "resource_type_id": 8,
+          "type_id": 14
+        }
+      ],
       "interface": "soil:http",
       "interfaces": [
         {
           "functions": [
+            {
+              "docs": "Close the body without reading it. Idempotent.",
+              "kind": {
+                "method": 8
+              },
+              "name": "[method]response-stream.close",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<response-stream>"
+                }
+              ],
+              "result": "result<unit, error>",
+              "signature": "[method]response-stream.close(self: borrow<response-stream>) -> result<unit, error>"
+            },
+            {
+              "kind": {
+                "method": 8
+              },
+              "name": "[method]response-stream.final-url",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<response-stream>"
+                }
+              ],
+              "result": "string",
+              "signature": "[method]response-stream.final-url(self: borrow<response-stream>) -> string"
+            },
+            {
+              "kind": {
+                "method": 8
+              },
+              "name": "[method]response-stream.headers",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<response-stream>"
+                }
+              ],
+              "result": "list<header>",
+              "signature": "[method]response-stream.headers(self: borrow<response-stream>) -> list<header>"
+            },
+            {
+              "docs": "Read at most `max` bytes. `none` is end of stream.",
+              "kind": {
+                "method": 8
+              },
+              "name": "[method]response-stream.read",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<response-stream>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "result": "result<option<list<u8>>, error>",
+              "signature": "[method]response-stream.read(self: borrow<response-stream>, max: u32) -> result<option<list<u8>>, error>"
+            },
+            {
+              "kind": {
+                "method": 8
+              },
+              "name": "[method]response-stream.status",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<response-stream>"
+                }
+              ],
+              "result": "u16",
+              "signature": "[method]response-stream.status(self: borrow<response-stream>) -> u16"
+            },
             {
               "kind": "freestanding",
               "name": "fetch",
@@ -21,39 +110,138 @@
               ],
               "result": "result<response, error>",
               "signature": "fetch(request: request) -> result<response, error>"
+            },
+            {
+              "docs": "Open a bounded streaming response. The host resolves the same origin,\ncredential, header and budget policy as `fetch`; only the body is pulled\nincrementally. The caller must read or close the returned stream.",
+              "kind": "freestanding",
+              "name": "open",
+              "params": [
+                {
+                  "name": "request",
+                  "type": "request"
+                }
+              ],
+              "result": "result<own<response-stream>, error>",
+              "signature": "open(request: request) -> result<own<response-stream>, error>"
             }
           ],
           "grant": "soil:http",
           "name": "http",
-          "resources": [],
+          "resources": [
+            {
+              "docs": "A response whose body is read incrementally. The status and headers are\navailable before the first body byte, which is what an SSE or streamed\nHTTP client needs.",
+              "drop": "implicit-on-owned-handle",
+              "methods": [
+                {
+                  "docs": "Close the body without reading it. Idempotent.",
+                  "kind": {
+                    "method": 8
+                  },
+                  "name": "[method]response-stream.close",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<response-stream>"
+                    }
+                  ],
+                  "result": "result<unit, error>",
+                  "signature": "[method]response-stream.close(self: borrow<response-stream>) -> result<unit, error>"
+                },
+                {
+                  "kind": {
+                    "method": 8
+                  },
+                  "name": "[method]response-stream.final-url",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<response-stream>"
+                    }
+                  ],
+                  "result": "string",
+                  "signature": "[method]response-stream.final-url(self: borrow<response-stream>) -> string"
+                },
+                {
+                  "kind": {
+                    "method": 8
+                  },
+                  "name": "[method]response-stream.headers",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<response-stream>"
+                    }
+                  ],
+                  "result": "list<header>",
+                  "signature": "[method]response-stream.headers(self: borrow<response-stream>) -> list<header>"
+                },
+                {
+                  "docs": "Read at most `max` bytes. `none` is end of stream.",
+                  "kind": {
+                    "method": 8
+                  },
+                  "name": "[method]response-stream.read",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<response-stream>"
+                    },
+                    {
+                      "name": "max",
+                      "type": "u32"
+                    }
+                  ],
+                  "result": "result<option<list<u8>>, error>",
+                  "signature": "[method]response-stream.read(self: borrow<response-stream>, max: u32) -> result<option<list<u8>>, error>"
+                },
+                {
+                  "kind": {
+                    "method": 8
+                  },
+                  "name": "[method]response-stream.status",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<response-stream>"
+                    }
+                  ],
+                  "result": "u16",
+                  "signature": "[method]response-stream.status(self: borrow<response-stream>) -> u16"
+                }
+              ],
+              "name": "response-stream",
+              "type_id": 8
+            }
+          ],
           "types": {
-            "error": 8,
+            "error": 9,
             "header": 1,
             "method": 0,
             "request": 6,
-            "response": 7
+            "response": 7,
+            "response-stream": 8
           }
         }
       ],
-      "name": "soil:http@0.1.0",
+      "name": "soil:http@0.2.0",
       "provider": "soil",
       "providers": [
         "soil"
       ],
       "source": {
-        "digest": "sha256:75524bebf178ae7a57d9c25247b6449d4e49e18ed34c1ac935ad7d7240479489",
+        "digest": "sha256:d588cbe84d9622c1b9a797417a10f157014210f17af7e0464fcf5af95a88adbe",
         "file_digests": {
-          "wit/soil-http.wit": "sha256:75524bebf178ae7a57d9c25247b6449d4e49e18ed34c1ac935ad7d7240479489"
+          "wit/soil-http.wit": "sha256:d588cbe84d9622c1b9a797417a10f157014210f17af7e0464fcf5af95a88adbe"
         },
         "files": [
           "wit/soil-http.wit"
         ],
         "root": "wit"
       },
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     {
-      "docs": "Host-mediated language-model inference.\n\nThe host owns provider selection, endpoint discovery, authentication, model\naliases, budgets, and transport. A Spore names a model, messages, and tools.\nCredentials and provider routes never cross this boundary.",
+      "docs": "Host-mediated language-model inference.\n\nStatus: proposal. This package has no executing host implementation yet.\nThe current executable host contract is Loam `soil:inference@0.3.0`; do not\nadvertise this package as available or renumber the host backwards.\n\nThe host owns provider selection, endpoint discovery, authentication, model\naliases, budgets, and transport. A Spore names a model, messages, and tools.\nCredentials and provider routes never cross this boundary.",
       "grants": [
         "soil:inference"
       ],
@@ -202,9 +390,9 @@
         "soil"
       ],
       "source": {
-        "digest": "sha256:33fd4d3147ffa8379e77a6dab736c25fcb31145ac02d6c1a278ece15e767fed2",
+        "digest": "sha256:a6f3ed97f7081cfac2401a10816748706f2692781d30b5ebe3977d24a8654135",
         "file_digests": {
-          "wit/soil-inference.wit": "sha256:33fd4d3147ffa8379e77a6dab736c25fcb31145ac02d6c1a278ece15e767fed2"
+          "wit/soil-inference.wit": "sha256:a6f3ed97f7081cfac2401a10816748706f2692781d30b5ebe3977d24a8654135"
         },
         "files": [
           "wit/soil-inference.wit"

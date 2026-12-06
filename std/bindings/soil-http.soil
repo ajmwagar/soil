@@ -3,7 +3,7 @@
 ;   cargo run -p soil-lang --bin soil-witgen -- wit/soil-http.wit \
 ;     --out crates/soil-lang/bindings/soil-http.soil
 
-(define-package "soil:http@0.1.0" :base "soil:http" :version "0.1.0")
+(define-package "soil:http@0.2.0" :base "soil:http" :version "0.2.0")
 
 (define-enum soil:http/method get head post put patch delete)
 
@@ -35,9 +35,76 @@
   :interface "soil:http"
   :function "fetch"
   :grant "soil:http"
-  :version "0.1.0"
+  :version "0.2.0"
   :params ((request soil:http/request))
   :result (result soil:http/response soil:http/error))
 
 (defun soil:http/fetch (request)
   (host-call "soil:http" "fetch" (list request)))
+(define-resource soil:http/response-stream)
+
+(define-capability soil:http/response-stream.status
+  :interface "soil:http"
+  :function "response-stream.status"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((self (handle borrow soil:http/response-stream)))
+  :result u16)
+
+(defun soil:http/response-stream.status (self)
+  (host-call "soil:http" "response-stream.status" (list self)))
+
+(define-capability soil:http/response-stream.final-url
+  :interface "soil:http"
+  :function "response-stream.final-url"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((self (handle borrow soil:http/response-stream)))
+  :result string)
+
+(defun soil:http/response-stream.final-url (self)
+  (host-call "soil:http" "response-stream.final-url" (list self)))
+
+(define-capability soil:http/response-stream.headers
+  :interface "soil:http"
+  :function "response-stream.headers"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((self (handle borrow soil:http/response-stream)))
+  :result (list soil:http/header))
+
+(defun soil:http/response-stream.headers (self)
+  (host-call "soil:http" "response-stream.headers" (list self)))
+
+(define-capability soil:http/response-stream.read
+  :interface "soil:http"
+  :function "response-stream.read"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((self (handle borrow soil:http/response-stream)) (max u32))
+  :result (result (option (list u8)) soil:http/error))
+
+(defun soil:http/response-stream.read (self max)
+  (host-call "soil:http" "response-stream.read" (list self max)))
+
+(define-capability soil:http/response-stream.close
+  :interface "soil:http"
+  :function "response-stream.close"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((self (handle borrow soil:http/response-stream)))
+  :result (result unit soil:http/error))
+
+(defun soil:http/response-stream.close (self)
+  (host-call "soil:http" "response-stream.close" (list self)))
+
+(define-capability soil:http/open
+  :interface "soil:http"
+  :function "open"
+  :grant "soil:http"
+  :version "0.2.0"
+  :params ((request soil:http/request))
+  :result (result (handle own soil:http/response-stream) soil:http/error))
+
+(defun soil:http/open (request)
+  (host-call "soil:http" "open" (list request)))

@@ -1,5 +1,9 @@
 // Host-mediated language-model inference.
 //
+// Status: proposal. This package has no executing host implementation yet.
+// The current executable host contract is Loam `soil:inference@0.3.0`; do not
+// advertise this package as available or renumber the host backwards.
+//
 // The host owns provider selection, endpoint discovery, authentication, model
 // aliases, budgets, and transport. A Spore names a model, messages, and tools.
 // Credentials and provider routes never cross this boundary.
