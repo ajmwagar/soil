@@ -459,7 +459,10 @@
       (if (i64.eq c 41) 1
         (if (i64.eq c 39) 1
           (if (i64.eq c 59) 1
-            (if (i64.eq c 34) 1 0)))))))
+            (if (i64.eq c 34) 1
+              (if (i64.eq c 96) 1
+                (if (i64.eq c 44) 1
+                  (if (i64.eq c 64) 1 0))))))))))
 
 (defun rt/read-comment (src i n)
   (if (>= i n) i
@@ -575,6 +578,17 @@
              (let ((r (rt/read-form src (+ i 1) n)))
                (list (rt/cons (rt/text-copy "quote") (rt/cons (rt/first r) rt/nil))
                      (rt/first (rt/rest r)))))
+            ((i64.eq c 96)
+             (let ((r (rt/read-form src (+ i 1) n)))
+               (list (rt/cons (rt/text-copy "quasiquote") (rt/cons (rt/first r) rt/nil))
+                     (rt/first (rt/rest r)))))
+            ((i64.eq c 44)
+             (let ((splicing (and (< (+ i 1) n)
+                                  (i64.eq (rt/string-get src (+ i 1)) 64))))
+               (let ((r (rt/read-form src (+ i (if splicing 2 1)) n)))
+                 (list (rt/cons (rt/text-copy (if splicing "unquote-splicing" "unquote"))
+                                (rt/cons (rt/first r) rt/nil))
+                       (rt/first (rt/rest r))))))
             (else
              (let ((r (rt/read-token src i n rt/nil)))
                (list (rt/read-atom-form (rt/first r))
@@ -601,6 +615,179 @@
 
 (defun read (source)
   (rt/read-forms source 0 (rt/string-length source) rt/nil))
+
+
+
+;;; ---------------------------------------------------------------------------
+;;; Target macro registry and quasiquote evaluator
+;;; ---------------------------------------------------------------------------
+;; The compiler uses macros for its own source. The target module therefore
+;; needs the same small macro surface the bootstrap interpreter provides:
+;; defmacro registration, quasiquote/unquote/unquote-splicing, macroexpand,
+;; macroexpand-1, gensym, and the subset of evaluation used by macro bodies.
+
+(defun rt/macro-root () (i64.load (i32.wrap_i64 16)))
+(defun rt/macro-root-set (value)
+  (begin (i64.store (i32.wrap_i64 16) value) value))
+
+(defun rt/list3 (a b c) (rt/cons a (rt/cons b (rt/cons c rt/nil))))
+
+(defun rt/macro-def? (form)
+  (and (not (nil? form))
+       (not (rt/atom? form))
+       (rt/text-equal? (rt/car form) "defmacro")))
+
+(defun rt/macro-register (form)
+  (let ((name (rt/text-copy (rt/nth 1 form)))
+        (params (rt/nth 2 form))
+        (body (rt/drop 3 form)))
+    (rt/macro-root-set
+      (rt/cons (rt/list3 name params body) (rt/macro-root)))))
+
+(defun rt/macro-find-loop (name entries)
+  (if (nil? entries)
+      nil
+      (if (rt/text-equal? name (rt/car (rt/car entries)))
+          (rt/car entries)
+          (rt/macro-find-loop name (rt/cdr entries)))))
+
+(defun rt/macro-find (name)
+  (rt/macro-find-loop name (rt/macro-root)))
+
+(defun rt/macro-env-lookup (name env)
+  (if (nil? env)
+      nil
+      (if (rt/text-equal? name (rt/car (rt/car env)))
+          (rt/cdr (rt/car env))
+          (rt/macro-env-lookup name (rt/cdr env)))))
+
+(defun rt/macro-bind (params args env)
+  (if (nil? params)
+      env
+      (rt/macro-bind (rt/cdr params) (rt/cdr args)
+        (rt/cons (rt/cons (rt/text-copy (rt/car params))
+                          (if (nil? args) rt/nil (rt/car args)))
+                 env))))
+
+(defun rt/macro-eval-list (args env)
+  (if (nil? args)
+      nil
+      (rt/cons (rt/macro-eval (rt/car args) env)
+               (rt/macro-eval-list (rt/cdr args) env))))
+
+(defun rt/qq-list (items env depth)
+  (if (nil? items)
+      nil
+      (if (and (not (rt/atom? (rt/car items)))
+               (rt/text-equal? (rt/car (rt/car items)) "unquote-splicing"))
+          (rt/append (rt/macro-eval (rt/nth 1 (rt/car items)) env)
+                     (rt/qq-list (rt/cdr items) env depth))
+          (rt/cons (rt/qq (rt/car items) env depth)
+                   (rt/qq-list (rt/cdr items) env depth)))))
+
+(defun rt/qq (form env depth)
+  (cond
+    ((rt/atom? form) form)
+    ((rt/text-equal? (rt/car form) "unquote")
+      (if (i64.eq depth 1)
+          (rt/macro-eval (rt/nth 1 form) env)
+          (rt/list3 "unquote" (rt/qq (rt/nth 1 form) env (- depth 1)) rt/nil)))
+    ((rt/text-equal? (rt/car form) "quasiquote")
+      (rt/list3 "quasiquote" (rt/qq (rt/nth 1 form) env (+ depth 1)) rt/nil))
+    ((rt/text-equal? (rt/car form) "unquote-splicing") form)
+    (else (rt/qq-list form env depth))))
+
+(defun rt/macro-eval-body (forms env)
+  (if (nil? forms)
+      rt/nil
+      (if (nil? (rt/cdr forms))
+          (rt/macro-eval (rt/car forms) env)
+          (begin (rt/macro-eval (rt/car forms) env)
+                 (rt/macro-eval-body (rt/cdr forms) env)))))
+
+(defun rt/macro-eval (expr env)
+  (cond
+    ((rt/atom? expr) expr)
+    ((rt/symbol? expr)
+      (let ((value (rt/macro-env-lookup expr env)))
+        (if (nil? value) expr value)))
+    (else
+      (let ((head (rt/car expr)))
+        (cond
+          ((rt/text-equal? head "quote") (rt/nth 1 expr))
+          ((rt/text-equal? head "quasiquote") (rt/qq (rt/nth 1 expr) env 1))
+          ((rt/text-equal? head "if")
+            (if (i64.eq (rt/macro-eval (rt/nth 1 expr) env) 0)
+                (rt/macro-eval (rt/nth 3 expr) env)
+                (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "begin")
+            (rt/macro-eval-body (rt/cdr expr) env))
+          ((rt/text-equal? head "let")
+            (rt/macro-eval-body (rt/drop 2 expr)
+              (rt/macro-bind (rt/map-car (rt/nth 1 expr)) (rt/map-cadr (rt/nth 1 expr)) env)))
+          ((rt/text-equal? head "defmacro")
+            (rt/macro-register expr) rt/nil)
+          ((rt/text-equal? head "list")
+            (rt/macro-eval-list (rt/cdr expr) env))
+          ((rt/text-equal? head "cons")
+            (rt/cons (rt/macro-eval (rt/nth 1 expr) env)
+                     (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "car") (rt/car (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "cdr") (rt/cdr (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "first") (rt/car (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "rest") (rt/cdr (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "append")
+            (rt/append (rt/macro-eval (rt/nth 1 expr) env)
+                       (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "str")
+            (rt/macro-str (rt/macro-eval-list (rt/cdr expr) env)))
+          ((rt/text-equal? head "gensym") (rt/gensym))
+          ((rt/text-equal? head "macroexpand") (rt/macroexpand (rt/macro-eval (rt/nth 1 expr) env)))
+          (else rt/nil))))))
+
+(defun rt/map-car (items)
+  (if (nil? items) nil (rt/cons (rt/car (rt/car items)) (rt/map-car (rt/cdr items)))))
+
+(defun rt/map-cadr (items)
+  (if (nil? items) nil (rt/cons (rt/nth 1 (rt/car items)) (rt/map-cadr (rt/cdr items)))))
+
+(defun rt/macro-str (items)
+  (if (nil? items) ""
+    (if (nil? (rt/cdr items)) (rt/value->string (rt/car items))
+      (rt/str2 (rt/value->string (rt/car items)) (rt/macro-str (rt/cdr items))))))
+
+(defun rt/gensym-counter () (i64.load (i32.wrap_i64 24)))
+(defun rt/gensym-counter-set (value)
+  (begin (i64.store (i32.wrap_i64 24) value) value))
+
+(defun rt/gensym ()
+  (let ((n (rt/gensym-counter)))
+    (begin
+      (rt/gensym-counter-set (+ n 1))
+      (rt/str2 "g" (rt/num-string n)))))
+
+(defun rt/macroexpand-one (form)
+  (if (rt/atom? form)
+      form
+      (let ((entry (rt/macro-find (rt/car form))))
+        (if (nil? entry)
+            form
+            (let ((env (rt/macro-bind (rt/nth 1 entry) (rt/cdr form) nil)))
+              (rt/macro-eval-body (rt/nth 2 entry) env))))))
+
+(defun rt/macroexpand (form)
+  (let ((once (rt/macroexpand-one form)))
+    (if (rt/equal once form) form (rt/macroexpand once))))
+
+(defun rt/macroexpand-1 (form) (rt/macroexpand-one form))
+
+(defun macroexpand (form) (rt/macroexpand form))
+(defun macroexpand-1 (form) (rt/macroexpand-1 form))
+
+(defun eval (form)
+  (if (rt/macro-def? form)
+      (begin (rt/macro-register form) rt/nil)
+      form))
 
 ;;; Diagnostics are intentionally a no-op in the self-hosted target. The
 ;;; interpreter prints them during bootstrap; the compiled compiler must not
