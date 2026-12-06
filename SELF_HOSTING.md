@@ -35,7 +35,7 @@ Toolchain, all on the bootstrapped runtime:
 ```text
 203/203 core tests
 13/13 component and WIT gates
-29/29 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
+34/34 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
 ```
 
 The object model is kind-tagged:

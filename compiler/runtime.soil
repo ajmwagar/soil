@@ -30,7 +30,7 @@
   (let ((ptr (global.get 0)))
     (begin
       (global.set 0 (+ ptr bytes))
-      ptr)))
+      (bit-or ptr (bit-shl 1 62)))))
 
 (defun rt/kind (object)
   (i64.load (i32.wrap_i64 object)))
@@ -160,8 +160,8 @@
           (rt/string-fill-digits text digits 0)))))
 
 (defun rt/text-object? (value)
-  (and (>= value rt/heap-base)
-       (< value (* 4096 1024))
+  (and (not (< value 0))
+       (= (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
        (let ((kind (rt/kind value)))
          (or (= kind rt/kind-string) (= kind rt/kind-symbol)))))
 
@@ -189,17 +189,46 @@
           (rt/string-copy out right left-length 0 right-length 0)
           out)))))
 
+(defun rt/char-string (code)
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 code)
+      text)))
+
 (defun rt/string-chars-loop (text index length acc)
   (if (>= index length)
       (rt/reverse acc)
       (rt/string-chars-loop text (+ index 1) length
-        (rt/cons (rt/string-get text index) acc))))
+        (rt/cons (rt/char-string (rt/string-get text index)) acc))))
 
 (defun rt/string-chars (text)
   (rt/string-chars-loop text 0 (rt/string-length text) rt/nil))
 
+(defun rt/utf8-tail (code acc)
+  (cond
+    ((< code 128)
+      (cons code acc))
+    ((< code 2048)
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 192 (bit-shr code 6)) acc)))
+    ((< code (* 64 1024))
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 128 (bit-and (bit-shr code 6) 63))
+                  (cons (bit-or 224 (bit-shr code 12)) acc))))
+    (else
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 128 (bit-and (bit-shr code 6) 63))
+                  (cons (bit-or 128 (bit-and (bit-shr code 12) 63))
+                        (cons (bit-or 240 (bit-shr code 18)) acc)))))))
+
+(defun rt/string->bytes-loop (text index length acc)
+  (if (>= index length)
+      (rt/reverse acc)
+      (rt/string->bytes-loop text (+ index 1) length
+        (rt/utf8-tail (rt/string-get text index) acc))))
+
 (defun rt/string->bytes (text)
-  (rt/string-chars text))
+  (rt/string->bytes-loop text 0 (rt/string-length text) rt/nil))
 
 (defun rt/string-join (items separator)
   (cond
@@ -251,9 +280,11 @@
       (rt/num-string value)))
 
 (defun rt/nth (index list)
-  (if (<= index 0)
-      (rt/car list)
-      (rt/nth (- index 1) (rt/cdr list))))
+  (if (not (rt/list-object? list))
+      rt/nil
+      (if (<= index 0)
+          (rt/car list)
+          (rt/nth (- index 1) (rt/cdr list)))))
 
 (defun rt/drop (count list)
   (if (<= count 0)
@@ -268,22 +299,24 @@
 ;;; slice of that floor; docs/self-hosting.md lists the rest.
 
 (defun rt/list-object? (value)
-  (and (>= value rt/heap-base)
-       (< value (* 4096 1024))
+  (and (not (< value 0))
+       (= (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
        (= (rt/kind value) rt/kind-cons)))
 
 (defun rt/string? (value)
   (and (rt/text-object? value)
        (= (rt/kind value) rt/kind-string)))
 
-(defun rt/symbol? (value)
-  (and (rt/text-object? value)
-       (= (rt/kind value) rt/kind-symbol)))
-
 (defun rt/keyword? (value)
   (and (rt/text-object? value)
+       (= (rt/kind value) rt/kind-symbol)
        (> (rt/string-length value) 0)
        (= (rt/string-get value 0) 58)))
+
+(defun rt/symbol? (value)
+  (and (rt/text-object? value)
+       (= (rt/kind value) rt/kind-symbol)
+       (not (rt/keyword? value))))
 
 (defun rt/atom? (value)
   (if (rt/list-object? value) 0 1))

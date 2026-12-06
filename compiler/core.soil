@@ -95,7 +95,7 @@
 
 (defun compiler/str-expr (args texts)
   (cond
-    ((nil? args) "")
+    ((nil? args) "    i64.const 0\n    call $rt/string-new\n")
     ((nil? (rest args))
       (str (compiler/expr (first args) texts)
            "    call $rt/value->string\n"))

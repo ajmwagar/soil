@@ -110,3 +110,18 @@
 
 (defun rt/test-drop ()
   (rt/first (rt/drop 2 (list 1 2 3 4))))
+
+(defun rt/test-string-chars ()
+  (rt/string-length (rt/first (rt/string-chars "ab"))))
+
+(defun rt/test-string-join ()
+  (rt/string-length (rt/string-join (list "a" "b") "-")))
+
+(defun rt/test-string->bytes-utf8 ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/length (rt/string->bytes text)))))
+
+(defun rt/test-atom-number ()
+  (rt/atom? (* 64 1024)))
