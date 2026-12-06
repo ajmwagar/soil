@@ -67,6 +67,14 @@ fi
 grep -q 'conflicting sources' "$TMP/conflict.err"
 
 "$ROOT/scripts/wit-discovery.py" --root soil="$ROOT/wit" > "$TMP/soil.json"
+python3 - "$TMP/soil.json" <<'PYHTTP'
+import json, sys
+packages = {p["name"]: p for p in json.load(open(sys.argv[1]))["packages"]}
+http = packages["soil:http@0.2.0"]
+open_fn = next(fn for i in http["interfaces"] for fn in i["functions"] if fn["name"] == "open")
+assert "own<response-stream>" in open_fn["signature"], open_fn
+assert "soil:inference@0.4.0" in packages
+PYHTTP
 if ! diff -u "$ROOT/wit/discovery.json" "$TMP/soil.json"; then
     echo "test-wit-discovery: checked-in wit/discovery.json is stale" >&2
     exit 1
