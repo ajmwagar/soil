@@ -5,6 +5,7 @@ interface facets {
   task-create: func() -> u32;
   task-read: func() -> u32;
   task-transition: func() -> u32;
+  task-delete: func() -> u32;
 }
 
 world provider {

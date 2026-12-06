@@ -84,6 +84,13 @@ newer writer revision 99 preserved
 provider records grant is mandatory
 ```
 
+Two-device slice:
+
+```sh
+LOAM=/path/to/loam/target/debug/loam \
+./scripts/test-marbles-alpha-sync.sh
+```
+
 Live-image slice:
 
 ```sh
@@ -127,22 +134,66 @@ already-built merged-debug binary. No heavy Studio build was run.
 
 ### Two-device sync
 
-The existing Loam Records source/target primitive is verified separately:
+The application-level two-device exchange is proven in an isolated scope over
+the existing `soil-sync` records transport:
+
+```sh
+LOAM=/path/to/loam/target/debug/loam \
+SOILSYNC=soil-sync \
+./scripts/test-marbles-alpha-sync.sh
+```
+
+Observed:
+
+```text
+A create:  task/soil-alpha open, exact revision/origin
+A -> B:    same id/schema/body/revision/updated_hlc/origin
+B close:   task/soil-alpha closed, B revision/origin
+B -> A:    A receives B's exact revision/origin
+A delete:  tombstone deleted=1
+A -> B:    B receives the same tombstone revision/origin
+replay:    no-op; tombstone preserved
+```
+
+`soil-sync` is the existing Mycelium-authorized Unibus/Iroh records transport.
+The test uses two temporary endpoint keys, a retained test-issuer permit, two
+isolated `records_root`s, loopback Iroh addresses, and a disposable book
+`test/soil-alpha`. It does not touch a production book or a running production
+sync process.
+
+The same host primitives remain separately verified:
 
 ```text
 loam records_host::tests::changes_paginate_tombstones_and_apply_across_hosts
-  -> 1 passed (source/target, exact ids ada/grace, tombstone apply)
+  -> 1 passed
 loam records_host::tests::compare_and_swap_rejects_a_stale_writer_and_allows_delete
   -> 1 passed
 ```
 
-The **application-level** two-device peer exchange is not claimed. It remains
-gated by `fpl-conv-native-shared-marbles` (Shared Marbles + HLC normalization),
+A **shared production Marbles book** is still blocked by
+`fpl-conv-native-shared-marbles` (Shared Marbles + HLC normalization),
 `fpl-bootstrap-vqhm` (HLC unit normalization),
 `mycelium-pyvk` (VFS/Records collaboration sync), and
-`FuturePresentLabs/FuturePresentLabs-7y36` (durable peer sync), plus a real
-records transport owner. The Alpha uses isolated roots only. No shared
-production book was read or written.
+`FuturePresentLabs/FuturePresentLabs-7y36` (durable peer sync).
+
+### Current Loam artifact
+
+The two-device and live-image tests use the already-built merged Loam #239
+runtime at `target/debug/loam` and `target/debug/loamd`; no stale system binary
+and no production daemon restart are used. The command slice for this repo can
+also run under the installed `loam`; the current-artifact path composes the
+provider into each consumer with `loam plugin compose` and declares only the
+host `soil:records` grant on the resulting command package.
+
+### Compiled-function replacement preparation
+
+The Loam guest seam for replacing a compiled function does **not** exist yet.
+The reference app is ready for it: the provider exports a stable
+`marbles:facade/facets@0.1.0`, the consumer imports it, and the task record is
+host-owned state. A future proof must replace the provider function at a named
+guest seam, preserve the same records state, and prove a stale generation is
+refused. No such claim is made here. The current live-image proof is a
+host-owned safe-point handler, not compiled-code replacement.
 
 ### Not in this slice
 

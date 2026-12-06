@@ -18,6 +18,8 @@
   (i32 i32 i32 i32 i32 i32 i32) unit)
 (import "soil:records/records@0.1.0" "compare-and-swap" records-cas
   (i32 i32) unit)
+(import "soil:records/records@0.1.0" "delete" records-delete
+  (i32 i32 i32 i32 i32) unit)
 
 
 ;; scan returns a page at 4096: discriminant, entries.ptr at +4, count at +8.
@@ -145,11 +147,25 @@
       (i32.load (i32.const 4104))
       (i32.const 0))))
 
+(defun-i32 delete-task ()
+  (begin
+    (void-call
+      (records-delete
+        (string-ptr "tasks") (string-len "tasks")
+        (string-ptr "task/soil-alpha") (string-len "task/soil-alpha")
+        (i32.const 4096)))
+    (if-i32
+      (i32.eq (i32.load (i32.const 4096)) (i32.const 0))
+      (i32.const 0)
+      (i32.const 1))))
+
 (defun-export-i32 task-create (create-task))
 (defun-export-i32 task-read (read-task))
 (defun-export-i32 task-transition (close-task))
+(defun-export-i32 task-delete (delete-task))
 
 (export record-count -> u32)
 (export task-create -> u32)
 (export task-read -> u32)
 (export task-transition -> u32)
+(export task-delete -> u32)

@@ -1,0 +1,5 @@
+(package "marbles:consumer@0.1.0")
+(world "consumer")
+(import "marbles:facade/facets@0.1.0" "task-create" task-create () i32)
+(defun-core-export-i32 run "wasi:cli/run@0.2.0#run" ()
+  (if-i32 (i32.eq (task-create) (i32.const 0)) (i32.const 0) (i32.const 1)))
