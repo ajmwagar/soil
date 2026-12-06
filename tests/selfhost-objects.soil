@@ -143,3 +143,35 @@
 
 (defun rt/test-string-char-eq-operator ()
   (if (= (rt/first (rt/string-chars "x")) "x") 1 0))
+
+;;; Value-representation differential probes: the handle band must not overlap
+;;; an ordinary integer, and a numeric value in the band must round-trip as a
+;;; boxed number rather than being mistaken for a cons/text object.
+(defun rt/test-band-number-not-list ()
+  (if (rt/list-object? (rt/handle-base)) 1 0))
+
+(defun rt/test-band-number-not-text ()
+  (if (rt/text-object? (rt/handle-base)) 1 0))
+
+(defun rt/test-band-address-normalized-not-list ()
+  (let ((value (+ (rt/handle-base) (bit-shl 1 15))))
+    (let ((boxed (rt/int value)))
+      (if (rt/list-object? boxed) 1 0))))
+
+(defun rt/test-band-number-box-roundtrip ()
+  (let ((value (+ (rt/handle-base) (bit-shl 1 15))))
+    (let ((boxed (rt/int value)))
+      (if (and (rt/number? boxed)
+               (and (i64.eq (rt/unint boxed) value)
+                    (and (not (rt/list-object? boxed))
+                         (not (rt/text-object? boxed)))))
+          1 0))))
+
+(defun rt/test-negative-not-object ()
+  (if (or (rt/list-object? -1) (rt/text-object? -1)) 1 0))
+
+(defun rt/test-object-header-kind ()
+  (+ (* 1000 (rt/kind (rt/cons 1 2)))
+     (+ (* 100 (rt/kind (rt/string-new 0)))
+        (+ (* 10 (rt/kind (rt/bytes-new 1)))
+           (rt/kind (rt/int (rt/handle-base)))))))

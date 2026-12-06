@@ -62,5 +62,11 @@ check 'rt/test-string->bytes-utf8-first' 195
 check 'rt/test-string->bytes-utf8-second' 169
 check rt/test-string-eq-operator 1
 check rt/test-string-char-eq-operator 1
+check rt/test-band-number-not-list 0
+check rt/test-band-number-not-text 0
+check rt/test-band-address-normalized-not-list 0
+check rt/test-band-number-box-roundtrip 1
+check rt/test-negative-not-object 0
+check rt/test-object-header-kind 134
 
 printf 'selfhost-objects: ok\n'

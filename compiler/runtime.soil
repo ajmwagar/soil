@@ -30,17 +30,53 @@
   (let ((ptr (global.get 0)))
     (begin
       (global.set 0 (+ ptr bytes))
-      (bit-or ptr (bit-shl 1 62)))))
+      (+ (rt/handle-base) ptr))))
 
-(defun rt/kind (object)
-  (i64.load (i32.wrap_i64 object)))
+(defun rt/handle-base () (bit-shl 1 40))
+(defun rt/handle-span () (bit-shl 1 32))
+(defun rt/pointer-mask () (- (bit-shl 1 32) 1))
+(defun rt/handle? (value)
+  (and (>= value (rt/handle-base))
+       (< value (+ (rt/handle-base) (rt/handle-span)))))
+(defun rt/pointer (object) (bit-and object (rt/pointer-mask)))
+(defun rt/heap-pointer? (object)
+  (let ((ptr (rt/pointer object)))
+    (if (>= ptr 32768)
+        (if (< ptr (global.get 0))
+            (i64.eq (bit-and ptr 7) 0)
+            0)
+        0)))
+(defun rt/header (object) (i64.load (i32.wrap_i64 (rt/pointer object))))
+(defun rt/kind (object) (bit-and (rt/header object) 255))
+(defun rt/kind-magic () (bit-shl 90 16))
+(defun rt/marked-kind (kind) (bit-or (rt/kind-magic) kind))
+(defun rt/int (value)
+  (if (rt/handle? value)
+      (let ((ptr (rt/alloc 16)))
+        (begin
+          (i64.store (i32.wrap_i64 (rt/pointer ptr)) (rt/marked-kind 4))
+          (i64.store (i32.wrap_i64 (+ (rt/pointer ptr) 8)) value)
+          ptr))
+      value))
+(defun rt/number? (value)
+  (or (not (rt/handle? value)) (rt/tag? value 4)))
+(defun rt/unint (value)
+  (if (rt/tag? value 4)
+      (i64.load (i32.wrap_i64 (+ (rt/pointer value) 8)))
+      value))
+(defun rt/tag? (value kind)
+  (if (rt/handle? value)
+      (if (rt/heap-pointer? value)
+          (i64.eq (rt/header value) (rt/marked-kind kind))
+          0)
+      0))
 
 ;;; cons -------------------------------------------------------------------
 
 (defun rt/cons (car cdr)
   (let ((ptr (rt/alloc 24)))
     (begin
-      (i64.store (i32.wrap_i64 ptr) rt/kind-cons)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind rt/kind-cons))
       (i64.store (i32.wrap_i64 (+ ptr 8)) car)
       (i64.store (i32.wrap_i64 (+ ptr 16)) cdr)
       ptr)))
@@ -56,7 +92,7 @@
 (defun rt/text-new (kind length)
   (let ((ptr (rt/alloc (+ 16 (* length 8)))))
     (begin
-      (i64.store (i32.wrap_i64 ptr) kind)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind kind))
       (i64.store (i32.wrap_i64 (+ ptr 8)) length)
       ptr)))
 
@@ -105,7 +141,7 @@
 (defun rt/bytes-new (capacity)
   (let ((ptr (rt/alloc (+ 24 capacity))))
     (begin
-      (i64.store (i32.wrap_i64 ptr) rt/kind-bytes)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind rt/kind-bytes))
       (i64.store (i32.wrap_i64 (+ ptr 8)) 0)
       (i64.store (i32.wrap_i64 (+ ptr 16)) capacity)
       ptr)))
@@ -160,15 +196,13 @@
           (rt/string-fill-digits text digits 0)))))
 
 (defun rt/text-object? (value)
-  (and (not (< value 0))
-       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
-       (let ((kind (rt/kind value)))
-         (or (i64.eq kind rt/kind-string) (i64.eq kind rt/kind-symbol)))))
+  (or (rt/tag? value rt/kind-string)
+      (rt/tag? value rt/kind-symbol)))
 
 (defun rt/value->string (value)
   (if (rt/text-object? value)
       value
-      (rt/num-string value)))
+      (rt/num-string (rt/unint value))))
 
 (defun rt/string-copy (dst src dst-offset src-offset count index)
   (if (>= index count)
@@ -277,7 +311,7 @@
 (defun rt/json-encode (value)
   (if (rt/text-object? value)
       (rt/json-string value)
-      (rt/num-string value)))
+      (rt/num-string (rt/unint value))))
 
 (defun rt/nth (index list)
   (if (not (rt/list-object? list))
@@ -299,9 +333,7 @@
 ;;; slice of that floor; docs/self-hosting.md lists the rest.
 
 (defun rt/list-object? (value)
-  (and (not (< value 0))
-       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
-       (i64.eq (rt/kind value) rt/kind-cons)))
+  (rt/tag? value rt/kind-cons))
 
 (defun rt/equal (left right)
   (if (and (rt/text-object? left) (rt/text-object? right))
@@ -310,7 +342,7 @@
           (if (rt/equal (rt/car left) (rt/car right))
               (rt/equal (rt/cdr left) (rt/cdr right))
               0)
-          (i64.eq left right))))
+          (i64.eq (rt/unint left) (rt/unint right)))))
 
 (defun rt/string? (value)
   (and (rt/text-object? value)
