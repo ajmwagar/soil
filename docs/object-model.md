@@ -1,6 +1,6 @@
 # Object model for compiled Soil
 
-Status: **kind-tagged objects, symbols, and environment tables**, 2026-11-23.
+Status: **disjoint handle band, boxed integers, and kind-tagged objects**, 2026-12-06.
 
 Soil owns the object model. Loam is the Rust/Wasm engine: it instantiates
 modules, provides memory limits and host capabilities, and runs the code. Loam
@@ -12,9 +12,17 @@ Linear memory plus i64 values, written in Soil and compiled by the Soil compiler
 
 ```text
 value = i64
-  integer        immediate
-  object handle  address in linear memory
+  ordinary integer  immediate; any bit pattern outside the handle band
+  object handle     handle-base() + low-32-bit heap pointer
+  boxed integer     kind=4 object; used when an integer bit pattern is in the band
 ```
+
+The handle band is `[2^40, 2^40 + 2^32)`. Objects carry a magic+kind header;
+`rt/tag?` accepts a handle only when the pointer is aligned, inside the allocated
+heap, and the header exactly matches. `rt/int` boxes a numeric value whose bit
+pattern falls in the band, so a large integer is never mistaken for a cons or
+text object. Negative integers and ordinary small integers are always immediate.
+The band is a value tag, not a memory address.
 
 Object layout, with a kind word so a handle can be inspected instead of assumed:
 
