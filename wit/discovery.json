@@ -1,0 +1,420 @@
+{
+  "packages": [
+    {
+      "docs": "Bounded host-mediated HTTP.\n\nThe guest names an absolute URL and an optional host-resolved credential\nhandle. The host checks its origin allowlist, injects the credential, refuses\nunbounded bodies and redirects, and returns one bounded response. Raw sockets,\nDNS control, proxy configuration and secret bytes never cross this boundary.",
+      "grants": [
+        "soil:http"
+      ],
+      "handles": [],
+      "interface": "soil:http",
+      "interfaces": [
+        {
+          "functions": [
+            {
+              "kind": "freestanding",
+              "name": "fetch",
+              "params": [
+                {
+                  "name": "request",
+                  "type": "request"
+                }
+              ],
+              "result": "result<response, error>",
+              "signature": "fetch(request: request) -> result<response, error>"
+            }
+          ],
+          "grant": "soil:http",
+          "name": "http",
+          "resources": [],
+          "types": {
+            "error": 8,
+            "header": 1,
+            "method": 0,
+            "request": 6,
+            "response": 7
+          }
+        }
+      ],
+      "name": "soil:http@0.1.0",
+      "provider": "soil",
+      "providers": [
+        "soil"
+      ],
+      "source": {
+        "digest": "sha256:75524bebf178ae7a57d9c25247b6449d4e49e18ed34c1ac935ad7d7240479489",
+        "file_digests": {
+          "wit/soil-http.wit": "sha256:75524bebf178ae7a57d9c25247b6449d4e49e18ed34c1ac935ad7d7240479489"
+        },
+        "files": [
+          "wit/soil-http.wit"
+        ],
+        "root": "wit"
+      },
+      "version": "0.1.0"
+    },
+    {
+      "docs": "Host-mediated language-model inference.\n\nThe host owns provider selection, endpoint discovery, authentication, model\naliases, budgets, and transport. A Spore names a model, messages, and tools.\nCredentials and provider routes never cross this boundary.",
+      "grants": [
+        "soil:inference"
+      ],
+      "handles": [
+        {
+          "kind": "borrow",
+          "resource": "completion-stream",
+          "resource_type_id": 14,
+          "type_id": 15
+        },
+        {
+          "kind": "own",
+          "resource": "completion-stream",
+          "resource_type_id": 14,
+          "type_id": 20
+        }
+      ],
+      "interface": "soil:inference",
+      "interfaces": [
+        {
+          "functions": [
+            {
+              "kind": {
+                "method": 14
+              },
+              "name": "[method]completion-stream.cancel",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<completion-stream>"
+                }
+              ],
+              "result": "result<unit, error>",
+              "signature": "[method]completion-stream.cancel(self: borrow<completion-stream>) -> result<unit, error>"
+            },
+            {
+              "kind": {
+                "method": 14
+              },
+              "name": "[method]completion-stream.next",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<completion-stream>"
+                },
+                {
+                  "name": "timeout-ms",
+                  "type": "u32"
+                }
+              ],
+              "result": "result<option<completion-event>, error>",
+              "signature": "[method]completion-stream.next(self: borrow<completion-stream>, timeout-ms: u32) -> result<option<completion-event>, error>"
+            },
+            {
+              "kind": "freestanding",
+              "name": "complete",
+              "params": [
+                {
+                  "name": "request",
+                  "type": "request"
+                }
+              ],
+              "result": "result<response, error>",
+              "signature": "complete(request: request) -> result<response, error>"
+            },
+            {
+              "kind": "freestanding",
+              "name": "open-stream",
+              "params": [
+                {
+                  "name": "request",
+                  "type": "request"
+                }
+              ],
+              "result": "result<own<completion-stream>, error>",
+              "signature": "open-stream(request: request) -> result<own<completion-stream>, error>"
+            },
+            {
+              "kind": "freestanding",
+              "name": "state",
+              "params": [],
+              "result": "result<inference-state, error>",
+              "signature": "state() -> result<inference-state, error>"
+            }
+          ],
+          "grant": "soil:inference",
+          "name": "inference",
+          "resources": [
+            {
+              "drop": "implicit-on-owned-handle",
+              "methods": [
+                {
+                  "kind": {
+                    "method": 14
+                  },
+                  "name": "[method]completion-stream.cancel",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<completion-stream>"
+                    }
+                  ],
+                  "result": "result<unit, error>",
+                  "signature": "[method]completion-stream.cancel(self: borrow<completion-stream>) -> result<unit, error>"
+                },
+                {
+                  "kind": {
+                    "method": 14
+                  },
+                  "name": "[method]completion-stream.next",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<completion-stream>"
+                    },
+                    {
+                      "name": "timeout-ms",
+                      "type": "u32"
+                    }
+                  ],
+                  "result": "result<option<completion-event>, error>",
+                  "signature": "[method]completion-stream.next(self: borrow<completion-stream>, timeout-ms: u32) -> result<option<completion-event>, error>"
+                }
+              ],
+              "name": "completion-stream",
+              "type_id": 14
+            }
+          ],
+          "types": {
+            "completion-event": 13,
+            "completion-stream": 14,
+            "error": 1,
+            "inference-state": 11,
+            "message": 4,
+            "request": 8,
+            "response": 10,
+            "role": 0,
+            "tool-call-delta": 12,
+            "usage": 2
+          }
+        }
+      ],
+      "name": "soil:inference@0.4.0",
+      "provider": "soil",
+      "providers": [
+        "soil"
+      ],
+      "source": {
+        "digest": "sha256:33fd4d3147ffa8379e77a6dab736c25fcb31145ac02d6c1a278ece15e767fed2",
+        "file_digests": {
+          "wit/soil-inference.wit": "sha256:33fd4d3147ffa8379e77a6dab736c25fcb31145ac02d6c1a278ece15e767fed2"
+        },
+        "files": [
+          "wit/soil-inference.wit"
+        ],
+        "root": "wit"
+      },
+      "version": "0.4.0"
+    },
+    {
+      "docs": "Host-issued byte streams.\n\nA Spore never creates a listener, dials a socket, or holds a TLS key. The\nhost accepts the transport, authenticates the peer, and queues a bounded\nduplex session. A Spore polls `accept`, then reads and writes the bytes.",
+      "grants": [
+        "soil:streams"
+      ],
+      "handles": [
+        {
+          "kind": "borrow",
+          "resource": "session",
+          "resource_type_id": 3,
+          "type_id": 4
+        },
+        {
+          "kind": "own",
+          "resource": "session",
+          "resource_type_id": 3,
+          "type_id": 10
+        }
+      ],
+      "interface": "soil:streams",
+      "interfaces": [
+        {
+          "functions": [
+            {
+              "kind": {
+                "method": 3
+              },
+              "name": "[method]session.close",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<session>"
+                }
+              ],
+              "result": "result<unit, error>",
+              "signature": "[method]session.close(self: borrow<session>) -> result<unit, error>"
+            },
+            {
+              "kind": {
+                "method": 3
+              },
+              "name": "[method]session.info",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<session>"
+                }
+              ],
+              "result": "info",
+              "signature": "[method]session.info(self: borrow<session>) -> info"
+            },
+            {
+              "docs": "`none` is end of stream. A read never waits forever; the host may\nreturn `none` when the peer is gone or the session was closed.",
+              "kind": {
+                "method": 3
+              },
+              "name": "[method]session.read",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<session>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "result": "result<option<list<u8>>, error>",
+              "signature": "[method]session.read(self: borrow<session>, max: u32) -> result<option<list<u8>>, error>"
+            },
+            {
+              "kind": {
+                "method": 3
+              },
+              "name": "[method]session.write",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<session>"
+                },
+                {
+                  "name": "data",
+                  "type": "list<u8>"
+                }
+              ],
+              "result": "result<u64, error>",
+              "signature": "[method]session.write(self: borrow<session>, data: list<u8>) -> result<u64, error>"
+            },
+            {
+              "docs": "Take the next authenticated session for `protocol`, or `none` when the\nqueue is empty. This is a poll, not a listener.",
+              "kind": "freestanding",
+              "name": "accept",
+              "params": [
+                {
+                  "name": "protocol",
+                  "type": "string"
+                }
+              ],
+              "result": "result<option<own<session>>, error>",
+              "signature": "accept(protocol: string) -> result<option<own<session>>, error>"
+            }
+          ],
+          "grant": "soil:streams",
+          "name": "duplex",
+          "resources": [
+            {
+              "drop": "implicit-on-owned-handle",
+              "methods": [
+                {
+                  "kind": {
+                    "method": 3
+                  },
+                  "name": "[method]session.close",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<session>"
+                    }
+                  ],
+                  "result": "result<unit, error>",
+                  "signature": "[method]session.close(self: borrow<session>) -> result<unit, error>"
+                },
+                {
+                  "kind": {
+                    "method": 3
+                  },
+                  "name": "[method]session.info",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<session>"
+                    }
+                  ],
+                  "result": "info",
+                  "signature": "[method]session.info(self: borrow<session>) -> info"
+                },
+                {
+                  "docs": "`none` is end of stream. A read never waits forever; the host may\nreturn `none` when the peer is gone or the session was closed.",
+                  "kind": {
+                    "method": 3
+                  },
+                  "name": "[method]session.read",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<session>"
+                    },
+                    {
+                      "name": "max",
+                      "type": "u32"
+                    }
+                  ],
+                  "result": "result<option<list<u8>>, error>",
+                  "signature": "[method]session.read(self: borrow<session>, max: u32) -> result<option<list<u8>>, error>"
+                },
+                {
+                  "kind": {
+                    "method": 3
+                  },
+                  "name": "[method]session.write",
+                  "params": [
+                    {
+                      "name": "self",
+                      "type": "borrow<session>"
+                    },
+                    {
+                      "name": "data",
+                      "type": "list<u8>"
+                    }
+                  ],
+                  "result": "result<u64, error>",
+                  "signature": "[method]session.write(self: borrow<session>, data: list<u8>) -> result<u64, error>"
+                }
+              ],
+              "name": "session",
+              "type_id": 3
+            }
+          ],
+          "types": {
+            "error": 0,
+            "info": 2,
+            "session": 3
+          }
+        }
+      ],
+      "name": "soil:streams@0.1.0",
+      "provider": "soil",
+      "providers": [
+        "soil"
+      ],
+      "source": {
+        "digest": "sha256:3d0083afa9fe7a7f93ba140741dc3c6c9217765b3089c7ec5cb12ad74b22c59d",
+        "file_digests": {
+          "wit/soil-streams.wit": "sha256:3d0083afa9fe7a7f93ba140741dc3c6c9217765b3089c7ec5cb12ad74b22c59d"
+        },
+        "files": [
+          "wit/soil-streams.wit"
+        ],
+        "root": "wit"
+      },
+      "version": "0.1.0"
+    }
+  ],
+  "schema": "soil.wit.discovery@1"
+}

@@ -148,6 +148,15 @@ else
   skipped=$((skipped + 1))
 fi
 
+if command -v wasm-tools >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+  if ! "$ROOT/scripts/test-wit-discovery.sh"; then
+    failed=$((failed + 1))
+  fi
+else
+  echo "SKIP test-wit-discovery: wasm-tools or python3 not installed"
+  skipped=$((skipped + 1))
+fi
+
 if command -v wasm-tools >/dev/null 2>&1 && command -v loam >/dev/null 2>&1; then
   if ! SOIL_WASM="$WASM" "$ROOT/scripts/test-tend-library.sh"; then
     failed=$((failed + 1))

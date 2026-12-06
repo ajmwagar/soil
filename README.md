@@ -33,6 +33,7 @@ WebAssembly. You may use any Wasm runtime you like. However Soil is designed to 
 | [`examples/`](examples) | Core, std, and UI programs |
 | [`spores/`](spores) | Packaged Spores; `spores/marbles` is the first binary Spore |
 | [`tools/tend/`](tools/tend) | The Soil build tool: manifest, lint, format, docs |
+| [`wit/discovery.json`](wit/discovery.json) | Generated WIT discovery manifest for REPL/LSP/codemode |
 | [`tools/lsp/`](tools/lsp) | The Soil language server |
 | [`site/`](site) | The soil-lang.org landing page and getting-started guide |
 | [`tests/`](tests) | Core tests and the migrated Loam-host corpus |
