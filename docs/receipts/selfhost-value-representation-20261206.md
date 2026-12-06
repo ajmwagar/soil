@@ -23,7 +23,7 @@ large literals efficiently.
 
 ```sh
 scripts/test-selfhost-objects.sh
-# 43/43 probes, selfhost-objects: ok
+# 46/46 probes, selfhost-objects: ok
 ```
 
 New differential probes:
@@ -35,8 +35,13 @@ New differential probes:
 - `rt/test-negative-not-object`
 - `rt/test-object-header-kind`
 
-They cover the band boundary, negative integers, exact object-kind headers, and
-boxed-number round trips.
+They cover the band boundary, negative integers, exact object-kind headers,
+boxed-number round trips, and 3-byte/4-byte UTF-8 emission.
+
+UTF-8 probes added in the same increment:
+
+- `rt/test-string->bytes-utf8-3` (U+20AC)
+- `rt/test-string->bytes-utf8-4-first` / `rt/test-string->bytes-utf8-4-last` (U+1F600)
 
 ```sh
 SOIL_WASM=$HOME/.local/share/soil/current/bin/soil-wasm.wasm \
