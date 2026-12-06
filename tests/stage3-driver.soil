@@ -1,0 +1,8 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Stage3 execution probe: compile a fixed source and return 42 only when the
+; emitted bytes are the expected Wasm magic prefix.
+(defun main ()
+  (let ((bytes (wasm/compile-source "(memory 1) (defun answer () 42)")))
+    (if (rt/equal (rt/nth 0 bytes) 0)
+        (if (rt/equal (rt/nth 1 bytes) 97) 42 0)
+        0)))
