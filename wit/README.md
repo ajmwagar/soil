@@ -24,4 +24,5 @@ owners publish one canonical package tree. In particular:
 `discovery.json` is generated from this directory by
 `scripts/wit-discovery.py`. It is the machine-readable discovery input for the
 REPL, LSP and Theseus code mode, not a hand-written tool catalog. See
-[`docs/wit-discovery.md`](../docs/wit-discovery.md).
+[`docs/wit-discovery.md`](../docs/wit-discovery.md) and the
+[`2026-12-06 ownership decision`](../docs/wit-ownership-decision-20261206.md).
