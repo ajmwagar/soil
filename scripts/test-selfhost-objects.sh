@@ -48,5 +48,11 @@ check rt/test-length 3
 check rt/test-append-length 5
 check rt/test-reverse-first 3
 check 'rt/test-first/rest' 15
+check rt/test-str2 4
+check rt/test-num-string 5
+check 'rt/test-string->bytes' 65
+check rt/test-json-encode 6
+check rt/test-nth 20
+check rt/test-drop 3
 
 printf 'selfhost-objects: ok\n'

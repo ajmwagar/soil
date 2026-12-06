@@ -92,3 +92,21 @@
 
 (defun rt/test-first/rest ()
   (+ (rt/first (list 7 8)) (rt/first (rt/rest (list 7 8)))))
+
+(defun rt/test-str2 ()
+  (rt/string-length (rt/str2 "ab" "cd")))
+
+(defun rt/test-num-string ()
+  (rt/string-length (rt/value->string 12345)))
+
+(defun rt/test-string->bytes ()
+  (rt/first (rt/string->bytes "A")))
+
+(defun rt/test-json-encode ()
+  (rt/string-length (rt/json-encode "a\"b")))
+
+(defun rt/test-nth ()
+  (rt/nth 1 (list 10 20 30)))
+
+(defun rt/test-drop ()
+  (rt/first (rt/drop 2 (list 1 2 3 4))))
