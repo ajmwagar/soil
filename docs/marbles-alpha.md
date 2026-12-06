@@ -128,9 +128,13 @@ the bootstrap runtime, not a fixed point.
 
 ### Loam live image
 
-The merged Loam #239 host-capability plan is required. The system `loamd` dated
-2026-11-27 predates that plan and refuses these imports; the test uses the
-already-built merged-debug binary. No heavy Studio build was run.
+The merged Loam #239 host-capability plan is required for the host handler. The
+compiled-artifact gate additionally requires merged Loam #252 (durable artifact
+replacement) and #253 (the Marbles Alpha replacement exercise). The installed
+system `loamd` and the already-built Dec 5 debug binary predate #252/#253, so
+the replacement proof below runs against the current Loam source tree and is
+not a claim about the installed binary. No production install or restart was
+performed.
 
 ### Two-device sync
 
@@ -185,15 +189,38 @@ also run under the installed `loam`; the current-artifact path composes the
 provider into each consumer with `loam plugin compose` and declares only the
 host `soil:records` grant on the resulting command package.
 
-### Compiled-function replacement preparation
+### Compiled artifact replacement after the Loam gate
 
-The Loam guest seam for replacing a compiled function does **not** exist yet.
-The reference app is ready for it: the provider exports a stable
-`marbles:facade/facets@0.1.0`, the consumer imports it, and the task record is
-host-owned state. A future proof must replace the provider function at a named
-guest seam, preserve the same records state, and prove a stale generation is
-refused. No such claim is made here. The current live-image proof is a
-host-owned safe-point handler, not compiled-code replacement.
+Loam #252 now implements a separate compiled-artifact activation head, and #253
+exercises it on the Marbles Alpha image. The exact source test is:
+
+```sh
+CARGO_TARGET_DIR=/path/to/loam/target \
+cargo test -p loam --lib \
+  live_image::live_tests::compiled_replacement_runs_on_the_marbles_alpha_image \
+  -- --nocapture
+```
+
+Observed at Loam source `d7dc214` on 2026-12-06:
+
+```text
+running 1 test
+test live_image::live_tests::compiled_replacement_runs_on_the_marbles_alpha_image ... ok
+test result: ok. 1 passed; 0 failed
+```
+
+What that proves: `(replace PATH SHA256)` verifies the exact artifact fingerprint,
+stages a new component instance using the existing linker, commits a durable
+generation, and restart replay selects the replacement. `(rollback-artifact)`
+returns to the parent/base artifact. The image identity, grants, consumer WIT
+and host-owned handler state are preserved; guest linear memory is **not**
+migrated because the replacement is a new component instance.
+
+What it does not prove: arbitrary function/stack mutation, or that the installed
+Neo/Studio `loamd` has #252/#253. The current live-image handler proof remains a
+host-owned safe point. A Neo/Studio demo must install a current runtime through
+normal installation authority and then exercise `(replace ...)` on the actual
+installed image.
 
 ### Not in this slice
 
