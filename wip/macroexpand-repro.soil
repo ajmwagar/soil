@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; RECOVERED WIP: minimal reproduction of the target macro-registry Wasm validation
+; failure. This file is NOT loaded by compiler/runtime.soil and must not be merged
+; as-is. It preserves the failing attempt for diagnosis.
+;
+; Repro: append to compiler/runtime.soil, run scripts/test-selfhost-objects.sh,
+; then wasm-tools print/validate the emitted object module.
+; Failure observed: "func 120 failed to validate / expected i64 but nothing on stack".
+
+(defun rt/macro-root () (i64.load (i32.wrap_i64 16)))
+(defun rt/macro-root-set (value) (begin (i64.store (i32.wrap_i64 16) value) value))
+(defun rt/macro-def? (form)
+  (and (not (nil? form))
+       (not (rt/atom? form))
+       (rt/text-equal? (rt/car form) "defmacro")))
+(defun rt/macro-register (form)
+  (let ((name (rt/string-copy (rt/nth 1 form)))
+        (params (rt/nth 2 form))
+        (body (rt/drop 3 form)))
+    (rt/macro-root-set
+      (rt/cons (rt/cons name (rt/cons params body)) (rt/macro-root)))))
