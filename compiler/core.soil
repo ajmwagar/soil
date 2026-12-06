@@ -1397,6 +1397,34 @@
                         (wasm/call-index "rt/str2" names))
                 (nth 1 rest)))))))
 
+(defun wasm/emit-and (args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 1) locals)
+      (if (nil? (rest args))
+          (wasm/emit (first args) env consts names locals)
+          (let ((left (wasm/emit (first args) env consts names locals)))
+            (let ((right (wasm/emit-and (rest args) env consts names (nth 1 left))))
+              (list
+                (wasm/cat
+                  (list (first left)
+                        (list 167 4 126)
+                        (first right)
+                        (list 5)
+                        (wasm/int 0)
+                        (list 11)))
+                (nth 1 right)))))))
+
+(defun wasm/emit-or (args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 0) locals)
+      (if (nil? (rest args))
+          (wasm/emit (first args) env consts names locals)
+          (let ((left (wasm/emit (first args) env consts names locals)))
+            (let ((right (wasm/emit-or (rest args) env consts names (nth 1 left))))
+              (list
+                (wasm/cat (list (first left) (first right) (list 132)))
+                (nth 1 right)))))))
+
 (defun wasm/emit (expr env consts names locals)
   (cond
     ((nil? expr)
@@ -1437,6 +1465,10 @@
           ((= head "not")
             (let ((value (wasm/emit (nth 1 expr) env consts names locals)))
               (list (append (first value) (list 80 173)) (nth 1 value))))
+          ((= head "and")
+            (wasm/emit-and (rest expr) env consts names locals))
+          ((= head "or")
+            (wasm/emit-or (rest expr) env consts names locals))
           ((= head "begin")
             (wasm/emit-body (rest expr) env consts names locals nil))
           ((= head "str")

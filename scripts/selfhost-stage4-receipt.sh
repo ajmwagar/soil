@@ -22,7 +22,8 @@ cp "${TMPDIR:-/tmp}/soil-stage3-receipt.wasm" "$STAGE3_WASM"
 STATUS=stage4-error
 ERROR=
 if node --stack-size=65500 scripts/run-emitted.js "$STAGE3_WASM" "$SOURCE" "$STAGE4_BYTES" >"$OUT.stage4.stdout" 2>"$STAGE4_ERR"; then
-  if python3 scripts/bytes-to-wasm.py "$STAGE4_BYTES" "$STAGE4_WASM" >"$OUT.stage4.convert" 2>&1 && wasm-tools validate "$STAGE4_WASM" >"$OUT.stage4.validate" 2>&1; then
+  cp "$STAGE4_BYTES" "$STAGE4_WASM"
+  if wasm-tools validate "$STAGE4_WASM" >"$OUT.stage4.validate" 2>&1; then
     if [ "$(sha256sum "$STAGE3_WASM" | cut -d' ' -f1)" = "$(sha256sum "$STAGE4_WASM" | cut -d' ' -f1)" ]; then
       STATUS=fixed-point
     else
@@ -37,7 +38,8 @@ else
 fi
 if [ "$STATUS" = stage4-different ]; then
   if node --stack-size=65500 scripts/run-emitted.js "$STAGE4_WASM" "$SOURCE" "$STAGE5_BYTES" >"$OUT.stage5.stdout" 2>"$STAGE5_ERR"; then
-    if python3 scripts/bytes-to-wasm.py "$STAGE5_BYTES" "$STAGE5_WASM" >"$OUT.stage5.convert" 2>&1 && wasm-tools validate "$STAGE5_WASM" >"$OUT.stage5.validate" 2>&1; then
+    cp "$STAGE5_BYTES" "$STAGE5_WASM"
+    if wasm-tools validate "$STAGE5_WASM" >"$OUT.stage5.validate" 2>&1; then
       if [ "$(sha256sum "$STAGE4_WASM" | cut -d' ' -f1)" = "$(sha256sum "$STAGE5_WASM" | cut -d' ' -f1)" ]; then
         STATUS=stage4-converged
       else
