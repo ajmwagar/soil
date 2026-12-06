@@ -137,9 +137,12 @@ loam records_host::tests::compare_and_swap_rejects_a_stale_writer_and_allows_del
 ```
 
 The **application-level** two-device peer exchange is not claimed. It remains
-gated by the existing Marbles divergence work and by a real records transport
-owner. The Alpha uses isolated roots only. No shared production book was read or
-written.
+gated by `fpl-conv-native-shared-marbles` (Shared Marbles + HLC normalization),
+`fpl-bootstrap-vqhm` (HLC unit normalization),
+`mycelium-pyvk` (VFS/Records collaboration sync), and
+`FuturePresentLabs/FuturePresentLabs-7y36` (durable peer sync), plus a real
+records transport owner. The Alpha uses isolated roots only. No shared
+production book was read or written.
 
 ### Not in this slice
 
