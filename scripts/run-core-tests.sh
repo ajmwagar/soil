@@ -148,4 +148,13 @@ else
   skipped=$((skipped + 1))
 fi
 
+if command -v wasm-tools >/dev/null 2>&1 && command -v loam >/dev/null 2>&1; then
+  if ! SOIL_WASM="$WASM" "$ROOT/scripts/test-tend-library.sh"; then
+    failed=$((failed + 1))
+  fi
+else
+  echo "SKIP test-tend-library: wasm-tools or loam not installed"
+  skipped=$((skipped + 1))
+fi
+
 [ "$failed" -eq 0 ]
