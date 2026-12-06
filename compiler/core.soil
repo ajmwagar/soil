@@ -1425,6 +1425,21 @@
                 (wasm/cat (list (first left) (first right) (list 132)))
                 (nth 1 right)))))))
 
+(defun wasm/emit-op-rest (op args current locals env consts names)
+  (if (nil? args)
+      (list current locals)
+      (let ((next (wasm/emit (first args) env consts names locals)))
+        (wasm/emit-op-rest op (rest args)
+          (wasm/cat (list current (first next) op))
+          (nth 1 next) env consts names))))
+
+(defun wasm/emit-op (op args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 0) locals)
+      (let ((first (wasm/emit (first args) env consts names locals)))
+        (wasm/emit-op-rest op (rest args) (first first) (nth 1 first)
+          env consts names))))
+
 (defun wasm/emit (expr env consts names locals)
   (cond
     ((nil? expr)
@@ -1554,9 +1569,7 @@
                                         (list 16)
                                         (wasm/uleb (wasm/index-of head names 0))))
                                 (nth 1 args)))
-                        (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
-                          (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
-                            (list (wasm/cat (list (first left) (first right) op)) (nth 1 right)))))))))
+                        (wasm/emit-op op (rest expr) env consts names locals))))))
           (else
             (let ((op (wasm/binop head)))
               (if (nil? op)
@@ -1566,9 +1579,7 @@
                                   (list 16)
                                   (wasm/uleb (wasm/index-of head names 0))))
                           (nth 1 args)))
-                  (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
-                    (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
-                      (list (wasm/cat (list (first left) (first right) op)) (nth 1 right))))))))))))
+                  (wasm/emit-op op (rest expr) env consts names locals)))))))))
 
 (defun wasm/type-entry (form)
   (wasm/cat

@@ -1,0 +1,16 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Differential operator surface, including signed edges.
+(defun add (a b) (+ a b 3))
+(defun sub (a b) (- a b))
+(defun mul (a b) (* a b))
+(defun div (a b) (/ a b))
+(defun rem (a b) (% a b))
+(defun band (a b) (bit-and a b))
+(defun bor (a b) (bit-or a b))
+(defun bxor (a b) (bit-xor a b))
+(defun shl (a b) (bit-shl a b))
+(defun shr (a b) (bit-shr a b))
+(defun eq (a b) (= a b))
+(defun lt (a b) (< a b))
+(defun ge (a b) (>= a b))
+(defun neg () -1)

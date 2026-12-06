@@ -200,6 +200,7 @@
 (defun rt/test-read-number-neg () (rt/first (read "-1")))
 (defun rt/test-read-list-num () (rt/first (rt/first (read "(1 2 3)"))))
 (defun rt/test-read-symbol () (rt/string-length (rt/first (read "abc"))))
+(defun rt/test-read-minus-symbol () (rt/symbol? (rt/first (read "-"))))
 
 (defun rt/test-read-bool () (rt/first (rt/first (read "(#t #f)"))))
 (defun rt/test-read-string-escape () (rt/string-length (rt/first (read "\"a\\\"b\""))))

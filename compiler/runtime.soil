@@ -499,13 +499,19 @@
             (list (rt/chars->string (rt/reverse acc)) i)
             (rt/read-token src (+ i 1) n (rt/cons c acc))))))
 
+(defun rt/number-token-loop (text i n digits)
+  (if (>= i n)
+      (if (> digits 0) 1 0)
+      (let ((c (rt/string-get text i)))
+        (cond
+          ((and (i64.eq i 0) (i64.eq c 45))
+           (rt/number-token-loop text (+ i 1) n digits))
+          ((and (>= c 48) (<= c 57))
+           (rt/number-token-loop text (+ i 1) n (+ digits 1)))
+          (else 0)))))
+
 (defun rt/number-token? (text i n)
-  (if (>= i n) 1
-    (let ((c (rt/string-get text i)))
-      (cond
-        ((and (i64.eq i 0) (i64.eq c 45)) (rt/number-token? text (+ i 1) n))
-        ((and (>= c 48) (<= c 57)) (rt/number-token? text (+ i 1) n))
-        (else 0)))))
+  (rt/number-token-loop text i n 0))
 
 (defun rt/parse-int-loop (text i n acc)
   (if (>= i n) acc
