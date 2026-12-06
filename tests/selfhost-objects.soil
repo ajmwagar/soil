@@ -175,3 +175,23 @@
      (+ (* 100 (rt/kind (rt/string-new 0)))
         (+ (* 10 (rt/kind (rt/bytes-new 1)))
            (rt/kind (rt/int (rt/handle-base)))))))
+
+;;; UTF-8 boundary probes: 3-byte and 4-byte code points must emit the full
+;;; sequence, not just the low continuation bytes.
+(defun rt/test-string->bytes-utf8-3 ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 (+ (* 64 130) 44))
+      (rt/nth 2 (rt/string->bytes text)))))
+
+(defun rt/test-string->bytes-utf8-4-first ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 (+ (* 1024 125) (* 64 8)))
+      (rt/first (rt/string->bytes text)))))
+
+(defun rt/test-string->bytes-utf8-4-last ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 (+ (* 1024 125) (* 64 8)))
+      (rt/nth 3 (rt/string->bytes text)))))

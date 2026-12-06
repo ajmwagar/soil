@@ -68,5 +68,8 @@ check rt/test-band-address-normalized-not-list 0
 check rt/test-band-number-box-roundtrip 1
 check rt/test-negative-not-object 0
 check rt/test-object-header-kind 134
+check 'rt/test-string->bytes-utf8-3' 172
+check 'rt/test-string->bytes-utf8-4-first' 240
+check 'rt/test-string->bytes-utf8-4-last' 128
 
 printf 'selfhost-objects: ok\n'
