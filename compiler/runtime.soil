@@ -11,8 +11,8 @@
 ; element is a character code, so equality is the same loop for strings and
 ; symbols (rt/text-equal?).
 
-(memory 1)
-(global 16)
+(memory 64)
+(global 32768)
 
 (defconst rt/nil 0)
 
@@ -21,11 +21,16 @@
 (defconst rt/kind-symbol 2)
 (defconst rt/kind-bytes 3)
 
+;;; Object pointers are allocated above this boundary. Numeric codegen values
+;;; in the stage-3 compiler stay below it, which gives `str` a conservative
+;;; string-vs-number test without changing the object ABI.
+(defconst rt/heap-base 32768)
+
 (defun rt/alloc (bytes)
   (let ((ptr (global.get 0)))
     (begin
       (global.set 0 (+ ptr bytes))
-      ptr)))
+      (bit-or ptr (bit-shl 1 62)))))
 
 (defun rt/kind (object)
   (i64.load (i32.wrap_i64 object)))
@@ -61,6 +66,11 @@
 (defun rt/string-length (text)
   (i64.load (i32.wrap_i64 (+ text 8))))
 
+(defun rt/string-set-length (text length)
+  (begin
+    (i64.store (i32.wrap_i64 (+ text 8)) length)
+    text))
+
 (defun rt/string-get (text index)
   (i64.load (i32.wrap_i64 (+ (+ text 16) (* index 8)))))
 
@@ -75,13 +85,13 @@
 (defun rt/text-equal-loop (a b i n)
   (if (>= i n)
       1
-      (if (= (rt/string-get a i) (rt/string-get b i))
+      (if (i64.eq (rt/string-get a i) (rt/string-get b i))
           (rt/text-equal-loop a b (+ i 1) n)
           0)))
 
 ;;; Equality is by content, not identity, so a string can name a symbol.
 (defun rt/text-equal? (a b)
-  (if (= (rt/string-length a) (rt/string-length b))
+  (if (i64.eq (rt/string-length a) (rt/string-length b))
       (rt/text-equal-loop a b 0 (rt/string-length a))
       0))
 
@@ -122,13 +132,212 @@
       (i64.store (i32.wrap_i64 (+ bytes 8)) (+ length 1))
       bytes)))
 
+
+;;; str / number formatting -------------------------------------------------
+;;; The compiler's `str` is variadic. The binary/WAT lowerer folds it into
+;;; rt/str2 calls, so this runtime only needs a two-string primitive plus a
+;;; conservative value-to-string conversion.
+
+(defun rt/num-digits (value acc)
+  (if (< value 10)
+      (cons value acc)
+      (rt/num-digits (/ value 10) (cons (% value 10) acc))))
+
+(defun rt/string-fill-digits (text digits index)
+  (if (nil? digits)
+      text
+      (begin
+        (rt/string-set text index (+ 48 (first digits)))
+        (rt/string-fill-digits text (rest digits) (+ index 1)))))
+
+(defun rt/num-string (value)
+  (if (< value 0)
+      (let ((digits (cons 45 (rt/num-digits (- 0 value) rt/nil))))
+        (let ((text (rt/string-new (rt/length digits))))
+          (rt/string-fill-digits text digits 0)))
+      (let ((digits (rt/num-digits value rt/nil)))
+        (let ((text (rt/string-new (rt/length digits))))
+          (rt/string-fill-digits text digits 0)))))
+
+(defun rt/text-object? (value)
+  (and (not (< value 0))
+       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
+       (let ((kind (rt/kind value)))
+         (or (i64.eq kind rt/kind-string) (i64.eq kind rt/kind-symbol)))))
+
+(defun rt/value->string (value)
+  (if (rt/text-object? value)
+      value
+      (rt/num-string value)))
+
+(defun rt/string-copy (dst src dst-offset src-offset count index)
+  (if (>= index count)
+      dst
+      (begin
+        (rt/string-set dst (+ dst-offset index)
+                       (rt/string-get src (+ src-offset index)))
+        (rt/string-copy dst src dst-offset src-offset count (+ index 1)))))
+
+(defun rt/str2 (left right)
+  (let ((left (rt/value->string left))
+        (right (rt/value->string right)))
+    (let ((left-length (rt/string-length left))
+          (right-length (rt/string-length right)))
+      (let ((out (rt/string-new (+ left-length right-length))))
+        (begin
+          (rt/string-copy out left 0 0 left-length 0)
+          (rt/string-copy out right left-length 0 right-length 0)
+          out)))))
+
+(defun rt/char-string (code)
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 code)
+      text)))
+
+(defun rt/string-chars-loop (text index length acc)
+  (if (>= index length)
+      (rt/reverse acc)
+      (rt/string-chars-loop text (+ index 1) length
+        (rt/cons (rt/char-string (rt/string-get text index)) acc))))
+
+(defun rt/string-chars (text)
+  (rt/string-chars-loop text 0 (rt/string-length text) rt/nil))
+
+(defun rt/utf8-tail (code acc)
+  (cond
+    ((< code 128)
+      (cons code acc))
+    ((< code 2048)
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 192 (bit-shr code 6)) acc)))
+    ((< code (* 64 1024))
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 128 (bit-and (bit-shr code 6) 63))
+                  (cons (bit-or 224 (bit-shr code 12)) acc))))
+    (else
+      (cons (bit-or 128 (bit-and code 63))
+            (cons (bit-or 128 (bit-and (bit-shr code 6) 63))
+                  (cons (bit-or 128 (bit-and (bit-shr code 12) 63))
+                        (cons (bit-or 240 (bit-shr code 18)) acc)))))))
+
+(defun rt/string->bytes-loop (text index length acc)
+  (if (>= index length)
+      (rt/reverse acc)
+      (rt/string->bytes-loop text (+ index 1) length
+        (rt/utf8-tail (rt/string-get text index) acc))))
+
+(defun rt/string->bytes (text)
+  (rt/string->bytes-loop text 0 (rt/string-length text) rt/nil))
+
+(defun rt/string-join (items separator)
+  (cond
+    ((nil? items) "")
+    ((nil? (rest items)) (rt/value->string (first items)))
+    (else
+      (rt/str2 (rt/value->string (first items))
+               (rt/str2 separator
+                        (rt/string-join (rest items) separator))))))
+
+(defun rt/json-escaped-char (code)
+  (cond
+    ((i64.eq code 34) 34)
+    ((i64.eq code 92) 92)
+    ((i64.eq code 10) 110)
+    ((i64.eq code 9) 116)
+    ((i64.eq code 13) 114)
+    (else code)))
+
+(defun rt/json-needs-escape? (code)
+  (or (i64.eq code 34) (i64.eq code 92) (i64.eq code 10) (i64.eq code 9) (i64.eq code 13)))
+
+(defun rt/json-fill (out text index length out-index)
+  (if (>= index length)
+      out-index
+      (let ((code (rt/string-get text index)))
+        (if (rt/json-needs-escape? code)
+            (begin
+              (rt/string-set out out-index 92)
+              (rt/string-set out (+ out-index 1) (rt/json-escaped-char code))
+              (rt/json-fill out text (+ index 1) length (+ out-index 2)))
+            (begin
+              (rt/string-set out out-index code)
+              (rt/json-fill out text (+ index 1) length (+ out-index 1)))))))
+
+(defun rt/json-string (text)
+  (let ((length (rt/string-length text))
+        (out (rt/string-new (+ (* 2 length) 2))))
+    (begin
+      (rt/string-set out 0 34)
+      (let ((end (rt/json-fill out text 0 length 1)))
+        (begin
+          (rt/string-set out end 34)
+          (rt/string-set-length out (+ end 1)))))))
+
+(defun rt/json-encode (value)
+  (if (rt/text-object? value)
+      (rt/json-string value)
+      (rt/num-string value)))
+
+(defun rt/nth (index list)
+  (if (not (rt/list-object? list))
+      rt/nil
+      (if (<= index 0)
+          (rt/car list)
+          (rt/nth (- index 1) (rt/cdr list)))))
+
+(defun rt/drop (count list)
+  (if (<= count 0)
+      list
+      (if (i64.eq list rt/nil)
+          rt/nil
+          (rt/drop (- count 1) (rt/cdr list)))))
+
 ;;; primitive floor ---------------------------------------------------------
 ;;; The compiler lowers calls it does not define to calls by name, so compiling
 ;;; the compiler needs these to exist in the target module. This is the first
 ;;; slice of that floor; docs/self-hosting.md lists the rest.
 
+(defun rt/list-object? (value)
+  (and (not (< value 0))
+       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
+       (i64.eq (rt/kind value) rt/kind-cons)))
+
+(defun rt/equal (left right)
+  (if (and (rt/text-object? left) (rt/text-object? right))
+      (rt/text-equal? left right)
+      (if (and (rt/list-object? left) (rt/list-object? right))
+          (if (rt/equal (rt/car left) (rt/car right))
+              (rt/equal (rt/cdr left) (rt/cdr right))
+              0)
+          (i64.eq left right))))
+
+(defun rt/string? (value)
+  (and (rt/text-object? value)
+       (i64.eq (rt/kind value) rt/kind-string)))
+
+(defun rt/keyword? (value)
+  (and (rt/text-object? value)
+       (i64.eq (rt/kind value) rt/kind-symbol)
+       (> (rt/string-length value) 0)
+       (i64.eq (rt/string-get value 0) 58)))
+
+(defun rt/symbol? (value)
+  (and (rt/text-object? value)
+       (i64.eq (rt/kind value) rt/kind-symbol)
+       (not (rt/keyword? value))))
+
+(defun rt/atom? (value)
+  (if (rt/list-object? value) 0 1))
+
+(defun rt/min (left right)
+  (if (< left right) left right))
+
+(defun rt/max (left right)
+  (if (> left right) left right))
+
 (defun rt/nil? (value)
-  (if (= value rt/nil) 1 0))
+  (if (i64.eq value rt/nil) 1 0))
 
 (defun rt/first (pair)
   (rt/car pair))
@@ -137,17 +346,17 @@
   (rt/cdr pair))
 
 (defun rt/length (list)
-  (if (= list rt/nil)
+  (if (i64.eq list rt/nil)
       0
       (+ 1 (rt/length (rt/cdr list)))))
 
 (defun rt/append (left right)
-  (if (= left rt/nil)
+  (if (i64.eq left rt/nil)
       right
       (rt/cons (rt/car left) (rt/append (rt/cdr left) right))))
 
 (defun rt/reverse (list)
-  (if (= list rt/nil)
+  (if (i64.eq list rt/nil)
       rt/nil
       (rt/append (rt/reverse (rt/cdr list)) (rt/cons (rt/car list) rt/nil))))
 
@@ -160,14 +369,14 @@
   (rt/cons (rt/cons name value) env))
 
 (defun rt/env-lookup (env name)
-  (if (= env rt/nil)
+  (if (i64.eq env rt/nil)
       0
       (if (rt/text-equal? (rt/car (rt/car env)) name)
           (rt/cdr (rt/car env))
           (rt/env-lookup (rt/cdr env) name))))
 
 (defun rt/field (record key)
-  (if (= record 0)
+  (if (i64.eq record 0)
       0
       (let ((pair (rt/car record)))
         (if (rt/text-equal? (rt/car pair) key)
@@ -178,7 +387,19 @@
 ;;; The compiler lowers unknown calls by name. These aliases let the Stage 3
 ;;; module resolve the primitive floor already implemented above.
 
+(defun json-encode (value) (rt/json-encode value))
+(defun string-chars (text) (rt/string-chars text))
+(defun string->bytes (text) (rt/string->bytes text))
+(defun string-join (items separator) (rt/string-join items separator))
+(defun string? (value) (rt/string? value))
+(defun symbol? (value) (rt/symbol? value))
+(defun keyword? (value) (rt/keyword? value))
+(defun atom (value) (rt/atom? value))
+(defun min (left right) (rt/min left right))
+(defun max (left right) (rt/max left right))
 (defun nil? (value) (rt/nil? value))
+(defun drop (count list) (rt/drop count list))
+(defun nth (index list) (rt/nth index list))
 (defun first (pair) (rt/first pair))
 (defun rest (pair) (rt/rest pair))
 (defun length (list) (rt/length list))

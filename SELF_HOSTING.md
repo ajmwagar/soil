@@ -24,8 +24,8 @@ scripts/soil-run.sh core/prelude.soil "$SOURCE" compiler/core.soil compiler/main
 | --- | --- | --- | --- |
 | 0 | WAT compiler written in Soil | **done** | `compiler/compile-wat` |
 | 1 | binary emitter in Soil, byte-matches the Rust reference on the corpus | **done** | `crates/soil-lang/tests/selfhost.rs` |
-| 2 | object model the compiler needs to represent itself | **partial** | `compiler/runtime.soil` |
-| 3 | compile the compiler, run the result, compare on the corpus | **not started** | fails at `missing index nil?` |
+| 2 | object model the compiler needs to represent itself | **in progress** | `compiler/runtime.soil`; text/bytes/symbols/env/primitive floor |
+| 3 | compile the compiler, run the result, compare on the corpus | **in progress** | advances to `missing index macroexpand`; see `scripts/selfhost-stage3-receipt.sh` |
 | 4 | fixed point: `Rust(compiler) == Soil(compiler)`, then re-bootstrap | **not started** | needs 3 |
 
 ## What works today
@@ -35,7 +35,7 @@ Toolchain, all on the bootstrapped runtime:
 ```text
 203/203 core tests
 13/13 component and WIT gates
-23/23 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
+37/37 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
 ```
 
 The object model is kind-tagged:
@@ -64,10 +64,14 @@ scripts/test-selfhost-objects.sh
 Asking the compiler to compile itself:
 
 ```sh
-SOURCE=$(cat compiler/runtime.soil compiler/core.soil)
-./scripts/soil-run.sh core/prelude.soil "$SOURCE" compiler/core.soil compiler/main.soil
-# missing index nil?
+scripts/selfhost-stage3-receipt.sh
+# status: blocked; blocker: macroexpand
 ```
+
+2026-12-06 increment: `str` is lowered to `rt/value->string`/`rt/str2`, and the
+object runtime now has text predicates, `string->bytes`, `string-chars`,
+`string-join`, `json-encode`, `nth` and `drop`. Stage 3 now reaches the
+meta-level `macroexpand` blocker instead of `missing index str`.
 
 The binary backend lowers a call it does not define to **a call by name**. So
 compiling the compiler into one module needs every name the compiler itself

@@ -38,6 +38,7 @@
     ((= head "bit-shl") "i64.shl")
     ((= head "bit-shr") "i64.shr_s")
     ((= head "=") "i64.eq")
+    ((= head "i64.eq") "i64.eq")
     ((= head ">") "i64.gt_s")
     ((= head "<") "i64.lt_s")
     ((= head ">=") "i64.ge_s")
@@ -93,8 +94,21 @@
            (compiler/string-data (rest texts)
              (+ offset (compiler/string-len (first texts)))))))
 
+(defun compiler/str-expr (args texts)
+  (cond
+    ((nil? args) "    i64.const 0\n    call $rt/string-new\n")
+    ((nil? (rest args))
+      (str (compiler/expr (first args) texts)
+           "    call $rt/value->string\n"))
+    (else
+      (str (compiler/expr (first args) texts)
+           (compiler/str-expr (rest args) texts)
+           "    call $rt/str2\n"))))
+
 (defun compiler/expr (expr texts)
   (cond
+    ((nil? expr)
+      "    i64.const 0\n")
     ((symbol? expr)
       (str "    local.get $" expr "\n"))
     ((string? expr)
@@ -106,6 +120,8 @@
            (compiler/string-offset (nth 1 expr) texts 65536) "\n"))
     ((= (str (first expr)) "string-len")
       (str "    i32.const " (compiler/string-len (nth 1 expr)) "\n"))
+    ((= (str (first expr)) "str")
+      (compiler/str-expr (rest expr) texts))
     ((= (str (first expr)) "begin")
       (compiler/body-drop (rest expr) texts))
     ((= (str (first expr)) "if")
@@ -1115,6 +1131,7 @@
     ((= head "bit-shl") (list 134))
     ((= head "bit-shr") (list 135))
     ((= head "=") (list 81 173))
+    ((= head "i64.eq") (list 81 173))
     ((= head ">") (list 85 173))
     ((= head "<") (list 83 173))
     ((= head ">=") (list 89 173))
@@ -1243,15 +1260,49 @@
             (list (wasm/key-text (first items)) (nth 1 items))
             (wasm/record-pairs (drop 2 items))))))
 
+(defun wasm/quote-list (items)
+  (if (nil? items)
+      nil
+      (cons (wasm/quote-form (first items))
+            (wasm/quote-list (rest items)))))
+
 (defun wasm/quote-form (form)
   (cond
     ((nil? form) 'rt/nil)
     ((symbol? form) (wasm/key-text form))
     ((atom form) form)
-    (else (wasm/list-form (map 'wasm/quote-form form)))))
+    (else (wasm/list-form (wasm/quote-list form)))))
+
+(defun wasm/name-index? (name names index)
+  (cond
+    ((nil? names) nil)
+    ((= name (str (first names))) (+ index 1))
+    (else (wasm/name-index? name (rest names) (+ index 1)))))
+
+(defun wasm/call-at (index)
+  (append (list 16) (wasm/uleb index)))
+
+(defun wasm/call-index (name names)
+  (wasm/call-at (wasm/index-of name names 0)))
+
+(defun wasm/emit-str (args env consts names locals)
+  (cond
+    ((nil? args) (wasm/emit-string "" names locals))
+    ((nil? (rest args))
+      (let ((value (wasm/emit (first args) env consts names locals)))
+        (list (append (first value) (wasm/call-index "rt/value->string" names))
+              (nth 1 value))))
+    (else
+      (let ((first (wasm/emit (first args) env consts names locals)))
+        (let ((rest (wasm/emit-str (rest args) env consts names (nth 1 first))))
+          (list (append (append (first first) (first rest))
+                        (wasm/call-index "rt/str2" names))
+                (nth 1 rest)))))))
 
 (defun wasm/emit (expr env consts names locals)
   (cond
+    ((nil? expr)
+      (list (wasm/int 0) locals))
     ((wasm/keyword? expr)
       (wasm/emit-string (wasm/key-text expr) names locals))
     ((symbol? expr)
@@ -1290,6 +1341,18 @@
               (list (append (first value) (list 80 173)) (nth 1 value))))
           ((= head "begin")
             (wasm/emit-body (rest expr) env consts names locals nil))
+          ((= head "str")
+            (wasm/emit-str (rest expr) env consts names locals))
+          ((= head "=")
+            (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
+              (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
+                (let ((equal-index (wasm/name-index? "rt/equal" names 0)))
+                  (if (nil? equal-index)
+                      (list (wasm/cat (list (first left) (first right) (list 81 173)))
+                            (nth 1 right))
+                      (list (append (append (first left) (first right))
+                                    (wasm/call-at (- equal-index 1)))
+                            (nth 1 right)))))))
           ((= head "quote")
             (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals))
           ((= head "list")
@@ -1469,12 +1532,24 @@
         nil
         (wasm/section 6 (wasm/cat (list (list 1 126 1 66) (wasm/sleb value) (list 11)))))))
 
+(defun wasm/import-names (imports)
+  (if (nil? imports)
+      nil
+      (cons (wasm/import-name (first imports))
+            (wasm/import-names (rest imports)))))
+
+(defun wasm/defun-names (defuns)
+  (if (nil? defuns)
+      nil
+      (cons (str (nth 1 (first defuns)))
+            (wasm/defun-names (rest defuns)))))
+
 (defun wasm/compile-source (source)
   (let ((forms (wasm/expand-forms (read source))))
     (let ((imports (wasm/imports forms)))
       (let ((defuns (wasm/defuns forms)))
-        (let ((names (append (map (lambda (form) (wasm/import-name form)) imports)
-                             (map (lambda (form) (str (nth 1 form))) defuns))))
+        (let ((names (append (wasm/import-names imports)
+                             (wasm/defun-names defuns))))
           (let ((consts (wasm/consts forms)))
             (let ((types (wasm/counted (+ (wasm/count imports) (wasm/count defuns))
                                        (wasm/types-all imports defuns))))

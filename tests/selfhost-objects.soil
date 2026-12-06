@@ -92,3 +92,54 @@
 
 (defun rt/test-first/rest ()
   (+ (rt/first (list 7 8)) (rt/first (rt/rest (list 7 8)))))
+
+(defun rt/test-str2 ()
+  (rt/string-length (rt/str2 "ab" "cd")))
+
+(defun rt/test-num-string ()
+  (rt/string-length (rt/value->string 12345)))
+
+(defun rt/test-string->bytes ()
+  (rt/first (rt/string->bytes "A")))
+
+(defun rt/test-json-encode ()
+  (rt/string-length (rt/json-encode "a\"b")))
+
+(defun rt/test-nth ()
+  (rt/nth 1 (list 10 20 30)))
+
+(defun rt/test-drop ()
+  (rt/first (rt/drop 2 (list 1 2 3 4))))
+
+(defun rt/test-string-chars ()
+  (rt/string-length (rt/first (rt/string-chars "ab"))))
+
+(defun rt/test-string-join ()
+  (rt/string-length (rt/string-join (list "a" "b") "-")))
+
+(defun rt/test-string->bytes-utf8 ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/length (rt/string->bytes text)))))
+
+(defun rt/test-atom-number ()
+  (rt/atom? (* 64 1024)))
+
+(defun rt/test-string->bytes-utf8-first ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/first (rt/string->bytes text)))))
+
+(defun rt/test-string->bytes-utf8-second ()
+  (let ((text (rt/string-new 1)))
+    (begin
+      (rt/string-set text 0 233)
+      (rt/nth 1 (rt/string->bytes text)))))
+
+(defun rt/test-string-eq-operator ()
+  (if (= (rt/str2 "a" "b") "ab") 1 0))
+
+(defun rt/test-string-char-eq-operator ()
+  (if (= (rt/first (rt/string-chars "x")) "x") 1 0))

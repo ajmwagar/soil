@@ -48,5 +48,19 @@ check rt/test-length 3
 check rt/test-append-length 5
 check rt/test-reverse-first 3
 check 'rt/test-first/rest' 15
+check rt/test-str2 4
+check rt/test-num-string 5
+check 'rt/test-string->bytes' 65
+check rt/test-json-encode 6
+check rt/test-nth 20
+check rt/test-drop 3
+check rt/test-string-chars 1
+check rt/test-string-join 3
+check 'rt/test-string->bytes-utf8' 2
+check rt/test-atom-number 1
+check 'rt/test-string->bytes-utf8-first' 195
+check 'rt/test-string->bytes-utf8-second' 169
+check rt/test-string-eq-operator 1
+check rt/test-string-char-eq-operator 1
 
 printf 'selfhost-objects: ok\n'
