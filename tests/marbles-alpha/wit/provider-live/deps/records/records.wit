@@ -110,4 +110,3 @@ package soil:records@0.1.0;
 
     apply: func(entries: list<entry>) -> result<apply-result, error>;
   }
-
