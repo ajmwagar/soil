@@ -85,6 +85,8 @@ impl SqliteIndex {
         db.execute_batch(
             "PRAGMA journal_mode=WAL;
              PRAGMA synchronous=NORMAL;
+             PRAGMA busy_timeout=10000;
+             PRAGMA wal_autocheckpoint=1000;
              CREATE TABLE IF NOT EXISTS meta(
                key TEXT PRIMARY KEY,
                value TEXT NOT NULL

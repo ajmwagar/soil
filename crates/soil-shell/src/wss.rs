@@ -6,11 +6,13 @@
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use anyhow::{Context, Result};
 use futures_util::{SinkExt, StreamExt};
 use soil::{StreamHub, StreamInfo, StreamSession};
 use tokio::net::TcpListener;
+use tokio::sync::Semaphore;
 use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
 
 pub fn spawn(hub: StreamHub, listen: SocketAddr, token: Arc<str>) -> Result<()> {
@@ -40,11 +42,27 @@ async fn serve(hub: StreamHub, listen: SocketAddr, token: Arc<str>) -> Result<()
         .await
         .with_context(|| format!("bind wss {listen}"))?;
     println!("soil: wss on ws://{listen}/stream");
+    // Bound live sessions and keep the accept loop alive through transient
+    // descriptor exhaustion. A reconnect storm must not kill the listener.
+    let slots = Arc::new(Semaphore::new(8));
     loop {
-        let (socket, peer) = listener.accept().await.context("accept wss")?;
+        let permit = match slots.clone().acquire_owned().await {
+            Ok(permit) => permit,
+            Err(_) => return Ok(()),
+        };
+        let (socket, peer) = match listener.accept().await {
+            Ok(pair) => pair,
+            Err(error) => {
+                drop(permit);
+                eprintln!("soil: wss accept {error:#}; backing off");
+                tokio::time::sleep(Duration::from_millis(500)).await;
+                continue;
+            }
+        };
         let hub = hub.clone();
         let token = token.clone();
         tokio::spawn(async move {
+            let _permit = permit;
             if let Err(error) = handle(socket, peer, hub, token).await {
                 eprintln!("soil: wss {peer}: {error:#}");
             }
@@ -58,16 +76,20 @@ async fn handle(
     hub: StreamHub,
     token: Arc<str>,
 ) -> Result<()> {
-    let socket = tokio_tungstenite::accept_hdr_async(socket, |request: &Request, response: Response| {
-        if authorized(request, &token) {
-            Ok(response)
-        } else {
-            let body = Some("unauthorized".to_string());
-            Err(http::Response::builder().status(401).body(body).unwrap())
-        }
-    })
+    let handshake = tokio::time::timeout(
+        Duration::from_secs(10),
+        tokio_tungstenite::accept_hdr_async(socket, |request: &Request, response: Response| {
+            if authorized(request, &token) {
+                Ok(response)
+            } else {
+                let body = Some("unauthorized".to_string());
+                Err(http::Response::builder().status(401).body(body).unwrap())
+            }
+        }),
+    )
     .await
-    .context("websocket handshake")?;
+    .context("websocket handshake timeout")?;
+    let socket = handshake.context("websocket handshake")?;
     let (mut sink, mut source) = socket.split();
     let (inbound_tx, inbound_rx) = tokio::sync::mpsc::channel(32);
     let (outbound_tx, mut outbound_rx) = tokio::sync::mpsc::channel(32);
@@ -112,6 +134,9 @@ async fn handle(
             }
         }
     }
+    // Complete the close handshake so a client retry does not leave a
+    // half-closed socket behind.
+    let _ = sink.close().await;
     Ok(())
 }
 
