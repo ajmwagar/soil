@@ -51,7 +51,7 @@ Result:
   "exit_code": 1,
   "soil_wasm_sha256": "97959ed1f963c15786ef3c09a01b28cadc4ad991aa9828f94c6c027e4a1cfd4d",
   "runtime_sha256": "ff9c4abe0b3bc0c725f1833e78fbd4d2978158ac11941574495fc3a9721242b1",
-  "core_sha256": "a3c2544b2ff388b98b5490f7500b8d5808fbccf622b95d193ec3cf6beffebe30",
+  "core_sha256": "bb3cdce49ac1308f599d303afafcf642b92f654bca729622f0986f4b2e79d1da",
   "output_sha256": "35b27e422cf334f5b4ac3a0e21a69a250d829eb8f7dad885a55fdce1957505c3"
 }
 ```

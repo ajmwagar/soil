@@ -1276,7 +1276,7 @@
 (defun wasm/name-index? (name names index)
   (cond
     ((nil? names) nil)
-    ((= name (str (first names))) index)
+    ((= name (str (first names))) (+ index 1))
     (else (wasm/name-index? name (rest names) (+ index 1)))))
 
 (defun wasm/call-at (index)
@@ -1351,7 +1351,7 @@
                       (list (wasm/cat (list (first left) (first right) (list 81 173)))
                             (nth 1 right))
                       (list (append (append (first left) (first right))
-                                    (wasm/call-at equal-index))
+                                    (wasm/call-at (- equal-index 1)))
                             (nth 1 right)))))))
           ((= head "quote")
             (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals))
