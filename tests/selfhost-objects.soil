@@ -195,3 +195,12 @@
     (begin
       (rt/string-set text 0 (+ (* 1024 125) (* 64 8)))
       (rt/nth 3 (rt/string->bytes text)))))
+
+(defun rt/test-read-number-3 () (rt/first (read "128")))
+(defun rt/test-read-number-neg () (rt/first (read "-1")))
+(defun rt/test-read-list-num () (rt/first (rt/first (read "(1 2 3)"))))
+(defun rt/test-read-symbol () (rt/string-length (rt/first (read "abc"))))
+
+(defun rt/test-read-bool () (rt/first (rt/first (read "(#t #f)"))))
+(defun rt/test-read-string-escape () (rt/string-length (rt/first (read "\"a\\\"b\""))))
+(defun rt/test-read-empty-list () (rt/nil? (rt/first (read "()"))))
