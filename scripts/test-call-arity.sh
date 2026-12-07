@@ -15,8 +15,11 @@ test "$actual" = "42" || { echo "FAIL good: expected 42, got $actual" >&2; exit 
 echo "ok good = $actual"
 
 SOURCE=$(cat tests/call-arity-bad.soil)
-./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
-  compiler/core.soil compiler/main.soil > "$OUT-bad-bytes.txt" 2> "$OUT-bad-err.txt"
+if ./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
+  compiler/core.soil compiler/main.soil > "$OUT-bad-bytes.txt" 2> "$OUT-bad-err.txt"; then
+  echo "FAIL bad: compiler exited zero on an arity error" >&2
+  exit 1
+fi
 if grep -q 'call arity: callee expects 2 args, got 1' "$OUT-bad-err.txt"; then
   echo "ok bad rejected with deterministic arity diagnostic"
 else
@@ -29,8 +32,11 @@ if grep -q '(0 97 115 109' "$OUT-bad-bytes.txt"; then
   exit 1
 fi
 SOURCE=$(cat tests/call-arity-cond-bad.soil)
-./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
-  compiler/core.soil compiler/main.soil > "$OUT-cond-bytes.txt" 2> "$OUT-cond-err.txt"
+if ./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
+  compiler/core.soil compiler/main.soil > "$OUT-cond-bytes.txt" 2> "$OUT-cond-err.txt"; then
+  echo "FAIL bad cond: compiler exited zero on an arity error" >&2
+  exit 1
+fi
 if grep -q 'call arity: callee expects 2 args, got 1' "$OUT-cond-err.txt"; then
   echo "ok bad cond test rejected"
 else
