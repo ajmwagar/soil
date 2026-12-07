@@ -736,9 +736,14 @@ fn a_package_can_ship_its_own_mark() {
         "{MANIFEST}\n[presentation]\nbadge = \"M\"\ncolor = \"#8b9dff\"\nmark = \"assets/icon.svg\"\n"
     );
     let manifest = Manifest::parse(&with_mark).expect("manifest parses");
-    manifest.validate().expect("a mark inside the package is valid");
+    manifest
+        .validate()
+        .expect("a mark inside the package is valid");
     assert_eq!(
-        manifest.presentation.as_ref().and_then(|mark| mark.mark.clone()),
+        manifest
+            .presentation
+            .as_ref()
+            .and_then(|mark| mark.mark.clone()),
         Some("assets/icon.svg".into())
     );
     assert!(
@@ -768,7 +773,9 @@ fn a_package_can_ship_its_own_mark() {
 
 #[test]
 fn placement_names_the_devices_a_package_is_for() {
-    let placed = format!("{MANIFEST}\n[placement]\ndevices = [\"phone\", \"laptop\"]\nrequires = [\"camera\"]\n");
+    let placed = format!(
+        "{MANIFEST}\n[placement]\ndevices = [\"phone\", \"laptop\"]\nrequires = [\"camera\"]\n"
+    );
     let manifest = Manifest::parse(&placed).expect("placement parses");
     let placement = manifest.placement.as_ref().expect("placement");
     assert_eq!(placement.devices, ["phone", "laptop"]);
@@ -815,4 +822,48 @@ fn handles_must_be_a_media_type_or_an_extension_glob() {
         manifest.validate().is_ok(),
         "a Spore that opens nothing is honest, not invalid"
     );
+}
+
+#[test]
+fn web_and_plugin_metadata_are_canonical_toml_fields() {
+    let source = r#"schema = 1
+[spore]
+id = "dev.fungos.notes"
+name = "notes"
+version = "0.1.0"
+license = "MIT"
+summary = "notes"
+[engine]
+soil = ">=0.1"
+target = "soil"
+[ui]
+entry = "ui/notes.lua"
+[launch]
+default = "web"
+surfaces = ["web"]
+[[surfaces]]
+name = "web"
+kind = "web"
+entry = "web/index.html"
+[web]
+vfs_root = "notes"
+[plugin]
+sidecar = "bin/notes-host"
+"#;
+    let manifest = Manifest::parse(source).expect("canonical web/plugin manifest");
+    assert_eq!(
+        manifest.web.as_ref().map(|web| web.vfs_root.as_str()),
+        Some("notes")
+    );
+    assert_eq!(
+        manifest
+            .plugin
+            .as_ref()
+            .and_then(|plugin| plugin.sidecar.as_deref()),
+        Some("bin/notes-host")
+    );
+    manifest.validate().expect("valid web/plugin manifest");
+
+    let bad = source.replace("vfs_root = \"notes\"", "vfs_root = \"../fpl\"");
+    assert!(Manifest::parse(&bad).is_err(), "web root must stay bounded");
 }

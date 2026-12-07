@@ -152,9 +152,16 @@ pub const VFS_ENV_NAMES: &[&str] = &[
 /// sandbox: it refuses the obvious names and leaves the judgement to a human.
 pub fn secret_shaped(name: &str) -> bool {
     let upper = name.to_ascii_uppercase();
-    ["TOKEN", "SECRET", "PASSWORD", "PASSPHRASE", "API_KEY", "PRIVATE_KEY"]
-        .iter()
-        .any(|needle| upper.contains(needle))
+    [
+        "TOKEN",
+        "SECRET",
+        "PASSWORD",
+        "PASSPHRASE",
+        "API_KEY",
+        "PRIVATE_KEY",
+    ]
+    .iter()
+    .any(|needle| upper.contains(needle))
         || upper.ends_with("_KEY")
         || upper.starts_with("AWS_")
 }
@@ -274,6 +281,14 @@ pub struct Manifest {
     /// keeps working untouched.
     #[serde(default)]
     pub surfaces: Vec<Surface>,
+    /// Optional workspace-backed web surface. A static web surface is assets;
+    /// this gives it a bounded VFS namespace. Loam already carries the same
+    /// field, so this is the shared canonical form rather than a new schema.
+    #[serde(default)]
+    pub web: Option<Web>,
+    /// Optional native implementation behind a wasm adapter.
+    #[serde(default)]
+    pub plugin: Option<Plugin>,
     /// Command-line programs this Spore installs into a shell's virtual PATH.
     ///
     /// A command is not an action: an action takes one JSON request, a command
@@ -282,6 +297,21 @@ pub struct Manifest {
     /// which of them it exposes.
     #[serde(default)]
     pub commands: Vec<SporeCommand>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Web {
+    /// Workspace-relative VFS prefix. Empty means the whole workspace.
+    pub vfs_root: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Plugin {
+    /// Native sidecar executable, when this adapter has one.
+    #[serde(default)]
+    pub sidecar: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1090,7 +1120,11 @@ impl Manifest {
                     )));
                 }
             }
-            if records.book.as_ref().is_some_and(|book| book.trim().is_empty()) {
+            if records
+                .book
+                .as_ref()
+                .is_some_and(|book| book.trim().is_empty())
+            {
                 return Err(Error::Invalid("records.book must not be empty".into()));
             }
         }
@@ -1296,6 +1330,21 @@ impl Manifest {
             }
         }
 
+        if let Some(web) = &self.web
+            && !web.vfs_root.is_empty()
+        {
+            safe_relative(&web.vfs_root)?;
+        }
+        if let Some(sidecar) = self
+            .plugin
+            .as_ref()
+            .and_then(|plugin| plugin.sidecar.as_deref())
+        {
+            if sidecar.trim().is_empty() {
+                return Err(Error::Invalid("plugin.sidecar must not be empty".into()));
+            }
+            safe_relative(sidecar)?;
+        }
         if let Some(system) = &self.system
             && !identifier(&system.role)
         {
@@ -1647,7 +1696,11 @@ impl Manifest {
                 }
             }
         }
-        if let Some(mark) = self.presentation.as_ref().and_then(|value| value.mark.as_ref()) {
+        if let Some(mark) = self
+            .presentation
+            .as_ref()
+            .and_then(|value| value.mark.as_ref())
+        {
             paths.push(mark.clone());
         }
         paths.extend(self.assets.values().map(|asset| asset.path.clone()));
@@ -1655,6 +1708,13 @@ impl Manifest {
         paths.extend(self.commands.iter().map(|command| command.module.clone()));
         if let Some(module) = self.http.as_ref().and_then(|http| http.module.clone()) {
             paths.push(module);
+        }
+        if let Some(sidecar) = self
+            .plugin
+            .as_ref()
+            .and_then(|plugin| plugin.sidecar.clone())
+        {
+            paths.push(sidecar);
         }
         if let Some(man) = self.docs.as_ref().and_then(|docs| docs.man.clone()) {
             paths.push(man);
@@ -2769,7 +2829,12 @@ mod env_policy_tests {
 
     #[test]
     fn host_children_may_not_be_handed_a_secret_shaped_name() {
-        for name in ["GITHUB_TOKEN", "OPENAI_API_KEY", "AWS_PROFILE", "DB_PASSWORD"] {
+        for name in [
+            "GITHUB_TOKEN",
+            "OPENAI_API_KEY",
+            "AWS_PROFILE",
+            "DB_PASSWORD",
+        ] {
             assert!(secret_shaped(name), "{name} should look secret");
         }
         for name in ["SSH_AUTH_SOCK", "LANG", "TERM", "GIT_AUTHOR_NAME"] {
@@ -2779,7 +2844,9 @@ mod env_policy_tests {
 
     #[test]
     fn the_shell_may_not_be_handed_a_vfs_meaning_name() {
-        for name in ["PATH", "HOME", "PWD", "OLDPWD", "SHELL", "USER", "LOGNAME", "TERM"] {
+        for name in [
+            "PATH", "HOME", "PWD", "OLDPWD", "SHELL", "USER", "LOGNAME", "TERM",
+        ] {
             assert!(VFS_ENV_NAMES.contains(&name), "{name} should be reserved");
         }
         assert!(!VFS_ENV_NAMES.contains(&"GIT_AUTHOR_NAME"));
