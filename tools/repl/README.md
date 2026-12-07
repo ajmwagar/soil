@@ -25,7 +25,8 @@ stay on the REPL stream.
 `core/repl-session.soil` adds one image, many clients. Each client has an
 independent input buffer and outbox, while evaluation is serialized through the
 image. A socket or web adapter only reads a line, calls `session/step`, and
-drains that client's events.
+drains that client's events. `session/suspend` and `session/resume` preserve a
+client's pending buffer across a transport reconnect.
 
 Socket transport is intentionally not built on `wasi:sockets`. The host owns
 the listener and grants; a Loam adapter should accept through `soil:streams`

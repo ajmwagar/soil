@@ -135,6 +135,15 @@
 (defun presentation/valid? (descriptor)
   (ok? (presentation/validate descriptor)))
 
+;;; A stale inspection/presentation generation must not be rendered.
+(defun presentation/stale? (descriptor current-generation)
+  (and (not (nil? descriptor))
+       (< (field (field descriptor :inspect) :generation) current-generation)))
+
+(defun presentation/current? (descriptor current-generation)
+  (and (presentation/valid? descriptor)
+       (not (presentation/stale? descriptor current-generation))))
+
 (defun presentation/repl-result? (value)
   (and (not (nil? value))
        (not (atom value))

@@ -91,6 +91,33 @@
       (let ((removed (assoc :clients (session/without-client (session/clients state) id) state)))
         (nth 1 (session/broadcast removed id :leave (str id " left") nil)))))
 
+;;; Suspend a transport while preserving its pending input buffer. The client
+;;; is not evaluated and remains absent from the active client set until resume.
+(defun session/suspend (state id)
+  (let ((client (session/client state id)))
+    (if (nil? client)
+        state
+        (assoc :suspended
+          (cons client (or-empty (field state :suspended)))
+          (assoc :clients (session/without-client (session/clients state) id) state)))))
+
+(defun session/suspended (state id)
+  (find-with (lambda (client id) (= (field client :id) id)) id (field state :suspended)))
+
+(defun session/resume (state id)
+  (let ((client (session/suspended state id)))
+    (if (nil? client)
+        state
+        (let ((state (assoc :suspended
+                       (session/without-client (field state :suspended) id)
+                       state)))
+          (nth 1 (session/broadcast
+            (assoc :clients (append (or-empty (session/clients state)) (list client)) state)
+            id :reconnect (str id " reconnected") nil))))))
+
+(defun session/reconnect (state id)
+  (session/resume state id))
+
 (defun session/set-buffer (state id buffer)
   (let ((client (session/client state id)))
     (if (nil? client)

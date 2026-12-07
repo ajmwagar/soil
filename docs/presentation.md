@@ -81,10 +81,26 @@ The installed Neovim in this environment exposes neither `vim.ui.img` nor
 `snacks.image`, so the actual graphical Neovim image acceptance remains blocked;
 the fallback extmark test is the supported result here.
 
+## Reliability
+
+- Actual compiler failure: `scripts/test-compile-condition.sh` invokes the
+  existing bootstrapped compiler on `tests/call-arity-bad.soil`, captures the
+  real stderr `call arity...`, and emits a native `compile-error` condition with
+  abort/retry descriptors. The compiler itself is unchanged.
+- Stale generation: presentation generators and Kitty host validation reject a
+  descriptor whose inspection generation is behind the caller's current
+  generation.
+- Session reconnect: `core/repl-session.soil` supports `session/suspend` and
+  `session/resume`/`session/reconnect`, preserving the client's pending input
+  buffer and emitting a reconnect event.
+- Fetch bounds: VFS/MCP adapters enforce the 8 MiB asset ceiling and refuse
+  escaping paths/URIs.
+
 ## Tests
 
 ```sh
 scripts/test-presentation.sh
+scripts/test-compile-condition.sh
 scripts/test-presentation-neovim.sh
 scripts/test-presentation-kitty.sh   # actual Kitty window, if installed
 ```

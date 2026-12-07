@@ -162,11 +162,16 @@ def main() -> int:
     parser.add_argument("--place", default="40x20@2x2")
     parser.add_argument("--hold", type=float, default=3.0)
     parser.add_argument("--validate-only", action="store_true")
+    parser.add_argument("--current-generation", type=int, default=None)
     parser.add_argument("--kitten", default="/Applications/kitty.app/Contents/MacOS/kitten")
     args = parser.parse_args()
 
     desc = load_descriptor(args.descriptor)
     sha, mime, size, width, height, alt = validate(desc)
+    if args.current_generation is not None:
+        generation = assoc(assoc(desc, ":inspect"), ":generation")
+        if not isinstance(generation, int) or generation < args.current_generation:
+            raise ValueError("stale presentation generation")
     data = Path(args.asset).read_bytes()
     if len(data) != size:
         raise SystemExit(f"asset length mismatch: descriptor {size}, actual {len(data)}")
