@@ -145,7 +145,7 @@ mkdir -p "$ROOTDIR" "$TMP/cache"
   --compose-cache "$TMP/cache" --allow-unsigned-dev >/dev/null
 
 "$LOAM" plugin list --root "$ROOTDIR" --json --allow-unsigned-dev |
-  grep -q '"provider_name": "facade"'
+  grep -q '"provider_id": "fungos.facade"'
 "$LOAM" status --root "$ROOTDIR" --json |
   grep -q '"id": "fungos.facade"'
 "$LOAM" status --root "$ROOTDIR" --json |
