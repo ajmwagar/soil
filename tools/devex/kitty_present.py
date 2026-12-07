@@ -126,6 +126,7 @@ def validate(desc):
         raise ValueError("unsupported presentation")
     asset = assoc(desc, ":asset")
     sha = assoc(asset, ":sha256")
+    content_id = assoc(asset, ":content_id")
     mime = assoc(asset, ":media_type")
     size = assoc(asset, ":byte_length")
     width = assoc(desc, ":width")
@@ -134,6 +135,9 @@ def validate(desc):
     inspect = assoc(desc, ":inspect")
     if not isinstance(sha, str) or not HEX.fullmatch(sha):
         raise ValueError("invalid SHA-256")
+    if content_id is not None:
+        if not isinstance(content_id, str) or not re.fullmatch(r"(blake3|sha256):[0-9a-f]{64}", content_id):
+            raise ValueError("invalid content id")
     if mime not in MIMES:
         raise ValueError(f"unsupported MIME {mime!r}")
     if not isinstance(size, int) or not 1 <= size <= 8 * 1024 * 1024:
