@@ -15,20 +15,25 @@ if [ ! -f "$WASM" ]; then
 fi
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/soil-kitty-present.XXXXXX")
 trap 'kill "${KITTY_PID:-}" 2>/dev/null || true; rm -rf "$TMP"' EXIT HUP INT TERM
-SHA=$(shasum -a 256 site/og.png | cut -d' ' -f1)
-BYTES=$(wc -c < site/og.png | tr -d ' ')
-SOURCE="(presentation/image-result 'image \"$SHA\" \"image/png\" $BYTES 1200 630 \"Soil OG\" (presentation/inspect-ref \"repl\" 1 \"inspect:1:0\"))"
-printf '%s\n:quit\n' "$SOURCE" |
-  wasmtime run --dir . "$WASM" --prelude core/prelude.soil --call main \
-    std/bindings/wasi-io.generated.soil std/bindings/wasi-cli.generated.soil \
-    std/wasi/stdio.soil core/repl.soil tools/devex/presentation.soil tools/repl/main.soil \
-    > "$TMP/repl.out" 2> "$TMP/repl.err"
+ASSET=${PRESENTATION_ASSET:-$PWD/site/og.png}
+if [ -n "${PRESENTATION_DESCRIPTOR:-}" ]; then
+  cp "$PRESENTATION_DESCRIPTOR" "$TMP/repl.out"
+else
+  SHA=$(shasum -a 256 "$ASSET" | cut -d' ' -f1)
+  BYTES=$(wc -c < "$ASSET" | tr -d ' ')
+  SOURCE="(presentation/image-result 'image \"$SHA\" \"image/png\" $BYTES 1200 630 \"Soil OG\" (presentation/inspect-ref \"repl\" 1 \"inspect:1:0\"))"
+  printf '%s\n:quit\n' "$SOURCE" |
+    wasmtime run --dir . "$WASM" --prelude core/prelude.soil --call main \
+      std/bindings/wasi-io.generated.soil std/bindings/wasi-cli.generated.soil \
+      std/wasi/stdio.soil core/repl.soil tools/devex/presentation.soil tools/repl/main.soil \
+      > "$TMP/repl.out" 2> "$TMP/repl.err"
+fi
 cat > "$TMP/run.sh" <<RUN
 #!/bin/sh
 cd "$PWD"
 unset TMUX TMUX_PANE
 python3 tools/devex/kitty_present.py --descriptor "$TMP/repl.out" \
-  --asset site/og.png --place 60x20@2x2 --hold 3 >"$TMP/adapter.out" 2>"$TMP/adapter.err"
+  --asset "$ASSET" --place 60x20@2x2 --hold 3 >"$TMP/adapter.out" 2>"$TMP/adapter.err"
 printf '%s\n' "\$?" > "$TMP/status"
 sleep 8
 RUN

@@ -26,6 +26,13 @@
     (or (and (>= byte 48) (<= byte 57))
         (and (>= byte 97) (<= byte 102)))))
 
+(defun presentation/content-id? (text)
+  (and (string? text)
+       (or (string-starts-with? text "blake3:")
+           (string-starts-with? text "sha256:"))
+       (= (length (string-chars text)) 71)
+       (all? 'presentation/hex-lower? (drop 7 (string-chars text)))))
+
 (defun presentation/sha256? (text)
   (and (string? text)
        (= (length (string-chars text)) 64)
@@ -42,6 +49,11 @@
     (list :sha256 sha256)
     (list :media_type media-type)
     (list :byte_length byte-length)))
+
+(defun presentation/asset-with-content (sha256 content-id media-type byte-length)
+  (cons
+    (list :content_id content-id)
+    (presentation/asset sha256 media-type byte-length)))
 
 (defun presentation/inspect-ref (session generation ref)
   (list
@@ -101,6 +113,9 @@
             (list 'err "unsupported presentation kind"))
           ((not (presentation/sha256? (field asset :sha256)))
             (list 'err "presentation asset sha256 is invalid"))
+          ((and (not (nil? (field asset :content_id)))
+                (not (presentation/content-id? (field asset :content_id))))
+            (list 'err "presentation asset content id is invalid"))
           ((not (presentation/image-mime? (field asset :media_type)))
             (list 'err "presentation image MIME is unsupported"))
           ((or (< (field asset :byte_length) 1)

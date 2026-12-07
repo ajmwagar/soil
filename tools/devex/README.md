@@ -10,6 +10,9 @@ tools/devex/inspector.soil   value inspection and local observers
 tools/devex/condition.soil   structured conditions and restarts
 tools/devex/presentation.soil optional bounded presentation values
 tools/devex/nvim/presentation.lua  normal-buffer Neovim fallback/backend
+tools/devex/media_fetch.py  VFS content reference -> native result
+tools/devex/mcp_media.py    inline MCP image/resource -> native result
+tools/devex/frame_sequence.py  bounded PNG fixture player
 ```
 
 Neovim uses `tools/lsp` for LSP. The REPL, inspector, and scripted clients use
@@ -91,7 +94,11 @@ hover, and definition. Both require `wasmtime`; the Neovim test skips when
 
 REPL results can carry an optional bounded image descriptor, text fallback and
 generation-scoped inspection reference. Descriptors contain content hashes, not
-URLs or paths; host adapters verify an explicitly supplied asset. See
-[`docs/presentation.md`](../../docs/presentation.md).
+URLs or paths; host adapters verify an explicitly supplied asset. VFS content ids and inline
+MCP image/resource content can be normalized; MCP resource URIs are refused
+rather than fetched. See [`docs/presentation.md`](../../docs/presentation.md).
+
+`frame_sequence.py` is a bounded fixture player for Kitty. It is not a live
+`media.video_stream.v1` decoder; live playback remains an owner follow-up.
 
 Disassembly remains optional and is not part of this slice.

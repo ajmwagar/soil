@@ -44,3 +44,16 @@
     (and (= (field result :value) (list 'a 1))
          (= (field result :presentation) nil)
          (string-contains? (field result :text) "a"))))
+
+(defun test/presentation-content-id ()
+  (let ((descriptor (presentation/image
+                      "d75c98d925d7110363b74ee827c9cea432b180caeb150f5fab83755e6f28cfb7"
+                      "image/png" 39031 1200 630 "Soil OG"
+                      (presentation/inspect-ref "vfs:agora-one" 1 "media/soil-og.png"))))
+    (let ((descriptor (assoc :asset
+                        (presentation/asset-with-content
+                          "d75c98d925d7110363b74ee827c9cea432b180caeb150f5fab83755e6f28cfb7"
+                          "blake3:a3af8416705fab33e6f1f25820d6268fbcdf06acfd7c971aae54e2c66dca3f15"
+                          "image/png" 39031)
+                        descriptor)))
+      (presentation/valid? descriptor))))

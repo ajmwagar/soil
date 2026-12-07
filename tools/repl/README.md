@@ -17,7 +17,9 @@ the `load` action. `load` is a core primitive because the REPL must install
 `defun` forms; `(eval (read source))` only evaluates expressions.
 
 A result that is a `repl-result` with a presentation also writes the complete
-S-expression result to stdout for a host adapter. The prompt and text fallback
+S-expression result to stdout for a host adapter. Host adapters may source the
+bytes from an authorized VFS content reference or inline MCP content; the REPL
+never fetches a URL or guest-supplied path. The prompt and text fallback
 stay on the REPL stream.
 
 `core/repl-session.soil` adds one image, many clients. Each client has an
