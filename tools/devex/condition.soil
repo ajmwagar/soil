@@ -1,0 +1,83 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Structured conditions for Soil DevEx tools.
+;
+; A condition is ordinary Soil data, not a host exception object:
+;
+;   (:type condition :kind KIND :message TEXT :data DATA
+;    :restarts ((:name NAME :description TEXT) ...))
+;
+; The LSP still reports LSP diagnostics at its boundary. The REPL and native
+; S-expression protocol use this shape so an editor can show the condition and
+; offer a restart without parsing a prose error string.
+
+(defun condition/make (kind message data restarts)
+  (list
+    (list :type 'condition)
+    (list :kind kind)
+    (list :message message)
+    (list :data data)
+    (list :restarts restarts)))
+
+(defun condition/restart-item (name description)
+  (list
+    (list :name name)
+    (list :description description)))
+
+(defun condition/abort-restart ()
+  (condition/restart-item 'abort "Abandon the current form and keep the image"))
+
+(defun condition/retry-restart ()
+  (condition/restart-item 'retry "Correct the form and evaluate it again"))
+
+(defun condition/standard-restarts ()
+  (list (condition/abort-restart) (condition/retry-restart)))
+
+;;; Build a condition from a diagnostic-shaped value:
+;;; (:message TEXT :range RANGE :severity N).
+(defun condition/from-diagnostic (diagnostic)
+  (condition/make
+    'syntax-error
+    (field diagnostic :message)
+    (list
+      (list :range (field diagnostic :range))
+      (list :severity (field diagnostic :severity)))
+    (condition/standard-restarts)))
+
+;;; Build a condition when only the reader's message and byte offset exist.
+(defun condition/from-offset (kind message offset)
+  (condition/make kind message
+    (list (list :offset offset))
+    (condition/standard-restarts)))
+
+(defun condition/kind (condition)
+  (field condition :kind))
+
+(defun condition/message (condition)
+  (field condition :message))
+
+(defun condition/data (condition)
+  (field condition :data))
+
+(defun condition/restarts (condition)
+  (field condition :restarts))
+
+(defun condition/restart-named? (restart name)
+  (= (field restart :name) name))
+
+(defun condition/find-restart (condition name)
+  (find-with 'condition/restart-named? name (condition/restarts condition)))
+
+(defun condition/restart? (condition name)
+  (not (nil? (condition/find-restart condition name))))
+
+;;; Run `handler` with the condition. A handler returns either a restart name
+;;; or a replacement value wrapped as (ok VALUE). Keeping this pure makes the
+;;; policy testable without an editor.
+(defun condition/handle (condition handler)
+  (apply handler (list condition)))
+
+(defun condition/handled? (result)
+  (and (not (nil? result)) (= (first result) 'ok)))
+
+(defun condition/handled-value (result)
+  (nth 1 result))

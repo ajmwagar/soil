@@ -1,0 +1,95 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Native S-expression protocol for Soil DevEx clients.
+;
+; This is deliberately not JSON-RPC. Neovim still gets LSP through
+; tools/lsp/main.soil; the REPL, an inspector, and a scripted agent can use this
+; line-oriented protocol without re-encoding Soil data as JSON.
+;
+; Request:  (request ID METHOD ARG ...)
+; Response: (response ID ok VALUE)
+;           (response ID error CONDITION)
+; Event:    (observation SEQ ID KEY VALUE)
+;
+; One request/response per line. The payload is ordinary reader data, so a
+; client decodes it with the same reader it uses for source.
+
+(defun devex/request (id method args)
+  (cons 'request (cons id (cons method args))))
+
+(defun devex/response (id status payload)
+  (list 'response id status payload))
+
+(defun devex/encode (message)
+  (str message))
+
+(defun devex/decode (text)
+  (let ((forms (read text)))
+    (let ((message (first forms)))
+    (if (nil? message)
+        (list 'err (condition/make 'protocol-error "empty request" nil
+                  (condition/standard-restarts)))
+        (if (and (not (atom message))
+                 (>= (length message) 3)
+                 (= (first message) 'request))
+            (list 'ok message)
+            (list 'err (condition/make 'protocol-error
+                        "expected (request ID METHOD ARG ...)" message
+                        (condition/standard-restarts))))))))
+
+(defun devex/id (message)
+  (nth 1 message))
+
+(defun devex/method (message)
+  (nth 2 message))
+
+(defun devex/args (message)
+  (drop 3 message))
+
+(defun devex/arg (index message)
+  (nth index (devex/args message)))
+
+(defun devex/ok (id value)
+  (devex/response id 'ok value))
+
+(defun devex/error (id condition)
+  (devex/response id 'error condition))
+
+(defun devex/dispatch (message)
+  (let ((id (devex/id message))
+        (method (devex/method message)))
+    (cond
+      ((= method 'diagnostics)
+        (devex/ok id (lsp/diagnostics-text (devex/arg 0 message))))
+      ((= method 'symbols)
+        (devex/ok id (lsp/symbols-text (devex/arg 0 message))))
+      ((= method 'definition)
+        (let ((name (devex/arg 0 message))
+              (source (devex/arg 1 message)))
+          (devex/ok id (lsp/definition-text name source))))
+      ((= method 'inspect)
+        (devex/ok id (inspect/value (first (read (devex/arg 0 message))))))
+      ((= method 'condition)
+        (devex/ok id
+          (condition/make
+            (devex/arg 0 message)
+            (devex/arg 1 message)
+            (list (list :offset (devex/arg 2 message)))
+            (condition/standard-restarts))))
+      (else
+        (devex/error id
+          (condition/from-offset 'unsupported-method
+            (str "unsupported DevEx method " method) 0))))))
+
+(defun devex/serve (docs)
+  (let ((line (stdin-read-line)))
+    (if (nil? line)
+        nil
+        (let ((decoded (devex/decode line)))
+          (begin
+            (stdout-write
+              (str (if (ok? decoded)
+                       (devex/dispatch (value decoded))
+                       (devex/error 0 (value decoded)))
+                   "\n"))
+            (devex/serve docs))))))
+

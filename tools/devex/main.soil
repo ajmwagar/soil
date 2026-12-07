@@ -1,0 +1,8 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Line-oriented native S-expression DevEx server.
+;
+; The editor integration for Neovim remains LSP. This server is for the REPL,
+; inspector, and scripted clients that already speak Soil's reader syntax.
+
+(defun main ()
+  (devex/serve nil))
