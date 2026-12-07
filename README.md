@@ -35,6 +35,7 @@ WebAssembly. You may use any Wasm runtime you like. However Soil is designed to 
 | [`tools/tend/`](tools/tend) | The Soil build tool: manifest, lint, format, docs |
 | [`wit/discovery.json`](wit/discovery.json) | Generated WIT discovery manifest for REPL/LSP/codemode |
 | [`tools/lsp/`](tools/lsp) | The Soil language server |
+| [`tools/devex/`](tools/devex) | Native S-expression DevEx protocol, inspector, observers, and conditions |
 | [`site/`](site) | The soil-lang.org landing page and getting-started guide |
 | [`tests/`](tests) | Core tests and the migrated Loam-host corpus |
 | [`docs/`](docs) | Language, compiler, object-model, package, Spore, safe-eval, and LSP/edit notes |

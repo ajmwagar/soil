@@ -63,3 +63,6 @@ required.
 
 Workspace indexing is tested without a host by `scripts/test-lsp-workspace.sh`,
 which provides Soil-only fake `soil:index` and `soil:vfs` providers.
+
+`scripts/test-lsp-neovim.sh` starts the server through headless Neovim and
+checks document symbols, hover, and definition against the real client.

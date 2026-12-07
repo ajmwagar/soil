@@ -9,6 +9,7 @@ These run without Loam:
 - `repl.soil`, `image.soil` — core REPL/image protocol
 - `tend.soil` — `tools/tend`
 - `lsp.soil` — `tools/lsp`
+- `devex.soil` — `tools/devex` protocol, inspector, observers, conditions
 
 ## Loam-host corpus
 

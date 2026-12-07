@@ -1,0 +1,136 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Smalltalk-style value inspection and local observers for Soil DevEx.
+
+(defun devex/text (value)
+  (if (nil? value) "nil" (str value)))
+;
+; An inspector is a pure projection: it never mutates the value. An observer
+; is a small in-image subscription table, matching the `changed:`/`update:`
+; part of the Smalltalk loop without adding a second event bus.
+
+(defun inspect/slot (index value)
+  (list
+    (list :index index)
+    (list :value value)
+    (list :text (devex/text value))))
+
+(defun inspect/record-pair? (value)
+  (and (not (atom value))
+       (= (length value) 2)
+       (not (nil? (first value)))))
+
+(defun inspect/record? (value)
+  (and (not (atom value))
+       (not (nil? value))
+       (all? 'inspect/record-pair? value)))
+
+(defun inspect/record-slot (pair)
+  (list
+    (list :key (first pair))
+    (list :value (nth 1 pair))
+    (list :text (devex/text (nth 1 pair)))))
+
+(defun inspect/list-slots (value)
+  (map-with
+    (lambda (index original)
+      (inspect/slot index (nth index original)))
+    value
+    (range 0 (length value))))
+
+(defun inspect/value (value)
+  (cond
+    ((nil? value)
+      (list (list :kind 'nil) (list :text "nil") (list :slots nil)))
+    ((string? value)
+      (list (list :kind 'string)
+            (list :text (str value))
+            (list :length (length (string-chars value)))
+            (list :slots nil)))
+    ((symbol? value)
+      (list (list :kind 'symbol)
+            (list :text (str value))
+            (list :slots nil)))
+    ((atom value)
+      (list (list :kind 'atom)
+            (list :text (str value))
+            (list :slots nil)))
+    ((inspect/record? value)
+      (list (list :kind 'record)
+            (list :text (str value))
+            (list :slots (map 'inspect/record-slot value))))
+    (else
+      (list (list :kind 'list)
+            (list :text (str value))
+            (list :slots (inspect/list-slots value))))))
+
+(defun inspect/kind (value)
+  (field (inspect/value value) :kind))
+
+(defun inspect/text (value)
+  (field (inspect/value value) :text))
+
+;;; Observer state: subscriptions are (:id :key) pairs; seq numbers events.
+(defun observer/new ()
+  (list (list :subscriptions nil) (list :seq 0)))
+
+(defun observer/subscriptions (state)
+  (field state :subscriptions))
+
+(defun observer/subscription? (subscription id)
+  (= (field subscription :id) id))
+
+(defun observer/subscribe (state id key)
+  (let ((subscription (list (list :id id) (list :key key))))
+    (assoc :subscriptions
+      (append
+        (filter-with
+          (lambda (existing id)
+            (not (observer/subscription? existing id)))
+          id
+          (observer/subscriptions state))
+        (list subscription))
+      state)))
+
+(defun observer/unsubscribe (state id)
+  (assoc :subscriptions
+    (filter-with
+      (lambda (subscription id)
+        (not (observer/subscription? subscription id)))
+      id
+      (observer/subscriptions state))
+    state))
+
+(defun observer/key? (subscription key)
+  (= (field subscription :key) key))
+
+(defun observer/subscribers (state key)
+  (filter-with 'observer/key? key (observer/subscriptions state)))
+
+(defun observer/event (seq subscription value)
+  (list
+    (list :type 'observation)
+    (list :seq seq)
+    (list :id (field subscription :id))
+    (list :key (field subscription :key))
+    (list :value value)
+    (list :text (devex/text value))))
+
+(defun observer/events (subscriptions seq value out)
+  (if (nil? subscriptions)
+      (reverse out)
+      (observer/events (rest subscriptions) (+ seq 1) value
+        (cons (observer/event seq (first subscriptions) value) out))))
+
+(defun observer/notify (state key value)
+  (let ((subscriptions (observer/subscribers state key)))
+    (list
+      (observer/events subscriptions (field state :seq) value nil)
+      (assoc :seq (+ (field state :seq) (if (nil? subscriptions) 0 (length subscriptions))) state))))
+
+(defun observer/notify-one (state id key value)
+  (let ((subscription (find-with 'observer/subscription? id (observer/subscriptions state))))
+    (if (nil? subscription)
+        (list nil state)
+        (list
+          (list (observer/event (field state :seq) subscription value))
+          (assoc :seq (+ 1 (field state :seq)) state)))))

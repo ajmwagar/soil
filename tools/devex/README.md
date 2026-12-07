@@ -1,0 +1,88 @@
+# Soil DevEx
+
+Native developer-tooling data and protocol for Soil. This is the non-JSON-RPC
+side of the edit loop:
+
+```text
+tools/devex/protocol.soil    line-oriented S-expression request/response
+tools/devex/main.soil        stdio server for the protocol
+tools/devex/inspector.soil   value inspection and local observers
+tools/devex/condition.soil   structured conditions and restarts
+```
+
+Neovim uses `tools/lsp` for LSP. The REPL, inspector, and scripted clients use
+these modules directly, so they do not have to encode Soil values as JSON.
+
+## Protocol
+
+One request or response per line:
+
+```text
+(request ID METHOD ARG ...)
+(response ID ok VALUE)
+(response ID error CONDITION)
+```
+
+Methods in this slice:
+
+```text
+diagnostics SOURCE
+symbols SOURCE
+definition NAME SOURCE
+inspect SOURCE
+condition KIND MESSAGE OFFSET
+```
+
+`inspect` reads one form and returns an inspector projection; it does not
+evaluate the form. Unknown methods return a structured `unsupported-method`
+condition with `abort` and `retry` restarts.
+
+Run the server:
+
+```sh
+wasmtime run --dir . ~/.local/share/soil/current/bin/soil-wasm.wasm \
+  --prelude core/prelude.soil --call main \
+  std/bindings/wasi-io.generated.soil \
+  std/bindings/wasi-cli.generated.soil std/wasi/stdio.soil \
+  tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
+  tools/devex/condition.soil tools/devex/inspector.soil \
+  tools/devex/protocol.soil tools/devex/main.soil
+```
+
+## Inspector
+
+`inspect/value` returns `(:kind :text :slots ...)` for `nil`, strings, symbols,
+atoms, records, and lists. Slots carry their index (or record key), the original
+value, and a rendered text form.
+
+## Observers
+
+`observer/new`, `observer/subscribe`, `observer/notify`, and
+`observer/unsubscribe` implement a local Smalltalk-style `changed:` loop. The
+notification is ordinary data; there is no second global event bus.
+
+## Conditions
+
+`condition/make` and its constructors return:
+
+```text
+(:type condition :kind KIND :message TEXT :data DATA :restarts RESTARTS)
+```
+
+`condition/from-diagnostic` adapts LSP diagnostics, while
+`condition/from-offset` is for reader failures. Handlers are pure functions
+returning either a restart name or `(ok VALUE)`.
+
+## Tests
+
+```sh
+scripts/test-devex.sh
+scripts/test-lsp-neovim.sh
+```
+
+`test-devex.sh` runs the Soil corpus and the real line protocol through stdio.
+`test-lsp-neovim.sh` starts the LSP through headless Neovim and checks symbols,
+hover, and definition. Both require `wasmtime`; the Neovim test skips when
+`nvim` is absent.
+
+Disassembly remains optional and is not part of this slice.
