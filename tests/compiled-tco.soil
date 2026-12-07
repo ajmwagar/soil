@@ -1,0 +1,21 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Bounded compiled tail-call regression fixture.
+(defun tco-sum (n acc)
+  (if (= n 0)
+      acc
+      (tco-sum (- n 1) (+ acc n))))
+
+(defun tco-even? (n)
+  (if (= n 0)
+      #t
+      (tco-odd? (- n 1))))
+
+(defun tco-odd? (n)
+  (if (= n 0)
+      #f
+      (tco-even? (- n 1))))
+
+(defun tco-non-tail-sum (n)
+  (if (= n 0)
+      0
+      (+ n (tco-non-tail-sum (- n 1)))))
