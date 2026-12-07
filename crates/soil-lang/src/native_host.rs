@@ -69,8 +69,12 @@ impl NativeHost {
                 let path = text(args.first()).unwrap_or_default();
                 let offset = args.get(1).and_then(Value::as_f64).unwrap_or(0.0) as u64;
                 let length = args.get(2).and_then(Value::as_f64).unwrap_or(0.0) as u32;
-                match VfsHostTrait::read(&mut self.vfs, path, offset, length) {
-                    Ok(chunk) => Ok(ok(vfs_chunk(chunk))),
+                let stat = match VfsHostTrait::stat(&mut self.vfs, path.clone()) {
+                    Ok(entry) => entry,
+                    Err(error) => return Ok(vfs_error(error)),
+                };
+                match VfsHostTrait::read(&mut self.vfs, path.clone(), offset, length) {
+                    Ok(chunk) => Ok(ok(vfs_chunk(chunk, path, stat.media_type))),
                     Err(error) => Ok(vfs_error(error)),
                 }
             }
@@ -261,8 +265,10 @@ fn vfs_page(page: vfs::Page) -> Value {
     ])
 }
 
-fn vfs_chunk(chunk: vfs::Chunk) -> Value {
+fn vfs_chunk(chunk: vfs::Chunk, path: String, media_type: String) -> Value {
     Value::List(vec![
+        pair("path", Value::String(path)),
+        pair("media-type", Value::String(media_type)),
         pair("offset", Value::Int(chunk.offset as i64)),
         pair(
             "data",

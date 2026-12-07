@@ -134,6 +134,23 @@ pretend in-process cap.
   this tool. The canary therefore exposes a *dev-image* hot reload and labels it
   as such in the apply response (`note`).
 
+## Native media projection
+
+`soil_dev_eval` keeps its normal text and `structuredContent` result, and adds
+native MCP content blocks when the evaluated value contains an existing VFS
+chunk from `soil:vfs/read`:
+
+- `image/png`, `image/jpeg`, `image/gif`, `image/webp` up to 4 MiB become
+  `{"type":"image","data":"<base64>","mimeType":...}`.
+- Small text chunks become a `text` content block; the S-expression result keeps
+  the path, media type, content id and metadata.
+- Larger or non-text binary chunks become `resource_link` blocks with
+  `soil-vfs://<content-id>`; the byte array is removed from the JSON projection
+  so a large file is not duplicated into `structuredContent`.
+- Content is bounded to 8 media blocks and 8 resource links per result. The
+  bytes are the host-authorized `soil:vfs` read; a CID or URI is not a second
+  access path and does not bypass the per-read host grant.
+
 ## Evidence
 
 `docs/soil-dev-mcp-canary.md` is a transcript from this host (`agora-one`,
