@@ -88,7 +88,7 @@ def top_level_units(text):
         units.append("\n".join(pending + lines[start:index]))
     return units
 
-def chunks(text, limit=18):
+def chunks(text, limit=8):
     # Never split a top-level form: a truncated source block is worse than a
     # slightly larger evaluator chunk.
     out = []

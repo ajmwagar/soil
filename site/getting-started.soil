@@ -56,6 +56,26 @@
           (el "h1" nil (list (txt (copy :guide :title))))
           (el "p" (list (attr :class "body")) (list (txt (copy :guide :lede))))
 
+          (el "h2" nil (list (txt (copy :guide :release-title))))
+          (el "p" (list (attr :class "body"))
+            (list (txt (copy :guide :release-body))))
+          (el "div" (list (attr :class "actions"))
+            (list
+              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-compiler-v0.0.1.tar.gz" "btn primary"
+                (list (txt (copy :guide :release-compiler-label))))
+              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-core-v0.0.1.tar.gz" "btn"
+                (list (txt (copy :guide :release-core-label))))
+              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-tend-v0.0.1.tar.gz" "btn"
+                (list (txt (copy :guide :release-tend-label))))
+              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/SHA256SUMS" "btn"
+                (list (txt (copy :guide :release-checksums-label))))))
+          (el "h2" nil (list (txt (copy :guide :release-checksum-title))))
+          (code-block (copy :guide :release-checksum-code))
+          (el "h2" nil (list (txt (copy :guide :release-smoke-title))))
+          (code-block (copy :guide :release-smoke-code))
+          (el "p" (list (attr :class "body"))
+            (list (txt (copy :guide :release-note))))
+
           (el "h2" nil (list (txt (copy :guide :build-title))))
           (el "p" (list (attr :class "body"))
             (list (txt (copy :guide :build-body))))
