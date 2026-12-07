@@ -29,6 +29,11 @@ grep -F "(:value image)" "$TMP/repl.out" >/dev/null
 grep -F '(:kind image)' "$TMP/repl.out" >/dev/null
 grep -F '(:generation 1)' "$TMP/repl.out" >/dev/null
 python3 tools/devex/kitty_present.py --descriptor "$TMP/repl.out" \
-  --asset site/og.png --validate-only
+  --asset site/og.png --current-generation 1 --validate-only
+if python3 tools/devex/kitty_present.py --descriptor "$TMP/repl.out" \
+  --asset site/og.png --current-generation 2 --validate-only >/dev/null 2>&1; then
+  echo "test-presentation: stale generation was accepted" >&2
+  exit 1
+fi
 ./scripts/test-presentation-neovim.sh
 echo "presentation: ok"

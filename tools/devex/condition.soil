@@ -49,6 +49,14 @@
     (list (list :offset offset))
     (condition/standard-restarts)))
 
+;;; Build a condition from an actual compiler diagnostic emitted by the
+;;; existing compiler CLI. This does not change the compiler: the host adapter
+;;; owns the process boundary and passes the compiler's own message here.
+(defun condition/from-compiler (message source)
+  (condition/make 'compile-error message
+    (list (list :phase "compile") (list :source source))
+    (condition/standard-restarts)))
+
 (defun condition/kind (condition)
   (field condition :kind))
 

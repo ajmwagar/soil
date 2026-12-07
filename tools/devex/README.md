@@ -13,6 +13,7 @@ tools/devex/nvim/presentation.lua  normal-buffer Neovim fallback/backend
 tools/devex/media_fetch.py  VFS content reference -> native result
 tools/devex/mcp_media.py    inline MCP image/resource -> native result
 tools/devex/frame_sequence.py  bounded PNG fixture player
+tools/devex/compile_condition.py  actual compiler failure -> native condition
 ```
 
 Neovim uses `tools/lsp` for LSP. The REPL, inspector, and scripted clients use
@@ -100,5 +101,11 @@ rather than fetched. See [`docs/presentation.md`](../../docs/presentation.md).
 
 `frame_sequence.py` is a bounded fixture player for Kitty. It is not a live
 `media.video_stream.v1` decoder; live playback remains an owner follow-up.
+
+`compile_condition.py` invokes the existing compiler CLI and preserves its exact
+stderr as a native `compile-error` condition with abort/retry descriptors. It
+does not change the compiler or invent spans. Stale presentation generations are
+rejected by the host adapter; REPL sessions preserve pending buffers across
+suspend/resume.
 
 Disassembly remains optional and is not part of this slice.

@@ -33,3 +33,13 @@
       (and
         (nil? (session/client state "a"))
         (not (nil? (session/client state "b")))))))
+
+(defun test/session-suspend-resume-preserves-buffer ()
+  (let ((state (session/join (session/new) "a")))
+    (let ((state (session/step state "a" "(defun later (x)")))
+      (let ((state (session/suspend state "a")))
+        (let ((state (session/resume state "a")))
+          (let ((seen (session/drain state "a")))
+            (and
+              (= (field (last-of (first seen)) :kind) :reconnect)
+              (= (field (session/client state "a") :buffer) "(defun later (x)\n"))))))))

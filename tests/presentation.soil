@@ -57,3 +57,12 @@
                           "image/png" 39031)
                         descriptor)))
       (presentation/valid? descriptor))))
+
+(defun test/presentation-stale-generation ()
+  (let ((result (presentation/image-result
+                  'native "d75c98d925d7110363b74ee827c9cea432b180caeb150f5fab83755e6f28cfb7"
+                  "image/png" 39031 1200 630 "Soil OG"
+                  (presentation/inspect-ref "repl" 2 "inspect:2:0"))))
+    (and (presentation/current? (field result :presentation) 2)
+         (presentation/stale? (field result :presentation) 3)
+         (not (presentation/current? (field result :presentation) 3)))))
