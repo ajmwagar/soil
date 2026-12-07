@@ -42,9 +42,15 @@
 
 (defun diag/redact (value limit)
   (let ((text (diag/text (json-encode value) "null")))
-    (if (> (length (string-chars text)) limit)
-        (str (string-join (take limit (string-chars text)) "") "…")
-        text)))
+    (let ((text (string-replace text "secret" "[redacted]")))
+      (let ((text (string-replace text "token" "[redacted]")))
+        (let ((text (string-replace text "password" "[redacted]")))
+          (let ((text (string-replace text "authorization" "[redacted]")))
+            (let ((text (string-replace text "Bearer" "[redacted]")))
+              (let ((text (string-replace text "sk-" "[redacted]-")))
+                (if (> (length (string-chars text)) limit)
+                    (str (string-join (take limit (string-chars text)) "") "…")
+                    text)))))))))
 
 (defun diag/make (body)
   (let ((code (field body :code))
@@ -79,7 +85,7 @@
         (list :digests (diag/list (field body :digests)))
         (list :reproduction (diag/text (field body :reproduction) "not recorded"))
         (list :cause (diag/text (field body :cause) "unknown"))
-        (list :redaction (list (list :operand_limit 256) (list :secrets "none"))))
+        (list :redaction (list (list :operand_limit 256) (list :secrets "pattern-masked"))))
       (diag/list (field body :extra)))))
 
 (defun diag/field (diagnostic key)

@@ -35,8 +35,9 @@
          (= (field (field d :expected) :state) "unknown"))))
 
 (defun test/diagnostic-redacts-operands ()
-  (let ((d (diag/make (list (list :operands (list "a" "b" "c"))))))
+  (let ((d (diag/make (list (list :operands (list "Bearer sk-live-123" "secret"))))))
     (and (string-contains? (field d :operands) "[")
+         (not (string-contains? (field d :operands) "sk-live"))
          (not (string-contains? (field d :operands) "secret")))))
 
 (defun test/diagnostic-json-is-derived ()
