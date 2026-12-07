@@ -589,6 +589,8 @@
                  (list (rt/cons (rt/text-copy (if splicing "unquote-splicing" "unquote"))
                                 (rt/cons (rt/first r) rt/nil))
                        (rt/first (rt/rest r))))))
+            ((i64.eq c 41) (list rt/nil (+ i 1)))
+            ((i64.eq c 64) (list rt/nil (+ i 1)))
             (else
              (let ((r (rt/read-token src i n rt/nil)))
                (list (rt/read-atom-form (rt/first r))
@@ -707,10 +709,10 @@
 
 (defun rt/macro-eval (expr env)
   (cond
-    ((rt/atom? expr) expr)
     ((rt/symbol? expr)
       (let ((value (rt/macro-env-lookup expr env)))
         (if (nil? value) expr value)))
+    ((rt/atom? expr) expr)
     (else
       (let ((head (rt/car expr)))
         (cond

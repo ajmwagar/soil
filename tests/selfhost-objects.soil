@@ -204,3 +204,11 @@
 (defun rt/test-read-bool () (rt/first (rt/first (read "(#t #f)"))))
 (defun rt/test-read-string-escape () (rt/string-length (rt/first (read "\"a\\\"b\""))))
 (defun rt/test-read-empty-list () (rt/nil? (rt/first (read "()"))))
+(defun rt/test-read-stray-close () (rt/nil? (rt/first (read ")"))))
+(defun rt/test-read-stray-at () (rt/nil? (rt/first (read "@"))))
+(defun rt/test-macro-param-substitution ()
+  (begin
+    (eval (rt/first (read "(defmacro unless (c a b) `(if (not ,c) ,a ,b))")))
+    (let ((out (rt/macroexpand (rt/first (read "(unless flag 1 2)")))))
+      (and (rt/equal (rt/nth 2 out) 1)
+           (rt/equal (rt/nth 3 out) 2)))))
