@@ -1152,6 +1152,8 @@
         (if (nil? bad)
             (wasm/check-arity (nth 2 form) sigs)
             bad)))
+    ((= (wasm/head form) "cond")
+      (wasm/check-cond (rest form) sigs))
     (else
       (let ((expected (wasm/signature-of (wasm/head form) sigs)))
         (if (nil? expected)
@@ -1161,6 +1163,20 @@
                 (str "call arity: " (wasm/head form)
                      " expects " expected " args, got "
                      (wasm/count (rest form)))))))))
+
+(defun wasm/check-cond (clauses sigs)
+  (if (nil? clauses)
+      nil
+      (let ((clause (first clauses)))
+        (let ((bad (if (= (wasm/head clause) "else")
+                       nil
+                       (wasm/check-arity (first clause) sigs))))
+          (if (nil? bad)
+              (let ((bad (wasm/check-arity-list (rest clause) sigs)))
+                (if (nil? bad)
+                    (wasm/check-cond (rest clauses) sigs)
+                    bad))
+              bad)))))
 
 (defun wasm/check-binding-values (bindings sigs)
   (if (nil? bindings)
@@ -1651,4 +1667,4 @@
             (let ((arity-error (wasm/check-forms forms sigs)))
               (if (nil? arity-error)
                   (wasm/compile-forms forms imports defuns names)
-                  (begin (println arity-error) nil)))))))))
+                  (begin (eprintln arity-error) nil)))))))))

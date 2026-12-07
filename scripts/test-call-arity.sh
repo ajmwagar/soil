@@ -16,16 +16,27 @@ echo "ok good = $actual"
 
 SOURCE=$(cat tests/call-arity-bad.soil)
 ./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
-  compiler/core.soil compiler/main.soil > "$OUT-bad-bytes.txt"
-if grep -q 'call arity: callee expects 2 args, got 1' "$OUT-bad-bytes.txt"; then
+  compiler/core.soil compiler/main.soil > "$OUT-bad-bytes.txt" 2> "$OUT-bad-err.txt"
+if grep -q 'call arity: callee expects 2 args, got 1' "$OUT-bad-err.txt"; then
   echo "ok bad rejected with deterministic arity diagnostic"
 else
   echo "FAIL bad: expected arity diagnostic, got:" >&2
-  cat "$OUT-bad-bytes.txt" >&2
+  cat "$OUT-bad-bytes.txt" "$OUT-bad-err.txt" >&2
   exit 1
 fi
 if grep -q '(0 97 115 109' "$OUT-bad-bytes.txt"; then
   echo "FAIL bad: emitted a Wasm module" >&2
   exit 1
 fi
+SOURCE=$(cat tests/call-arity-cond-bad.soil)
+./scripts/soil-run.sh core/prelude.soil "$SOURCE" \
+  compiler/core.soil compiler/main.soil > "$OUT-cond-bytes.txt" 2> "$OUT-cond-err.txt"
+if grep -q 'call arity: callee expects 2 args, got 1' "$OUT-cond-err.txt"; then
+  echo "ok bad cond test rejected"
+else
+  echo "FAIL bad cond: expected arity diagnostic" >&2
+  cat "$OUT-cond-err.txt" >&2
+  exit 1
+fi
+
 echo "call-arity: ok"
