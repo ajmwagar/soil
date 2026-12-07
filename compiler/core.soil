@@ -1203,6 +1203,11 @@
   (if (atom expr)
       (if (wasm/string-atom? expr) 1 0)
       (+ (if (= (wasm/head expr) "let") (length (nth 1 expr)) 0)
+         ;; A quoted symbol is now emitted through the string-literal path and
+         ;; therefore needs a local slot just like a string atom.
+         (if (and (= (wasm/head expr) "quote")
+                  (symbol? (nth 1 expr)))
+             1 0)
          (wasm/count-lets-list expr))))
 
 (defun wasm/count-lets-list (items)
@@ -1447,7 +1452,13 @@
                                     (wasm/call-at (- equal-index 1)))
                             (nth 1 right)))))))
           ((= head "quote")
-            (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals))
+            ;; A quoted symbol is data. Emit it with the same string-literal
+            ;; path as a symbol inside a quoted list; treating it as a value
+            ;; expression makes the emitter look it up as a local/const and
+            ;; turns a valid quote into `wasm/int nil`.
+            (if (symbol? (nth 1 expr))
+                (wasm/emit-string (wasm/key-text (nth 1 expr)) names locals)
+                (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals)))
           ((= head "list")
             (wasm/emit (wasm/list-form (rest expr)) env consts names locals))
           ((= head "record")

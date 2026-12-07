@@ -35,18 +35,26 @@ Toolchain, all on the bootstrapped runtime:
 ```text
 203/203 core tests
 13/13 component and WIT gates
-37/37 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
+46/46 object-runtime probes (compiler/runtime.soil + tests/selfhost-objects.soil)
 ```
 
-The object model is kind-tagged:
+The object model is kind-tagged and value-disjoint:
 
 ```text
+ordinary integer  any i64 outside the handle band, immediate
+object handle     handle-base() + low-32-bit pointer, header has magic+kind
+boxed integer     kind=4; required for numeric bit patterns inside the band
 cons      +0 kind=0, +8 car,  +16 cdr          (24 bytes)
 string    +0 kind=1, +8 length, +16 element 0  (16 + 8n, one i64 per char)
 symbol    +0 kind=2, +8 length, +16 element 0
 bytes     +0 kind=3, +8 length, +16 capacity, +24 data (u8)
 env       assoc list of (name . value); env-bind prepends, so shadowing works
 ```
+
+A handle is only accepted when its pointer is aligned, inside the allocated
+heap, and its header exactly matches the magic+kind word. The prior bit-62 test
+could classify a large integer as a cons or string; the new probes cover the
+band boundaries, negative integers, and boxed-number round trips.
 
 Byte buffers required `i32.load8_u` / `i32.store8` / `i32.add` in the **binary**
 emitter; the WAT target already had them.

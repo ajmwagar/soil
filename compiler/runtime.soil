@@ -30,17 +30,53 @@
   (let ((ptr (global.get 0)))
     (begin
       (global.set 0 (+ ptr bytes))
-      (bit-or ptr (bit-shl 1 62)))))
+      (+ (rt/handle-base) ptr))))
 
-(defun rt/kind (object)
-  (i64.load (i32.wrap_i64 object)))
+(defun rt/handle-base () (bit-shl 1 40))
+(defun rt/handle-span () (bit-shl 1 32))
+(defun rt/pointer-mask () (- (bit-shl 1 32) 1))
+(defun rt/handle? (value)
+  (and (>= value (rt/handle-base))
+       (< value (+ (rt/handle-base) (rt/handle-span)))))
+(defun rt/pointer (object) (bit-and object (rt/pointer-mask)))
+(defun rt/heap-pointer? (object)
+  (let ((ptr (rt/pointer object)))
+    (if (>= ptr 32768)
+        (if (< ptr (global.get 0))
+            (i64.eq (bit-and ptr 7) 0)
+            0)
+        0)))
+(defun rt/header (object) (i64.load (i32.wrap_i64 (rt/pointer object))))
+(defun rt/kind (object) (bit-and (rt/header object) 255))
+(defun rt/kind-magic () (bit-shl 90 16))
+(defun rt/marked-kind (kind) (bit-or (rt/kind-magic) kind))
+(defun rt/int (value)
+  (if (rt/handle? value)
+      (let ((ptr (rt/alloc 16)))
+        (begin
+          (i64.store (i32.wrap_i64 (rt/pointer ptr)) (rt/marked-kind 4))
+          (i64.store (i32.wrap_i64 (+ (rt/pointer ptr) 8)) value)
+          ptr))
+      value))
+(defun rt/number? (value)
+  (or (not (rt/handle? value)) (rt/tag? value 4)))
+(defun rt/unint (value)
+  (if (rt/tag? value 4)
+      (i64.load (i32.wrap_i64 (+ (rt/pointer value) 8)))
+      value))
+(defun rt/tag? (value kind)
+  (if (rt/handle? value)
+      (if (rt/heap-pointer? value)
+          (i64.eq (rt/header value) (rt/marked-kind kind))
+          0)
+      0))
 
 ;;; cons -------------------------------------------------------------------
 
 (defun rt/cons (car cdr)
   (let ((ptr (rt/alloc 24)))
     (begin
-      (i64.store (i32.wrap_i64 ptr) rt/kind-cons)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind rt/kind-cons))
       (i64.store (i32.wrap_i64 (+ ptr 8)) car)
       (i64.store (i32.wrap_i64 (+ ptr 16)) cdr)
       ptr)))
@@ -56,7 +92,7 @@
 (defun rt/text-new (kind length)
   (let ((ptr (rt/alloc (+ 16 (* length 8)))))
     (begin
-      (i64.store (i32.wrap_i64 ptr) kind)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind kind))
       (i64.store (i32.wrap_i64 (+ ptr 8)) length)
       ptr)))
 
@@ -105,7 +141,7 @@
 (defun rt/bytes-new (capacity)
   (let ((ptr (rt/alloc (+ 24 capacity))))
     (begin
-      (i64.store (i32.wrap_i64 ptr) rt/kind-bytes)
+      (i64.store (i32.wrap_i64 ptr) (rt/marked-kind rt/kind-bytes))
       (i64.store (i32.wrap_i64 (+ ptr 8)) 0)
       (i64.store (i32.wrap_i64 (+ ptr 16)) capacity)
       ptr)))
@@ -160,15 +196,13 @@
           (rt/string-fill-digits text digits 0)))))
 
 (defun rt/text-object? (value)
-  (and (not (< value 0))
-       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
-       (let ((kind (rt/kind value)))
-         (or (i64.eq kind rt/kind-string) (i64.eq kind rt/kind-symbol)))))
+  (or (rt/tag? value rt/kind-string)
+      (rt/tag? value rt/kind-symbol)))
 
 (defun rt/value->string (value)
   (if (rt/text-object? value)
       value
-      (rt/num-string value)))
+      (rt/num-string (rt/unint value))))
 
 (defun rt/string-copy (dst src dst-offset src-offset count index)
   (if (>= index count)
@@ -277,7 +311,7 @@
 (defun rt/json-encode (value)
   (if (rt/text-object? value)
       (rt/json-string value)
-      (rt/num-string value)))
+      (rt/num-string (rt/unint value))))
 
 (defun rt/nth (index list)
   (if (not (rt/list-object? list))
@@ -299,9 +333,7 @@
 ;;; slice of that floor; docs/self-hosting.md lists the rest.
 
 (defun rt/list-object? (value)
-  (and (not (< value 0))
-       (i64.eq (bit-and value (bit-shl 1 62)) (bit-shl 1 62))
-       (i64.eq (rt/kind value) rt/kind-cons)))
+  (rt/tag? value rt/kind-cons))
 
 (defun rt/equal (left right)
   (if (and (rt/text-object? left) (rt/text-object? right))
@@ -310,7 +342,7 @@
           (if (rt/equal (rt/car left) (rt/car right))
               (rt/equal (rt/cdr left) (rt/cdr right))
               0)
-          (i64.eq left right))))
+          (i64.eq (rt/unint left) (rt/unint right)))))
 
 (defun rt/string? (value)
   (and (rt/text-object? value)
@@ -409,3 +441,357 @@
 (defun car (cell) (rt/car cell))
 (defun cdr (cell) (rt/cdr cell))
 (defun field (record key) (rt/field record key))
+
+;;; Minimal reader -----------------------------------------------------------
+;; The self-hosted compiler needs `read` in the target module. The interpreter
+;; supplies it during bootstrap; this is the pure-Soil replacement for the
+;; compiler's source subset: lists, symbols, numbers, strings, quote, comments.
+
+(defun rt/ws? (c)
+  (if (i64.eq c 32) 1
+    (if (i64.eq c 9) 1
+      (if (i64.eq c 10) 1
+        (if (i64.eq c 13) 1 0)))))
+
+(defun rt/delim? (c)
+  (if (rt/ws? c) 1
+    (if (i64.eq c 40) 1
+      (if (i64.eq c 41) 1
+        (if (i64.eq c 39) 1
+          (if (i64.eq c 59) 1
+            (if (i64.eq c 34) 1
+              (if (i64.eq c 96) 1
+                (if (i64.eq c 44) 1
+                  (if (i64.eq c 64) 1 0))))))))))
+
+(defun rt/read-comment (src i n)
+  (if (>= i n) i
+    (if (i64.eq (rt/string-get src i) 10)
+        (+ i 1)
+        (rt/read-comment src (+ i 1) n))))
+
+(defun rt/read-skip (src i n)
+  (if (>= i n) i
+    (let ((c (rt/string-get src i)))
+      (cond
+        ((rt/ws? c) (rt/read-skip src (+ i 1) n))
+        ((i64.eq c 59) (rt/read-skip src (rt/read-comment src (+ i 1) n) n))
+        (else i)))))
+
+(defun rt/chars->string (chars)
+  (let ((len (rt/length chars)))
+    (let ((out (rt/string-new len)))
+      (rt/chars-fill out chars 0)
+      out)))
+
+(defun rt/chars-fill (out chars i)
+  (if (i64.eq chars rt/nil)
+      out
+      (begin
+        (rt/string-set out i (rt/car chars))
+        (rt/chars-fill out (rt/cdr chars) (+ i 1)))))
+
+(defun rt/read-token (src i n acc)
+  (if (>= i n)
+      (list (rt/chars->string (rt/reverse acc)) i)
+      (let ((c (rt/string-get src i)))
+        (if (rt/delim? c)
+            (list (rt/chars->string (rt/reverse acc)) i)
+            (rt/read-token src (+ i 1) n (rt/cons c acc))))))
+
+(defun rt/number-token? (text i n)
+  (if (>= i n) 1
+    (let ((c (rt/string-get text i)))
+      (cond
+        ((and (i64.eq i 0) (i64.eq c 45)) (rt/number-token? text (+ i 1) n))
+        ((and (>= c 48) (<= c 57)) (rt/number-token? text (+ i 1) n))
+        (else 0)))))
+
+(defun rt/parse-int-loop (text i n acc)
+  (if (>= i n) acc
+    (rt/parse-int-loop text (+ i 1) n
+      (+ (* acc 10) (- (rt/string-get text i) 48)))))
+
+(defun rt/parse-int (text)
+  (if (i64.eq (rt/string-length text) 0)
+      0
+      (if (i64.eq (rt/string-get text 0) 45)
+          (- 0 (rt/parse-int-loop text 1 (rt/string-length text) 0))
+          (rt/parse-int-loop text 0 (rt/string-length text) 0))))
+
+(defun rt/text-copy (text)
+  (let ((len (rt/string-length text)))
+    (let ((out (rt/symbol-new len)))
+      (rt/string-copy out text 0 0 len 0)
+      out)))
+
+(defun rt/nil-token? (text)
+  (and (i64.eq (rt/string-length text) 3)
+       (and (i64.eq (rt/string-get text 0) 110)
+            (and (i64.eq (rt/string-get text 1) 105)
+                 (i64.eq (rt/string-get text 2) 108)))))
+
+(defun rt/boolean-token? (text)
+  (and (i64.eq (rt/string-length text) 2)
+       (i64.eq (rt/string-get text 0) 35)))
+
+(defun rt/boolean-value (text)
+  (if (i64.eq (rt/string-get text 1) 116) 1 0))
+
+(defun rt/read-atom-form (text)
+  (cond
+    ((rt/nil-token? text) rt/nil)
+    ((rt/boolean-token? text) (rt/boolean-value text))
+    ((rt/number-token? text 0 (rt/string-length text))
+     (rt/parse-int text))
+    (else (rt/text-copy text))))
+
+(defun rt/read-escape (c)
+  (cond
+    ((i64.eq c 110) 10)
+    ((i64.eq c 116) 9)
+    ((i64.eq c 114) 13)
+    (else c)))
+
+(defun rt/read-string-loop (src i n acc)
+  (if (>= i n)
+      (list (rt/chars->string (rt/reverse acc)) i)
+      (let ((c (rt/string-get src i)))
+        (if (i64.eq c 34)
+            (list (rt/chars->string (rt/reverse acc)) (+ i 1))
+            (if (i64.eq c 92)
+                (if (>= (+ i 1) n)
+                    (list (rt/chars->string (rt/reverse acc)) (+ i 1))
+                    (rt/read-string-loop src (+ i 2) n
+                      (rt/cons (rt/read-escape (rt/string-get src (+ i 1))) acc)))
+                (rt/read-string-loop src (+ i 1) n (rt/cons c acc)))))))
+
+(defun rt/read-form (src i n)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (list rt/nil i)
+        (let ((c (rt/string-get src i)))
+          (cond
+            ((i64.eq c 40) (rt/read-list src (+ i 1) n))
+            ((i64.eq c 34) (rt/read-string-loop src (+ i 1) n rt/nil))
+            ((i64.eq c 39)
+             (let ((r (rt/read-form src (+ i 1) n)))
+               (list (rt/cons (rt/text-copy "quote") (rt/cons (rt/first r) rt/nil))
+                     (rt/first (rt/rest r)))))
+            ((i64.eq c 96)
+             (let ((r (rt/read-form src (+ i 1) n)))
+               (list (rt/cons (rt/text-copy "quasiquote") (rt/cons (rt/first r) rt/nil))
+                     (rt/first (rt/rest r)))))
+            ((i64.eq c 44)
+             (let ((splicing (and (< (+ i 1) n)
+                                  (i64.eq (rt/string-get src (+ i 1)) 64))))
+               (let ((r (rt/read-form src (+ i (if splicing 2 1)) n)))
+                 (list (rt/cons (rt/text-copy (if splicing "unquote-splicing" "unquote"))
+                                (rt/cons (rt/first r) rt/nil))
+                       (rt/first (rt/rest r))))))
+            ((i64.eq c 41) (list rt/nil (+ i 1)))
+            ((i64.eq c 64) (list rt/nil (+ i 1)))
+            (else
+             (let ((r (rt/read-token src i n rt/nil)))
+               (list (rt/read-atom-form (rt/first r))
+                     (rt/first (rt/rest r))))))))))
+
+(defun rt/read-list (src i n)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (list rt/nil i)
+        (if (i64.eq (rt/string-get src i) 41)
+            (list rt/nil (+ i 1))
+            (let ((head (rt/read-form src i n)))
+              (let ((tail (rt/read-list src (rt/first (rt/rest head)) n)))
+                (list (rt/cons (rt/first head) (rt/first tail))
+                      (rt/first (rt/rest tail)))))))))
+
+(defun rt/read-forms (src i n acc)
+  (let ((i (rt/read-skip src i n)))
+    (if (>= i n)
+        (rt/reverse acc)
+        (let ((head (rt/read-form src i n)))
+          (rt/read-forms src (rt/first (rt/rest head)) n
+            (rt/cons (rt/first head) acc))))))
+
+(defun read (source)
+  (rt/read-forms source 0 (rt/string-length source) rt/nil))
+
+
+
+;;; ---------------------------------------------------------------------------
+;;; Target macro registry and quasiquote evaluator
+;;; ---------------------------------------------------------------------------
+;; The compiler uses macros for its own source. The target module therefore
+;; needs the same small macro surface the bootstrap interpreter provides:
+;; defmacro registration, quasiquote/unquote/unquote-splicing, macroexpand,
+;; macroexpand-1, gensym, and the subset of evaluation used by macro bodies.
+
+(defun rt/macro-root () (i64.load (i32.wrap_i64 16)))
+(defun rt/macro-root-set (value)
+  (begin (i64.store (i32.wrap_i64 16) value) value))
+
+(defun rt/list3 (a b c) (rt/cons a (rt/cons b (rt/cons c rt/nil))))
+
+(defun rt/macro-def? (form)
+  (and (not (nil? form))
+       (not (rt/atom? form))
+       (rt/text-equal? (rt/car form) "defmacro")))
+
+(defun rt/macro-register (form)
+  (let ((name (rt/text-copy (rt/nth 1 form)))
+        (params (rt/nth 2 form))
+        (body (rt/drop 3 form)))
+    (rt/macro-root-set
+      (rt/cons (rt/list3 name params body) (rt/macro-root)))))
+
+(defun rt/macro-find-loop (name entries)
+  (if (nil? entries)
+      nil
+      (if (rt/text-equal? name (rt/car (rt/car entries)))
+          (rt/car entries)
+          (rt/macro-find-loop name (rt/cdr entries)))))
+
+(defun rt/macro-find (name)
+  (rt/macro-find-loop name (rt/macro-root)))
+
+(defun rt/macro-env-lookup (name env)
+  (if (nil? env)
+      nil
+      (if (rt/text-equal? name (rt/car (rt/car env)))
+          (rt/cdr (rt/car env))
+          (rt/macro-env-lookup name (rt/cdr env)))))
+
+(defun rt/macro-bind (params args env)
+  (if (nil? params)
+      env
+      (rt/macro-bind (rt/cdr params) (rt/cdr args)
+        (rt/cons (rt/cons (rt/text-copy (rt/car params))
+                          (if (nil? args) rt/nil (rt/car args)))
+                 env))))
+
+(defun rt/macro-eval-list (args env)
+  (if (nil? args)
+      nil
+      (rt/cons (rt/macro-eval (rt/car args) env)
+               (rt/macro-eval-list (rt/cdr args) env))))
+
+(defun rt/qq-list (items env depth)
+  (if (nil? items)
+      nil
+      (if (and (not (rt/atom? (rt/car items)))
+               (rt/text-equal? (rt/car (rt/car items)) "unquote-splicing"))
+          (rt/append (rt/macro-eval (rt/nth 1 (rt/car items)) env)
+                     (rt/qq-list (rt/cdr items) env depth))
+          (rt/cons (rt/qq (rt/car items) env depth)
+                   (rt/qq-list (rt/cdr items) env depth)))))
+
+(defun rt/qq (form env depth)
+  (cond
+    ((rt/atom? form) form)
+    ((rt/text-equal? (rt/car form) "unquote")
+      (if (i64.eq depth 1)
+          (rt/macro-eval (rt/nth 1 form) env)
+          (rt/list3 "unquote" (rt/qq (rt/nth 1 form) env (- depth 1)) rt/nil)))
+    ((rt/text-equal? (rt/car form) "quasiquote")
+      (rt/list3 "quasiquote" (rt/qq (rt/nth 1 form) env (+ depth 1)) rt/nil))
+    ((rt/text-equal? (rt/car form) "unquote-splicing") form)
+    (else (rt/qq-list form env depth))))
+
+(defun rt/macro-eval-body (forms env)
+  (if (nil? forms)
+      rt/nil
+      (if (nil? (rt/cdr forms))
+          (rt/macro-eval (rt/car forms) env)
+          (begin (rt/macro-eval (rt/car forms) env)
+                 (rt/macro-eval-body (rt/cdr forms) env)))))
+
+(defun rt/macro-eval (expr env)
+  (cond
+    ((rt/symbol? expr)
+      (let ((value (rt/macro-env-lookup expr env)))
+        (if (nil? value) expr value)))
+    ((rt/atom? expr) expr)
+    (else
+      (let ((head (rt/car expr)))
+        (cond
+          ((rt/text-equal? head "quote") (rt/nth 1 expr))
+          ((rt/text-equal? head "quasiquote") (rt/qq (rt/nth 1 expr) env 1))
+          ((rt/text-equal? head "if")
+            (if (i64.eq (rt/macro-eval (rt/nth 1 expr) env) 0)
+                (rt/macro-eval (rt/nth 3 expr) env)
+                (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "begin")
+            (rt/macro-eval-body (rt/cdr expr) env))
+          ((rt/text-equal? head "let")
+            (rt/macro-eval-body (rt/drop 2 expr)
+              (rt/macro-bind (rt/map-car (rt/nth 1 expr)) (rt/map-cadr (rt/nth 1 expr)) env)))
+          ((rt/text-equal? head "defmacro")
+            (rt/macro-register expr) rt/nil)
+          ((rt/text-equal? head "list")
+            (rt/macro-eval-list (rt/cdr expr) env))
+          ((rt/text-equal? head "cons")
+            (rt/cons (rt/macro-eval (rt/nth 1 expr) env)
+                     (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "car") (rt/car (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "cdr") (rt/cdr (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "first") (rt/car (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "rest") (rt/cdr (rt/macro-eval (rt/nth 1 expr) env)))
+          ((rt/text-equal? head "append")
+            (rt/append (rt/macro-eval (rt/nth 1 expr) env)
+                       (rt/macro-eval (rt/nth 2 expr) env)))
+          ((rt/text-equal? head "str")
+            (rt/macro-str (rt/macro-eval-list (rt/cdr expr) env)))
+          ((rt/text-equal? head "gensym") (rt/gensym))
+          ((rt/text-equal? head "macroexpand") (rt/macroexpand (rt/macro-eval (rt/nth 1 expr) env)))
+          (else rt/nil))))))
+
+(defun rt/map-car (items)
+  (if (nil? items) nil (rt/cons (rt/car (rt/car items)) (rt/map-car (rt/cdr items)))))
+
+(defun rt/map-cadr (items)
+  (if (nil? items) nil (rt/cons (rt/nth 1 (rt/car items)) (rt/map-cadr (rt/cdr items)))))
+
+(defun rt/macro-str (items)
+  (if (nil? items) ""
+    (if (nil? (rt/cdr items)) (rt/value->string (rt/car items))
+      (rt/str2 (rt/value->string (rt/car items)) (rt/macro-str (rt/cdr items))))))
+
+(defun rt/gensym-counter () (i64.load (i32.wrap_i64 24)))
+(defun rt/gensym-counter-set (value)
+  (begin (i64.store (i32.wrap_i64 24) value) value))
+
+(defun rt/gensym ()
+  (let ((n (rt/gensym-counter)))
+    (begin
+      (rt/gensym-counter-set (+ n 1))
+      (rt/str2 "g" (rt/num-string n)))))
+
+(defun rt/macroexpand-one (form)
+  (if (rt/atom? form)
+      form
+      (let ((entry (rt/macro-find (rt/car form))))
+        (if (nil? entry)
+            form
+            (let ((env (rt/macro-bind (rt/nth 1 entry) (rt/cdr form) nil)))
+              (rt/macro-eval-body (rt/nth 2 entry) env))))))
+
+(defun rt/macroexpand (form)
+  (let ((once (rt/macroexpand-one form)))
+    (if (rt/equal once form) form (rt/macroexpand once))))
+
+(defun rt/macroexpand-1 (form) (rt/macroexpand-one form))
+
+(defun macroexpand (form) (rt/macroexpand form))
+(defun macroexpand-1 (form) (rt/macroexpand-1 form))
+
+(defun eval (form)
+  (if (rt/macro-def? form)
+      (begin (rt/macro-register form) rt/nil)
+      form))
+
+;;; Diagnostics are intentionally a no-op in the self-hosted target. The
+;;; interpreter prints them during bootstrap; the compiled compiler must not
+;;; depend on a host stdout import to reach the fixed point.
+(defun println (value) value)

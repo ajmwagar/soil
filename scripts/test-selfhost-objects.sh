@@ -62,5 +62,24 @@ check 'rt/test-string->bytes-utf8-first' 195
 check 'rt/test-string->bytes-utf8-second' 169
 check rt/test-string-eq-operator 1
 check rt/test-string-char-eq-operator 1
+check rt/test-band-number-not-list 0
+check rt/test-band-number-not-text 0
+check rt/test-band-address-normalized-not-list 0
+check rt/test-band-number-box-roundtrip 1
+check rt/test-negative-not-object 0
+check rt/test-object-header-kind 134
+check 'rt/test-string->bytes-utf8-3' 172
+check 'rt/test-string->bytes-utf8-4-first' 240
+check 'rt/test-string->bytes-utf8-4-last' 128
+check rt/test-read-number-3 128
+check rt/test-read-number-neg -1
+check rt/test-read-list-num 1
+check rt/test-read-symbol 3
+check rt/test-read-bool 1
+check rt/test-read-string-escape 3
+check rt/test-read-empty-list 1
+check rt/test-read-stray-close 1
+check rt/test-read-stray-at 1
+check rt/test-macro-param-substitution 1
 
 printf 'selfhost-objects: ok\n'
