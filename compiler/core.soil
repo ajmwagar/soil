@@ -1086,7 +1086,10 @@
 (defun wasm/lookup (name env)
   (cond
     ((nil? env) nil)
-    ((= name (first (first env))) (nth 1 (first env)))
+    ;; Return a one-element list, not the raw local index. Local index 0 is
+    ;; valid but is also the target runtime's nil sentinel; a raw 0 would make
+    ;; the first parameter look absent.
+    ((= name (first (first env))) (list (nth 1 (first env))))
     (else (wasm/lookup name (rest env)))))
 
 (defun wasm/const-value (name consts)
@@ -1397,6 +1400,49 @@
                         (wasm/call-index "rt/str2" names))
                 (nth 1 rest)))))))
 
+(defun wasm/emit-and (args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 1) locals)
+      (if (nil? (rest args))
+          (wasm/emit (first args) env consts names locals)
+          (let ((left (wasm/emit (first args) env consts names locals)))
+            (let ((right (wasm/emit-and (rest args) env consts names (nth 1 left))))
+              (list
+                (wasm/cat
+                  (list (first left)
+                        (list 167 4 126)
+                        (first right)
+                        (list 5)
+                        (wasm/int 0)
+                        (list 11)))
+                (nth 1 right)))))))
+
+(defun wasm/emit-or (args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 0) locals)
+      (if (nil? (rest args))
+          (wasm/emit (first args) env consts names locals)
+          (let ((left (wasm/emit (first args) env consts names locals)))
+            (let ((right (wasm/emit-or (rest args) env consts names (nth 1 left))))
+              (list
+                (wasm/cat (list (first left) (first right) (list 132)))
+                (nth 1 right)))))))
+
+(defun wasm/emit-op-rest (op args current locals env consts names)
+  (if (nil? args)
+      (list current locals)
+      (let ((next (wasm/emit (first args) env consts names locals)))
+        (wasm/emit-op-rest op (rest args)
+          (wasm/cat (list current (first next) op))
+          (nth 1 next) env consts names))))
+
+(defun wasm/emit-op (op args env consts names locals)
+  (if (nil? args)
+      (list (wasm/int 0) locals)
+      (let ((first (wasm/emit (first args) env consts names locals)))
+        (wasm/emit-op-rest op (rest args) (first first) (nth 1 first)
+          env consts names))))
+
 (defun wasm/emit (expr env consts names locals)
   (cond
     ((nil? expr)
@@ -1407,7 +1453,7 @@
       (let ((local (wasm/lookup (str expr) env)))
         (if (nil? local)
             (list (wasm/int (wasm/const-value (str expr) consts)) locals)
-            (list (wasm/local-get local) locals))))
+            (list (wasm/local-get (first local)) locals))))
     ((wasm/string-literal? expr)
       (wasm/emit-string expr names locals))
     ((atom expr)
@@ -1437,6 +1483,10 @@
           ((= head "not")
             (let ((value (wasm/emit (nth 1 expr) env consts names locals)))
               (list (append (first value) (list 80 173)) (nth 1 value))))
+          ((= head "and")
+            (wasm/emit-and (rest expr) env consts names locals))
+          ((= head "or")
+            (wasm/emit-or (rest expr) env consts names locals))
           ((= head "begin")
             (wasm/emit-body (rest expr) env consts names locals nil))
           ((= head "str")
@@ -1457,7 +1507,10 @@
             ;; expression makes the emitter look it up as a local/const and
             ;; turns a valid quote into `wasm/int nil`.
             (if (symbol? (nth 1 expr))
-                (wasm/emit-string (wasm/key-text (nth 1 expr)) names locals)
+                (let ((text (str (wasm/key-text (nth 1 expr)) "")))
+                  (if (= text "rt/nil")
+                      (list (wasm/int 0) locals)
+                      (wasm/emit-string text names locals)))
                 (wasm/emit (wasm/quote-form (nth 1 expr)) env consts names locals)))
           ((= head "list")
             (wasm/emit (wasm/list-form (rest expr)) env consts names locals))
@@ -1522,9 +1575,7 @@
                                         (list 16)
                                         (wasm/uleb (wasm/index-of head names 0))))
                                 (nth 1 args)))
-                        (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
-                          (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
-                            (list (wasm/cat (list (first left) (first right) op)) (nth 1 right)))))))))
+                        (wasm/emit-op op (rest expr) env consts names locals))))))
           (else
             (let ((op (wasm/binop head)))
               (if (nil? op)
@@ -1534,9 +1585,7 @@
                                   (list 16)
                                   (wasm/uleb (wasm/index-of head names 0))))
                           (nth 1 args)))
-                  (let ((left (wasm/emit (nth 1 expr) env consts names locals)))
-                    (let ((right (wasm/emit (nth 2 expr) env consts names (nth 1 left))))
-                      (list (wasm/cat (list (first left) (first right) op)) (nth 1 right))))))))))))
+                  (wasm/emit-op op (rest expr) env consts names locals)))))))))
 
 (defun wasm/type-entry (form)
   (wasm/cat
@@ -1628,7 +1677,7 @@
   (let ((pages (wasm/memory-decl forms)))
     (if (nil? pages)
         nil
-        (wasm/section 5 (list 1 0 pages)))))
+        (wasm/section 5 (append (list 1 0) (wasm/uleb pages))))))
 
 (defun wasm/global-section (forms)
   (let ((value (wasm/global-decl forms)))
