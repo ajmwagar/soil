@@ -48,6 +48,7 @@ use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -59,6 +60,12 @@ use soil_lang::{FakeHost, Host, HostChain, NativeHost, Runtime, SoilRecordsHost,
 
 const MAX_REQUEST_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
+/// Inline media is bounded independently of the text output ceiling. Larger
+/// files stay as a host VFS resource reference; they are not base64-bloated
+/// into `structuredContent`.
+const MAX_INLINE_MEDIA_BYTES: usize = 4 * 1024 * 1024;
+const MAX_MEDIA_BLOCKS: usize = 8;
+const MAX_RESOURCE_LINKS: usize = 8;
 const MAX_SOURCE_BYTES: usize = 256 * 1024;
 const MAX_HISTORY: usize = 8;
 
@@ -2413,11 +2420,19 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
                     true,
                 ),
             };
+            let media = if is_error {
+                Vec::new()
+            } else {
+                media_blocks(&body)
+            };
+            let body = bound_media(&body);
             let mut text = serde_json::to_string_pretty(&body)?;
             if text.len() > MAX_OUTPUT_BYTES {
                 text.truncate(MAX_OUTPUT_BYTES);
                 text.push_str("\n[soil-dev-mcp: output truncated]\n");
             }
+            let mut content = vec![serde_json::json!({"type": "text", "text": text})];
+            content.extend(media);
             respond_json(
                 request,
                 200,
@@ -2425,7 +2440,7 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
                     "jsonrpc": "2.0",
                     "id": id,
                     "result": {
-                        "content": [{"type": "text", "text": text}],
+                        "content": content,
                         "structuredContent": body,
                         "isError": is_error
                     }
@@ -2441,6 +2456,220 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
                 "error": {"code": -32601, "message": format!("unknown method: {method}")}
             }),
         ),
+    }
+}
+
+/// Keep one inline representation bounded. A VFS chunk is identified by the
+/// existing `:content-id` + `:media-type` + `:data` fields; large or non-image
+/// chunks keep their identity but lose the inline byte array.
+fn bound_media(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(bound_media).collect())
+        }
+        serde_json::Value::Object(object) => {
+            if let Some(bytes) = chunk_bytes(value) {
+                let mime = object
+                    .get("media-type")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default();
+                let inline =
+                    bytes.len() <= MAX_INLINE_MEDIA_BYTES && (image_mime(mime) || text_mime(mime));
+                let mut object = object.clone();
+                object.remove("data");
+                object.insert("inline".into(), serde_json::Value::Bool(inline));
+                if !inline && let Some(uri) = resource_uri(value) {
+                    object.insert(
+                        "resource".into(),
+                        serde_json::json!({
+                            "uri": uri,
+                            "mimeType": mime,
+                        }),
+                    );
+                }
+                return serde_json::Value::Object(object);
+            }
+            serde_json::Value::Object(
+                object
+                    .iter()
+                    .map(|(key, value)| (key.clone(), bound_media(value)))
+                    .collect(),
+            )
+        }
+        _ => value.clone(),
+    }
+}
+
+/// Project existing Soil VFS chunk values into MCP's native content blocks.
+/// This adds no second storage API: the bytes came from `soil:vfs/read`.
+fn media_blocks(value: &serde_json::Value) -> Vec<serde_json::Value> {
+    let mut blocks = Vec::new();
+    let mut resources = 0usize;
+    collect_media(value, &mut blocks, &mut resources);
+    blocks.truncate(MAX_MEDIA_BLOCKS);
+    blocks
+}
+
+fn collect_media(
+    value: &serde_json::Value,
+    blocks: &mut Vec<serde_json::Value>,
+    resources: &mut usize,
+) {
+    if blocks.len() >= MAX_MEDIA_BLOCKS {
+        return;
+    }
+    if let Some(bytes) = chunk_bytes(value) {
+        let mime = value
+            .get("media-type")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        let path = value
+            .get("path")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("soil-vfs");
+        if image_mime(mime) && bytes.len() <= MAX_INLINE_MEDIA_BYTES {
+            blocks.push(serde_json::json!({
+                "type": "image",
+                "data": BASE64.encode(&bytes),
+                "mimeType": mime,
+            }));
+            return;
+        }
+        if text_mime(mime) && bytes.len() <= MAX_INLINE_MEDIA_BYTES {
+            if let Ok(text) = std::str::from_utf8(&bytes) {
+                blocks.push(serde_json::json!({"type": "text", "text": text}));
+                return;
+            }
+        }
+        if *resources < MAX_RESOURCE_LINKS
+            && let Some(uri) = resource_uri(value)
+        {
+            *resources += 1;
+            blocks.push(serde_json::json!({
+                "type": "resource_link",
+                "uri": uri,
+                "name": path,
+                "mimeType": mime,
+            }));
+        }
+        return;
+    }
+    match value {
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_media(item, blocks, resources);
+            }
+        }
+        serde_json::Value::Object(object) => {
+            for item in object.values() {
+                collect_media(item, blocks, resources);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn chunk_bytes(value: &serde_json::Value) -> Option<Vec<u8>> {
+    let object = value.as_object()?;
+    let content_id = object.get("content-id")?.as_str()?;
+    if content_id.is_empty() {
+        return None;
+    }
+    let data = object.get("data")?.as_array()?;
+    let mut bytes = Vec::with_capacity(data.len());
+    for item in data {
+        bytes.push(u8::try_from(item.as_u64()?).ok()?);
+    }
+    Some(bytes)
+}
+
+fn resource_uri(value: &serde_json::Value) -> Option<String> {
+    let id = value.get("content-id")?.as_str()?;
+    if id.is_empty()
+        || !id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | ':'))
+    {
+        return None;
+    }
+    Some(format!("soil-vfs://{id}"))
+}
+
+fn image_mime(mime: &str) -> bool {
+    matches!(
+        mime,
+        "image/png" | "image/jpeg" | "image/gif" | "image/webp"
+    )
+}
+
+fn text_mime(mime: &str) -> bool {
+    mime.starts_with("text/")
+        || matches!(
+            mime,
+            "application/json" | "application/ld+json" | "application/soil" | "application/x-soil"
+        )
+}
+
+#[cfg(test)]
+mod media_projection_tests {
+    use super::*;
+
+    fn chunk(mime: &str, bytes: &[u8]) -> serde_json::Value {
+        serde_json::json!({
+            "path": "demo/frame.png",
+            "media-type": mime,
+            "content-id": "blake3:e0ab2b2dfa4f5c31bf43bd7e533f0bf066d0a6cbbb7fbc51645909a772dfb3b2",
+            "offset": 0,
+            "data": bytes,
+            "eof": true,
+        })
+    }
+
+    #[test]
+    fn png_chunk_becomes_native_image_content() {
+        let body = serde_json::json!({"value": chunk("image/png", &[0x89, b'P', b'N', b'G'])});
+        let blocks = media_blocks(&body);
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0]["type"], "image");
+        assert_eq!(blocks[0]["mimeType"], "image/png");
+        assert_eq!(blocks[0]["data"], BASE64.encode([0x89, b'P', b'N', b'G']));
+    }
+
+    #[test]
+    fn text_stays_text_and_binary_gets_a_resource_link() {
+        let text = serde_json::json!({"value": chunk("text/plain", b"hello")});
+        let text_blocks = media_blocks(&text);
+        assert_eq!(text_blocks.len(), 1);
+        assert_eq!(text_blocks[0]["type"], "text");
+        assert_eq!(text_blocks[0]["text"], "hello");
+        assert!(bound_media(&text)["value"].get("data").is_none());
+
+        let binary = serde_json::json!({"value": chunk("application/pdf", b"%PDF")});
+        let bounded = bound_media(&binary);
+        assert!(bounded["value"].get("data").is_none());
+        assert_eq!(bounded["value"]["inline"], false);
+        let blocks = media_blocks(&binary);
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0]["type"], "resource_link");
+        assert_eq!(
+            blocks[0]["uri"],
+            "soil-vfs://blake3:e0ab2b2dfa4f5c31bf43bd7e533f0bf066d0a6cbbb7fbc51645909a772dfb3b2"
+        );
+        assert_eq!(blocks[0]["mimeType"], "application/pdf");
+    }
+
+    #[test]
+    fn multiple_chunks_produce_multiple_blocks() {
+        let body = serde_json::json!({"value": [
+            chunk("image/png", &[1]),
+            chunk("image/png", &[2]),
+            chunk("application/octet-stream", &[3]),
+        ]});
+        let blocks = media_blocks(&body);
+        assert_eq!(blocks.len(), 3);
+        assert_eq!(blocks[0]["type"], "image");
+        assert_eq!(blocks[1]["type"], "image");
+        assert_eq!(blocks[2]["type"], "resource_link");
     }
 }
 
