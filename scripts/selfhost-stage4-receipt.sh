@@ -16,8 +16,15 @@ STAGE5_BYTES="$OUT.stage5.bytes"
 STAGE5_WASM="$OUT.stage5.wasm"
 STAGE5_ERR="$OUT.stage5.err"
 cat compiler/runtime.soil compiler/core.soil > "$SOURCE"
+rm -f "$STAGE3_JSON" "$STAGE3_WASM" "${TMPDIR:-/tmp}/soil-stage3-receipt.wasm"
 SOIL_WASM=${SOIL_WASM:-"$HOME/.local/share/soil/current/bin/soil-wasm.wasm"} \
   ./scripts/selfhost-stage3-receipt.sh > "$STAGE3_JSON"
+if ! jq -e '.status == "ok"' "$STAGE3_JSON" >/dev/null 2>&1; then
+  echo "stage3 receipt not ok" >&2
+  cat "$STAGE3_JSON" >&2
+  exit 1
+fi
+test -s "${TMPDIR:-/tmp}/soil-stage3-receipt.wasm" || { echo "stage3 wasm missing" >&2; exit 1; }
 cp "${TMPDIR:-/tmp}/soil-stage3-receipt.wasm" "$STAGE3_WASM"
 STATUS=stage4-error
 ERROR=
@@ -54,7 +61,10 @@ if [ "$STATUS" = stage4-different ]; then
     ERROR=$(grep -m1 -E 'RuntimeError|RangeError|Error:' "$STAGE5_ERR" || tail -n 1 "$STAGE5_ERR")
   fi
 fi
-json_escape() { printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+json_escape() { python3 -c 'import json,sys; print(json.dumps(sys.stdin.read())[1:-1])' <<EOF
+$1
+EOF
+}
 printf '{\n'
 printf '  "schema": "soil.selfhost.stage4.receipt.v1",\n'
 printf '  "status": "%s",\n' "$STATUS"

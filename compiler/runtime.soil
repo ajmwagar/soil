@@ -801,3 +801,4 @@
 ;;; interpreter prints them during bootstrap; the compiled compiler must not
 ;;; depend on a host stdout import to reach the fixed point.
 (defun println (value) value)
+(defun eprintln (value) value)
