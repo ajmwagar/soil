@@ -34,6 +34,7 @@ STD=(
   std/soil/records.soil
   std/wasi/perf.soil
   std/soil/events.soil
+  std/soil/diagnostics.soil
   std/loam/edit.soil
   std/inference/ooda.soil
   std/inference/ooda-provider.soil
@@ -74,6 +75,7 @@ TESTS=(
   tests/inference/provider.soil
   tests/inference/stream.soil
   tests/vitals.soil
+  tests/diagnostics.soil
 )
 
 base_files() {
