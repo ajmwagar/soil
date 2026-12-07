@@ -159,7 +159,9 @@ impl VfsHost {
         let root = root.as_ref();
         let mut vfs = Vfs::open_with(root, role, store).context("open fungos-vfs")?;
         let mut index = SqliteIndex::open(index_path).context("open soil index")?;
-        index.refresh(&mut vfs).context("refresh soil index")?;
+        if !index.is_ready() {
+            index.refresh(&mut vfs).context("build soil index")?;
+        }
         let staging = root.join(".fungos/staging");
         std::fs::create_dir_all(&staging).context("create VFS staging")?;
         Ok(Self {
