@@ -2,7 +2,12 @@
 ; Bootstrap CLI entry point.
 ;
 ; `argv` is supplied by soil-run's --arg/-- handling. The first argument is
-; the Soil source string to compile.
+; the Soil source string to compile. A nil result means the compiler emitted a
+; diagnostic instead of bytes; exit nonzero so callers cannot mistake failure
+; for an empty/successful compile.
 
 (defun main ()
-  (compiler/compile-wasm (first (argv))))
+  (let ((result (compiler/compile-wasm (first (argv)))))
+    (if (nil? result)
+        (exit 1)
+        result)))
