@@ -8,6 +8,8 @@ tools/devex/protocol.soil    line-oriented S-expression request/response
 tools/devex/main.soil        stdio server for the protocol
 tools/devex/inspector.soil   value inspection and local observers
 tools/devex/condition.soil   structured conditions and restarts
+tools/devex/presentation.soil optional bounded presentation values
+tools/devex/nvim/presentation.lua  normal-buffer Neovim fallback/backend
 ```
 
 Neovim uses `tools/lsp` for LSP. The REPL, inspector, and scripted clients use
@@ -84,5 +86,12 @@ scripts/test-lsp-neovim.sh
 `test-lsp-neovim.sh` starts the LSP through headless Neovim and checks symbols,
 hover, and definition. Both require `wasmtime`; the Neovim test skips when
 `nvim` is absent.
+
+## Presentation
+
+REPL results can carry an optional bounded image descriptor, text fallback and
+generation-scoped inspection reference. Descriptors contain content hashes, not
+URLs or paths; host adapters verify an explicitly supplied asset. See
+[`docs/presentation.md`](../../docs/presentation.md).
 
 Disassembly remains optional and is not part of this slice.

@@ -16,6 +16,10 @@ The state machine lives in `core/repl.soil`. This file supplies stdin/stdout and
 the `load` action. `load` is a core primitive because the REPL must install
 `defun` forms; `(eval (read source))` only evaluates expressions.
 
+A result that is a `repl-result` with a presentation also writes the complete
+S-expression result to stdout for a host adapter. The prompt and text fallback
+stay on the REPL stream.
+
 `core/repl-session.soil` adds one image, many clients. Each client has an
 independent input buffer and outbox, while evaluation is serialized through the
 image. A socket or web adapter only reads a line, calls `session/step`, and

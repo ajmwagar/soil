@@ -1,0 +1,131 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Optional presentation values for REPL results.
+;
+; This module is pure Soil and has no host imports. A result carries the
+; original value, a plain-text fallback, and an optional bounded presentation
+; descriptor. Guests never emit terminal escape sequences, URLs, or paths.
+
+(defun presentation/byte (character)
+  (let ((bytes (string->bytes character)))
+    (if (nil? bytes) nil (first bytes))))
+
+(defun presentation/printable-char? (character)
+  (let ((byte (presentation/byte character)))
+    (and (not (nil? byte)) (>= byte 32) (not (= byte 127)) (not (= byte 27)))))
+
+(defun presentation/printable? (text)
+  (and (string? text)
+       (all? 'presentation/printable-char? (string-chars text))))
+
+(defun presentation/bounded-text? (text limit)
+  (and (presentation/printable? text)
+       (<= (length (string-chars text)) limit)))
+
+(defun presentation/hex-lower? (character)
+  (let ((byte (presentation/byte character)))
+    (or (and (>= byte 48) (<= byte 57))
+        (and (>= byte 97) (<= byte 102)))))
+
+(defun presentation/sha256? (text)
+  (and (string? text)
+       (= (length (string-chars text)) 64)
+       (all? 'presentation/hex-lower? (string-chars text))))
+
+(defun presentation/image-mime? (mime)
+  (or (= mime "image/png")
+      (= mime "image/jpeg")
+      (= mime "image/webp")
+      (= mime "image/gif")))
+
+(defun presentation/asset (sha256 media-type byte-length)
+  (list
+    (list :sha256 sha256)
+    (list :media_type media-type)
+    (list :byte_length byte-length)))
+
+(defun presentation/inspect-ref (session generation ref)
+  (list
+    (list :session session)
+    (list :generation generation)
+    (list :ref ref)))
+
+(defun presentation/image (sha256 media-type byte-length width height alt inspect)
+  (list
+    (list :type 'presentation)
+    (list :kind 'image)
+    (list :asset (presentation/asset sha256 media-type byte-length))
+    (list :width width)
+    (list :height height)
+    (list :alt alt)
+    (list :inspect inspect)))
+
+(defun presentation/fallback (sha256 media-type width height alt)
+  (str "[" media-type " " width "x" height
+       (if (or (nil? alt) (= alt "")) "" (str " · " alt))
+       " · " (string-join (take 12 (string-chars sha256)) "") "…]"))
+
+(defun presentation/plain-result (value)
+  (list
+    (list :type 'repl-result)
+    (list :value value)
+    (list :text (if (nil? value) "nil" (str value)))
+    (list :presentation nil)))
+
+(defun presentation/result (value text descriptor)
+  (list
+    (list :type 'repl-result)
+    (list :value value)
+    (list :text text)
+    (list :presentation descriptor)))
+
+(defun presentation/image-result (value sha256 media-type byte-length width height alt inspect)
+  (presentation/result
+    value
+    (presentation/fallback sha256 media-type width height alt)
+    (presentation/image sha256 media-type byte-length width height alt inspect)))
+
+(defun presentation/inspect-valid? (inspect)
+  (and (not (nil? inspect))
+       (presentation/bounded-text? (field inspect :session) 128)
+       (presentation/bounded-text? (field inspect :ref) 256)
+       (> (field inspect :generation) 0)))
+
+(defun presentation/validate (descriptor)
+  (if (nil? descriptor)
+      (list 'ok nil)
+      (let ((asset (field descriptor :asset)))
+        (cond
+          ((not (= (field descriptor :type) 'presentation))
+            (list 'err "presentation type is not presentation"))
+          ((not (= (field descriptor :kind) 'image))
+            (list 'err "unsupported presentation kind"))
+          ((not (presentation/sha256? (field asset :sha256)))
+            (list 'err "presentation asset sha256 is invalid"))
+          ((not (presentation/image-mime? (field asset :media_type)))
+            (list 'err "presentation image MIME is unsupported"))
+          ((or (< (field asset :byte_length) 1)
+               (> (field asset :byte_length) 8388608))
+            (list 'err "presentation asset is not bounded"))
+          ((or (< (field descriptor :width) 1)
+               (> (field descriptor :width) 8192)
+               (< (field descriptor :height) 1)
+               (> (field descriptor :height) 8192))
+            (list 'err "presentation dimensions are out of bounds"))
+          ((not (presentation/bounded-text? (field descriptor :alt) 200))
+            (list 'err "presentation alt text is invalid"))
+          ((not (presentation/inspect-valid? (field descriptor :inspect)))
+            (list 'err "presentation inspection reference is invalid"))
+          (else (list 'ok descriptor))))))
+
+(defun presentation/valid? (descriptor)
+  (ok? (presentation/validate descriptor)))
+
+(defun presentation/repl-result? (value)
+  (and (not (nil? value))
+       (not (atom value))
+       (= (field value :type) 'repl-result)))
+
+(defun presentation/result-text (value)
+  (if (presentation/repl-result? value)
+      (field value :text)
+      (if (nil? value) "nil" (str value))))

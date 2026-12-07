@@ -31,6 +31,22 @@
 (defun repl/read-line (stream)
   (repl/read-line-loop stream nil))
 
+(defun repl/presentation-result? (value)
+  (and (not (nil? value))
+       (not (atom value))
+       (= (field value :type) 'repl-result)))
+
+(defun repl/presentation-text (value)
+  (if (repl/presentation-result? value)
+      (str (field value :text) "\n")
+      (str (repl/text value) "\n")))
+
+(defun repl/write-presentation (value)
+  (if (and (repl/presentation-result? value)
+           (not (nil? (field value :presentation))))
+      (stdout-write (str value "\n"))
+      #f))
+
 (defun repl/run (buffer)
   (repl/write 2 (if (nil? buffer) "> " "... "))
   (let ((line (repl/read-line 1)))
@@ -53,7 +69,8 @@
               (else
                 (let ((result (load (field step :source))))
                   (begin
-                    (repl/write 2 (str (repl/text result) "\n"))
+                    (repl/write 2 (repl/presentation-text result))
+                    (repl/write-presentation result)
                     (repl/run nil))))))))))
 
 (defun main ()
