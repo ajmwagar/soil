@@ -1,0 +1,36 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Canonical release/toolchain pins. This is data, not an installer.
+;
+; Compiler/core/Tend are release artifacts. Loam, LSP, and DevEx are owned by
+; their existing external tools; they are listed so a consumer can see the seam
+; without this repository inventing versions it does not produce.
+(toolchain
+  (version 1)
+  (release "v0.0.1")
+  (commit "1b2a71943956f69df044013c2c1af58c15893b19")
+  (components
+    (compiler
+      (state "fixed-point")
+      (artifact "soil-compiler-v0.0.1.tar.gz")
+      (wasm "soil-compiler-v0.0.1.wasm")
+      (sha256 "a207f99775e0217a0ad9a18c74432b6fae2fdd60a18d3f57a6dcde615dba3d1b"))
+    (core
+      (state "released")
+      (artifact "soil-core-v0.0.1.tar.gz")
+      (sha256 "c7cc787b3216058257e3c0bbd89c2c88deb2fdbe95f7b27dee7aad97ba6f3887"))
+    (tend
+      (state "released")
+      (artifact "soil-tend-v0.0.1.tar.gz")
+      (sha256 "1fa3caad12756d0830c8319e6f0449f68210a478be0c7aa5bcfef74801d4f803"))
+    (loam
+      (state "external")
+      (owner "mycelium-linux/loam")
+      (note "Runtime is Loam-owned; no version is invented here."))
+    (lsp
+      (state "source-only")
+      (path "tools/lsp")
+      (note "Language server protocol source lives here; no packaged binary claimed."))
+    (devex
+      (state "external")
+      (owner "theseus")
+      (note "Developer experience tooling is Theseus-owned."))))
