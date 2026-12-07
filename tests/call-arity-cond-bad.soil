@@ -1,0 +1,5 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; A wrong-arity call in a cond test must also fail closed.
+(memory 1)
+(defun callee (a b) (+ a b))
+(defun bad-cond (n) (cond ((callee n) 1) (else 2)))

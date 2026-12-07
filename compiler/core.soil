@@ -1101,6 +1101,99 @@
     ((= name (str (first names))) index)
     (else (wasm/index-of name (rest names) (+ index 1)))))
 
+;;; Compile-time call-arity validation. The backend is stack-based, so a call
+;;; with the wrong number of operands is well-formed WebAssembly text but an
+;;; invalid binary. Catch it before emission, with the function name and both
+;;; arities, instead of emitting a module that only `wasm-tools validate` rejects.
+(defun wasm/import-signature (form)
+  (list (wasm/import-name form) (wasm/count (nth 3 form))))
+
+(defun wasm/import-signatures (imports)
+  (if (nil? imports)
+      nil
+      (cons (wasm/import-signature (first imports))
+            (wasm/import-signatures (rest imports)))))
+
+(defun wasm/defun-signature (form)
+  (list (str (nth 1 form)) (wasm/count (nth 2 form))))
+
+(defun wasm/defun-signatures (defuns)
+  (if (nil? defuns)
+      nil
+      (cons (wasm/defun-signature (first defuns))
+            (wasm/defun-signatures (rest defuns)))))
+
+(defun wasm/signatures (imports defuns)
+  (append (wasm/import-signatures imports)
+          (wasm/defun-signatures defuns)))
+
+(defun wasm/signature-of (name sigs)
+  (cond
+    ((nil? sigs) nil)
+    ((= name (first (first sigs))) (nth 1 (first sigs)))
+    (else (wasm/signature-of name (rest sigs)))))
+
+(defun wasm/check-arity-list (items sigs)
+  (if (nil? items)
+      nil
+      (let ((bad (wasm/check-arity (first items) sigs)))
+        (if (nil? bad)
+            (wasm/check-arity-list (rest items) sigs)
+            bad))))
+
+(defun wasm/check-arity (form sigs)
+  (cond
+    ((atom form) nil)
+    ((= (wasm/head form) "quote") nil)
+    ((= (wasm/head form) "defun")
+      (wasm/check-arity-list (drop 3 form) sigs))
+    ((= (wasm/head form) "let")
+      (let ((bad (wasm/check-binding-values (nth 1 form) sigs)))
+        (if (nil? bad)
+            (wasm/check-arity (nth 2 form) sigs)
+            bad)))
+    ((= (wasm/head form) "cond")
+      (wasm/check-cond (rest form) sigs))
+    (else
+      (let ((expected (wasm/signature-of (wasm/head form) sigs)))
+        (if (nil? expected)
+            (wasm/check-arity-list (rest form) sigs)
+            (if (= (wasm/count (rest form)) expected)
+                (wasm/check-arity-list (rest form) sigs)
+                (str "call arity: " (wasm/head form)
+                     " expects " expected " args, got "
+                     (wasm/count (rest form)))))))))
+
+(defun wasm/check-cond (clauses sigs)
+  (if (nil? clauses)
+      nil
+      (let ((clause (first clauses)))
+        (let ((bad (if (= (wasm/head clause) "else")
+                       nil
+                       (wasm/check-arity (first clause) sigs))))
+          (if (nil? bad)
+              (let ((bad (wasm/check-arity-list (rest clause) sigs)))
+                (if (nil? bad)
+                    (wasm/check-cond (rest clauses) sigs)
+                    bad))
+              bad)))))
+
+(defun wasm/check-binding-values (bindings sigs)
+  (if (nil? bindings)
+      nil
+      (let ((bad (wasm/check-arity (nth 1 (first bindings)) sigs)))
+        (if (nil? bad)
+            (wasm/check-binding-values (rest bindings) sigs)
+            bad))))
+
+(defun wasm/check-forms (forms sigs)
+  (if (nil? forms)
+      nil
+      (let ((bad (wasm/check-arity (first forms) sigs)))
+        (if (nil? bad)
+            (wasm/check-forms (rest forms) sigs)
+            bad))))
+
 (defun wasm/string-atom? (expr)
   (and (atom expr)
        (not (symbol? expr))
@@ -1544,27 +1637,34 @@
       (cons (str (nth 1 (first defuns)))
             (wasm/defun-names (rest defuns)))))
 
+(defun wasm/compile-forms (forms imports defuns names)
+  (let ((consts (wasm/consts forms)))
+    (let ((types (wasm/counted (+ (wasm/count imports) (wasm/count defuns))
+                               (wasm/types-all imports defuns))))
+      (let ((indices (wasm/counted (length defuns)
+                                   (wasm/function-indices (wasm/count imports) (wasm/count defuns)))))
+        (let ((exports (wasm/counted (length defuns)
+                                     (wasm/exports defuns 0 (wasm/count imports)))))
+          (let ((bodies (wasm/counted (length defuns)
+                                      (wasm/bodies defuns names consts))))
+            (wasm/cat
+              (list (list 0 97 115 109 1 0 0 0)
+                (wasm/section 1 types)
+                (wasm/import-section imports)
+                (wasm/section 3 indices)
+                (wasm/memory-section forms)
+                (wasm/global-section forms)
+                (wasm/section 7 exports)
+                (wasm/section 10 bodies)))))))))
+
 (defun wasm/compile-source (source)
   (let ((forms (wasm/expand-forms (read source))))
     (let ((imports (wasm/imports forms)))
       (let ((defuns (wasm/defuns forms)))
         (let ((names (append (wasm/import-names imports)
                              (wasm/defun-names defuns))))
-          (let ((consts (wasm/consts forms)))
-            (let ((types (wasm/counted (+ (wasm/count imports) (wasm/count defuns))
-                                       (wasm/types-all imports defuns))))
-              (let ((indices (wasm/counted (length defuns)
-                                           (wasm/function-indices (wasm/count imports) (wasm/count defuns)))))
-                (let ((exports (wasm/counted (length defuns)
-                                             (wasm/exports defuns 0 (wasm/count imports)))))
-                  (let ((bodies (wasm/counted (length defuns)
-                                              (wasm/bodies defuns names consts))))
-                    (wasm/cat
-                      (list (list 0 97 115 109 1 0 0 0)
-                        (wasm/section 1 types)
-                        (wasm/import-section imports)
-                        (wasm/section 3 indices)
-                        (wasm/memory-section forms)
-                        (wasm/global-section forms)
-                        (wasm/section 7 exports)
-                        (wasm/section 10 bodies)))))))))))))
+          (let ((sigs (wasm/signatures imports defuns)))
+            (let ((arity-error (wasm/check-forms forms sigs)))
+              (if (nil? arity-error)
+                  (wasm/compile-forms forms imports defuns names)
+                  (begin (eprintln arity-error) nil)))))))))

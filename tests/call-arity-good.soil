@@ -1,0 +1,5 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Positive regression for the compiler's call-arity invariant.
+(memory 1)
+(defun callee (a b) (+ a b))
+(defun good () (callee 20 22))
