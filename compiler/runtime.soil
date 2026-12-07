@@ -25,12 +25,19 @@
 ;;; in the stage-3 compiler stay below it, which gives `str` a conservative
 ;;; string-vs-number test without changing the object ABI.
 (defconst rt/heap-base 32768)
+(defconst rt/heap-limit 536870912)
 
 (defun rt/alloc (bytes)
   (let ((ptr (global.get 0)))
     (begin
       (global.set 0 (+ ptr bytes))
       (+ (rt/handle-base) ptr))))
+
+(defun rt/alloc-checked (bytes)
+  (let ((ptr (global.get 0)))
+    (if (or (< bytes 1) (> bytes (- (bit-shl 1 29) ptr)))
+        (list (list :err "resource-exhausted"))
+        (list (list :ok (rt/alloc bytes))))))
 
 (defun rt/handle-base () (bit-shl 1 40))
 (defun rt/handle-span () (bit-shl 1 32))
