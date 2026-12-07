@@ -10,6 +10,7 @@ These run without Loam:
 - `tend.soil` — `tools/tend`
 - `lsp.soil` — `tools/lsp`
 - `devex.soil` — `tools/devex` protocol, inspector, observers, conditions
+- `presentation.soil` — optional bounded presentation descriptors and fallbacks
 
 ## Loam-host corpus
 

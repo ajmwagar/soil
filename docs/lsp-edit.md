@@ -71,7 +71,9 @@ These call the same analyzer. The REPL does not run a JSON-RPC server.
 `tools/devex/` provides the non-JSON path used by the REPL, inspector, and
 scripted clients: line-oriented `(request ...)` / `(response ...)` forms,
 Smalltalk-style value inspectors and local observers, and structured conditions
-with `abort`/`retry` restarts. Neovim still uses the LSP modules above.
+with `abort`/`retry` restarts. Optional REPL presentation values use the same
+native data boundary; see [`presentation.md`](presentation.md). Neovim still uses
+the LSP modules above.
 
 ## Still deferred
 

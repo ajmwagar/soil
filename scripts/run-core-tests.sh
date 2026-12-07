@@ -76,6 +76,7 @@ TESTS=(
   tests/inference/stream.soil
   tests/vitals.soil
   tests/diagnostics.soil
+  tests/presentation.soil
 )
 
 base_files() {
@@ -97,6 +98,7 @@ test_files() {
       printf '%s\n' tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/workspace.soil tools/lsp/analyze.soil
       printf '%s\n' std/loam/edit-lsp.soil
       ;;
+    tests/presentation.soil) printf '%s\n' tools/devex/presentation.soil ;;
   esac
   printf '%s\n' "$test_file"
 }
