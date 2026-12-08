@@ -1,0 +1,9 @@
+{
+ "argv": [
+  "python3",
+  "-m",
+  "integrations.jupyter.soil_kernel"
+ ],
+ "display_name": "Soil",
+ "language": "soil"
+}
