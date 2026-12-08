@@ -69,6 +69,41 @@ def _now_ms() -> int:
     return int(time.time() * 1000)
 
 
+def read_image_link(project: str, desktop: str = "fpl", *, root: str | None = None,
+                    vfs_bin: str | None = None) -> dict[str, Any]:
+    """Read the existing DevEx VFS project->image reference. It is not an ACL."""
+    if not project or "/" in project:
+        raise NamedImageError(f"invalid project name {project!r}")
+    root = root or os.environ.get("LOAM_VFS_ROOT", "/home/ajmwagar/.local/share/fungos/desktops/fpl")
+    vfs_bin = vfs_bin or os.environ.get("FUNGOS_VFS_BIN") or shutil.which("fungos-vfs")
+    if vfs_bin is None:
+        pinned = Path("/home/ajmwagar/.local/bin/fungos-vfs")
+        vfs_bin = str(pinned) if pinned.exists() else "fungos-vfs"
+    path = f"projects/{desktop}/{project}/image-links.json"
+    try:
+        result = subprocess.run(
+            [vfs_bin, "get", path, "--root", root], capture_output=True, text=True, timeout=20
+        )
+    except Exception as error:
+        raise NamedImageError(f"read image link: {type(error).__name__}: {error}") from error
+    if result.returncode != 0:
+        raise NamedImageError((result.stderr or result.stdout or "image link read failed").strip())
+    try:
+        value = json.loads(result.stdout)
+    except ValueError as error:
+        raise NamedImageError("image link is not JSON") from error
+    if value.get("schema") != "mycelium.project_image_link.v1":
+        raise NamedImageError("image link has an unexpected schema")
+    if value.get("project") != project:
+        raise NamedImageError("image link project does not match the declaration")
+    if value.get("desktop") != desktop:
+        raise NamedImageError("image link desktop does not match the declaration")
+    if value.get("grants_access") is not False:
+        raise NamedImageError("image link must not grant access")
+    value["_vfs_path"] = f"vfs://{desktop}/{path}"
+    return value
+
+
 @dataclass
 class ImageHandle:
     """A local, non-owning attachment to one shared Loam image."""
@@ -85,6 +120,8 @@ class ImageHandle:
     epoch: str
     pid: int | None
     mode: str
+    generation: int | None = None
+    metadata: dict[str, Any] = field(default_factory=dict)
     created: bool = False
     _closed: bool = field(default=False, init=False)
 
@@ -116,7 +153,19 @@ class ImageHandle:
             )
         return data
 
-    def evaluate(self, source: str, allow_mutation: bool | None = None) -> ImageResult:
+    def refresh(self) -> dict[str, Any]:
+        self._open()
+        data = self.manager.status(self.image_id)
+        if data is None:
+            raise StaleImageHandle(f"image {self.image_id!r} is gone; reacquire explicitly")
+        self.manager.assert_compatible(self, data)
+        self.epoch = self.manager.epoch(data)
+        self.generation = (data.get("view") or {}).get("generation")
+        self.pid = (data.get("view") or {}).get("pid")
+        return data
+
+    def evaluate(self, source: str, allow_mutation: bool | None = None,
+                 expected_generation: int | None = None) -> ImageResult:
         self._open()
         # Check the live image identity/ACL before each call. The external
         # runtime request itself still has no actor field; this is the strongest
@@ -138,6 +187,7 @@ class ImageHandle:
             loamd=self.manager.loamd,
             allow_mutation=allow_mutation,
             timeout=self.manager.timeout,
+            expected_generation=expected_generation,
         )
 
     def load(self, path: str) -> dict[str, Any]:
@@ -419,6 +469,44 @@ class NamedImageManager:
                 plan=plan,
             )
 
+    def bind_existing(
+        self,
+        name: str,
+        image_id: str,
+        spore: str,
+        *,
+        context: str | None = None,
+        expected_generation: int | None = None,
+        link: dict[str, Any] | None = None,
+    ) -> ImageHandle:
+        """Attach to an already-running image; never start, stop, or register it."""
+        spore = str(Path(spore).resolve())
+        status = self.status(image_id)
+        if status is None:
+            raise NamedImageError(f"existing image {image_id!r} is not running")
+        view = status.get("view") or {}
+        if (view.get("context") or self.context) != (context or self.context):
+            raise ImageMismatch(
+                f"image context {view.get('context')!r} does not match {context or self.context!r}"
+            )
+        if expected_generation is not None and view.get("generation") != expected_generation:
+            raise StaleImageHandle(
+                f"stale image generation: expected {expected_generation}, "
+                f"current {view.get('generation')}"
+            )
+        handle = self._handle(name, image_id, spore, "persistent", status, created=False)
+        self.assert_compatible(handle, status)
+        if link is not None:
+            if link.get("image") != image_id:
+                raise ImageMismatch("VFS image link does not name this image")
+            handle.metadata.update({
+                "link_path": link.get("_vfs_path"),
+                "project": link.get("project"),
+                "task": link.get("task"),
+                "grants_access": link.get("grants_access"),
+            })
+        return handle
+
     def _start_and_handle(
         self,
         *,
@@ -473,6 +561,7 @@ class NamedImageManager:
             epoch=self.epoch(status),
             pid=view.get("pid"),
             mode=str(view.get("mode") or "external"),
+            generation=view.get("generation"),
             created=created,
         )
 

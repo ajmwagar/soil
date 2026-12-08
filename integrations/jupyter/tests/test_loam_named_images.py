@@ -56,7 +56,7 @@ def fake_loamd(tmp):
             state["seq"] += 1
             state["images"][image_id] = {
                 "id": image_id, "spore": spore, "started_ms": __import__("time").time_ns() // 1_000_000,
-                "mode": "external", "pid": 5000 + state["seq"], "generation": None,
+                "mode": "native", "pid": 5000 + state["seq"], "generation": 1,
                 "imports": [], "refused": [], "context": context,
                 "principal_actor": "avery@fpl.dev", "principal_kind": "person",
                 "records_book": None, "records_root": None, "vfs_root": None,
@@ -72,6 +72,18 @@ def fake_loamd(tmp):
                 emit({"ok": False, "error": "unknown image %r" % image_id})
             if actor != "avery@fpl.dev":
                 emit({"ok": False, "error": 'image repl is not authorized for actor "%s"' % actor})
+            expect = None
+            if "--expect" in args:
+                expect = int(args[args.index("--expect") + 1])
+            if source.startswith("(patch "):
+                if expect is not None and expect != found.get("generation"):
+                    emit({"ok": False, "error": "stale image generation: expected %s, current %s" %
+                          (expect, found.get("generation"))})
+                found["generation"] = found.get("generation", 1) + 1
+                found["handler"] = {"calls": 0, "last_patch_actor": actor, "override_value": 7}
+                state_path.write_text(json.dumps(state))
+                emit({"ok": True, "data": {"ok": True, "result": {"generation": found["generation"],
+                      "handler": found["handler"]}}})
             if source == "(loam/image reload)":
                 emit({"ok": False, "error": "reload is not implemented in the in-memory image"})
             if source.startswith("(loam/image "):
@@ -159,6 +171,47 @@ class NamedImageTest(unittest.TestCase):
         wrong = self.manager(actor="other@fpl.dev")
         with self.assertRaises(named.ImageMismatch):
             wrong.acquire("proof/state", str(self.spore))
+
+    def test_bind_existing_never_starts_and_generation_cas(self):
+        creator = self.manager()
+        made = creator.acquire("proof/state", str(self.spore))
+        before = self.state.read_text()
+        bound = self.manager().bind_existing(
+            "desktop/dev", made.image_id, str(self.spore), context="live-dev",
+            expected_generation=1,
+        )
+        self.assertFalse(bound.created)
+        self.assertEqual(bound.generation, 1)
+        self.assertEqual(before, self.state.read_text())
+        first = bound.evaluate("(patch record-count 7)", allow_mutation=True,
+                               expected_generation=bound.generation)
+        self.assertTrue(first.ok)
+        bound.refresh()
+        self.assertEqual(bound.generation, 2)
+        stale = bound.evaluate("(patch record-count 8)", allow_mutation=True,
+                               expected_generation=1)
+        self.assertFalse(stale.ok)
+        self.assertIn("stale image generation", stale.error)
+
+    def test_read_dev_vfs_image_link_is_not_access(self):
+        root = Path(self.tmp.name) / "vfs"
+        (root / "projects/fpl/mycelium").mkdir(parents=True)
+        payload = {"schema": "mycelium.project_image_link.v1", "desktop": "fpl",
+                   "project": "mycelium", "task": "mycelium-3iy2", "image": "dev",
+                   "grants_access": False}
+        (root / "projects/fpl/mycelium/image-links.json").write_text(json.dumps(payload))
+        vfs = Path(self.tmp.name) / "fungos-vfs"
+        vfs.write_text(textwrap.dedent('''\
+            #!/usr/bin/env python3
+            import pathlib, sys
+            root = pathlib.Path(sys.argv[sys.argv.index("--root") + 1])
+            print((root / sys.argv[2]).read_text())
+        '''))
+        vfs.chmod(vfs.stat().st_mode | stat.S_IXUSR)
+        link = named.read_image_link("mycelium", "fpl", root=str(root), vfs_bin=str(vfs))
+        self.assertEqual(link["image"], "dev")
+        self.assertFalse(link["grants_access"])
+        self.assertEqual(link["_vfs_path"], "vfs://fpl/projects/fpl/mycelium/image-links.json")
 
     def test_manifest_change_after_start_is_explicit(self):
         h = self.manager().acquire("proof/state", str(self.spore))

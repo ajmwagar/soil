@@ -9,7 +9,8 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | Core | `https://jupyter.fpl.dev/lab/tree/workbench/Core.ipynb` | live Soil |
 | Present | `https://jupyter.fpl.dev/lab/tree/workbench/Present.ipynb` | live Soil |
 | Signal | `https://jupyter.fpl.dev/lab/tree/workbench/Signal.ipynb` | live Soil |
-| LoamSession | `https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb` | live external core/image |
+| LoamSession | `https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb` | existing Desktop native image |
+| WorktreeImage | `https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb` | isolated worktree patch/call |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -17,30 +18,25 @@ a function of editable `scale` produces an in-memory list, and `p:plot*` derives
 the SVG directly from it. No VFS artifact read, external data, hardcoded row, or
 Python computation is used.
 
-`LoamSession` is a declarative **named image** journal. Its folded declaration
-resolves `journals/loam-session` inside Desktop `fpl` / project `journals` /
-execution `live-dev` to one stable image id. The kernelspec acquires or attaches
-that id through the existing `loamd` external-image lifecycle; creation is
-single-flight and an existing image is checked for spore, actor, context, grants
-and manifest/lock freshness before reuse. The setup also shows the live status
-cell, so the resolved image/session is visible without a separate command.
+`LoamSession` binds the named declaration to the existing Desktop image through
+the canonical DevEx VFS link (`projects/fpl/mycelium/image-links.json`,
+`grants_access:false`) and the existing `mycelium.jupyter.image_picker.policy.v1`
+scopes. It is bind-only: no image is started, stopped, registered, or promoted.
+The folded setup also records the worktree lineage checkpoint, Tend manifest
+context, and Gitmycd source-evidence policy. Actual cells show `(inspect)`
+generation 1, `(call)` probe 0, local detach, reconnect to the same `dev` image
+and generation 1, then the typed gap: native `loamd` rejects arbitrary Soil
+source with `unsupported image repl command`. It does not treat patch as eval.
 
-The handle is local and RAII: detach/close releases only that client. The shared
-persistent image keeps running for other Jupyter, REPL or agent clients. The
-current external `core/image` runtime has no idle/lease expiry, generation
-counter, fork, or in-image dependency reload, so those controls fail closed;
-it supports status/inspect, checkpoint (the canonical loaded-source snapshot),
-restore/load, reload (reported unimplemented), and destructive reset via
-`stop` + `start`. Reset requires a configured grant, expected `started_ms:pid`
-epoch CAS, and explicit shared-state confirmation. A stale handle rejects with a
-typed `LoamImageStale` error; `(loam/image reattach)` is the explicit recovery.
-
-Actual proof: two Jupyter kernels attach the same named image, a definition in
-one is read in the other, one detaches and the other still evaluates, an
-authorized reset increments the epoch, the old client is rejected, explicit
-reattach works, and a different actor gets `ImageMismatch`. The notebook leaves
-`live/version` at `2` and the same image returns `2` through `loamd image eval`.
-The diagnostic cell returns the typed `unterminated list at byte 15` error.
+`WorktreeImage` binds the existing isolated native patch lane `journals-wt-a` /
+`iso-a` and the actual isolated worktree checkpoint
+(`vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json`, base
+`dabe2f20…`, worktree `4bfd717c…`, VFS delta `app.soil`). Its cells show inspect
+generation 1, a patch sent with expected generation 1 advancing to generation 2
+(`override_value=7`), `(call)` observing probe 7, and inspect at generation 2.
+This is bounded sequential safe-point patch/call, not arbitrary eval, not
+blue/green, and not automatic promotion. A separate two-client runtime check
+proves the stale CAS refusal: expected 2, current 3.
 
 GPU, Mu, and Inference are deliberately **not published** as journals:
 GPU lacks an authorized canonical `wasi:webgpu` host grant/dispatch; Mu still needs the richer same-image UI/event layer; Inference has no authorized

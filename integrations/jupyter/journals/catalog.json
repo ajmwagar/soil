@@ -82,44 +82,121 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "81efdd17d1bf76168cb8ced7eb5abf530b9f8ae19f202455c8e49fd9f3f61420",
+      "executed_sha256": "00d10421f5252216f4703c315731ebdac14340a196151963e8926cea856f8dcc",
+      "gitmyc": {
+        "automatic_promotion": false,
+        "mode": "pinned-commit-evidence",
+        "repo": "mycelium-linux/mycelium"
+      },
       "id": "LoamSession",
       "image": {
-        "actor": "avery@fpl.dev",
-        "context": "live-dev",
-        "handle": "raii-local",
-        "id": "soilimg-fpl-journals-loam-session-6866821cc1c8cc7d",
-        "mode": "external",
+        "bind": "existing",
+        "context": "fpl-dev",
+        "desktop": "fpl",
+        "generation": 1,
+        "id": "dev",
+        "link": "vfs://fpl/projects/fpl/mycelium/image-links.json",
+        "link_grants_access": false,
+        "mode": "native",
         "name": "journals/loam-session",
-        "policy": "persistent",
-        "reset": "grant+epoch+confirm",
-        "scope": {
-          "desktop": "fpl",
-          "execution": "live-dev",
-          "project": "journals"
-        },
-        "source": "core/image+tools/image/main"
+        "project": "mycelium",
+        "scopes": [
+          "inspect",
+          "call"
+        ],
+        "task": "mycelium-3iy2"
       },
-      "kind": "live-loam-external-core-image",
+      "kind": "live-loam-native-desktop-bind",
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
-      "source_sha256": "7fb8be362bad24d76118d39956bbf5ee7e683a5930a06fda2ae590e9872e67cc",
+      "source_sha256": "77d89df673d52715a7a4611a9092c6f4b58e238d3d4c4950b13f675912d16883",
+      "tend": {
+        "context": "journals/execute",
+        "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
+        "manifest_sha256": "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa"
+      },
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb",
       "verified": {
-        "code_cells": 6,
-        "detach_survives": true,
-        "negative_acl": "ImageMismatch",
-        "reattach": true,
-        "reset_stale_rejected": true,
-        "same_image_repl": "2",
-        "status": "ok",
-        "two_clients": "shared",
-        "values": [
-          "nil",
-          "1",
-          "nil",
-          "2",
-          "(err ((:kind \"load\") (:message \"unterminated list at byte 15\")))"
-        ]
+        "arbitrary_eval": "unsupported image repl command",
+        "call_probe": 0,
+        "code_cells": 5,
+        "detach_reconnect_generation": 1,
+        "inspect_generation": 1,
+        "status": "ok"
+      },
+      "worktree": {
+        "base_commit": "dabe2f205a689ddc3262db5107c3c3b7d279c8dd",
+        "checkpoint": "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json",
+        "checkpoint_blake3": "blake3:9bcbdb2db155915d4cc68ae22fcd21eda1be05c0d4a3a9c3e662d96c4d773d54",
+        "instance": "4696f22e14c3ad7d",
+        "runtime": "isolated core/image",
+        "vfs_delta": [
+          "app.soil"
+        ],
+        "worktree_commit": "4bfd717c3da0173d9450a9e78ec75d990d40f91a"
+      }
+    },
+    {
+      "cell_ids": [
+        "wt-setup",
+        "wt-inspect-1",
+        "wt-patch",
+        "wt-call",
+        "wt-inspect-2",
+        "wt-proof"
+      ],
+      "executed": "workbench/WorktreeImage.ipynb",
+      "executed_sha256": "1fd5aca470a632d741a9db9be0c4f4bbcfe49852c9440f8ef9a9dbd522f28b10",
+      "gitmyc": {
+        "automatic_promotion": false,
+        "mode": "pinned-commit-evidence",
+        "repo": "mycelium-linux/mycelium"
+      },
+      "id": "WorktreeImage",
+      "image": {
+        "bind": "existing",
+        "context": "iso-a",
+        "desktop": "fpl",
+        "id": "journals-wt-a",
+        "mode": "native",
+        "name": "journals/loam-worktree-a",
+        "project": "mycelium",
+        "scopes": [
+          "inspect",
+          "call",
+          "patch",
+          "activate",
+          "rollback"
+        ],
+        "task": "mycelium-3iy2"
+      },
+      "kind": "live-loam-native-worktree-patch",
+      "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
+      "source_sha256": "e919086277e9f5ec3537aa86f8efa0a111618cfad8cb4fefb3932a253a234c12",
+      "tend": {
+        "context": "journals/execute",
+        "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
+        "manifest_sha256": "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa"
+      },
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb",
+      "verified": {
+        "call_probe": 7,
+        "code_cells": 4,
+        "generation_after": 2,
+        "generation_before": 1,
+        "patch_expected_generation": 1,
+        "stale_cas": "expected 2, current 3",
+        "status": "ok"
+      },
+      "worktree": {
+        "base_commit": "dabe2f205a689ddc3262db5107c3c3b7d279c8dd",
+        "checkpoint": "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json",
+        "checkpoint_blake3": "blake3:9bcbdb2db155915d4cc68ae22fcd21eda1be05c0d4a3a9c3e662d96c4d773d54",
+        "instance": "4696f22e14c3ad7d",
+        "runtime": "isolated core/image",
+        "vfs_delta": [
+          "app.soil"
+        ],
+        "worktree_commit": "4bfd717c3da0173d9450a9e78ec75d990d40f91a"
       }
     }
   ],
@@ -141,7 +218,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "7611e2bc45b4",
+  "source_revision": "WORKTREE_PENDING_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"

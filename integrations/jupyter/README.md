@@ -80,6 +80,15 @@ destructive `stop`+`start`, not a fake generation: it requires
 `started_ms:pid` epoch, and `confirm=True`. Stale handles reject with
 `LoamImageStale`; `(loam/image reattach)` explicitly reacquires.
 
+Existing Desktop/worktree images are bind-only. Set `LOAM_IMAGE_BIND_EXISTING=1`
+with `LOAM_IMAGE_ID`, `LOAM_IMAGE_CONTEXT`, and optional
+`LOAM_IMAGE_LINK_PROJECT`; the kernel reads the existing DevEx VFS link, validates
+that it names the same image and does not grant access, and binds without
+start/stop/registration. Native `inspect`/`call`/bounded `patch` show the actual
+generation. A patch is sent with the handle's expected generation and the handle
+refreshes only after success; a stale expected generation is rejected by the
+runtime `image generation CAS`. This is still not arbitrary Soil eval.
+
 Control cells use the small host-side translation over canonical ops:
 
 ```text

@@ -48,6 +48,9 @@ IMAGE_NAME = os.environ.get("LOAM_IMAGE_NAME", "")
 IMAGE_SPORE = os.environ.get("LOAM_IMAGE_SPORE", "")
 IMAGE_POLICY = os.environ.get("LOAM_IMAGE_POLICY", "persistent")
 IMAGE_CREATE = os.environ.get("LOAM_IMAGE_CREATE", "1") == "1"
+IMAGE_BIND_EXISTING = os.environ.get("LOAM_IMAGE_BIND_EXISTING", "0") == "1"
+IMAGE_LINK_PROJECT = os.environ.get("LOAM_IMAGE_LINK_PROJECT", "")
+IMAGE_WORKTREE_RECEIPT = os.environ.get("LOAM_IMAGE_WORKTREE_RECEIPT", "")
 NAMED_HANDLE = None
 NAMED_MANAGER = None
 MUTATION_RE = re.compile(
@@ -66,11 +69,15 @@ def mutation_command(source):
     return MUTATION_RE.match(source or "") is not None
 
 
-def image_eval_argv(source, image_id=None, actor=None, socket=None, loamd=None):
-    return [
+def image_eval_argv(source, image_id=None, actor=None, socket=None, loamd=None,
+                    expected_generation=None):
+    argv = [
         loamd or LOAMD, "image", "eval", image_id or IMAGE_ID, source,
         "--actor", actor or ACTOR, "--socket", socket or SOCKET,
     ]
+    if expected_generation is not None:
+        argv += ["--expect", str(expected_generation)]
+    return argv
 
 
 def ensure_named_image():
@@ -84,17 +91,34 @@ def ensure_named_image():
         return NAMED_HANDLE
     if not NAMED_IMAGES:
         raise RuntimeError("loam_named_images is unavailable in this kernel installation")
+    try:
+        from loam_named_images import read_image_link
+    except ImportError:  # pragma: no cover
+        read_image_link = None
     NAMED_MANAGER = NamedImageManager(
         loamd=LOAMD, socket=SOCKET, actor=ACTOR, context=CONTEXT, desktop=DESKTOP,
     )
-    NAMED_HANDLE = NAMED_MANAGER.acquire(
-        IMAGE_NAME, IMAGE_SPORE, policy=IMAGE_POLICY, create=IMAGE_CREATE,
-    )
+    if IMAGE_BIND_EXISTING:
+        link = None
+        if IMAGE_LINK_PROJECT and read_image_link:
+            link = read_image_link(IMAGE_LINK_PROJECT, DESKTOP or "fpl")
+        NAMED_HANDLE = NAMED_MANAGER.bind_existing(
+            IMAGE_NAME or IMAGE_ID, IMAGE_ID, IMAGE_SPORE,
+            context=CONTEXT, link=link,
+            expected_generation=(int(os.environ["LOAM_IMAGE_EXPECT_GENERATION"])
+                                 if os.environ.get("LOAM_IMAGE_EXPECT_GENERATION") else None),
+        )
+        if IMAGE_WORKTREE_RECEIPT:
+            NAMED_HANDLE.metadata["worktree_receipt"] = IMAGE_WORKTREE_RECEIPT
+    else:
+        NAMED_HANDLE = NAMED_MANAGER.acquire(
+            IMAGE_NAME, IMAGE_SPORE, policy=IMAGE_POLICY, create=IMAGE_CREATE,
+        )
     return NAMED_HANDLE
 
 
 def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
-                  allow_mutation=None, timeout=20):
+                  allow_mutation=None, timeout=20, expected_generation=None):
     """Run one closed image-REPL cell through the existing loamd runtime."""
     handle = ensure_named_image()
     image_id = image_id or (handle.image_id if handle else None) or IMAGE_ID
@@ -110,7 +134,7 @@ def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
         )
     try:
         result = subprocess.run(
-            image_eval_argv(source, image_id, actor, socket, loamd),
+            image_eval_argv(source, image_id, actor, socket, loamd, expected_generation),
             capture_output=True, text=True, timeout=timeout,
         )
     except Exception as error:
@@ -189,7 +213,14 @@ class LoamImageKernel(Kernel):
                     # The handle checks the current epoch and principal before
                     # every cell, so a detached/reset handle is rejected. Controls
                     # still travel through the one canonical core/image server.
-                    result = active_handle.evaluate(code, allow_mutation=ALLOW_MUTATION)
+                    expected = None
+                    if mutation_command(code) and active_handle.generation is not None:
+                        expected = active_handle.generation
+                    result = active_handle.evaluate(
+                        code, allow_mutation=ALLOW_MUTATION, expected_generation=expected
+                    )
+                    if result.ok and mutation_command(code):
+                        active_handle.refresh()
                 else:
                     result = execute_image(code)
         except Exception as error:
