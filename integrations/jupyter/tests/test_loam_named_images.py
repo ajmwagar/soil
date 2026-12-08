@@ -230,6 +230,18 @@ class NamedImageTest(unittest.TestCase):
         self.assertEqual(len({h.image_id for h in handles}), 1)
         self.assertEqual(sum(1 for h in handles if h.created), 1)
 
+    def test_authored_image_declarations_parse_with_canonical_reader(self):
+        from canonical_kernel import parse_sexp
+        text = (Path(__file__).resolve().parents[1] / "journals/images.soil").read_text()
+        tree = parse_sexp("(begin\n" + text + "\n)")
+        bindings = [item for item in tree[1:] if item[0] == "image-binding"]
+        self.assertEqual(len(bindings), 2)
+        def field(node, key):
+            return next(item[1] for item in node if isinstance(item, list) and item[0] == key)
+        names = [field(item, "name") for item in bindings]
+        self.assertEqual(names, ["journals/loam-session", "journals/loam-worktree-a"])
+        self.assertTrue(all(isinstance(item, list) for item in bindings))
+
     def test_control_protocol_is_not_an_evaluator(self):
         self.assertEqual(
             adapter.control_request('(loam/image checkpoint "x/y.soil")', "s"),

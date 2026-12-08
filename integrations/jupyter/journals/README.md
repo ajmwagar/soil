@@ -1,5 +1,8 @@
 # Stable canonical workbench journals
 
+Stable image associations are authored in `images.soil` using the one image
+primitive; JSON remains the existing `image-links.json`/notebook interchange.
+
 Stable source journals live in this directory. Executed copies live under the
 Jupyter root `workbench/` and are referenced by `catalog.json`. Existing
 numbered/user notebooks are retained in place; nothing is moved or deleted.

@@ -1,0 +1,73 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Authored image associations for the stable Journals.
+;
+; There is one image primitive. Desktop, worktree, Journal, agent and service
+; consumers differ by association, policy, grants and placement, not by image
+; type. The existing projects/*/image-links.json files remain the persisted
+; compatibility/interchange association; this declaration adds no registry and
+; no format migration.
+
+(image-binding
+  (schema 1)
+  (name "journals/loam-session")
+  (project "mycelium")
+  (task "mycelium-3iy2")
+  (association
+    (kind "desktop")
+    (desktop "fpl")
+    (image "dev")
+    (context "fpl-dev")
+    (link "vfs://fpl/projects/fpl/mycelium/image-links.json")
+    (grants-access #f))
+  (worktree
+    (checkpoint "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json")
+    (instance "4696f22e14c3ad7d")
+    (base-commit "dabe2f205a689ddc3262db5107c3c3b7d279c8dd")
+    (worktree-commit "4bfd717c3da0173d9450a9e78ec75d990d40f91a")
+    (vfs-delta "app.soil"))
+  (policy
+    (environment "dev")
+    (allowed-actions "inspect" "call")
+    (allow-prod #f))
+  (placement (desktop "fpl"))
+  (tend
+    (context "journals/execute")
+    (manifest-sha256 "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa")
+    (library-sha256 "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a"))
+  (gitmyc
+    (repo "ajmwagar/theseus")
+    (commit "6971f0890b1fed1301b9351840204dd4752009b0")
+    (verify "ok")
+    (automatic-promotion #f)))
+
+(image-binding
+  (schema 1)
+  (name "journals/loam-worktree-a")
+  (project "mycelium")
+  (task "mycelium-3iy2")
+  (association
+    (kind "worktree")
+    (desktop "fpl")
+    (image "journals-wt-a")
+    (context "iso-a")
+    (checkpoint "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json")
+    (grants-access #f))
+  (worktree
+    (instance "4696f22e14c3ad7d")
+    (base-commit "dabe2f205a689ddc3262db5107c3c3b7d279c8dd")
+    (worktree-commit "4bfd717c3da0173d9450a9e78ec75d990d40f91a")
+    (vfs-delta "app.soil"))
+  (policy
+    (environment "dev")
+    (allowed-actions "inspect" "call" "patch")
+    (allow-prod #f))
+  (placement (desktop "fpl"))
+  (tend
+    (context "journals/execute")
+    (manifest-sha256 "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa")
+    (library-sha256 "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a"))
+  (gitmyc
+    (repo "ajmwagar/theseus")
+    (commit "6971f0890b1fed1301b9351840204dd4752009b0")
+    (verify "ok")
+    (automatic-promotion #f)))
