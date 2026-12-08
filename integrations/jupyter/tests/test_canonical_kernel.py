@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Real jupyter_client test for the canonical typed-execution kernel.
+
+This test installs a temporary kernelspec pointing at the canonical launcher
+and drives the actual Jupyter message protocol. It requires jupyter_client,
+the canonical Soil source worktree, wasmtime, and soil-wasm.wasm.
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+CANONICAL_ROOT = os.environ.get("SOIL_CANONICAL_ROOT", os.path.expanduser(
+    "~/work/jupyter-soil-501257e2"))
+WASM = os.environ.get("SOIL_WASM", os.path.expanduser(
+    "~/src/soil-rust-pilot/target/wasm32-wasip2/release/soil-wasm.wasm"))
+WASMTIME = os.environ.get("SOIL_WASMTIME") or os.path.expanduser(
+    "~/.local/opt/wasmtime-v48/wasmtime")
+
+try:
+    from jupyter_client import KernelManager
+except ImportError:  # pragma: no cover
+    KernelManager = None
+
+READY = (
+    KernelManager is not None
+    and os.access(WASMTIME, os.X_OK)
+    and os.path.exists(WASM)
+    and os.path.exists(os.path.join(CANONICAL_ROOT, "core/repl.soil"))
+)
+
+
+@unittest.skipUnless(READY, "jupyter_client/canonical soil source/runner unavailable")
+class CanonicalKernelTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory(prefix="soil-canonical-kernel-")
+        data = Path(cls.tmp.name)
+        spec = data / "kernels" / "soil-canonical"
+        spec.mkdir(parents=True)
+        for name in ("kernel.json", "canonical_launch.py", "canonical_kernel.py"):
+            shutil.copy2(ROOT / name, spec / name)
+        json.loads((spec / "kernel.json").read_text())
+        cls.env_backup = os.environ.get("JUPYTER_PATH")
+        os.environ["JUPYTER_PATH"] = str(data)
+        env = os.environ.copy()
+        env["SOIL_CANONICAL_ROOT"] = CANONICAL_ROOT
+        env["SOIL_WASM"] = WASM
+        env["SOIL_WASMTIME"] = WASMTIME
+        env["SOIL_JUPYTER_TIMEOUT"] = "60"
+        env.pop("SOIL_JUPYTER_STEPS", None)
+        cls.env = env
+        cls.km = KernelManager(kernel_name="soil-canonical")
+        cls.km.start_kernel(cwd=str(data), env=env)
+        cls.kc = cls.km.client()
+        cls.kc.start_channels()
+        cls.kc.wait_for_ready(timeout=60)
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.kc.stop_channels()
+        finally:
+            cls.km.shutdown_kernel(now=True)
+            cls.tmp.cleanup()
+            if cls.env_backup is None:
+                os.environ.pop("JUPYTER_PATH", None)
+            else:
+                os.environ["JUPYTER_PATH"] = cls.env_backup
+
+    def run_cell(self, code):
+        msg_id = self.kc.execute(code)
+        reply = self.kc.get_shell_msg(timeout=60)
+        messages = []
+        while True:
+            message = self.kc.get_iopub_msg(timeout=60)
+            if message.get("parent_header", {}).get("msg_id") != msg_id:
+                continue
+            messages.append(message)
+            if (message["msg_type"] == "status"
+                    and message["content"].get("execution_state") == "idle"):
+                break
+        return reply, messages
+
+    @staticmethod
+    def result_data(messages):
+        return [message["content"]["data"] for message in messages
+                if message["msg_type"] == "execute_result"]
+
+    def test_persistent_defun_nil_and_value(self):
+        reply, messages = self.run_cell("(defun add-two (x) (+ x 2))")
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "nil")
+        reply, messages = self.run_cell("(add-two 40)")
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "42")
+        reply, messages = self.run_cell("nil")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "nil")
+
+    def test_multiline_native_reader(self):
+        reply, messages = self.run_cell(
+            "(defun add-three (x) ; comment\n  (+ x 3))\n(add-three 39)\n"
+        )
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "42")
+
+    def test_error_is_typed_and_kernel_recovers(self):
+        reply, messages = self.run_cell("(missing-function 1)")
+        self.assertEqual(reply["content"]["status"], "error")
+        errors = [message for message in messages if message["msg_type"] == "error"]
+        self.assertTrue(errors)
+        self.assertIn("missing-function", errors[-1]["content"]["evalue"])
+        reply, messages = self.run_cell("(+ 5 6)")
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "11")
+
+    def test_restart_clears_image_and_stays_usable(self):
+        reply, _ = self.run_cell("(defun restart-keep (x) (+ x 1))")
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.km.restart_kernel(now=True)
+        self.kc.wait_for_ready(timeout=60)
+        reply, messages = self.run_cell("(restart-keep 1)")
+        self.assertEqual(reply["content"]["status"], "error")
+        reply, messages = self.run_cell("(+ 1 2)")
+        self.assertEqual(reply["content"]["status"], "ok")
+        self.assertEqual(self.result_data(messages)[-1]["text/plain"], "3")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

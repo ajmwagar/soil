@@ -1,0 +1,5 @@
+{
+ "argv": ["python", "{resource_dir}/launch.py", "-f", "{connection_file}"],
+ "display_name": "Soil (provisional marker fallback)",
+ "language": "soil"
+}
