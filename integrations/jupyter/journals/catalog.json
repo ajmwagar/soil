@@ -267,7 +267,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "PENDING_RICH_LIVE_COMMIT",
+  "source_revision": "02558eff0297",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
