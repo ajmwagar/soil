@@ -82,7 +82,7 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "00d10421f5252216f4703c315731ebdac14340a196151963e8926cea856f8dcc",
+      "executed_sha256": "2540df9ed0cb54e85202f9fe43e49680c2f2b60487d14be71cd80e231bd9e2ea",
       "gitmyc": {
         "automatic_promotion": false,
         "mode": "pinned-commit-evidence",
@@ -108,7 +108,7 @@
       },
       "kind": "live-loam-native-desktop-bind",
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
-      "source_sha256": "77d89df673d52715a7a4611a9092c6f4b58e238d3d4c4950b13f675912d16883",
+      "source_sha256": "0eb945ec07011f2d4c03a50eb3165c45b19400af0502ea55060392d8c0b9371e",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -145,7 +145,7 @@
         "wt-proof"
       ],
       "executed": "workbench/WorktreeImage.ipynb",
-      "executed_sha256": "1fd5aca470a632d741a9db9be0c4f4bbcfe49852c9440f8ef9a9dbd522f28b10",
+      "executed_sha256": "ac63dbaa9934cc46f9e62d74dd0ab2cff71f645885c44758846c4f5ea2903c58",
       "gitmyc": {
         "automatic_promotion": false,
         "mode": "pinned-commit-evidence",
@@ -171,7 +171,7 @@
       },
       "kind": "live-loam-native-worktree-patch",
       "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
-      "source_sha256": "e919086277e9f5ec3537aa86f8efa0a111618cfad8cb4fefb3932a253a234c12",
+      "source_sha256": "2c06ab8f19b04600a6c8895f70acb452392786525eec505968f389aebdab1d5c",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -218,7 +218,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "09a4a2d0b4ea",
+  "source_revision": "PENDING_KERNELSPEC_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
