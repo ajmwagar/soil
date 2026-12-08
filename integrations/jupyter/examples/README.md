@@ -15,10 +15,12 @@ soil-media-immediate.ipynb  bundled portable multimedia example
 rich-playground/1.0.0/   versioned rich-result example: table, PNG, audio/wav
 presentation-namespace-v1.ipynb  presentation namespace + macroexpand before/after
 presentation-namespace-manifest.json  expected typed results for that notebook
-soil-gpu-lab-v1.ipynb       actual worker GPU frames, device/backend, render timing
-soil-gpu-lab-manifest.json  expected typed results for the GPU lab
-soil-audio-lab-v1.ipynb     actual WAV waveform oscilloscope + FFT
-soil-audio-lab-manifest.json  expected typed results for the audio lab
+live-oscillator-v1.ipynb   live parameterized oscillator, FFT, scope, audio, GPU probe
+live-oscillator-manifest.json  expected typed results for the live oscillator
+soil-gpu-lab-v1.ipynb       PRESENTATION-ONLY: pre-baked worker GPU frame readback
+soil-gpu-lab-manifest.json  expected typed results for the GPU readback lab
+soil-audio-lab-v1.ipynb     PRESENTATION-ONLY: pre-baked WAV waveform/FFT readback
+soil-audio-lab-manifest.json  expected typed results for the audio readback lab
 ```
 
 ## Presentation namespace v1.0.0
@@ -51,7 +53,25 @@ Smallest Tend fix, using existing syntax only: expand path-dependency members
 from the dependency's `tend.soil` and prepend them to build/test inputs. No new
 registry or fake installer is used.
 
-## GPU lab v1.0.0
+## Live oscillator v1.0.0
+
+`live-oscillator-v1.ipynb` is the first live-computation proof: the canonical
+running Soil kernel generates 64-sample parameterized oscillators, computes a
+bounded radix-2 FFT in Soil, and derives scope/spectrum/table/audio from those
+samples. A/B use changed frequency/sample-rate/amplitude; C redefines `dsp/gain`
+in the same kernel and re-evaluates to prove state persistence. A GPU cell
+changes shader/size/parameter and attempts the existing `wasi:webgpu` host call;
+the canonical runner returns the actual grant denial, not a fabricated render.
+Live copy: `soil-live-oscillator-1209.ipynb`.
+
+## Presentation-only GPU/audio readback labs
+
+`soil-gpu-lab-v1.ipynb` and `soil-audio-lab-v1.ipynb` are **presentation-only
+readback** demos: they read previously produced worker artifacts/VFS frames and
+do not provide live computation. They are retained and explicitly labeled; the
+live oscillator is the current live proof.
+
+## GPU lab readback v1.0.0
 
 `soil-gpu-lab-v1.ipynb` reads the actual `soil-webgpu` host-dispatched PNG,
 the external wgpu Mandelbrot PNG, and the native execution metrics JSON from
