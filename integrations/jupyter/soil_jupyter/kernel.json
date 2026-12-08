@@ -1,0 +1,5 @@
+{
+  "argv": ["{python}", "-m", "soil_jupyter.kernel", "-f", "{connection_file}"],
+  "display_name": "Soil (native REPL)",
+  "language": "soil"
+}

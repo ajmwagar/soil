@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "soil-jupyter"
+version = "0.1.0"
+description = "Jupyter kernel adapter for Soil's persistent native REPL"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+dependencies = [
+  "ipykernel>=6.29",
+  "jupyter-client>=8",
+  "jupyter-core>=5",
+]
+
+[project.scripts]
+soil-jupyter-install = "soil_jupyter.install:main"
+
+[tool.setuptools]
+packages = ["soil_jupyter"]
+include-package-data = true
+
+[tool.setuptools.package-data]
+soil_jupyter = ["kernel.json"]
