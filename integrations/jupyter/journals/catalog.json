@@ -213,10 +213,12 @@
         "live-read-10",
         "live-define-11",
         "live-read-11",
+        "live-table",
+        "live-plot",
         "live-proof"
       ],
       "executed": "workbench/LiveImage.ipynb",
-      "executed_sha256": "491d9108a6d29bde4b1f5a9cdc95931825ae104a5bfb63831a88559e205862a0",
+      "executed_sha256": "4f477dee78c22d6405b27b40551b699c6340b2f9abc882a2732f90ce3114f741",
       "id": "LiveImage",
       "image": {
         "actor": "avery@fpl.dev",
@@ -229,13 +231,19 @@
       },
       "kind": "live-loam-external-named-shared",
       "receipt_a": "/home/ajmwagar/artifacts/soil-live-image-1209-a.json",
+      "receipt_a_sha256": "ae3dae2fb59d8a607ba9450955ecbda527fccd06c79ed729a3d7538521853295",
       "receipt_b": "/home/ajmwagar/artifacts/soil-live-image-1209-b.json",
+      "receipt_b_sha256": "1239db9bb512403d6cc57a1c4bc8416735f027117bb74b6cca20280aac64a50f",
       "source": "integrations/jupyter/journals/LiveImage.ipynb",
-      "source_sha256": "b13e533b726b5b17cf297e28497f1b9eaee566ab199351b5d871a7679de8b6f9",
+      "source_sha256": "9fa85ba95d20e95e11558f060eefc8c0b9103b7b132d0b38444c8f83ad4c331b",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb",
       "verified": {
-        "kernel_a": "define 10 -> read 10; define 11 -> read 11",
-        "kernel_b": "attach same image -> read 10; define 11 -> read 11; A detach -> B read 11",
+        "kernel_a": "define 10 -> read 10; define 11 -> read 11; rich table and SVG",
+        "kernel_b": "attach same image -> read 11; A detach -> B read 11",
+        "rich_outputs": [
+          "text/html table",
+          "image/svg+xml"
+        ],
         "status": "ok",
         "two_fresh_kernels": true
       }
@@ -259,7 +267,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "67eba776ec6e",
+  "source_revision": "PENDING_RICH_LIVE_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"

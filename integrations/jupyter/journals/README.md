@@ -55,4 +55,6 @@ Kernel A defines `live-shared/value` to 10; a fresh kernel B attached to the sam
 named image reads 10 and updates it to 11; A reads 11; A detaches locally; B still
 reads 11. The image/session is `soilimg-fpl-journals-live-image-e15e3deb49626a8f`.
 Source loading/checkpoint remains a separate limitation and is not part of this
-basic attach/eval proof.
+basic attach/eval proof. The same notebook also renders an actual `p:table*`
+table and `p:plot*` SVG from live image computation, proving the reusable
+presentation library and rich Jupyter outputs through the same external image.
