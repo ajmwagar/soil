@@ -57,7 +57,7 @@ wasmtime run --dir . ~/.local/share/soil/current/bin/soil-wasm.wasm \
   --prelude core/prelude.soil --call main \
   std/bindings/wasi-io.generated.soil \
   std/bindings/wasi-cli.generated.soil std/wasi/stdio.soil \
-  core/repl.soil tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
+  core/repl.soil tools/devex/audio.soil tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
   tools/devex/presentation.soil tools/devex/condition.soil \
   tools/devex/inspector.soil tools/devex/protocol.soil tools/devex/main.soil
 ```
@@ -127,9 +127,17 @@ Rich descriptors currently cover:
 json      application/json                    bounded JSON text
 table     application/vnd.soil.table+json     headers + equal-width rows
 svg       image/svg+xml                       bounded, script/event/external-ref free
+audio     audio/wav                           bounded PCM WAV base64 or VFS artifact
 image     image/png|jpeg|webp|gif             existing content-addressed asset
 artifact  safe MIME from the VFS              path + sha256 + byte length
 ```
+
+`tools/devex/audio.soil` generates a deterministic sine WAV, header/PCM bytes,
+base64, SVG plot points, and table rows in pure Soil. No host math library or
+Python evaluator is used. The WAV descriptor is bounded; the Jupyter host
+decodes it, checks RIFF/WAVE/PCM fields and declared rate/channels/bits/size,
+then emits standard `audio/wav` plus fixed `<audio controls>` HTML. A VFS audio
+artifact goes through the same digest/length/MIME checks.
 
 `presentation/validate` validates every kind before a host sees it. The terminal
 uses `:text`; the Jupyter host maps `:presentation` to `text/plain` plus one safe

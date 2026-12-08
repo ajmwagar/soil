@@ -11,7 +11,7 @@ if [ ! -f "$WASM" ]; then
   exit 2
 fi
 
-FILES="core/repl.soil tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
+FILES="core/repl.soil tools/devex/audio.soil tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
 tools/devex/presentation.soil tools/devex/condition.soil \
 tools/devex/inspector.soil tools/devex/protocol.soil tests/devex.soil"
 

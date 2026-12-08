@@ -112,3 +112,12 @@
                (presentation/inspect-ref "vfs:agora-one" 1 "../secret.png"))))
     (and (presentation/valid? good)
          (not (presentation/valid? bad)))))
+
+(defun test/presentation-rich-audio ()
+  (let ((base64 "UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAMgPfh2lJygtci11KLUe"))
+    (let ((good (presentation/audio base64 8000 1 16 8
+                  (presentation/inspect-ref "repl" 1 "inspect:1:0")))
+          (bad (presentation/audio "not-a-wav" 8000 1 16 8
+                 (presentation/inspect-ref "repl" 1 "inspect:1:0"))))
+      (and (presentation/valid? good)
+           (not (presentation/valid? bad))))))

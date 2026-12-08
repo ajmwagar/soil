@@ -1,0 +1,27 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Deterministic Soil audio/plot/table generation tests.
+
+(defun test/audio-sine-deterministic ()
+  (let ((a (audio/sine-samples 8000 440 20 12000))
+        (b (audio/sine-samples 8000 440 20 12000)))
+    (and (= (length a) 160)
+         (= (nth 1 a) (nth 1 b))
+         (not (= (nth 1 a) 0))
+         (not (= (nth 8 a) 0)))))
+
+(defun test/audio-wav-base64 ()
+  (let ((encoded (audio/wav-base64 8000 440 1 12000)))
+    (and (string-starts-with? encoded "UklGR")
+         (= (length (string-chars encoded)) 80))))
+
+(defun test/audio-plot-svg ()
+  (let ((svg (audio/plot-svg (audio/sine-samples 8000 440 20 12000) 160 80)))
+    (and (string-starts-with? svg "<svg")
+         (string-contains? svg "<polyline")
+         (string-contains? svg "points="))))
+
+(defun test/audio-table-rows ()
+  (let ((rows (audio/table-rows (audio/sine-samples 8000 440 20 12000) 3 0 nil)))
+    (and (= (length rows) 3)
+         (= (first (first rows)) "0")
+         (= (first (nth 2 rows)) "2"))))

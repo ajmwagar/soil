@@ -121,6 +121,7 @@
   (or (presentation/image-mime? mime)
       (= mime "image/svg+xml")
       (= mime "application/json")
+      (= mime "audio/wav")
       (= mime "text/plain")))
 
 (defun presentation/safe-path? (path)
@@ -152,6 +153,38 @@
 
 (defun presentation/table-result (value text headers rows inspect)
   (presentation/result value text (presentation/table headers rows inspect)))
+
+(defun presentation/base64-char? (character)
+  (let ((byte (presentation/byte character)))
+    (or (and (>= byte 65) (<= byte 90))
+        (and (>= byte 97) (<= byte 122))
+        (and (>= byte 48) (<= byte 57))
+        (= byte 43) (= byte 47) (= byte 61))))
+
+(defun presentation/base64? (text)
+  (and (presentation/source-text? text 1048576)
+       (string-starts-with? text "UklGR")
+       (all? 'presentation/base64-char? (string-chars text))
+       (= (length (string-chars text))
+          (* 4 (int (/ (length (string-chars text)) 4))))))
+
+(defun presentation/audio (base64 sample-rate channels bits samples inspect)
+  (list
+    (list :type 'presentation)
+    (list :kind 'audio)
+    (list :mime "audio/wav")
+    (list :base64 base64)
+    (list :sample_rate sample-rate)
+    (list :channels channels)
+    (list :bits bits)
+    (list :samples samples)
+    (list :inspect inspect)))
+
+(defun presentation/audio-result (value base64 sample-rate channels bits samples inspect)
+  (presentation/result
+    value
+    (str "[audio/wav " sample-rate "Hz " samples " samples]")
+    (presentation/audio base64 sample-rate channels bits samples inspect)))
 
 (defun presentation/svg (svg inspect)
   (list
@@ -258,6 +291,19 @@
             (if (presentation/svg-safe? (field descriptor :svg))
                 (list 'ok descriptor)
                 (list 'err "SVG payload is unsafe or unbounded")))
+          ((= kind 'audio)
+            (if (and (= (field descriptor :mime) "audio/wav")
+                     (presentation/base64? (field descriptor :base64))
+                     (>= (field descriptor :sample_rate) 8000)
+                     (<= (field descriptor :sample_rate) 192000)
+                     (>= (field descriptor :channels) 1)
+                     (<= (field descriptor :channels) 2)
+                     (= (field descriptor :bits) 16)
+                     (>= (field descriptor :samples) 1)
+                     (<= (field descriptor :samples) 200000)
+                     (presentation/inspect-valid? (field descriptor :inspect)))
+                (list 'ok descriptor)
+                (list 'err "audio payload is unsafe or unbounded")))
           ((= kind 'artifact)
             (let ((asset (field descriptor :asset)))
               (cond

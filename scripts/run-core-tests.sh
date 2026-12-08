@@ -77,6 +77,7 @@ TESTS=(
   tests/vitals.soil
   tests/diagnostics.soil
   tests/presentation.soil
+  tests/audio.soil
 )
 
 base_files() {
@@ -99,6 +100,7 @@ test_files() {
       printf '%s\n' std/loam/edit-lsp.soil
       ;;
     tests/presentation.soil) printf '%s\n' tools/devex/presentation.soil ;;
+    tests/audio.soil) printf '%s\n' tools/devex/audio.soil ;;
   esac
   printf '%s\n' "$test_file"
 }
