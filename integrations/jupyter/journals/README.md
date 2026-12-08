@@ -18,6 +18,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | RecordsReadonly | `https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb` | read-only soil:records fixture |
 | FplScrum | `https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb` | read-only FPL scrum/burndown |
 | ContactGraph | source template only | private Personal records/LinkedIn |
+| MuPreview | `https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb` | Mu preview, typed widgets + Present SVG |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -87,3 +88,12 @@ It contains no contacts or LinkedIn data, uses only the authorized Personal
 Records book `personal/avery/contacts` when an owner-supplied handle exists, and
 refuses scraping or assumed access. Private outputs are governed by the source
 ACL and are not committed to FPL Git; the template explicitly shows missing data.
+
+`MuPreview` is a small Mu preview over the existing external Loam image. It uses
+standard Jupyter Comm/ipywidgets for waveform select, amplitude/frequency sliders
+and a date range, and the reusable `lib/mu.soil` library for actual image-side
+computation. The visual is the existing `presentation:plot*` SVG. Two changed
+inputs (`1.0/4` and `2.0/8`) were executed against the same image with distinct
+source hashes. Hover tooltip, click selection, zoom/pan and browser-side Comm
+verification remain unsupported because the merged Mu/Canvas Jupyter renderer and
+pointer contract do not yet exist; this does not claim a new renderer.

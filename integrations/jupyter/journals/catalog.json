@@ -350,6 +350,55 @@
       "source_sha256": "547c5d97041c18d64edaf49dd4dd9ebb2cdccd59dca31d4585c2b401ec2d573f",
       "state": "template-missing-authorized-execution",
       "url": null
+    },
+    {
+      "cell_ids": [
+        "mu-setup",
+        "mu-form",
+        "mu-proof"
+      ],
+      "comm": "ipywidgets",
+      "controls": [
+        "waveform-select",
+        "amplitude-slider",
+        "frequency-slider",
+        "date-range"
+      ],
+      "executed": "workbench/MuPreview.ipynb",
+      "executed_sha256": "9584895ad61452fb7f0bab5fa5cfa4826b3f607466816f19fbb5505f6383b30c",
+      "id": "MuPreview",
+      "image": {
+        "context": "live-dev",
+        "id": "journals-mu",
+        "mode": "external"
+      },
+      "kind": "mu-preview-standard-comm",
+      "receipt": "/home/ajmwagar/artifacts/soil-mu-1209-receipt.json",
+      "renderer": "present-svg",
+      "soil_library": "lib/mu.soil",
+      "source": "integrations/jupyter/journals/MuPreview.ipynb",
+      "source_sha256": "fdb360bca998141bcc4cbc0aaa1d11eb3cdf23ded87836f241eddefd969e685a",
+      "unsupported": [
+        "hover-tooltip",
+        "click-selection",
+        "zoom",
+        "pan",
+        "browser-comm-verified"
+      ],
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb",
+      "verified": {
+        "initial_plot": true,
+        "source_hashes": [
+          "20306c82674c",
+          "7697bafa069f"
+        ],
+        "status": "ok",
+        "two_changed_inputs": [
+          "1.0/4",
+          "2.0/8"
+        ],
+        "widget_view": true
+      }
     }
   ],
   "not_published": [
@@ -370,7 +419,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "88248302735a",
+  "source_revision": "PENDING_MU_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
