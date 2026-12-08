@@ -72,8 +72,8 @@ def main():
             shutil.copy2(source, destination)
         shutil.copy2(canonical / "core/prelude.soil", staging / "share/soil-canonical/core/prelude.soil")
         shutil.copy2(wasm, staging / "share/soil-wasm.wasm")
-        shutil.copy2(wasmtime, staging / "bin/wasmtime-" + platform_tag)
-        os.chmod(staging / "bin/wasmtime-" + platform_tag, 0o755)
+        shutil.copy2(wasmtime, staging / ("bin/wasmtime-" + platform_tag))
+        os.chmod(staging / ("bin/wasmtime-" + platform_tag), 0o755)
         (staging / "share/vfs/.keep").write_text("portable VFS root; inline multimedia does not require it\n")
         for name_ in ("launch.py", "install.py", "smoke.py", "requirements.lock"):
             shutil.copy2(HERE / name_, staging / name_)
