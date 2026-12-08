@@ -1,0 +1,70 @@
+{
+  "schema": "soil.jupyter.journals.v1",
+  "version": "1.0.0",
+  "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
+  "source_revision": "b141b0949b03e0ba1b8245505ddec47116afec94",
+  "source_root": "integrations/jupyter/journals/",
+  "executed_root": "workbench/",
+  "journals": [
+    {
+      "id": "Core",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Core.ipynb",
+      "executed": "workbench/Core.ipynb",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Core.ipynb",
+      "source_sha256": "b25ab76a07e7b94032b339d6804bc6cd44b9a34087a20e91e18f8c683ac28e37",
+      "executed_sha256": "1a05fba82a965da25e3dfe79f0fefaa3e829dd0f7d79873c5823f7bc6dd971fd",
+      "cell_ids": ["core-intro", "core-square-def", "core-square-call", "core-error"],
+      "verified": {"code_cells": 3, "status": "ok"}
+    },
+    {
+      "id": "Present",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Present.ipynb",
+      "executed": "workbench/Present.ipynb",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Present.ipynb",
+      "source_sha256": "ed4a04eeff937982f8362e7ee87014167b7c16a1ea7420fd2f0fab7712a02e01",
+      "executed_sha256": "25699edd3e57a3a86849437e251fd4160b2c6e07d5d1619baf45f6fae520b005",
+      "cell_ids": ["present-intro", "present-rows-def", "present-table", "present-json", "present-scope"],
+      "verified": {"code_cells": 4, "status": "ok", "scope_svg_sha256": "f388692f8a2f7106c41c0331a1271d73ddb30677784ed1eee4fbf91a08581103"}
+    },
+    {
+      "id": "Signal",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Signal.ipynb",
+      "executed": "workbench/Signal.ipynb",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Signal.ipynb",
+      "source_sha256": "7f789698f394531c87bfc977c3e4e0972d54cea23525b1cc31b6a309ddb5c0de",
+      "executed_sha256": "d9b9b54ec47979635a4987a112537fc8e8e9b9c0bb2ac14f0557294f7b436927",
+      "cell_ids": ["signal-intro", "signal-values", "signal-scale-1", "signal-scale-2"],
+      "verified": {
+        "code_cells": 3,
+        "status": "ok",
+        "scale_1_svg_sha256": "833031d26346511c506b073db764b31a7559e886b0df1632b6a931455d8ab6f5",
+        "scale_2_svg_sha256": "c409f98ddf2e82617a1bbaa843758bca62ae7bb19f65dd31e6dcb2a6d33c1b20",
+        "distinct_outputs": true
+      }
+    }
+  ],
+  "not_published": [
+    {
+      "id": "GPU",
+      "status": "blocked",
+      "reason": "canonical wasm runner has no wasi:webgpu grant/dispatch; external soil-webgpu host is not linked"
+    },
+    {
+      "id": "Mu",
+      "status": "blocked",
+      "reason": "same live Loam image does not expose general Soil eval; current image REPL is closed to inspect/call/patch, so no shared-state UI computation can be published"
+    },
+    {
+      "id": "Inference",
+      "status": "not implemented",
+      "reason": "no authorized persistent inference surface in this journal set"
+    }
+  ],
+  "app_owner": {
+    "stable_route_root": "workbench/",
+    "catalog_fragment": "This file is the source fragment; the app owner must map/catalog it without moving or deleting existing user notebooks."
+  }
+}
