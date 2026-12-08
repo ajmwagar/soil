@@ -123,6 +123,14 @@ uses, and runs the command. It also asserts:
 - composed runtime imports `soil:records` and exports `wasi:cli/run`, with no
   sidecar and no HTTP surface.
 
+## Soil Framework Alpha vertical
+
+`docs/marbles-alpha.md` records the first real Marbles task provider/consumer on
+top of this composition path: a scalar facade over the existing `soil:records`
+host, real create/read/compare-and-swap transition, an exported WIT consumed by
+a second Soil component, and the Loam safe-point live-image slice. It is an
+isolated Alpha gate, not a shared production book.
+
 ## Other higher-level WIT targets
 
 | Target | Existing foundation | What can stay in Soil | Blocker before a real vertical |

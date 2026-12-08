@@ -1,0 +1,9 @@
+package marbles:facade@0.1.0;
+
+interface facets {
+  record-count: func() -> u32;
+  task-create: func() -> u32;
+  task-read: func() -> u32;
+  task-transition: func() -> u32;
+  task-delete: func() -> u32;
+}
