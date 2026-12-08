@@ -69,12 +69,21 @@
       (list (list :native_kind native-kind))
       (condition/standard-restarts))))
 
+;;; Preserve a value that is already a shared repl-result (including its
+;;; optional typed presentation descriptor); otherwise wrap a plain value.
+(defun devex/result (value)
+  (if (presentation/repl-result? value)
+      (if (presentation/valid? (field value :presentation))
+          value
+          (presentation/plain-result (field value :value)))
+      (presentation/plain-result value)))
+
 ;;; Execute one complete source string through the shared core boundary.
 ;;; `steps` is optional and is passed to the native evaluator only when present.
 (defun devex/execute (id source steps)
   (let ((result (repl/execute source steps)))
     (if (ok? result)
-        (devex/ok id (presentation/plain-result (value result)))
+        (devex/ok id (devex/result (value result)))
         (devex/error id (devex/execution-condition (value result))))))
 
 (defun devex/dispatch (message)

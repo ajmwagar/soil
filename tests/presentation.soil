@@ -66,3 +66,49 @@
     (and (presentation/current? (field result :presentation) 2)
          (presentation/stale? (field result :presentation) 3)
          (not (presentation/current? (field result :presentation) 3)))))
+
+(defun test/presentation-rich-json ()
+  (let ((result (presentation/json-result
+                  (list (list :answer 42))
+                  "{\"answer\":42}"
+                  (presentation/inspect-ref "repl" 1 "inspect:1:0"))))
+    (and (= (field result :type) 'repl-result)
+         (= (field (field result :presentation) :kind) 'json)
+         (= (field (field result :presentation) :mime) "application/json")
+         (presentation/valid? (field result :presentation)))))
+
+(defun test/presentation-rich-table ()
+  (let ((descriptor (presentation/table
+                      (list "name" "value")
+                      (list (list "alpha" "1") (list "beta" "2"))
+                      (presentation/inspect-ref "repl" 1 "inspect:1:0"))))
+    (and (presentation/valid? descriptor)
+         (not (presentation/valid?
+                (presentation/table
+                  (list "name" "value")
+                  (list (list "alpha"))
+                  (presentation/inspect-ref "repl" 1 "inspect:1:0")))))))
+
+(defun test/presentation-rich-svg ()
+  (let ((good (presentation/svg
+                "<svg xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"1\" height=\"1\"/></svg>"
+                (presentation/inspect-ref "repl" 1 "inspect:1:0")))
+        (bad (presentation/svg
+               "<svg><script>alert(1)</script></svg>"
+               (presentation/inspect-ref "repl" 1 "inspect:1:0"))))
+    (and (presentation/valid? good)
+         (not (presentation/valid? bad)))))
+
+(defun test/presentation-rich-artifact ()
+  (let ((good (presentation/artifact
+                "artifacts/soil/plot.png"
+                "d75c98d925d7110363b74ee827c9cea432b180caeb150f5fab83755e6f28cfb7"
+                "image/png" 39031
+                (presentation/inspect-ref "vfs:agora-one" 1 "artifacts/soil/plot.png")))
+        (bad (presentation/artifact
+               "../secret.png"
+               "d75c98d925d7110363b74ee827c9cea432b180caeb150f5fab83755e6f28cfb7"
+               "image/png" 39031
+               (presentation/inspect-ref "vfs:agora-one" 1 "../secret.png"))))
+    (and (presentation/valid? good)
+         (not (presentation/valid? bad)))))

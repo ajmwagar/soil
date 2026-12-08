@@ -122,3 +122,13 @@
     (let ((call (devex/dispatch (devex/request 16 'execute (list "(keep 41)")))))
       (and (= (field (nth 3 define) :text) "nil")
            (= (field (nth 3 call) :text) "42")))))
+
+(defun test/devex-execute-preserves-rich-result ()
+  (let ((source "(presentation/json-result 1 \"{\\\"answer\\\":42}\" (presentation/inspect-ref \"repl\" 1 \"inspect:1:0\"))"))
+    (let ((response (devex/dispatch (devex/request 17 'execute (list source)))))
+      (let ((payload (nth 3 response)))
+        (and (= (nth 2 response) 'ok)
+             (= (field payload :type) 'repl-result)
+             (= (field (field payload :presentation) :kind) 'json)
+             (= (field (field payload :presentation) :mime) "application/json")
+             (= (field (field payload :presentation) :json) "{\"answer\":42}"))))))

@@ -112,6 +112,34 @@ rather than fetched. See [`docs/presentation.md`](../../docs/presentation.md).
 `frame_sequence.py` is a bounded fixture player for Kitty. It is not a live
 `media.video_stream.v1` decoder; live playback remains an owner follow-up.
 
+## Shared rich results
+
+`presentation/plain-result` and the rich constructors keep one result shape for
+the terminal REPL, sessions, and host adapters:
+
+```text
+(:type repl-result :value VALUE :text "plain fallback" :presentation DESC)
+```
+
+Rich descriptors currently cover:
+
+```text
+json      application/json                    bounded JSON text
+table     application/vnd.soil.table+json     headers + equal-width rows
+svg       image/svg+xml                       bounded, script/event/external-ref free
+image     image/png|jpeg|webp|gif             existing content-addressed asset
+artifact  safe MIME from the VFS              path + sha256 + byte length
+```
+
+`presentation/validate` validates every kind before a host sees it. The terminal
+uses `:text`; the Jupyter host maps `:presentation` to `text/plain` plus one safe
+MIME rendering. JSON is parsed host-side, tables are escaped host-side, SVG is
+rejected unless it is passive, and VFS artifacts are read through an explicitly
+configured owner root (`SOIL_JUPYTER_VFS_ROOT`), then checked for digest, byte
+length, and sniffed MIME. A failed check falls back to `text/plain`; no URL,
+arbitrary path, or HTML is rendered. This keeps rich output independent of the
+syntax-highlighting metadata.
+
 `compile_condition.py` invokes the existing compiler CLI and preserves its exact
 stderr as a native `compile-error` condition with abort/retry descriptors. It
 does not change the compiler or invent spans. Stale presentation generations are
