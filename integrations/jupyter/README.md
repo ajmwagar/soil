@@ -129,6 +129,19 @@ without restart, and a second disposable image remains unchanged. Notebook JSON
 manipulation is not reimplemented here: the existing Jupyter MCP provider owns
 revision-checked notebook edits and VFS snapshots.
 
+## Optional GPU canvas demo
+
+`examples/soil-gpu-canvas-demo.sh` runs the existing `soil-webgpu` host with a
+pinned `wasi:webgpu@0.3.0-rc.2` component, converts its BGR24 frame to PNG, and
+publishes it to the owner VFS. `examples/soil-gpu-canvas.ipynb` then consumes
+that artifact through `presentation/artifact-result` and shows provenance as
+typed table/JSON results. It is capability-gated and is not part of the portable
+kernel artifact; it does not add a second GPU API or a Python evaluator.
+
+The current source host still needs a rebuild before it accepts the current
+fixture; the demo pins a host/fixture pair that actually runs. UMIE inference is
+not claimed: `ai.myc/v1/models` returns 401 and no UMIE service is present.
+
 ## Shared rich results
 
 The canonical `repl-result` contract is preserved end to end. A cell may return
