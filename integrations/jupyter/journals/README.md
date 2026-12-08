@@ -17,6 +17,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | LiveImage | `https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb` | external named image, shared kernel eval |
 | RecordsReadonly | `https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb` | read-only soil:records fixture |
 | FplScrum | `https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb` | read-only FPL scrum/burndown |
+| ContactGraph | source template only | private Personal records/LinkedIn |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -80,3 +81,9 @@ events, input revision `1796765597127`. The `Run` cell is explicit; the
 `Reset view` cell only sends notebook `clear_output` and never resets the shared
 image. Reopen timestamps are not recorded by the source and are reported as
 missing historical coverage rather than invented.
+
+`ContactGraph.ipynb` is a private source template, not an executed public Journal.
+It contains no contacts or LinkedIn data, uses only the authorized Personal
+Records book `personal/avery/contacts` when an owner-supplied handle exists, and
+refuses scraping or assumed access. Private outputs are governed by the source
+ACL and are not committed to FPL Git; the template explicitly shows missing data.

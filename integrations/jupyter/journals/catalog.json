@@ -337,6 +337,19 @@
         "typed_table": true
       },
       "wit": "soil:records/scan(collection,cursor,limit)"
+    },
+    {
+      "executed": null,
+      "id": "ContactGraph",
+      "kind": "private-records-template",
+      "notes": "No scraping, no LinkedIn data embedded, no Personal output in FPL Git.",
+      "schema": "fungos.contacts/contact",
+      "source": "integrations/jupyter/journals/ContactGraph.ipynb",
+      "source_acl": "private-personal",
+      "source_records": "personal/avery/contacts",
+      "source_sha256": "547c5d97041c18d64edaf49dd4dd9ebb2cdccd59dca31d4585c2b401ec2d573f",
+      "state": "template-missing-authorized-execution",
+      "url": null
     }
   ],
   "not_published": [
@@ -357,7 +370,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "1762a7822523",
+  "source_revision": "PENDING_CONTACT_TEMPLATE_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
