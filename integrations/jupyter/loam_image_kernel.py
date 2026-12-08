@@ -20,6 +20,11 @@ import sys
 from dataclasses import dataclass
 
 try:
+    from canonical_kernel import Execution, field, parse_sexp, rich_data
+except ImportError:  # pragma: no cover
+    Execution = field = parse_sexp = rich_data = None
+
+try:
     from ipykernel.kernelbase import Kernel
 except ImportError:  # pragma: no cover
     sys.stderr.write("ipykernel is required: pip install ipykernel\n")
@@ -103,6 +108,29 @@ class LoamImageKernel(Kernel):
     }
     banner = "Soil live image (%s / %s)" % (IMAGE_ID or "unbound", ACTOR or "unbound")
 
+    @staticmethod
+    def _rich_data(data):
+        """Map a canonical repl-result string from an external image to MIME.
+
+        This only parses the typed result already produced by core/image; it does
+        not evaluate, read, or rewrite Soil source.
+        """
+        if not (rich_data and isinstance(data, dict)):
+            return None
+        result = data.get("result")
+        if not isinstance(result, dict) or not isinstance(result.get("result"), str):
+            return None
+        text = result["result"]
+        try:
+            value = parse_sexp(text)
+            if field(value, ":type") != "repl-result":
+                return None
+            descriptor = field(value, ":presentation")
+            execution = Execution(True, text=field(value, ":text"), presentation=descriptor)
+            return rich_data(execution)
+        except Exception:
+            return None
+
     def do_execute(self, code, silent, store_history=True, user_expressions=None,
                    allow_stdin=False, **_):
         result = execute_image(code)
@@ -113,12 +141,21 @@ class LoamImageKernel(Kernel):
         if not silent:
             text = json.dumps(data, indent=2, sort_keys=True) if not isinstance(data, str) else data
             mime = data if isinstance(data, (dict, list)) else text
+            rich = self._rich_data(data)
+            result_text = None
+            if isinstance(data, dict) and isinstance(data.get("result"), dict):
+                candidate = data["result"].get("result")
+                if isinstance(candidate, str):
+                    result_text = candidate
+            output = {"text/plain": result_text or text, "application/json": mime}
+            if rich is not None:
+                output = rich
             self.send_response(
                 self.iopub_socket,
                 "execute_result",
                 {
                     "execution_count": self.execution_count,
-                    "data": {"text/plain": text, "application/json": mime},
+                    "data": output,
                     "metadata": {
                         "loam_image": {
                             "id": IMAGE_ID,

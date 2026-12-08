@@ -70,6 +70,44 @@
         "scale_2_svg_sha256": "c409f98ddf2e82617a1bbaa843758bca62ae7bb19f65dd31e6dcb2a6d33c1b20",
         "status": "ok"
       }
+    },
+    {
+      "cell_ids": [
+        "loam-setup",
+        "loam-cell-1",
+        "loam-cell-2",
+        "loam-cell-3",
+        "loam-cell-4",
+        "loam-cell-5",
+        "loam-proof"
+      ],
+      "executed": "workbench/LoamSession.ipynb",
+      "executed_sha256": "73fd1af3b8cee7f964f7697d7a607bcf98a7b9fdae1a8d952885d18e7b67081b",
+      "id": "LoamSession",
+      "image": {
+        "actor": "avery@fpl.dev",
+        "context": "live-dev",
+        "id": "live-dev",
+        "mode": "external",
+        "session": "live-dev",
+        "source": "core/image+tools/image/main"
+      },
+      "kind": "live-loam-external-core-image",
+      "source": "integrations/jupyter/journals/LoamSession.ipynb",
+      "source_sha256": "53e6945bb8b2f23a0b4d0f95bd0740242c129aa8507848fb4f692e62ad756dd9",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb",
+      "verified": {
+        "code_cells": 5,
+        "same_image_repl": "2",
+        "status": "ok",
+        "values": [
+          "nil",
+          "1",
+          "nil",
+          "2",
+          "(err ((:kind \"load\") (:message \"unterminated list at byte 15\")))"
+        ]
+      }
     }
   ],
   "not_published": [
