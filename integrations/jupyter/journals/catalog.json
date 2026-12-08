@@ -82,11 +82,14 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "2540df9ed0cb54e85202f9fe43e49680c2f2b60487d14be71cd80e231bd9e2ea",
+      "executed_sha256": "b208cf1f1148a05383791857e31f5d0f3bd7579ff75f6ba1e2f58abb4abcc308",
       "gitmyc": {
         "automatic_promotion": false,
-        "mode": "pinned-commit-evidence",
-        "repo": "mycelium-linux/mycelium"
+        "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
+        "commit": "6971f0890b1fed1301b9351840204dd4752009b0",
+        "repo": "ajmwagar/theseus",
+        "verify": "ok",
+        "wrong_repo_refused": true
       },
       "id": "LoamSession",
       "image": {
@@ -108,7 +111,7 @@
       },
       "kind": "live-loam-native-desktop-bind",
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
-      "source_sha256": "0eb945ec07011f2d4c03a50eb3165c45b19400af0502ea55060392d8c0b9371e",
+      "source_sha256": "a611d378e89c800f5d648e3f8277ff97bdfe04a25864c1cc543630c07c18799c",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -145,11 +148,14 @@
         "wt-proof"
       ],
       "executed": "workbench/WorktreeImage.ipynb",
-      "executed_sha256": "ac63dbaa9934cc46f9e62d74dd0ab2cff71f645885c44758846c4f5ea2903c58",
+      "executed_sha256": "734832c24765f4ce670dd7c2b91d90c7cbd4c07342904f8efa573b122e51261e",
       "gitmyc": {
         "automatic_promotion": false,
-        "mode": "pinned-commit-evidence",
-        "repo": "mycelium-linux/mycelium"
+        "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
+        "commit": "6971f0890b1fed1301b9351840204dd4752009b0",
+        "repo": "ajmwagar/theseus",
+        "verify": "ok",
+        "wrong_repo_refused": true
       },
       "id": "WorktreeImage",
       "image": {
@@ -171,7 +177,7 @@
       },
       "kind": "live-loam-native-worktree-patch",
       "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
-      "source_sha256": "2c06ab8f19b04600a6c8895f70acb452392786525eec505968f389aebdab1d5c",
+      "source_sha256": "4acf64117eaf58e57155a7e6a5371eec5a8dd14387bd4dd7c51108b8e36d1681",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -218,7 +224,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "e6a5b01ef71f",
+  "source_revision": "PENDING_GITMYC_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
