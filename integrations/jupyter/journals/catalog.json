@@ -82,24 +82,37 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "73fd1af3b8cee7f964f7697d7a607bcf98a7b9fdae1a8d952885d18e7b67081b",
+      "executed_sha256": "94fc40ed103e79fe9e94b0fa127d0692b4f236ff444b30bacd7b6df3334a1f78",
       "id": "LoamSession",
       "image": {
         "actor": "avery@fpl.dev",
         "context": "live-dev",
-        "id": "live-dev",
+        "handle": "raii-local",
+        "id": "soilimg-fpl-journals-loam-session-6866821cc1c8cc7d",
         "mode": "external",
-        "session": "live-dev",
+        "name": "journals/loam-session",
+        "policy": "persistent",
+        "reset": "grant+epoch+confirm",
+        "scope": {
+          "desktop": "fpl",
+          "execution": "live-dev",
+          "project": "journals"
+        },
         "source": "core/image+tools/image/main"
       },
       "kind": "live-loam-external-core-image",
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
-      "source_sha256": "53e6945bb8b2f23a0b4d0f95bd0740242c129aa8507848fb4f692e62ad756dd9",
+      "source_sha256": "7fb8be362bad24d76118d39956bbf5ee7e683a5930a06fda2ae590e9872e67cc",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb",
       "verified": {
-        "code_cells": 5,
+        "code_cells": 6,
+        "detach_survives": true,
+        "negative_acl": "ImageMismatch",
+        "reattach": true,
+        "reset_stale_rejected": true,
         "same_image_repl": "2",
         "status": "ok",
+        "two_clients": "shared",
         "values": [
           "nil",
           "1",
@@ -128,7 +141,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "e3aed2ca46d45c3b2b794a0194f118b9149d14dd",
+  "source_revision": "WORKTREE_PENDING_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"

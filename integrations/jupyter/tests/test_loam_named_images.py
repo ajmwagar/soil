@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Tests for named handles over the existing Loam image lifecycle."""
+import json
+import os
+import stat
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent))
+
+import loam_named_images as named  # noqa: E402
+import loam_core_image_runtime as adapter  # noqa: E402
+
+
+def fake_loamd(tmp):
+    path = Path(tmp) / "loamd"
+    path.write_text(textwrap.dedent('''\
+        #!/usr/bin/env python3
+        import json, os, sys
+        from pathlib import Path
+        args = sys.argv[1:]
+        if "--socket" in args:
+            i = args.index("--socket")
+            del args[i:i + 2]
+        if args[:1] == ["image"]:
+            args = args[1:]
+        state_path = Path(os.environ["FAKE_LOAM_STATE"])
+        state = json.loads(state_path.read_text()) if state_path.exists() else {"seq": 0, "images": {}}
+        def emit(value, code=0):
+            print(json.dumps(value)); sys.exit(code)
+        def image(name):
+            return state["images"].get(name)
+        if args[:1] == ["list"]:
+            emit({"ok": True, "data": {"images": list(state["images"].values())}})
+        if args[:1] == ["plan"]:
+            spore = args[1]
+            emit({"ok": True, "data": {"spore_id": "test.live", "spore_version": "0.1.0",
+                  "package": spore, "imports": [], "host": [], "refused": [],
+                  "grants": {}}})
+        if args[:1] == ["status"]:
+            found = image(args[1])
+            if not found:
+                emit({"ok": False, "error": "unknown image %r" % args[1]})
+            emit({"ok": True, "data": {"view": found, "runtime": {"ok": True,
+                  "result": {"attached": True, "session": found["id"]}}}})
+        if args[:1] == ["start"]:
+            spore = args[1]
+            image_id = args[args.index("--id") + 1]
+            context = args[args.index("--context") + 1]
+            if image_id in state["images"]:
+                emit({"ok": False, "error": "image %r already exists" % image_id})
+            state["seq"] += 1
+            state["images"][image_id] = {
+                "id": image_id, "spore": spore, "started_ms": __import__("time").time_ns() // 1_000_000,
+                "mode": "external", "pid": 5000 + state["seq"], "generation": None,
+                "imports": [], "refused": [], "context": context,
+                "principal_actor": "avery@fpl.dev", "principal_kind": "person",
+                "records_book": None, "records_root": None, "vfs_root": None,
+                "handler": None, "module_sha256": None,
+            }
+            state_path.write_text(json.dumps(state))
+            emit({"ok": True, "data": {"id": image_id, "view": state["images"][image_id]}})
+        if args[:1] == ["eval"]:
+            image_id, source = args[1], args[2]
+            actor = args[args.index("--actor") + 1]
+            found = image(image_id)
+            if not found:
+                emit({"ok": False, "error": "unknown image %r" % image_id})
+            if actor != "avery@fpl.dev":
+                emit({"ok": False, "error": 'image repl is not authorized for actor "%s"' % actor})
+            if source == "(loam/image reload)":
+                emit({"ok": False, "error": "reload is not implemented in the in-memory image"})
+            if source.startswith("(loam/image "):
+                emit({"ok": True, "data": {"ok": True, "result": {"control": source}}})
+            emit({"ok": True, "data": {"ok": True, "result": {"result": source,
+                  "session": image_id}}})
+        if args[:1] == ["stop"]:
+            if args[1] not in state["images"]:
+                emit({"ok": False, "error": "unknown image %r" % args[1]})
+            del state["images"][args[1]]
+            state_path.write_text(json.dumps(state))
+            emit({"ok": True, "data": {"id": args[1], "state": "stopped"}})
+        emit({"ok": False, "error": "unexpected args: " + repr(args)}, 2)
+    '''))
+    path.chmod(path.stat().st_mode | stat.S_IXUSR)
+    return str(path)
+
+
+class NamedImageTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = Path(self.tmp.name)
+        self.spore = root / "spore"
+        self.spore.mkdir()
+        (self.spore / "spore.toml").write_text("schema = 1\n")
+        self.state = root / "state.json"
+        os.environ["FAKE_LOAM_STATE"] = str(self.state)
+        self.loamd = fake_loamd(self.tmp.name)
+        self.common = dict(
+            loamd=self.loamd, socket=str(root / "sock"), actor="avery@fpl.dev",
+            context="live-dev", desktop="fpl", project="journals",
+            lock_root=str(root / "locks"), timeout=5,
+        )
+
+    def tearDown(self):
+        self.tmp.cleanup()
+        os.environ.pop("FAKE_LOAM_STATE", None)
+
+    def manager(self, **kw):
+        opts = dict(self.common)
+        opts.update(kw)
+        return named.NamedImageManager(**opts)
+
+    def test_acquire_reuses_one_named_image_and_detach_is_local(self):
+        a = self.manager().acquire("proof/state", str(self.spore))
+        b = self.manager().acquire("proof/state", str(self.spore))
+        self.assertTrue(a.created)
+        self.assertFalse(b.created)
+        self.assertEqual(a.image_id, b.image_id)
+        self.assertEqual(a.epoch, b.epoch)
+        self.assertTrue(b.evaluate("(+ 1 2)").ok)
+        self.assertFalse(a.detach()["already"])
+        with self.assertRaises(named.StaleImageHandle):
+            a.status()
+        self.assertTrue(b.evaluate("(+ 1 2)").ok)
+        self.assertIsNotNone(b.status())
+
+    def test_name_is_scoped_and_ids_do_not_collide(self):
+        one = named.image_id_for("x", "fpl", "a", "exec")
+        two = named.image_id_for("x", "fpl", "b", "exec")
+        self.assertNotEqual(one, two)
+        self.assertIn("soilimg-fpl-a-x-", one)
+
+    def test_only_persistent_policy_is_real(self):
+        with self.assertRaises(named.UnsupportedImageControl):
+            self.manager().acquire("proof/state", str(self.spore), policy="idle")
+
+    def test_reset_requires_grant_confirmation_and_epoch(self):
+        m = self.manager(allow_reset=True, reset_grant="owner-proof")
+        h = m.acquire("proof/state", str(self.spore))
+        with self.assertRaises(named.NamedImageError):
+            h.reset(h.epoch, grant="wrong", confirm=True)
+        with self.assertRaises(named.NamedImageError):
+            h.reset(h.epoch, grant="owner-proof", confirm=False)
+        old = h.epoch
+        new = h.reset(old, grant="owner-proof", confirm=True)
+        self.assertNotEqual(new.epoch, old)
+        with self.assertRaises(named.StaleImageHandle):
+            h.status()
+        with self.assertRaises(named.StaleImageHandle):
+            new.reset(old, grant="owner-proof", confirm=True)
+
+    def test_negative_acl_is_typed(self):
+        self.manager().acquire("proof/state", str(self.spore))
+        wrong = self.manager(actor="other@fpl.dev")
+        with self.assertRaises(named.ImageMismatch):
+            wrong.acquire("proof/state", str(self.spore))
+
+    def test_manifest_change_after_start_is_explicit(self):
+        h = self.manager().acquire("proof/state", str(self.spore))
+        self.assertTrue(h.evaluate("(+ 1 2)").ok)
+        future = __import__("time").time() + 2
+        os.utime(self.spore / "spore.toml", (future, future))
+        with self.assertRaises(named.ImageMismatch):
+            self.manager().acquire("proof/state", str(self.spore))
+
+    def test_concurrent_acquire_is_single_flight(self):
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            handles = list(pool.map(
+                lambda _: self.manager().acquire("proof/state", str(self.spore)), range(4)
+            ))
+        self.assertEqual(len({h.image_id for h in handles}), 1)
+        self.assertEqual(sum(1 for h in handles if h.created), 1)
+
+    def test_control_protocol_is_not_an_evaluator(self):
+        self.assertEqual(
+            adapter.control_request('(loam/image checkpoint "x/y.soil")', "s"),
+            {"op": "snapshot", "session": "s", "path": "x/y.soil"},
+        )
+        self.assertEqual(adapter.control_request("(loam/image reload)", "s"),
+                         {"op": "reload", "session": "s"})
+        self.assertIsNone(adapter.control_request("(+ 1 2)", "s"))
+        self.assertFalse(adapter.control_request("(loam/image fork \"x\")", "s")["ok"])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

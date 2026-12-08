@@ -58,12 +58,44 @@ evaluate Soil or start a second runtime: each cell is sent to the existing
 `loamd image eval` closed vocabulary for one named, already-running Loam image,
 using that image context's principal and scopes.
 
-A kernelspec is bound to one image by environment:
+A kernelspec is bound to one image or to a declarative image name by environment:
 
 ```text
+# existing image
 LOAM_IMAGE_ID, LOAM_IMAGE_ACTOR, LOAM_IMAGE_CONTEXT, LOAM_IMAGE_SOCKET,
 LOAMD_BIN, LOAM_IMAGE_DESKTOP, LOAM_IMAGE_ALLOW_MUTATION
+
+# named acquire/attach-or-create
+LOAM_IMAGE_NAME, LOAM_IMAGE_SPORE, LOAM_IMAGE_POLICY=persistent,
+LOAM_IMAGE_CREATE=1, LOAM_IMAGE_PROJECT
 ```
+
+`loam_named_images.py` resolves the name within Desktop/project/execution scope
+to one image id, takes a per-id file lock, then uses the existing
+`loamd image plan/status/start/eval/stop` lifecycle. It owns no registry. Handles
+are local: detach/close never stops the shared image. Only `persistent` is real
+for the external core/image runtime; idle/scoped/fork are refused. Reset is a
+destructive `stop`+`start`, not a fake generation: it requires
+`LOAM_IMAGE_ALLOW_RESET=1`, `LOAM_IMAGE_RESET_GRANT`, the current
+`started_ms:pid` epoch, and `confirm=True`. Stale handles reject with
+`LoamImageStale`; `(loam/image reattach)` explicitly reacquires.
+
+Control cells use the small host-side translation over canonical ops:
+
+```text
+(loam/image status)
+(loam/image load "/absolute/root/file.soil")
+(loam/image checkpoint "/absolute/root/checkpoint.soil")
+(loam/image restore "/absolute/root/checkpoint.soil")
+(loam/image reload)
+(loam/image detach)
+(loam/image reattach)
+```
+
+Checkpoint uses the canonical loaded-source snapshot; `restore` re-loads the
+recorded paths. The in-memory image reports reload as unimplemented, and fork
+is not exposed. See `journals/LoamSession.ipynb` for the folded declaration and
+visible live status.
 
 Install per-image kernelspecs from the owner policy with:
 

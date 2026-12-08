@@ -9,6 +9,7 @@ by the canonical image server.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -27,6 +28,30 @@ MODULES = [
     "core/image.soil",
     "tools/image/main.soil",
 ]
+
+# Named-image lifecycle controls are host-side protocol translations. They do
+# not evaluate Soil and they only use operations already defined by
+# ``tools/image/main.soil``. The image server keeps the one live Store; this
+# adapter never starts a second evaluator.
+CONTROL = re.compile(
+    r'^\s*\(loam/image\s+(checkpoint|restore|reload|status|load|detach|reset|fork)'
+    r'(?:\s+"((?:[^"\\]|\\.)*)")?\s*\)\s*$'
+)
+
+
+def control_request(source, session):
+    """Translate the small named-image control vocabulary to core/image ops."""
+    match = CONTROL.match(source or "")
+    if not match:
+        return None
+    op, raw_path = match.group(1), match.group(2)
+    if op in {"detach", "reset", "fork"}:
+        return {"ok": False, "error":
+                f"loam/image {op} is not a core/image op; the named-image handle owns it"}
+    request = {"op": op if op != "checkpoint" else "snapshot", "session": session}
+    if raw_path is not None:
+        request["path"] = bytes(raw_path, "utf-8").decode("unicode_escape")
+    return request
 
 def child():
     return subprocess.Popen(
@@ -48,6 +73,13 @@ def main():
                 request = {"op": "attach", "session": str(request.get("id") or session)}
             elif "session" not in request:
                 request["session"] = session
+            if request.get("op") == "eval":
+                translated = control_request(str(request.get("source", "")), session)
+                if translated is not None:
+                    if translated.get("ok") is False:
+                        print(json.dumps(translated), flush=True)
+                        continue
+                    request = translated
             session = str(request.get("session") or session)
             proc.stdin.write(json.dumps(request) + "\n")
             proc.stdin.flush()

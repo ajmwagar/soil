@@ -25,6 +25,13 @@ except ImportError:  # pragma: no cover
     Execution = field = parse_sexp = rich_data = None
 
 try:
+    from loam_named_images import NamedImageManager, NamedImageError
+    NAMED_IMAGES = True
+except ImportError:  # pragma: no cover
+    NamedImageManager = NamedImageError = None
+    NAMED_IMAGES = False
+
+try:
     from ipykernel.kernelbase import Kernel
 except ImportError:  # pragma: no cover
     sys.stderr.write("ipykernel is required: pip install ipykernel\n")
@@ -37,6 +44,12 @@ SOCKET = os.environ.get("LOAM_IMAGE_SOCKET", os.path.expanduser("~/.local/share/
 LOAMD = os.environ.get("LOAMD_BIN") or shutil.which("loamd") or "loamd"
 DESKTOP = os.environ.get("LOAM_IMAGE_DESKTOP", "")
 ALLOW_MUTATION = os.environ.get("LOAM_IMAGE_ALLOW_MUTATION", "0") == "1"
+IMAGE_NAME = os.environ.get("LOAM_IMAGE_NAME", "")
+IMAGE_SPORE = os.environ.get("LOAM_IMAGE_SPORE", "")
+IMAGE_POLICY = os.environ.get("LOAM_IMAGE_POLICY", "persistent")
+IMAGE_CREATE = os.environ.get("LOAM_IMAGE_CREATE", "1") == "1"
+NAMED_HANDLE = None
+NAMED_MANAGER = None
 MUTATION_RE = re.compile(
     r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b")
 
@@ -59,10 +72,31 @@ def image_eval_argv(source, image_id=None, actor=None, socket=None, loamd=None):
     ]
 
 
+def ensure_named_image():
+    """Acquire the declaration configured for this kernel, once, on first use.
+
+    This is configuration, not notebook code execution: no cell is evaluated
+    while acquiring, and a handle close never stops the shared image.
+    """
+    global NAMED_HANDLE, NAMED_MANAGER
+    if NAMED_HANDLE is not None or not (IMAGE_NAME and IMAGE_SPORE):
+        return NAMED_HANDLE
+    if not NAMED_IMAGES:
+        raise RuntimeError("loam_named_images is unavailable in this kernel installation")
+    NAMED_MANAGER = NamedImageManager(
+        loamd=LOAMD, socket=SOCKET, actor=ACTOR, context=CONTEXT, desktop=DESKTOP,
+    )
+    NAMED_HANDLE = NAMED_MANAGER.acquire(
+        IMAGE_NAME, IMAGE_SPORE, policy=IMAGE_POLICY, create=IMAGE_CREATE,
+    )
+    return NAMED_HANDLE
+
+
 def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
                   allow_mutation=None, timeout=20):
     """Run one closed image-REPL cell through the existing loamd runtime."""
-    image_id = image_id or IMAGE_ID
+    handle = ensure_named_image()
+    image_id = image_id or (handle.image_id if handle else None) or IMAGE_ID
     actor = actor or ACTOR
     if not image_id or not actor:
         return ImageResult(False, error="kernel is not bound to a Loam image/actor")
@@ -106,7 +140,9 @@ class LoamImageKernel(Kernel):
             "mime": "text/x-common-lisp",
         },
     }
-    banner = "Soil live image (%s / %s)" % (IMAGE_ID or "unbound", ACTOR or "unbound")
+    banner = "Soil live image (%s / %s)" % (
+        IMAGE_NAME or IMAGE_ID or "unbound", ACTOR or "unbound"
+    )
 
     @staticmethod
     def _rich_data(data):
@@ -133,7 +169,31 @@ class LoamImageKernel(Kernel):
 
     def do_execute(self, code, silent, store_history=True, user_expressions=None,
                    allow_stdin=False, **_):
-        result = execute_image(code)
+        try:
+            global NAMED_HANDLE
+            control = code.strip()
+            active_handle = NAMED_HANDLE
+            if control == "(loam/image detach)" and NAMED_HANDLE is not None:
+                result = ImageResult(True, data=NAMED_HANDLE.detach())
+                NAMED_HANDLE = None
+            elif control == "(loam/image reattach)":
+                if NAMED_HANDLE is not None:
+                    NAMED_HANDLE.close()
+                NAMED_HANDLE = None
+                active_handle = ensure_named_image()
+                result = ImageResult(True, data=active_handle.status())
+            else:
+                active_handle = ensure_named_image()
+                if active_handle is not None:
+                    # The handle checks the current epoch and principal before
+                    # every cell, so a detached/reset handle is rejected. Controls
+                    # still travel through the one canonical core/image server.
+                    result = active_handle.evaluate(code, allow_mutation=ALLOW_MUTATION)
+                else:
+                    result = execute_image(code)
+        except Exception as error:
+            name = "LoamImageStale" if "stale" in type(error).__name__.lower() else "LoamImageError"
+            return self._fail(name, str(error), silent)
         if not result.ok:
             name = "LoamImageDenied" if "authorized" in (result.error or "").lower() or "scope" in (result.error or "").lower() else "LoamImageError"
             return self._fail(name, result.error or "image command failed", silent)
@@ -158,7 +218,9 @@ class LoamImageKernel(Kernel):
                     "data": output,
                     "metadata": {
                         "loam_image": {
-                            "id": IMAGE_ID,
+                            "id": (active_handle.image_id if active_handle is not None else IMAGE_ID),
+                            "name": IMAGE_NAME,
+                            "epoch": (active_handle.epoch if active_handle is not None else None),
                             "context": CONTEXT,
                             "desktop": DESKTOP,
                             "actor": ACTOR,
@@ -187,7 +249,12 @@ class LoamImageKernel(Kernel):
         return {"status": "ok"}
 
     def do_shutdown(self, restart):
-        # Never stop the image: it is shared and owned by loamd, not by Jupyter.
+        # Release only this local handle. Never stop the shared image: it is
+        # owned by loamd and other clients may still be attached.
+        global NAMED_HANDLE
+        if NAMED_HANDLE is not None:
+            NAMED_HANDLE.close()
+            NAMED_HANDLE = None
         return {"status": "ok", "restart": restart}
 
 
