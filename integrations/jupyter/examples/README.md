@@ -15,6 +15,10 @@ soil-media-immediate.ipynb  bundled portable multimedia example
 rich-playground/1.0.0/   versioned rich-result example: table, PNG, audio/wav
 presentation-namespace-v1.ipynb  presentation namespace + macroexpand before/after
 presentation-namespace-manifest.json  expected typed results for that notebook
+soil-gpu-lab-v1.ipynb       actual worker GPU frames, device/backend, render timing
+soil-gpu-lab-manifest.json  expected typed results for the GPU lab
+soil-audio-lab-v1.ipynb     actual WAV waveform oscilloscope + FFT
+soil-audio-lab-manifest.json  expected typed results for the audio lab
 ```
 
 ## Presentation namespace v1.0.0
@@ -26,6 +30,44 @@ package `:use` import of `presentation`, and `macroexpand` output. It needs
 `kernel.soil`, the low-level presentation/audio modules, `lib/presentation.soil`,
 and `vfs.read` for the two artifact cells. Run it with
 `run_notebook_smoke.py` and `presentation-namespace-manifest.json`.
+
+## Presentation Tend package
+
+The examples use `lib/presentation.soil` package `presentation` v0.1.0 from
+`lib/tend.soil` / `lib/VERSION`. Load order is the canonical prelude,
+`tools/devex/audio.soil`, `tools/devex/presentation.soil`, then
+`lib/presentation.soil`. The package has no WIT/host/Spore dependency.
+
+Tend currently parses/emits `(dependency ...)` but does not resolve dependency
+members during `tend build`; there is no import/require grammar. The clean local
+package test copies the package to a temp directory and supplies the lower-level
+sources explicitly:
+
+```sh
+SOIL_WASM=/path/to/soil-wasm.wasm scripts/test-presentation-package.sh
+```
+
+Smallest Tend fix, using existing syntax only: expand path-dependency members
+from the dependency's `tend.soil` and prepend them to build/test inputs. No new
+registry or fake installer is used.
+
+## GPU lab v1.0.0
+
+`soil-gpu-lab-v1.ipynb` reads the actual `soil-webgpu` host-dispatched PNG,
+the external wgpu Mandelbrot PNG, and the native execution metrics JSON from
+authorized VFS. The markdown/table distinguish Soil-dispatched host execution,
+standalone external wgpu execution, and the UMIE CUDA `343.093 us` p50
+benchmark. Notebook cells perform canonical host VFS readback; they do not
+re-render on the GPU. Live copy: `soil-gpu-lab-1209.ipynb`.
+
+## Audio lab v1.0.0
+
+`soil-audio-lab-v1.ipynb` reads the existing verified 0.6s/8000Hz deterministic
+WAV and displays its actual first-20ms oscilloscope SVG and full-record FFT SVG.
+Waveform/FFT/metrics were generated from exact WAV samples by a bounded host
+analysis; the Soil cells use `presentation:audio`, `presentation:image`, and
+`presentation:table` plus VFS artifact verification. No Python cells. Live copy:
+`soil-audio-lab-1209.ipynb`.
 
 ## Rich playground v1.0.0
 
