@@ -224,7 +224,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "a35ff9541a4b",
+  "source_revision": "726e54995a3c",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
