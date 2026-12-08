@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Mu WebGPU bench</title>
+<style>html,body{margin:0;background:#eef2f7}.wrap{width:1180px;margin:20px auto;background:#fff}</style>
+</head><body><div id="root" class="wrap"></div>
+<script type="module">
+import { mount } from './mu_webgpu.js';
+const params = new URLSearchParams(location.search);
+const n = Math.max(1, Number(params.get('n')||10000));
+const kind = params.get('kind')||'scatter';
+function makeSpec(n, kind){
+  const s1=[], s2=[];
+  for(let i=0;i<n;i++){
+    const x = i/(n-1||1);
+    const y = 0.5 + Math.sin(x*Math.PI*8)*0.22 + Math.sin(x*Math.PI*53)*0.018;
+    s1.push({x, y, id:`s1:${i}`, label:`A${i}`});
+    if(kind==='line') s2.push({x, y: 0.5 + Math.cos(x*Math.PI*6)*0.18, id:`s2:${i}`, label:`B${i}`});
+  }
+  return {schema:'soil.mu.plot.v1', kind: kind==='line'?'series':'scatter', title:`Mu WebGPU ${kind} ${n.toLocaleString()}`, 'x-label':'x', 'y-label':'value', legend:true,
+    series:[{name:'signal A', points:s1},{name:'signal B', points:s2}].filter(s=>s.points.length>0),
+    table:[{id:'s1:0',label:'A0',x:0,y:s1[0]?.y},{id:`s1:${n-1}`,label:`A${n-1}`,x:1,y:s1[n-1]?.y}]};
+}
+const events=[];
+const api = await mount(document.getElementById('root'), makeSpec(n,kind), {onEvent:e=>events.push(e)});
+window.muApi=api; window.muEvents=events;
+await api.renderFrame();
+const frames=[]; for(let i=0;i<5;i++) frames.push(await api.renderFrame());
+frames.sort((a,b)=>a-b); const frameMs=frames[2]; const frame_samples=frames;
+// Measure synchronous hover picking over the rendered canvas, away from edges.
+const rect=api.canvas.getBoundingClientRect();
+const target=api.spec.series[0].points[Math.floor(api.spec.series[0].points.length*0.55)];
+const sp=api.screenPoint(target.x,target.y);
+const px=rect.left+sp.x, py=rect.top+sp.y;
+const hoverTimes=[];
+for(let i=0;i<40;i++){ const t=performance.now(); api.pickAt(px+i*0.1,py); hoverTimes.push(performance.now()-t); }
+hoverTimes.sort((a,b)=>a-b);
+const hover={p50_ms:hoverTimes[20],p95_ms:hoverTimes[38],max_ms:hoverTimes[39]};
+const pick=api.pickAt(px,py);
+// Exercise selection + reset through the public API surface.
+if(pick.hit) { api.state.selected=pick; }
+const resetOk=(()=>{ api.reset(); return Math.abs((api.state.view.x0-api.spec.base.x0))<1e-12; })();
+window.__muResult={ok:true,n,kind,mode:api.mode,backend:'WebGPU',adapter:api.adapterInfo,total_points:api.spec.total,series_count:api.spec.series.length,frame_ms:frameMs,frame_samples,hover,events:events.slice(0,5),pick_hit:pick.hit,reset_ok:resetOk,canvas:{w:api.canvas.width,h:api.canvas.height}};
+document.body.dataset.result=JSON.stringify(window.__muResult);
+</script></body></html>

@@ -1,0 +1,368 @@
+[
+  {
+    "kind": "scatter",
+    "n": 10000,
+    "wall_ms": 724,
+    "result": {
+      "ok": true,
+      "n": 10000,
+      "kind": "scatter",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 10000,
+      "series_count": 1,
+      "frame_ms": 2.299999952316284,
+      "frame_samples": [
+        2.1000001430511475,
+        2.1999998092651367,
+        2.299999952316284,
+        3.4000000953674316,
+        8.900000095367432
+      ],
+      "hover": {
+        "p50_ms": 0.40000009536743164,
+        "p95_ms": 0.8000001907348633,
+        "max_ms": 0.9000000953674316
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768891103
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:5500",
+        "label": "A5500",
+        "group": null,
+        "series": "signal A",
+        "index": 5500,
+        "x": 0.5500550055005501,
+        "y": 0.7010078451383578
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  },
+  {
+    "kind": "scatter",
+    "n": 100000,
+    "wall_ms": 574,
+    "result": {
+      "ok": true,
+      "n": 100000,
+      "kind": "scatter",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 100000,
+      "series_count": 1,
+      "frame_ms": 4.699999809265137,
+      "frame_samples": [
+        3.8999998569488525,
+        4,
+        4.699999809265137,
+        9.799999952316284,
+        11.800000190734863
+      ],
+      "hover": {
+        "p50_ms": 4.700000047683716,
+        "p95_ms": 6.400000095367432,
+        "max_ms": 6.599999904632568
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768891777
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:55000",
+        "label": "A55000",
+        "group": null,
+        "series": "signal A",
+        "index": 55000,
+        "x": 0.5500055000550006,
+        "y": 0.7010553160687603
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  },
+  {
+    "kind": "scatter",
+    "n": 1000000,
+    "wall_ms": 2936,
+    "result": {
+      "ok": true,
+      "n": 1000000,
+      "kind": "scatter",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 1000000,
+      "series_count": 1,
+      "frame_ms": 12.099999904632568,
+      "frame_samples": [
+        6.1000001430511475,
+        7.400000095367432,
+        12.099999904632568,
+        13.399999856948853,
+        22.100000143051147
+      ],
+      "hover": {
+        "p50_ms": 28.200000047683716,
+        "p95_ms": 31.600000143051147,
+        "max_ms": 31.799999952316284
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768894791
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:550000",
+        "label": "A550000",
+        "group": null,
+        "series": "signal A",
+        "index": 550000,
+        "x": 0.55000055000055,
+        "y": 0.7010600756136041
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  },
+  {
+    "kind": "line",
+    "n": 10000,
+    "wall_ms": 263,
+    "result": {
+      "ok": true,
+      "n": 10000,
+      "kind": "line",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 20000,
+      "series_count": 2,
+      "frame_ms": 1.6000001430511475,
+      "frame_samples": [
+        1.5,
+        1.5,
+        1.6000001430511475,
+        2,
+        10.200000047683716
+      ],
+      "hover": {
+        "p50_ms": 0.40000009536743164,
+        "p95_ms": 0.8000001907348633,
+        "max_ms": 1.5
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768895128
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:5500",
+        "label": "A5500",
+        "group": null,
+        "series": "signal A",
+        "index": 5500,
+        "x": 0.5500550055005501,
+        "y": 0.7010078451383578
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  },
+  {
+    "kind": "line",
+    "n": 100000,
+    "wall_ms": 655,
+    "result": {
+      "ok": true,
+      "n": 100000,
+      "kind": "line",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 200000,
+      "series_count": 2,
+      "frame_ms": 2.0999999046325684,
+      "frame_samples": [
+        1.9000000953674316,
+        2,
+        2.0999999046325684,
+        2.0999999046325684,
+        10.200000047683716
+      ],
+      "hover": {
+        "p50_ms": 3.6000001430511475,
+        "p95_ms": 4.700000047683716,
+        "max_ms": 5.5
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768895882
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:55000",
+        "label": "A55000",
+        "group": null,
+        "series": "signal A",
+        "index": 55000,
+        "x": 0.5500055000550006,
+        "y": 0.7010553160687603
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  },
+  {
+    "kind": "line",
+    "n": 1000000,
+    "wall_ms": 4557,
+    "result": {
+      "ok": true,
+      "n": 1000000,
+      "kind": "line",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": ""
+      },
+      "total_points": 2000000,
+      "series_count": 2,
+      "frame_ms": 4.699999809265137,
+      "frame_samples": [
+        4.200000047683716,
+        4.400000095367432,
+        4.699999809265137,
+        6.599999904632568,
+        10
+      ],
+      "hover": {
+        "p50_ms": 27.700000047683716,
+        "p95_ms": 37.5,
+        "max_ms": 37.799999952316284
+      },
+      "events": [
+        {
+          "schema": "mu.present.event.v1",
+          "kind": "reset",
+          "id": null,
+          "label": null,
+          "series": null,
+          "index": null,
+          "x": null,
+          "y": null,
+          "ts": 1796768900516
+        }
+      ],
+      "pick_hit": {
+        "id": "s1:550000",
+        "label": "A550000",
+        "group": null,
+        "series": "signal A",
+        "index": 550000,
+        "x": 0.55000055000055,
+        "y": 0.7010600756136041
+      },
+      "reset_ok": true,
+      "canvas": {
+        "w": 958,
+        "h": 320
+      }
+    },
+    "logs": []
+  }
+]
