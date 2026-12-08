@@ -118,8 +118,15 @@ safe Jupyter MIME bundle while keeping `text/plain` as the fallback.
 | JSON | `application/json` | parsed JSON, no raw HTML |
 | table | `text/html` | cells escaped, table shape validated in Soil |
 | SVG | `image/svg+xml` | passive SVG only; scripts/events/external refs rejected |
+| audio | `audio/wav` + safe `<audio controls>` | RIFF/WAVE/PCM, rate/channels/bits/data-size checks |
 | image | `image/png` etc. | explicit `SOIL_JUPYTER_ASSET` or VFS path, sha256/length/sniff check |
-| VFS artifact | safe image/JSON/text | `fungos-vfs get` through an owner root, then sha256/length/MIME check |
+| VFS artifact | safe image/JSON/text/audio | `fungos-vfs get` through an owner root, then sha256/length/MIME check |
+
+`examples/soil-media-demo.ipynb` and `examples/terminal-repl-demo.sh` prove
+the generated sine WAV, Soil-calculated SVG plot/table, inline audio, and
+desktop-VFS audio artifact. The WAV bytes, header, base64, plot points, and
+table rows are calculated in `tools/devex/audio.soil`; the host only marshal
+the verified bytes and safe controls.
 
 VFS artifact reads use:
 

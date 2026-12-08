@@ -5,6 +5,7 @@ This test installs a temporary kernelspec pointing at the canonical launcher
 and drives the actual Jupyter message protocol. It requires jupyter_client,
 the canonical Soil source worktree, wasmtime, and soil-wasm.wasm.
 """
+import base64
 import json
 import os
 import shutil
@@ -154,6 +155,20 @@ class CanonicalKernelTest(unittest.TestCase):
         self.assertEqual(reply["content"]["status"], "ok")
         data = self.result_data(messages)[-1]
         self.assertEqual(data["image/svg+xml"], svg)
+
+    def test_generated_audio_has_safe_playback_controls(self):
+        reply, messages = self.run_cell(
+            "(presentation/audio-result 'audio "
+            "(audio/wav-base64 8000 440 40 12000) 8000 1 16 320 "
+            "(presentation/inspect-ref \"repl\" 1 \"inspect:1:0\"))"
+        )
+        self.assertEqual(reply["content"]["status"], "ok")
+        data = self.result_data(messages)[-1]
+        raw = base64.b64decode(data["audio/wav"])
+        self.assertEqual(raw[:4], b"RIFF")
+        self.assertEqual(raw[8:12], b"WAVE")
+        self.assertIn("<audio controls", data["text/html"])
+        self.assertIn("data:audio/wav;base64,", data["text/html"])
 
     def test_restart_clears_image_and_stays_usable(self):
         reply, _ = self.run_cell("(defun restart-keep (x) (+ x 1))")

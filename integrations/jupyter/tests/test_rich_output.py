@@ -106,6 +106,50 @@ class RichOutputTest(unittest.TestCase):
             finally:
                 canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET = old
 
+    def test_audio_renders_bytes_and_safe_controls(self):
+        encoded = "UklGRjQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YRAAAAAAAMgPfh2lJygtci11KLUe"
+        execution = canonical.Execution(
+            True, text="[audio/wav 8000Hz 8 samples]",
+            presentation=descriptor(
+                "audio", base64=encoded, sample_rate="8000", channels="1",
+                bits="16", samples="8",
+            ),
+        )
+        data = canonical.rich_data(execution)
+        raw = base64.b64decode(data["audio/wav"])
+        self.assertEqual(raw[:4], b"RIFF")
+        self.assertEqual(raw[8:12], b"WAVE")
+        self.assertIn("<audio controls", data["text/html"])
+        self.assertIn("data:audio/wav;base64,", data["text/html"])
+
+    def test_malformed_audio_fails_closed(self):
+        execution = canonical.Execution(
+            True, text="[audio/wav malformed]",
+            presentation=descriptor(
+                "audio", base64="not-base64", sample_rate="8000", channels="1",
+                bits="16", samples="8",
+            ),
+        )
+        data = canonical.rich_data(execution)
+        self.assertNotIn("audio/wav", data)
+        self.assertNotIn("text/html", data)
+        self.assertEqual(data["text/plain"], "[audio/wav malformed]")
+
+    def test_untrusted_audio_vfs_path_fails_closed(self):
+        execution = canonical.Execution(
+            True, text="[audio/wav ../secret.wav]",
+            presentation=descriptor(
+                "artifact",
+                mime="audio/wav",
+                path="../secret.wav",
+                asset=alist((":sha256", "0" * 64), (":media_type", "audio/wav"),
+                            (":byte_length", "100")),
+            ),
+        )
+        data = canonical.rich_data(execution)
+        self.assertNotIn("audio/wav", data)
+        self.assertEqual(data["text/plain"], "[audio/wav ../secret.wav]")
+
     def test_json_artifact_sniff_and_read(self):
         payload = b'{"soil":"dev","answer":42}\n'
         with tempfile.TemporaryDirectory(prefix="soil-json-vfs-") as tmp:

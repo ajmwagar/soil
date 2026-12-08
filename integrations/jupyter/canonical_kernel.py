@@ -49,6 +49,7 @@ MODULES = (
     "std/bindings/wasi-cli.generated.soil",
     "std/wasi/stdio.soil",
     "core/repl.soil",
+    "tools/devex/audio.soil",
     "tools/lsp/protocol.soil",
     "tools/lsp/document.soil",
     "tools/lsp/analyze.soil",
@@ -462,6 +463,34 @@ def _read_asset(descriptor):
         return stream.read()
 
 
+def _wav_data(raw, data, sample_rate=None, channels=None, bits=None):
+    """Validate a bounded PCM WAV and add standard MIME plus safe controls."""
+    if not (44 <= len(raw) <= 8 * 1024 * 1024):
+        raise CanonicalError("WAV payload is not bounded")
+    if raw[:4] != b"RIFF" or raw[8:12] != b"WAVE" or raw[12:16] != b"fmt ":
+        raise CanonicalError("WAV magic is invalid")
+    if int.from_bytes(raw[20:22], "little") != 1:
+        raise CanonicalError("WAV is not PCM")
+    rate = int.from_bytes(raw[24:28], "little")
+    channel_count = int.from_bytes(raw[22:24], "little")
+    bit_count = int.from_bytes(raw[34:36], "little")
+    data_size = int.from_bytes(raw[40:44], "little")
+    if data_size > len(raw) - 44:
+        raise CanonicalError("WAV data size is invalid")
+    if sample_rate is not None and rate != int(sample_rate):
+        raise CanonicalError("WAV sample rate mismatch")
+    if channels is not None and channel_count != int(channels):
+        raise CanonicalError("WAV channel count mismatch")
+    if bits is not None and bit_count != int(bits):
+        raise CanonicalError("WAV sample width mismatch")
+    encoded = base64.b64encode(raw).decode("ascii")
+    data["audio/wav"] = encoded
+    data["text/html"] = (
+        '<audio controls preload="metadata" src="data:audio/wav;base64,'
+        + encoded + '"></audio>'
+    )
+
+
 def _artifact_data(descriptor, data):
     asset = field(descriptor, ":asset")
     if not isinstance(asset, list):
@@ -481,16 +510,10 @@ def _artifact_data(descriptor, data):
     sniffed = _sniff_mime(raw)
     if sniffed != media_type:
         raise CanonicalError("rich artifact MIME mismatch")
-    if media_type in ("image/png", "image/jpeg", "image/gif", "image/webp", "audio/wav"):
+    if media_type == "audio/wav":
+        _wav_data(raw, data)
+    elif media_type in ("image/png", "image/jpeg", "image/gif", "image/webp"):
         data[media_type] = base64.b64encode(raw).decode("ascii")
-        if media_type == "audio/wav":
-            # JupyterLab renders audio files, but its execute_result MIME
-            # renderer does not display audio/wav by itself. Add a bounded,
-            # safe HTML player with the same verified bytes.
-            data["text/html"] = (
-                '<audio controls preload="metadata" src="data:audio/wav;base64,'
-                + data[media_type] + '"></audio>'
-            )
     elif media_type == "image/svg+xml":
         svg = raw.decode("utf-8", "replace")
         if not _safe_svg(svg):
@@ -533,6 +556,17 @@ def rich_data(execution):
         svg = field(descriptor, ":svg")
         if _safe_svg(svg):
             data["image/svg+xml"] = svg
+    elif kind == "audio":
+        try:
+            raw = base64.b64decode(_text(field(descriptor, ":base64")), validate=True)
+            _wav_data(
+                raw, data,
+                field(descriptor, ":sample_rate"),
+                field(descriptor, ":channels"),
+                field(descriptor, ":bits"),
+            )
+        except Exception:
+            pass
     elif kind in ("image", "artifact"):
         try:
             _artifact_data(descriptor, data)
