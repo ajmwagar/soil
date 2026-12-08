@@ -18,7 +18,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | RecordsReadonly | `https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb` | read-only soil:records fixture |
 | FplScrum | `https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb` | read-only FPL scrum/burndown |
 | ContactGraph | source template only | private Personal records/LinkedIn |
-| MuPreview | `https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb` | Mu preview, typed widgets + Present SVG |
+| MuPreview | `https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb` | Mu gallery, typed plot specs + Present Comm |
 | SalesPipeline | `https://jupyter.fpl.dev/lab/tree/workbench/SalesPipeline.ipynb` | read-only Twenty provider; unavailable state |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
@@ -107,3 +107,12 @@ invented. The current provider lease is unavailable:
 bars. It does not query a CRM database, use credentials in the notebook, or call a
 write/outreach operation. Authorized provider data would be used only when the
 same provider returns a real schema and records.
+
+`MuPreview` is now a four-example Mu gallery: function/sine, multi-series,
+linked scatter, and bars. Each visible Soil cell is independent and returns a
+typed `soil.mu.plot.v1` spec from the versioned `lib/mu.soil` Tend library. The
+versioned `MuPresent 0.2.0` Comm renderer draws the Mu card/frame, axes, units,
+legend, linked table, hover/click selection, zoom/pan, reset, and SVG export.
+Browser verification: four cards rendered, scatter table click selected `gamma`
+and updated `selection 2`. Heatmap/contour and a native Mu WIT renderer remain
+unsupported.

@@ -354,7 +354,10 @@
     {
       "cell_ids": [
         "mu-setup",
-        "mu-form",
+        "mu-function",
+        "mu-series",
+        "mu-scatter",
+        "mu-bars",
         "mu-proof"
       ],
       "comm": "ipywidgets",
@@ -365,39 +368,36 @@
         "date-range"
       ],
       "executed": "workbench/MuPreview.ipynb",
-      "executed_sha256": "9584895ad61452fb7f0bab5fa5cfa4826b3f607466816f19fbb5505f6383b30c",
+      "executed_sha256": "56cca9531fafac19bd422a489063acf77e26c78aa79446f636a7fdc0cfba8ef2",
       "id": "MuPreview",
       "image": {
         "context": "live-dev",
         "id": "journals-mu",
         "mode": "external"
       },
-      "kind": "mu-preview-standard-comm",
+      "kind": "mu-gallery",
       "receipt": "/home/ajmwagar/artifacts/soil-mu-1209-receipt.json",
-      "renderer": "present-svg",
+      "renderer": "MuPresent 0.2.0",
       "soil_library": "lib/mu.soil",
       "source": "integrations/jupyter/journals/MuPreview.ipynb",
-      "source_sha256": "fdb360bca998141bcc4cbc0aaa1d11eb3cdf23ded87836f241eddefd969e685a",
+      "source_sha256": "661bae0fa2d060b7f9481ebae418b1dc74130825d11fa4aceb37ae9018c13be0",
       "unsupported": [
-        "hover-tooltip",
-        "click-selection",
-        "zoom",
-        "pan",
-        "browser-comm-verified"
+        "heatmap",
+        "contour",
+        "native-mu-wit"
       ],
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb",
       "verified": {
-        "initial_plot": true,
-        "source_hashes": [
-          "20306c82674c",
-          "7697bafa069f"
+        "browser_click_selection": 2,
+        "browser_svg_rendered": true,
+        "cards": 4,
+        "examples": [
+          "function",
+          "series",
+          "scatter",
+          "bars"
         ],
-        "status": "ok",
-        "two_changed_inputs": [
-          "1.0/4",
-          "2.0/8"
-        ],
-        "widget_view": true
+        "status": "ok"
       }
     },
     {
@@ -457,7 +457,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "aa4b5ef56f7f",
+  "source_revision": "PENDING_MU_GALLERY_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
