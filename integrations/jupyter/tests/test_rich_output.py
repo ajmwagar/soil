@@ -106,6 +106,32 @@ class RichOutputTest(unittest.TestCase):
             finally:
                 canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET = old
 
+    def test_json_artifact_sniff_and_read(self):
+        payload = b'{"soil":"dev","answer":42}\n'
+        with tempfile.TemporaryDirectory(prefix="soil-json-vfs-") as tmp:
+            root = Path(tmp) / "vfs"
+            source = Path(tmp) / "demo.json"
+            source.write_bytes(payload)
+            binary = shutil.which("fungos-vfs") or "/home/ajmwagar/.local/bin/fungos-vfs"
+            subprocess.run([binary, "--root", str(root), "put", str(source),
+                            "artifacts/test/demo.json"], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+            old = (canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET)
+            canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET = binary, str(root), None
+            try:
+                asset = alist((":sha256", hashlib.sha256(payload).hexdigest()),
+                              (":media_type", "application/json"),
+                              (":byte_length", str(len(payload))))
+                execution = canonical.Execution(
+                    True, text="[json artifact]",
+                    presentation=descriptor("artifact", mime="application/json",
+                                            path="artifacts/test/demo.json", asset=asset),
+                )
+                data = canonical.rich_data(execution)
+                self.assertEqual(data["application/json"], {"soil": "dev", "answer": 42})
+            finally:
+                canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET = old
+
     def test_bad_artifact_fails_closed(self):
         execution = canonical.Execution(
             True,

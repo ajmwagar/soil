@@ -413,9 +413,22 @@ def _sniff_mime(data):
         return "image/gif"
     if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
         return "image/webp"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WAVE":
+        return "audio/wav"
     if data.lstrip().startswith(b"<svg"):
         return "image/svg+xml"
-    return None
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    stripped = text.lstrip()
+    if stripped.startswith(("{", "[")):
+        try:
+            json.loads(text)
+            return "application/json"
+        except ValueError:
+            pass
+    return "text/plain"
 
 
 def _read_vfs(path):
@@ -468,8 +481,16 @@ def _artifact_data(descriptor, data):
     sniffed = _sniff_mime(raw)
     if sniffed != media_type:
         raise CanonicalError("rich artifact MIME mismatch")
-    if media_type in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+    if media_type in ("image/png", "image/jpeg", "image/gif", "image/webp", "audio/wav"):
         data[media_type] = base64.b64encode(raw).decode("ascii")
+        if media_type == "audio/wav":
+            # JupyterLab renders audio files, but its execute_result MIME
+            # renderer does not display audio/wav by itself. Add a bounded,
+            # safe HTML player with the same verified bytes.
+            data["text/html"] = (
+                '<audio controls preload="metadata" src="data:audio/wav;base64,'
+                + data[media_type] + '"></audio>'
+            )
     elif media_type == "image/svg+xml":
         svg = raw.decode("utf-8", "replace")
         if not _safe_svg(svg):
