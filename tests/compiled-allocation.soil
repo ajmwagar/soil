@@ -18,6 +18,18 @@
         (let ((r2 (rt/alloc-checked 64000)))
           (if (field r2 :err) 1 0))
         0)))
+(defun bytes-push-grows ()
+  (let ((bytes (rt/bytes-new 1)))
+    (let ((one (rt/bytes-push bytes 65)))
+      (let ((two (rt/bytes-push one 66)))
+        (if (i64.eq (rt/bytes-length two) 2)
+            (if (i64.eq (rt/bytes-get two 0) 65)
+                (if (i64.eq (rt/bytes-get two 1) 66)
+                    (if (>= (rt/bytes-capacity two) 2) 1 0)
+                    0)
+                0)
+            0)))))
+
 (defun alloc-fatal ()
   (begin
     (rt/alloc (bit-shl 1 29))

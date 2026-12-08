@@ -168,12 +168,40 @@
     (i32.store8 (i32.wrap_i64 (+ (+ bytes 24) index)) (i32.wrap_i64 value))
     bytes))
 
+(defun rt/bytes-copy (dst src length index)
+  (if (>= index length)
+      dst
+      (begin
+        (rt/bytes-set dst index (rt/bytes-get src index))
+        (rt/bytes-copy dst src length (+ index 1)))))
+
+(defun rt/bytes-grow-capacity (capacity needed)
+  (if (>= capacity needed)
+      capacity
+      (if (i64.eq capacity 0)
+          1
+          (rt/bytes-grow-capacity (* capacity 2) needed))))
+
+(defun rt/bytes-grow (bytes needed)
+  (let ((next (rt/bytes-new
+                (rt/bytes-grow-capacity (rt/bytes-capacity bytes) needed))))
+    (begin
+      (rt/bytes-copy next bytes (rt/bytes-length bytes) 0)
+      (i64.store (i32.wrap_i64 (+ next 8)) (rt/bytes-length bytes))
+      next)))
+
 (defun rt/bytes-push (bytes value)
   (let ((length (rt/bytes-length bytes)))
-    (begin
-      (rt/bytes-set bytes length value)
-      (i64.store (i32.wrap_i64 (+ bytes 8)) (+ length 1))
-      bytes)))
+    (if (>= length (rt/bytes-capacity bytes))
+        (let ((next (rt/bytes-grow bytes (+ length 1))))
+          (begin
+            (rt/bytes-set next length value)
+            (i64.store (i32.wrap_i64 (+ next 8)) (+ length 1))
+            next))
+        (begin
+          (rt/bytes-set bytes length value)
+          (i64.store (i32.wrap_i64 (+ bytes 8)) (+ length 1))
+          bytes))))
 
 
 ;;; str / number formatting -------------------------------------------------
