@@ -19,6 +19,7 @@
         (list :core "Library")
         (list :loam "Runtime")
         (list :examples "Examples")
+        (list :agents "Agents")
         (list :api "API")
         (list :github "Source")))
 

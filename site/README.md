@@ -20,6 +20,7 @@ compiler or another host:
 SOIL_LANG=/path/to/soil-lang ./site/build.sh
 # site/dist/index.html
 # site/dist/getting-started.html
+# site/dist/agents.html
 # site/dist/lisp-101.html
 # site/dist/demos.html
 # site/dist/examples/*.html

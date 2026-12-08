@@ -1,0 +1,115 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; The soil-lang.org agent workflow. Structure and page-specific CSS live here.
+
+(defun agents-styles ()
+  (str
+    (styles)
+    ".agent-page { max-width: 980px; margin: 0 auto; padding: clamp(44px, 7vw, 88px) 28px 24px; }\n"
+    ".agent-page h1 { margin: 0 0 16px; font-family: var(--font-display); font-size: clamp(42px, 7vw, 76px); line-height: .98; letter-spacing: -.045em; }\n"
+    ".agent-page h2 { margin: 44px 0 12px; font-family: var(--font-display); font-size: 30px; letter-spacing: -.025em; }\n"
+    ".agent-page p, .agent-page li { color: var(--color-muted); max-width: 64ch; }\n"
+    ".agent-page .lede { font-family: var(--font-display); font-size: clamp(20px, 2.5vw, 27px); line-height: 1.35; color: var(--color-muted); max-width: 62ch; }\n"
+    ".agent-steps { display: grid; gap: 0; border-top: 1px solid var(--color-line); margin-top: 22px; }\n"
+    ".agent-step { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--color-line); }\n"
+    ".agent-step .num { color: var(--color-accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; }\n"
+    ".agent-step h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 24px; letter-spacing: -.02em; }\n"
+    ".agent-step p { margin: 0; }\n"
+    ".agent-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }\n"
+    ".agent-card { padding: 20px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }\n"
+    ".agent-card h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 22px; }\n"
+    ".agent-card p { margin: 0; font-size: 13.5px; }\n"
+    ".agent-card a { color: var(--color-accent); }\n"
+    ".agent-note { margin-top: 34px; padding: 18px 20px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-panel); }\n"
+    ".agent-note h2 { margin: 0 0 8px; font-size: 24px; }\n"
+    ".agent-note p { margin: 0; }\n"
+    "@media (max-width: 700px) { .agent-grid { grid-template-columns: minmax(0, 1fr); } .agent-step { grid-template-columns: 38px minmax(0, 1fr); gap: 12px; } }\n"))
+
+(defun agent-step (number title body)
+  (el "div" (list (attr :class "agent-step"))
+    (list
+      (el "span" (list (attr :class "num")) (list (txt number)))
+      (el "div" nil
+        (list
+          (el "h3" nil (list (txt title)))
+          (el "p" nil (list (txt body))))))))
+
+(defun agent-card (title body href label)
+  (el "article" (list (attr :class "agent-card"))
+    (list
+      (el "h3" nil (list (txt title)))
+      (el "p" nil (list (txt body)))
+      (el "p" (list (attr :style "margin-top:12px"))
+        (list (a href "" (list (txt label))))))))
+
+(defun agents-view ()
+  (el "div" (list (attr :class "site") (attr :id "top"))
+    (list
+      (nav)
+      (el "main" (list (attr :class "agent-page"))
+        (list
+          (el "p" (list (attr :class "kicker")) (list (txt "FOR AGENTS AND THE PEOPLE REVIEWING THEM")))
+          (el "h1" nil (list (txt "Agents need a source they can hold.")))
+          (el "p" (list (attr :class "lede")) (list (txt "Soil is a small Lisp that compiles to Wasm. Loam is the host. WIT is the capability boundary. A Spore is the signed package that carries all three.")))
+          (el "p" (list (attr :class "body")) (list (txt "The point is not that an agent can write Lisp. It is that the program, its data, its tests, and its requested capabilities are one readable tree. An agent can inspect the whole thing without translating it into a second shape.")))
+
+          (el "h2" nil (list (txt "The workflow")))
+          (el "div" (list (attr :class "agent-steps"))
+            (list
+              (agent-step "01" "Read the source as data" "The reader produces lists, symbols, strings, and numbers. A macro expansion is inspectable. The LSP can return spans and diagnostics without a separate parser.")
+              (agent-step "02" "Declare the capability in WIT" "A Spore names its world and imports. Imports are what the component can call; requires is the signed grant request. Neither is ambient authority.")
+              (agent-step "03" "Package a Spore" "A .spore is a deterministic tar: manifest, lock, component, WIT snapshot, optional assets/source, and signatures. The lock covers every file except the signatures and itself.")
+              (agent-step "04" "Run it under Loam" "The host checks component imports ⊆ requires ⊆ host policy. Capabilities are granted per Spore, not inherited from the shell that launched it.")
+              (agent-step "05" "Leave a record" "Durable state belongs in records or the VFS. The host owns the store; the Spore owns the operation and its content.")))
+
+          (el "h2" nil (list (txt "A small program")))
+          (el "p" (list (attr :class "body")) (list (txt "The counter example is a complete UI program. It is in examples/ui/counter.soil and is built into the examples page by the same Soil source.")))
+          (code-block "(defun view (state)\n  (el \"main\" nil\n    (list\n      (el \"h1\" nil (list (txt \"Hello from Soil\")))\n      (el \"button\" (list (attr :data-op \"inc\"))\n        (list (txt \"+\"))))))")
+
+          (el "h2" nil (list (txt "The contracts to start with")))
+          (el "div" (list (attr :class "agent-grid"))
+            (list
+              (agent-card "soil:inference" "Ask the host for a completion or a streaming completion. Credentials, provider choice, and budgets stay host-owned." "https://github.com/ajmwagar/soil/blob/master/wit/soil-inference.wit" "Open the WIT →")
+              (agent-card "soil:streams" "Open a duplex session when the operation is longer than one request. The host owns the transport and the cancellation path." "https://github.com/ajmwagar/soil/blob/master/wit/soil-streams.wit" "Open the WIT →")
+              (agent-card "soil:http" "Make a bounded HTTP request when the host grants it. The guest does not get a socket." "https://github.com/ajmwagar/soil/blob/master/wit/soil-http.wit" "Open the WIT →")
+              (agent-card "Spore v0" "The manifest, lock, signature, distribution, and grant model in one draft. Read this before adding a package shape." "https://github.com/ajmwagar/soil/blob/master/docs/spore-v0.md" "Read the spec →")))
+
+          (el "h2" nil (list (txt "Examples, not a second framework")))
+          (el "p" (list (attr :class "body")) (list (txt "The examples are Soil views compiled by the same path as this page: counter, todo, calculator, tic-tac-toe, tabs, and form. The Lisp 101 book and the demos page use the same source and the same runtime.")))
+          (el "div" (list (attr :class "actions"))
+            (list
+              (a "/#examples" "btn primary" (list (txt "Browse the examples")))
+              (a "demos.html" "btn" (list (txt "Run the demos")))
+              (a "getting-started.html" "btn" (list (txt "Get started")))))
+
+          (el "h2" (list (attr :id "mycelium")) (list (txt "Where this meets Mycelium")))
+          (el "p" (list (attr :class "body")) (list (txt "Mycelium is the workspace and fleet around the Spore. The recipe gallery shows which use cases are verified, experimental, or still concept, with links to the receipts instead of a benchmark claim.")))
+          (el "p" (list (attr :class "body")) (list (txt "The Mycelium start guide separates the signed release path from a source build. Owner-default capability exposure and trusted-device consent are labelled candidates, and the clean-fleet quickstart is explicitly candidate-only until its tests pass.")))
+          (el "div" (list (attr :class "actions"))
+            (list
+              (a "https://mycelium.fpl.dev/recipes" "btn primary" (list (txt "Open the Mycelium recipe gallery")))
+              (a "https://mycelium.fpl.dev/docs/self-hosting" "btn" (list (txt "Read the Mycelium start guide")))
+              (a "https://github.com/mycelium-linux/mycelium" "btn" (list (txt "Mycelium source")))))
+
+          (el "div" (list (attr :class "agent-note"))
+            (list
+              (el "h2" nil (list (txt "What this page does not claim")))
+              (el "p" nil (list (txt "It does not claim a stable 1.0 ABI, a production-qualified deployment, or a package registry that already serves signed Spores. Those are separate gates. The linked WIT files are the contract drafts; read their status before building on them.")))))))
+      (el "footer" (list (attr :class "footer"))
+        (list
+          (el "div" (list (attr :class "footer-links"))
+            (list
+              (a "/" "" (list (txt "Home")))
+              (a "getting-started.html" "" (list (txt (copy :nav :start))))
+              (a "demos.html" "" (list (txt (copy :nav :demos))))
+              (a "docs/" "" (list (txt (copy :nav :api))))
+              (a "https://github.com/ajmwagar/soil" "" (list (txt (copy :nav :github))))))
+          (el "div" nil (list (txt (copy :footer :left))))
+          (el "div" nil (list (txt (copy :footer :license)))))))))
+
+(defun main ()
+  (println
+    (render-page
+      "Agents — Soil"
+      (agents-styles)
+      (agents-view)))
+)
