@@ -13,7 +13,19 @@ manifest.json            version, capability declaration, expected typed results
 run_notebook_smoke.py    real jupyter_client runner; no evaluator
 soil-media-immediate.ipynb  bundled portable multimedia example
 rich-playground/1.0.0/   versioned rich-result example: table, PNG, audio/wav
+presentation-namespace-v1.ipynb  presentation namespace + macroexpand before/after
+presentation-namespace-manifest.json  expected typed results for that notebook
 ```
+
+## Presentation namespace v1.0.0
+
+`presentation-namespace-v1.ipynb` compares the low-level presentation call with
+the `presentation:table` macro, then exercises `presentation:json`,
+`presentation:plot`, VFS-backed `presentation:image`/`presentation:audio`, a
+package `:use` import of `presentation`, and `macroexpand` output. It needs
+`kernel.soil`, the low-level presentation/audio modules, `lib/presentation.soil`,
+and `vfs.read` for the two artifact cells. Run it with
+`run_notebook_smoke.py` and `presentation-namespace-manifest.json`.
 
 ## Rich playground v1.0.0
 

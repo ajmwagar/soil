@@ -228,6 +228,7 @@ tools/lsp/protocol.soil
 tools/lsp/document.soil
 tools/lsp/analyze.soil
 tools/devex/presentation.soil
+lib/presentation.soil
 tools/devex/condition.soil
 tools/devex/inspector.soil
 tools/devex/protocol.soil
