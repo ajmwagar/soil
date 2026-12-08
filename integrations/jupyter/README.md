@@ -105,6 +105,30 @@ The live isolation test starts disposable `iso-a`/`iso-b`, patches only
 `iso-a`, verifies `iso-a probe=7` and `iso-b probe=0`, checks a wrong actor is
 denied, and stops only those two test images.
 
+## Soil REPL MCP provider
+
+`soil_repl_mcp_provider.py` + `soil-repl.provider.json` are a bounded
+`mycelium.mcp.provider.v1` deployment provider for the same canonical
+`loamd image eval` boundary used by the Jupyter image kernels. Operations:
+
+```text
+images  attach  sessions  inspect  eval  detach
+```
+
+`attach` selects only an image authorized by the existing owner policy and
+creates a subject-owned provider session lease with TTL. `inspect`/`eval` accept
+only `(inspect)`, `(call)`, or `(patch record-count N)`; arbitrary Soil source,
+paths, shell, URLs, and credentials are refused. Results carry the typed
+`repl-result` shape (`text/plain`, `application/json`, JSON presentation).
+Provider sessions do not start/stop images and reject cross-image, wrong-subject,
+expired, or production-default requests.
+
+The Jupyter image kernel and this provider both call `loamd image eval`, so a
+handler patch made through MCP is visible to the already-running Jupyter kernel
+without restart, and a second disposable image remains unchanged. Notebook JSON
+manipulation is not reimplemented here: the existing Jupyter MCP provider owns
+revision-checked notebook edits and VFS snapshots.
+
 ## Shared rich results
 
 The canonical `repl-result` contract is preserved end to end. A cell may return
