@@ -14,6 +14,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | Signal | `https://jupyter.fpl.dev/lab/tree/workbench/Signal.ipynb` | live Soil |
 | LoamSession | `https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb` | existing Desktop native image |
 | WorktreeImage | `https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb` | isolated worktree patch/call |
+| LiveImage | `https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb` | external named image, shared kernel eval |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -47,3 +48,11 @@ persistent surface in this set. See `catalog.json`.
 
 The stable route/catalog is represented by `catalog.json`; the app owner must
 catalog the stable `workbench/` paths without breaking old links.
+
+`LiveImage` is the minimal visible shared-state proof. It explicitly labels the
+runtime as external `core/image + tools/image/main`, not native closed `loamd`.
+Kernel A defines `live-shared/value` to 10; a fresh kernel B attached to the same
+named image reads 10 and updates it to 11; A reads 11; A detaches locally; B still
+reads 11. The image/session is `soilimg-fpl-journals-live-image-e15e3deb49626a8f`.
+Source loading/checkpoint remains a separate limitation and is not part of this
+basic attach/eval proof.

@@ -204,6 +204,41 @@
         ],
         "worktree_commit": "4bfd717c3da0173d9450a9e78ec75d990d40f91a"
       }
+    },
+    {
+      "cell_ids": [
+        "live-setup",
+        "live-status",
+        "live-define-10",
+        "live-read-10",
+        "live-define-11",
+        "live-read-11",
+        "live-proof"
+      ],
+      "executed": "workbench/LiveImage.ipynb",
+      "executed_sha256": "491d9108a6d29bde4b1f5a9cdc95931825ae104a5bfb63831a88559e205862a0",
+      "id": "LiveImage",
+      "image": {
+        "actor": "avery@fpl.dev",
+        "context": "live-dev",
+        "id": "soilimg-fpl-journals-live-image-e15e3deb49626a8f",
+        "mode": "external",
+        "name": "journals/live-image",
+        "policy": "persistent",
+        "source": "core/image+tools/image/main"
+      },
+      "kind": "live-loam-external-named-shared",
+      "receipt_a": "/home/ajmwagar/artifacts/soil-live-image-1209-a.json",
+      "receipt_b": "/home/ajmwagar/artifacts/soil-live-image-1209-b.json",
+      "source": "integrations/jupyter/journals/LiveImage.ipynb",
+      "source_sha256": "b13e533b726b5b17cf297e28497f1b9eaee566ab199351b5d871a7679de8b6f9",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb",
+      "verified": {
+        "kernel_a": "define 10 -> read 10; define 11 -> read 11",
+        "kernel_b": "attach same image -> read 10; define 11 -> read 11; A detach -> B read 11",
+        "status": "ok",
+        "two_fresh_kernels": true
+      }
     }
   ],
   "not_published": [
@@ -224,7 +259,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "726e54995a3c",
+  "source_revision": "PENDING_LIVE_IMAGE_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
