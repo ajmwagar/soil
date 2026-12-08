@@ -16,6 +16,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | WorktreeImage | `https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb` | isolated worktree patch/call |
 | LiveImage | `https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb` | external named image, shared kernel eval |
 | RecordsReadonly | `https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb` | read-only soil:records fixture |
+| FplScrum | `https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb` | read-only FPL scrum/burndown |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -68,3 +69,14 @@ backend. The collection is fixed to `journals.measure`; writes are rejected
 before the runtime and a personal/cross-Desktop collection is rejected. The
 notebook is explicitly a fixture because no compatible non-sensitive production
 read scope was available. It renders the returned rows as a typed table and SVG.
+
+`FplScrum` reads the authorized `fpl/avery/marbles` book through the bounded
+`soil:records/scan("", nil, 30000)` WIT call and reports real timestamped issue
+history. Parameters: project, timezone, start, end, as-of, status filter and
+group-by. The current actual run uses `mycelium-program`,
+`America/Los_Angeles`, `2026-11-01..2026-12-09`, as-of `2026-12-08`: 33 issues,
+24 open at as-of, 33 scope additions, 9 completed, 0 reopened, 0 missing created
+events, input revision `1796765597127`. The `Run` cell is explicit; the
+`Reset view` cell only sends notebook `clear_output` and never resets the shared
+image. Reopen timestamps are not recorded by the source and are reported as
+missing historical coverage rather than invented.

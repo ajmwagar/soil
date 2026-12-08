@@ -288,6 +288,55 @@
         "query": "soil:records/scan(collection, cursor, limit)",
         "write": "soil:records/upsert denied before runtime"
       }
+    },
+    {
+      "cell_ids": [
+        "scrum-setup",
+        "scrum-run",
+        "scrum-clear",
+        "scrum-proof"
+      ],
+      "executed": "workbench/FplScrum.ipynb",
+      "executed_sha256": "9a5dd8fc9d471953030dd87c7960d708a762ba9d9c734333a6063b5eee8d2f6e",
+      "id": "FplScrum",
+      "image": {
+        "context": "journals-scrum",
+        "generation": 1,
+        "id": "journals-scrum",
+        "mode": "native",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/avery/marbles"
+      },
+      "kind": "records-readonly-scrum",
+      "parameters": {
+        "as_of": "2026-12-08",
+        "end": "2026-12-09",
+        "group_by": "status",
+        "project": "mycelium-program",
+        "start": "2026-11-01",
+        "status": "all",
+        "timezone": "America/Los_Angeles"
+      },
+      "receipt": "/home/ajmwagar/artifacts/soil-scrum-1209-receipt.json",
+      "source": "integrations/jupyter/journals/FplScrum.ipynb",
+      "source_sha256": "bf023719f3d46e8401e0af40cc72bf9119b8860bd04832b0e0dd6dc2cb4becd4",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb",
+      "verified": {
+        "clear_control": true,
+        "completed": 9,
+        "input_revision": 1796765597127,
+        "issues": 33,
+        "missing_created_event": 0,
+        "open_at_as_of": 24,
+        "reopened": 0,
+        "run_control": true,
+        "run_id": "scrum-a862117de76d",
+        "scope_added": 33,
+        "status": "ok",
+        "svg": true,
+        "typed_table": true
+      },
+      "wit": "soil:records/scan(collection,cursor,limit)"
     }
   ],
   "not_published": [
@@ -308,7 +357,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "63b7af9c409e",
+  "source_revision": "PENDING_SCRUM_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
