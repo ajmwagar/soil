@@ -15,6 +15,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | LoamSession | `https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb` | existing Desktop native image |
 | WorktreeImage | `https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb` | isolated worktree patch/call |
 | LiveImage | `https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb` | external named image, shared kernel eval |
+| RecordsReadonly | `https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb` | read-only soil:records fixture |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -58,3 +59,12 @@ Source loading/checkpoint remains a separate limitation and is not part of this
 basic attach/eval proof. The same notebook also renders an actual `p:table*`
 table and `p:plot*` SVG from live image computation, proving the reusable
 presentation library and rich Jupyter outputs through the same external image.
+
+`RecordsReadonly` is a separate read-only records handle. It binds the existing
+native image `journals-records` (`fpl/dev/journals`, principal `avery@fpl.dev`)
+for identity and executes only the bounded WIT call
+`soil:records/scan(collection, cursor, limit)` against a real records SQLite
+backend. The collection is fixed to `journals.measure`; writes are rejected
+before the runtime and a personal/cross-Desktop collection is rejected. The
+notebook is explicitly a fixture because no compatible non-sensitive production
+read scope was available. It renders the returned rows as a typed table and SVG.
