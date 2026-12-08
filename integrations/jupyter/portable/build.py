@@ -77,6 +77,7 @@ def main():
         (staging / "share/vfs/.keep").write_text("portable VFS root; inline multimedia does not require it\n")
         for name_ in ("launch.py", "install.py", "smoke.py", "requirements.lock"):
             shutil.copy2(HERE / name_, staging / name_)
+        shutil.copy2(REPO_ROOT / "integrations/jupyter/canonical_kernel.py", staging / "canonical_kernel.py")
         shutil.copy2(HERE / "examples/soil-media-immediate.ipynb", staging / "examples/soil-media-immediate.ipynb")
         for adapter in (HERE / "adapters").glob("*"):
             if adapter.is_file():
