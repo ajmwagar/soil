@@ -1,0 +1,245 @@
+{
+  "schema": "mycelium.hf-release.dry-run.v1",
+  "live": false,
+  "dry_run": true,
+  "publication": "not-published",
+  "founder_approval_required": true,
+  "model_project": {
+    "project_id": "model/verk-cad-dfm-transmog",
+    "product_authority": "verk",
+    "manifest_path": "swiss-watch/model-projects-backfill-20261208/verk-cad-dfm-transmog/model-project.json",
+    "manifest_sha256": "70636c02d318da328dab38ef2cb2d7839e6760264cc5106be361f18dbf3a1b49",
+    "confidentiality": "no-customer-data; customer CAD/drawing data excluded",
+    "release_state": "blocked"
+  },
+  "hf": {
+    "repo": {
+      "kind": "model",
+      "id": "ibm-granite/granite-docling-v2-500m",
+      "revision": "54ee27705cf09546fe711a6641a30fc65db52bf9"
+    },
+    "private": false,
+    "gated": false,
+    "license": "apache-2.0",
+    "tags": [
+      "transformers",
+      "safetensors",
+      "granite_docling",
+      "image-text-to-text",
+      "granite",
+      "docling",
+      "doclang",
+      "ocr",
+      "document-parsing",
+      "document-conversion",
+      "layout-analysis",
+      "table-recognition",
+      "formula-recognition",
+      "vllm",
+      "conversational",
+      "en",
+      "zh",
+      "ja",
+      "ko",
+      "ar",
+      "de",
+      "es",
+      "fr",
+      "it",
+      "nl",
+      "pl",
+      "pt",
+      "arxiv:2611.37727",
+      "arxiv:2305.03393",
+      "base_model:ibm-granite/granite-4.0-350m",
+      "base_model:finetune:ibm-granite/granite-4.0-350m",
+      "license:apache-2.0",
+      "eval-results",
+      "endpoints_compatible",
+      "region:us"
+    ],
+    "files": [
+      {
+        "path": ".gitattributes",
+        "size": 1950,
+        "blob_id": "59ec595a67752d4c632dd2c6d63caad286c4552a",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "README.md",
+        "size": 21809,
+        "blob_id": "d00d52deb60c952e82287ee732ff4874d09d46fd",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "config.json",
+        "size": 1798,
+        "blob_id": "0c067a4dc56b5fc119b6b2d399302510d12e8d79",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "generation_config.json",
+        "size": 122,
+        "blob_id": "bda99bf2d5b85c7ed2f934cee9f2960fa82ddf00",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "processor_config.json",
+        "size": 758,
+        "blob_id": "94882fa2b9e9a9fd294dd276b72be59b6be00dd5",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 118543,
+        "blob_id": "6705816cf655c8700d780d087eaa7f4ad8ca8c0a",
+        "lfs_sha256": null,
+        "xet_hash": null
+      }
+    ]
+  },
+  "dataset_hf": null,
+  "import_plan": {
+    "repo": {
+      "kind": "model",
+      "id": "ibm-granite/granite-docling-v2-500m",
+      "revision": "54ee27705cf09546fe711a6641a30fc65db52bf9"
+    },
+    "dry_run": true,
+    "source_files": 6,
+    "unique_files": 6,
+    "source_bytes": 144980,
+    "total_bytes": 144980,
+    "deduped_bytes": 0,
+    "verified": false,
+    "unverified": [
+      ".gitattributes",
+      "README.md",
+      "config.json",
+      "generation_config.json",
+      "processor_config.json",
+      "tokenizer_config.json"
+    ],
+    "actions": [
+      {
+        "path": ".gitattributes",
+        "vfs_path": "models/verk-cad/base/git:59ec595a67752d4c632dd2c6d63caad286c4552a",
+        "size": 1950,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/.gitattributes",
+        "content_key": "git:59ec595a67752d4c632dd2c6d63caad286c4552a",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "59ec595a67752d4c632dd2c6d63caad286c4552a",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "README.md",
+        "vfs_path": "models/verk-cad/base/git:d00d52deb60c952e82287ee732ff4874d09d46fd",
+        "size": 21809,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/README.md",
+        "content_key": "git:d00d52deb60c952e82287ee732ff4874d09d46fd",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "d00d52deb60c952e82287ee732ff4874d09d46fd",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "config.json",
+        "vfs_path": "models/verk-cad/base/git:0c067a4dc56b5fc119b6b2d399302510d12e8d79",
+        "size": 1798,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/config.json",
+        "content_key": "git:0c067a4dc56b5fc119b6b2d399302510d12e8d79",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "0c067a4dc56b5fc119b6b2d399302510d12e8d79",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "generation_config.json",
+        "vfs_path": "models/verk-cad/base/git:bda99bf2d5b85c7ed2f934cee9f2960fa82ddf00",
+        "size": 122,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/generation_config.json",
+        "content_key": "git:bda99bf2d5b85c7ed2f934cee9f2960fa82ddf00",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "bda99bf2d5b85c7ed2f934cee9f2960fa82ddf00",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "processor_config.json",
+        "vfs_path": "models/verk-cad/base/git:94882fa2b9e9a9fd294dd276b72be59b6be00dd5",
+        "size": 758,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/processor_config.json",
+        "content_key": "git:94882fa2b9e9a9fd294dd276b72be59b6be00dd5",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "94882fa2b9e9a9fd294dd276b72be59b6be00dd5",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "tokenizer_config.json",
+        "vfs_path": "models/verk-cad/base/git:6705816cf655c8700d780d087eaa7f4ad8ca8c0a",
+        "size": 118543,
+        "source_url": "https://huggingface.co/ibm-granite/granite-docling-v2-500m/resolve/54ee27705cf09546fe711a6641a30fc65db52bf9/tokenizer_config.json",
+        "content_key": "git:6705816cf655c8700d780d087eaa7f4ad8ca8c0a",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "6705816cf655c8700d780d087eaa7f4ad8ca8c0a",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      }
+    ]
+  },
+  "dataset_plan": null,
+  "umie_profile": null,
+  "model_card": "# ibm-granite/granite-docling-v2-500m\n\n- Repository: `ibm-granite/granite-docling-v2-500m` (Model)\n- Immutable revision: `54ee27705cf09546fe711a6641a30fc65db52bf9`\n- License: `apache-2.0`\n- Gated: `false`\n- Private: `false`\n- Files: `6`\n\n## Files\n\n- `.gitattributes` — 1950 bytes — git_blob_id\n- `README.md` — 21809 bytes — git_blob_id\n- `config.json` — 1798 bytes — git_blob_id\n- `generation_config.json` — 122 bytes — git_blob_id\n- `processor_config.json` — 758 bytes — git_blob_id\n- `tokenizer_config.json` — 118543 bytes — git_blob_id\n",
+  "dataset_card": null,
+  "blockers": [
+    "weights excluded; separate approved import required",
+    "no customer CAD/drawing/DFM data included",
+    "no fine-tuned checkpoint or approved dataset exists",
+    "6 import action(s) are not LFS-SHA256 verified; bounded read must compute SHA-256 before VFS commit",
+    "no public dataset plan included; private datasets stay unexported",
+    "no exact UMIE catalog profile matched the verified artifact"
+  ]
+}

@@ -1,0 +1,228 @@
+{
+  "schema": "mycelium.hf-release.dry-run.v1",
+  "live": false,
+  "dry_run": true,
+  "publication": "not-published",
+  "founder_approval_required": true,
+  "model_project": {
+    "project_id": "model/tts-jarvis",
+    "product_authority": "jarvis",
+    "manifest_path": "swiss-watch/model-projects-backfill-20261208/tts-jarvis/model-project.json",
+    "manifest_sha256": "c6569fbe89fbd7bb723f4772314b8a462b6ff8db5e9141118c9e4d1fac9d339e",
+    "confidentiality": "private-local; voice/reference rights not granted",
+    "release_state": "private-local"
+  },
+  "hf": {
+    "repo": {
+      "kind": "model",
+      "id": "openbmb/VoxCPM2",
+      "revision": "32279effe8c19989596f05d353d1447f51d9e915"
+    },
+    "private": false,
+    "gated": false,
+    "license": "apache-2.0",
+    "tags": [
+      "voxcpm",
+      "safetensors",
+      "text-to-speech",
+      "tts",
+      "multilingual",
+      "voice-cloning",
+      "voice-design",
+      "diffusion",
+      "audio",
+      "zh",
+      "en",
+      "ar",
+      "my",
+      "da",
+      "nl",
+      "fi",
+      "fr",
+      "de",
+      "el",
+      "he",
+      "hi",
+      "id",
+      "it",
+      "ja",
+      "km",
+      "ko",
+      "lo",
+      "ms",
+      "no",
+      "pl",
+      "pt",
+      "ru",
+      "es",
+      "sw",
+      "sv",
+      "tl",
+      "th",
+      "tr",
+      "vi",
+      "arxiv:2509.24650",
+      "license:apache-2.0",
+      "deploy:sagemaker",
+      "region:us"
+    ],
+    "files": [
+      {
+        "path": ".gitattributes",
+        "size": 1519,
+        "blob_id": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "README.md",
+        "size": 7939,
+        "blob_id": "14573f986536306e3d9d65f988a3fc4b863b895c",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "config.json",
+        "size": 4336,
+        "blob_id": "792f1c223ed607f9e508c0a0deb15dd9532483be",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "special_tokens_map.json",
+        "size": 1632,
+        "blob_id": "8619dda6f3eb6d60d0a1bb274820054e46f41699",
+        "lfs_sha256": null,
+        "xet_hash": null
+      },
+      {
+        "path": "tokenizer_config.json",
+        "size": 5059,
+        "blob_id": "fecf4cdae73b57053cac2ad34c67febbe4e4f08b",
+        "lfs_sha256": null,
+        "xet_hash": null
+      }
+    ]
+  },
+  "dataset_hf": null,
+  "import_plan": {
+    "repo": {
+      "kind": "model",
+      "id": "openbmb/VoxCPM2",
+      "revision": "32279effe8c19989596f05d353d1447f51d9e915"
+    },
+    "dry_run": true,
+    "source_files": 5,
+    "unique_files": 5,
+    "source_bytes": 20485,
+    "total_bytes": 20485,
+    "deduped_bytes": 0,
+    "verified": false,
+    "unverified": [
+      ".gitattributes",
+      "README.md",
+      "config.json",
+      "special_tokens_map.json",
+      "tokenizer_config.json"
+    ],
+    "actions": [
+      {
+        "path": ".gitattributes",
+        "vfs_path": "models/tts-jarvis/base/git:a6344aac8c09253b3b630fb776ae94478aa0275b",
+        "size": 1519,
+        "source_url": "https://huggingface.co/openbmb/VoxCPM2/resolve/32279effe8c19989596f05d353d1447f51d9e915/.gitattributes",
+        "content_key": "git:a6344aac8c09253b3b630fb776ae94478aa0275b",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "README.md",
+        "vfs_path": "models/tts-jarvis/base/git:14573f986536306e3d9d65f988a3fc4b863b895c",
+        "size": 7939,
+        "source_url": "https://huggingface.co/openbmb/VoxCPM2/resolve/32279effe8c19989596f05d353d1447f51d9e915/README.md",
+        "content_key": "git:14573f986536306e3d9d65f988a3fc4b863b895c",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "14573f986536306e3d9d65f988a3fc4b863b895c",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "config.json",
+        "vfs_path": "models/tts-jarvis/base/git:792f1c223ed607f9e508c0a0deb15dd9532483be",
+        "size": 4336,
+        "source_url": "https://huggingface.co/openbmb/VoxCPM2/resolve/32279effe8c19989596f05d353d1447f51d9e915/config.json",
+        "content_key": "git:792f1c223ed607f9e508c0a0deb15dd9532483be",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "792f1c223ed607f9e508c0a0deb15dd9532483be",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "special_tokens_map.json",
+        "vfs_path": "models/tts-jarvis/base/git:8619dda6f3eb6d60d0a1bb274820054e46f41699",
+        "size": 1632,
+        "source_url": "https://huggingface.co/openbmb/VoxCPM2/resolve/32279effe8c19989596f05d353d1447f51d9e915/special_tokens_map.json",
+        "content_key": "git:8619dda6f3eb6d60d0a1bb274820054e46f41699",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "8619dda6f3eb6d60d0a1bb274820054e46f41699",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      },
+      {
+        "path": "tokenizer_config.json",
+        "vfs_path": "models/tts-jarvis/base/git:fecf4cdae73b57053cac2ad34c67febbe4e4f08b",
+        "size": 5059,
+        "source_url": "https://huggingface.co/openbmb/VoxCPM2/resolve/32279effe8c19989596f05d353d1447f51d9e915/tokenizer_config.json",
+        "content_key": "git:fecf4cdae73b57053cac2ad34c67febbe4e4f08b",
+        "verification": "git_blob_id",
+        "expected_sha256": null,
+        "expected_git_blob_id": "fecf4cdae73b57053cac2ad34c67febbe4e4f08b",
+        "xet_hash": null,
+        "resume": {
+          "chunk_size": 8388608,
+          "max_attempts": 3,
+          "supports_range": true
+        },
+        "aliases": []
+      }
+    ]
+  },
+  "dataset_plan": null,
+  "umie_profile": null,
+  "model_card": "# openbmb/VoxCPM2\n\n- Repository: `openbmb/VoxCPM2` (Model)\n- Immutable revision: `32279effe8c19989596f05d353d1447f51d9e915`\n- License: `apache-2.0`\n- Gated: `false`\n- Private: `false`\n- Files: `5`\n\n## Files\n\n- `.gitattributes` — 1519 bytes — git_blob_id\n- `README.md` — 7939 bytes — git_blob_id\n- `config.json` — 4336 bytes — git_blob_id\n- `special_tokens_map.json` — 1632 bytes — git_blob_id\n- `tokenizer_config.json` — 5059 bytes — git_blob_id\n",
+  "dataset_card": null,
+  "blockers": [
+    "weights excluded; separate approved import required",
+    "TTS-Jarvis adapter is private-local and not published",
+    "voice/reference rights are not granted",
+    "5 import action(s) are not LFS-SHA256 verified; bounded read must compute SHA-256 before VFS commit",
+    "no public dataset plan included; private datasets stay unexported",
+    "no exact UMIE catalog profile matched the verified artifact"
+  ]
+}

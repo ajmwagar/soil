@@ -7594,6 +7594,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "soil-hf"
+version = "0.1.0"
+dependencies = [
+ "hf-hub",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "ureq 2.12.1",
+ "wit-parser 0.263.0",
+]
+
+[[package]]
 name = "soil-home"
 version = "0.1.0"
 dependencies = [

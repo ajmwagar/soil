@@ -1,0 +1,170 @@
+// Bounded public Hugging Face metadata and dry-run import planning.
+//
+// This contract is deliberately metadata-only: it can pin a public revision,
+// enumerate a file manifest, compute an LFS-SHA256 content key, check license and
+// gated/private state, and emit an import plan. It cannot fetch weights, accept
+// gated terms, execute remote code, publish, or mint credentials. VFS writes and
+// Parquet row streaming stay behind existing soil:vfs / soil:index owners.
+package soil:hf@0.1.0;
+
+interface hub {
+  enum repo-kind {
+    model,
+    dataset,
+  }
+
+  enum verification {
+    /// HF LFS sha256 is the content key; this is the verified path.
+    lfs-sha256,
+    /// Xet hash is present but no Xet verifier is wired; not verified.
+    xet-hash-only,
+    /// Non-LFS Git blob id; the bounded read must compute SHA-256.
+    git-blob-id,
+  }
+
+  record repo-ref {
+    kind: repo-kind,
+    id: string,
+    /// Immutable commit SHA, never a moving branch name.
+    revision: string,
+  }
+
+  record file-entry {
+    path: string,
+    size: u64,
+    blob-id: string,
+    lfs-sha256: option<string>,
+    xet-hash: option<string>,
+  }
+
+  record repo-metadata {
+    repo: repo-ref,
+    private: bool,
+    gated: bool,
+    license: option<string>,
+    tags: list<string>,
+    files: list<file-entry>,
+  }
+
+  record quota {
+    max-bytes: u64,
+    max-files: u32,
+    allowed-licenses: list<string>,
+    allow-gated: bool,
+    allow-private: bool,
+    /// Fixture-only; production imports must leave this false.
+    allow-missing-license: bool,
+  }
+
+  record resume-plan {
+    chunk-size: u64,
+    max-attempts: u32,
+    supports-range: bool,
+  }
+
+  record import-action {
+    path: string,
+    vfs-path: string,
+    size: u64,
+    source-url: string,
+    content-key: string,
+    verification: verification,
+    expected-sha256: option<string>,
+    expected-git-blob-id: option<string>,
+    xet-hash: option<string>,
+    resume: resume-plan,
+    aliases: list<string>,
+  }
+
+  record import-plan {
+    repo: repo-ref,
+    dry-run: bool,
+    source-files: u32,
+    unique-files: u32,
+    source-bytes: u64,
+    total-bytes: u64,
+    deduped-bytes: u64,
+    verified: bool,
+    unverified: list<string>,
+    actions: list<import-action>,
+  }
+
+  record index-target {
+    /// Existing Soil index book.
+    book: string,
+    collection: string,
+    query-layer: string,
+  }
+
+  record parquet-file {
+    path: string,
+    size: u64,
+    lfs-sha256: option<string>,
+    xet-hash: option<string>,
+    source-url: string,
+  }
+
+  record dataset-plan {
+    repo: repo-ref,
+    dry-run: bool,
+    parquet-files: list<parquet-file>,
+    total-bytes: u64,
+    index-target: index-target,
+    batch-rows: u32,
+    /// False until the existing soil:index host has an Arrow/Parquet reader.
+    row-streaming: bool,
+    blocker: option<string>,
+  }
+
+  record umie-profile {
+    model-id: string,
+    revision: string,
+    recipe: string,
+    decoder-family: string,
+    architecture: string,
+    support-status: string,
+    config-sha256: string,
+    tensor-index-sha256: string,
+  }
+
+  record quota-bytes-error {
+    needed: u64,
+    limit: u64,
+  }
+
+  record quota-files-error {
+    needed: u32,
+    limit: u32,
+  }
+
+  record metadata-too-large-error {
+    path: string,
+    size: u64,
+    limit: u64,
+  }
+
+  variant blocked {
+    private,
+    gated,
+    license-missing,
+    license-not-allowed(string),
+    quota-bytes(quota-bytes-error),
+    quota-files(quota-files-error),
+    unverifiable(string),
+    metadata-too-large(metadata-too-large-error),
+  }
+
+  read-model: func(repo-id: string, revision: option<string>) -> result<repo-metadata, blocked>;
+  read-dataset: func(repo-id: string, revision: option<string>) -> result<repo-metadata, blocked>;
+  plan-import: func(metadata: repo-metadata, vfs-prefix: string, quota: quota) -> result<import-plan, blocked>;
+  plan-dataset: func(metadata: repo-metadata, quota: quota) -> result<dataset-plan, blocked>;
+  resolve-umie: func(
+    catalog-json: string,
+    repo-id: string,
+    revision: string,
+    config-sha256: string,
+    tensor-index-sha256: string,
+  ) -> option<umie-profile>;
+  model-card: func(metadata: repo-metadata) -> string;
+  release-dry-run: func(project-id: string, metadata: repo-metadata, quota: quota) -> result<string, blocked>;
+}

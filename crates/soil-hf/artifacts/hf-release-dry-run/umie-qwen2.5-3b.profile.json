@@ -1,0 +1,10 @@
+{
+  "model_id": "Qwen/Qwen2.5-3B-Instruct",
+  "revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+  "recipe": "qwen2_5_3b_instruct.lua",
+  "decoder_family": "qwen2",
+  "architecture": "Qwen2ForCausalLM",
+  "support_status": "schema_validated_unverified",
+  "config_sha256": "eed00b17e22553979d090fa492e587e92885e328914c8e0b0b78f0a0d3576b3b",
+  "tensor_index_sha256": "bc8aaa0c87d4335177e01c765f1de0db81661c67c1a72fbfb0d521b09f5ddc56"
+}

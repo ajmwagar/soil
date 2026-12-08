@@ -1,0 +1,8 @@
+{
+  "project_id": "model/verk-cad-dfm-transmog",
+  "product_authority": "verk",
+  "manifest_path": "swiss-watch/model-projects-backfill-20261208/verk-cad-dfm-transmog/model-project.json",
+  "manifest_sha256": "70636c02d318da328dab38ef2cb2d7839e6760264cc5106be361f18dbf3a1b49",
+  "confidentiality": "no-customer-data; customer CAD/drawing data excluded",
+  "release_state": "blocked"
+}

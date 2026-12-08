@@ -1,0 +1,19 @@
+[package]
+name = "soil-hf"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+repository = "https://github.com/mycelium-linux/loam"
+description = "Bounded Hugging Face metadata, immutable manifest and dry-run import planner for Loam/Soil"
+
+[dependencies]
+hf-hub = { version = "0.4.3", default-features = false, features = ["ureq"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+thiserror = "2"
+ureq = "2.12"
+
+[dev-dependencies]
+# tests use only the public metadata fixtures committed under tests/fixtures
+wit-parser = "0.263"

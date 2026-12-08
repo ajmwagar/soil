@@ -1,0 +1,8 @@
+{
+  "project_id": "model/tts-jarvis",
+  "product_authority": "jarvis",
+  "manifest_path": "swiss-watch/model-projects-backfill-20261208/tts-jarvis/model-project.json",
+  "manifest_sha256": "c6569fbe89fbd7bb723f4772314b8a462b6ff8db5e9141118c9e4d1fac9d339e",
+  "confidentiality": "private-local; voice/reference rights not granted",
+  "release_state": "private-local"
+}
