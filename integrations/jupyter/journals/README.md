@@ -19,6 +19,7 @@ numbered/user notebooks are retained in place; nothing is moved or deleted.
 | FplScrum | `https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb` | read-only FPL scrum/burndown |
 | ContactGraph | source template only | private Personal records/LinkedIn |
 | MuPreview | `https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb` | Mu preview, typed widgets + Present SVG |
+| SalesPipeline | `https://jupyter.fpl.dev/lab/tree/workbench/SalesPipeline.ipynb` | read-only Twenty provider; unavailable state |
 
 Source notebooks are output-free and carry stable cell IDs. Executed notebooks
 are separate receipts with actual outputs. `Signal` is the minimal first proof:
@@ -97,3 +98,12 @@ inputs (`1.0/4` and `2.0/8`) were executed against the same image with distinct
 source hashes. Hover tooltip, click selection, zoom/pan and browser-side Comm
 verification remain unsupported because the merged Mu/Canvas Jupyter renderer and
 pointer contract do not yet exist; this does not claim a new renderer.
+
+`SalesPipeline` uses only the existing installed `fpl.twenty` MCP provider and the
+Twenty federation read operations; no Twenty WIT package exists, so none was
+invented. The current provider lease is unavailable:
+`no secret stored at geode://twenty/fpl/...-read`. The Journal reports
+`status: unavailable`, zero counts, no stages/values/probabilities, and no funnel
+bars. It does not query a CRM database, use credentials in the notebook, or call a
+write/outreach operation. Authorized provider data would be used only when the
+same provider returns a real schema and records.

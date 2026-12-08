@@ -399,6 +399,44 @@
         ],
         "widget_view": true
       }
+    },
+    {
+      "cell_ids": [
+        "pipeline-setup",
+        "pipeline-run",
+        "pipeline-clear",
+        "pipeline-proof"
+      ],
+      "executed": "workbench/SalesPipeline.ipynb",
+      "executed_sha256": "11d907f68a06bda4403e6695d20d6805890d210dcd0df7b01ffb49f313cec31a",
+      "federation_path": "/home/ajmwagar/src/theseus-repl/integrations/mcp/federations/twenty.federation.json",
+      "id": "SalesPipeline",
+      "kind": "twenty-readonly-provider",
+      "principal": "avery@fpl.dev",
+      "provider": "twenty",
+      "provider_operations": [
+        "identity",
+        "capabilities",
+        "describe-object",
+        "search",
+        "get-record",
+        "record-activity"
+      ],
+      "provider_path": "/home/ajmwagar/.config/mycelium/mcp/providers/twenty.provider.json",
+      "receipt": "/home/ajmwagar/artifacts/soil-sales-pipeline-1209-receipt.json",
+      "source": "integrations/jupyter/journals/SalesPipeline.ipynb",
+      "source_sha256": "3141cb0bbd2850961ae94cf8af520142a76dcca84348988a5744159092b0bccf",
+      "tenant": "fpl",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/SalesPipeline.ipynb",
+      "verified": {
+        "counts_invented": false,
+        "error": "no secret stored at geode://twenty/fpl/f661ad1b13487d8d4ae3ee6b744f0b00-read",
+        "run_id": "pipeline-66f3653d94c9",
+        "stage_bars": false,
+        "status": "unavailable"
+      },
+      "wit": null,
+      "writes": false
     }
   ],
   "not_published": [
@@ -419,7 +457,7 @@
     }
   ],
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "2ae788e7f0fd",
+  "source_revision": "PENDING_TWENTY_COMMIT",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.0.0"
