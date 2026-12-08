@@ -51,7 +51,8 @@ IMAGE_CREATE = os.environ.get("LOAM_IMAGE_CREATE", "1") == "1"
 NAMED_HANDLE = None
 NAMED_MANAGER = None
 MUTATION_RE = re.compile(
-    r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b")
+    r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b"
+    r"|^\s*\(loam/image\s+(load|restore|reset)\b")
 
 
 @dataclass

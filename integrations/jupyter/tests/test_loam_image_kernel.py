@@ -70,6 +70,14 @@ class LoamImageKernelTest(unittest.TestCase):
         self.assertFalse(result.ok)
         self.assertIn("mutation commands are disabled", result.error)
 
+    def test_named_load_and_restore_are_mutations(self):
+        for source in ('(loam/image load "/x")', '(loam/image restore "/x")'):
+            result = kernel.execute_image(source, image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd="/nonexistent/loamd",
+                                          allow_mutation=False)
+            self.assertFalse(result.ok)
+            self.assertIn("mutation commands are disabled", result.error)
+
     def test_mutation_can_be_explicitly_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:
             loamd = fake_loamd(tmp)
