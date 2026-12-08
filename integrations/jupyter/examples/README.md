@@ -12,7 +12,23 @@ soil-core-v1.ipynb       canonical core examples
 manifest.json            version, capability declaration, expected typed results
 run_notebook_smoke.py    real jupyter_client runner; no evaluator
 soil-media-immediate.ipynb  bundled portable multimedia example
+rich-playground/1.0.0/   versioned rich-result example: table, PNG, audio/wav
 ```
+
+## Rich playground v1.0.0
+
+`rich-playground/1.0.0/` is the verified live rich-result example. It exercises
+an HTML table, a PNG VFS chart, a bounded 0.6s/8000Hz deterministic WAV rendered
+as standard `audio/wav` plus safe inline `<audio controls>`, persistent
+redefinition, and typed load-error recovery. It requires:
+
+```text
+kernel.soil, presentation, vfs.read
+text/html, image/png, audio/wav
+```
+
+The notebook uses explicit user execution only. Its preview is read-only,
+sanitized HTML. VFS assets are referenced by path and digest.
 
 ## Declared requirements
 

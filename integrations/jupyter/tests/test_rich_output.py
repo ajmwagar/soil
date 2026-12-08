@@ -122,6 +122,42 @@ class RichOutputTest(unittest.TestCase):
         self.assertIn("<audio controls", data["text/html"])
         self.assertIn("data:audio/wav;base64,", data["text/html"])
 
+    def test_verified_0_6s_wav_artifact_renders_as_audio(self):
+        fixture = Path(__file__).with_name("fixtures") / "soil-tone-0.6s.wav"
+        with open(fixture, "rb") as stream:
+            raw = stream.read()
+        self.assertEqual(len(raw), 9644)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "91f3d17e05b6eda79b0946d351e7e64d6f39a9456645edd6c7754864413f7c40")
+        execution = canonical.Execution(
+            True, text="[audio/wav artifacts/soil-jupyter-kernel-1209/soil-tone.wav]",
+            presentation=descriptor(
+                "artifact", mime="audio/wav",
+                path="artifacts/soil-jupyter-kernel-1209/soil-tone.wav",
+                asset=alist(
+                    (":sha256", "91f3d17e05b6eda79b0946d351e7e64d6f39a9456645edd6c7754864413f7c40"),
+                    (":media_type", "audio/wav"),
+                    (":byte_length", "9644"),
+                ),
+            ),
+        )
+        old = canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET
+        with tempfile.TemporaryDirectory(prefix="soil-audio-fixture-") as tmp:
+            root = Path(tmp) / "vfs"
+            binary = shutil.which("fungos-vfs") or "/home/ajmwagar/.local/bin/fungos-vfs"
+            subprocess.run([binary, "--root", str(root), "put", str(fixture),
+                            "artifacts/soil-jupyter-kernel-1209/soil-tone.wav"],
+                           check=True, capture_output=True)
+            try:
+                canonical.VFS_BIN, canonical.VFS_ROOT = binary, str(root)
+                data = canonical.rich_data(execution)
+            finally:
+                canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET = old
+        rendered = base64.b64decode(data["audio/wav"])
+        self.assertEqual(hashlib.sha256(rendered).hexdigest(), hashlib.sha256(raw).hexdigest())
+        self.assertIn("<audio controls", data["text/html"])
+        self.assertIn("data:audio/wav;base64,", data["text/html"])
+
     def test_malformed_audio_fails_closed(self):
         execution = canonical.Execution(
             True, text="[audio/wav malformed]",
