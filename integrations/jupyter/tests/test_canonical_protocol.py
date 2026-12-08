@@ -67,6 +67,14 @@ class CanonicalProtocolTest(unittest.TestCase):
         self.assertIn("a;b", result.text)
         self.assertIn("c", result.text)
 
+    def test_language_info_maps_to_builtin_lisp_mode(self):
+        info = canonical.SoilCanonicalKernel.language_info
+        self.assertEqual(info["name"], "soil")
+        self.assertEqual(info["mimetype"], "text/x-soil")
+        self.assertEqual(info["file_extension"], ".soil")
+        self.assertEqual(info["codemirror_mode"]["name"], "Common Lisp")
+        self.assertEqual(info["codemirror_mode"]["mime"], "text/x-common-lisp")
+
     def test_interrupt_restarts_with_fresh_image(self):
         result = self.repl.execute("(defun keep (x) (+ x 1))")
         self.assertTrue(result.ok)

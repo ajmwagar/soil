@@ -92,6 +92,14 @@ class CanonicalKernelTest(unittest.TestCase):
         return [message["content"]["data"] for message in messages
                 if message["msg_type"] == "execute_result"]
 
+    def test_language_info_requests_soil_highlighting(self):
+        self.kc.kernel_info()
+        reply = self.kc.get_shell_msg(timeout=30)
+        info = reply["content"]["language_info"]
+        self.assertEqual(info["name"], "soil")
+        self.assertEqual(info["codemirror_mode"]["name"], "Common Lisp")
+        self.assertEqual(info["codemirror_mode"]["mime"], "text/x-common-lisp")
+
     def test_persistent_defun_nil_and_value(self):
         reply, messages = self.run_cell("(defun add-two (x) (+ x 2))")
         self.assertEqual(reply["content"]["status"], "ok")
@@ -118,6 +126,34 @@ class CanonicalKernelTest(unittest.TestCase):
         reply, messages = self.run_cell("(+ 5 6)")
         self.assertEqual(reply["content"]["status"], "ok")
         self.assertEqual(self.result_data(messages)[-1]["text/plain"], "11")
+
+    def test_rich_json_table_and_svg(self):
+        reply, messages = self.run_cell(
+            '(presentation/json-result (list (list :answer 42)) "{\\"answer\\":42}" '
+            '(presentation/inspect-ref "repl" 1 "inspect:1:0"))'
+        )
+        self.assertEqual(reply["content"]["status"], "ok")
+        data = self.result_data(messages)[-1]
+        self.assertEqual(data["application/json"], {"answer": 42})
+        self.assertEqual(data["text/plain"], '{"answer":42}')
+
+        reply, messages = self.run_cell(
+            '(presentation/table-result (quote table) "name value alpha 1" '
+            '(list "name" "value") (list (list "alpha" "1")) '
+            '(presentation/inspect-ref "repl" 1 "inspect:1:0"))'
+        )
+        self.assertEqual(reply["content"]["status"], "ok")
+        data = self.result_data(messages)[-1]
+        self.assertIn("<table", data["text/html"])
+        self.assertIn("<td>alpha</td>", data["text/html"])
+
+        svg = '<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'
+        code = ('(presentation/svg-result (quote svg) %s '
+                '(presentation/inspect-ref "repl" 1 "inspect:1:0"))' % json.dumps(svg))
+        reply, messages = self.run_cell(code)
+        self.assertEqual(reply["content"]["status"], "ok")
+        data = self.result_data(messages)[-1]
+        self.assertEqual(data["image/svg+xml"], svg)
 
     def test_restart_clears_image_and_stays_usable(self):
         reply, _ = self.run_cell("(defun restart-keep (x) (+ x 1))")

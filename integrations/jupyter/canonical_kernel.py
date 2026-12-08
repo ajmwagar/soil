@@ -12,11 +12,17 @@ errors. Responses are ``(response ID ok repl-result)`` or
 
 The provisional marker adapter remains in ``soil_kernel.py`` as a fallback.
 """
+import base64
+import hashlib
+import html
+import json
 import os
+import re
 import selectors
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from dataclasses import dataclass
 
@@ -33,6 +39,10 @@ WASMTIME = os.environ.get("SOIL_WASMTIME") or shutil.which("wasmtime") or os.pat
     "~/.local/opt/wasmtime-v48/wasmtime")
 TIMEOUT = float(os.environ.get("SOIL_JUPYTER_TIMEOUT", "60"))
 STEPS = os.environ.get("SOIL_JUPYTER_STEPS")
+VFS_ROOT = os.environ.get("SOIL_JUPYTER_VFS_ROOT", os.path.expanduser("~/.local/share/theseus/vfs"))
+VFS_BIN = os.environ.get("SOIL_JUPYTER_VFS_BIN") or shutil.which("fungos-vfs") or os.path.expanduser(
+    "~/.local/bin/fungos-vfs")
+ASSET = os.environ.get("SOIL_JUPYTER_ASSET")
 
 MODULES = (
     "std/bindings/wasi-io.generated.soil",
@@ -69,6 +79,7 @@ class Execution:
     value: object = None
     kind: str = None
     message: str = None
+    presentation: object = None
 
 
 class _Reader:
@@ -346,7 +357,11 @@ class CanonicalRepl:
             if not isinstance(text, str):
                 value = field(payload, ":value")
                 text = "nil" if value is None or value == "nil" else str(value)
-            return Execution(True, text=text, value=field(payload, ":value"))
+            presentation = field(payload, ":presentation")
+            if presentation == "nil":
+                presentation = None
+            return Execution(True, text=text, value=field(payload, ":value"),
+                             presentation=presentation)
         if status == "error":
             kind = field(payload, ":kind")
             message = field(payload, ":message")
@@ -358,12 +373,172 @@ class CanonicalRepl:
         raise ProtocolError("unknown response status %r" % status)
 
 
+def _text(value):
+    if value is None:
+        return "nil"
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
+def _safe_svg(svg):
+    if not isinstance(svg, str) or len(svg) > 1048576:
+        return False
+    lowered = svg.lower()
+    forbidden = ("<script", "<foreignobject", "<iframe", "<object", "<embed",
+                 "javascript:", "data:", "xlink:href", "href=")
+    if any(word in lowered for word in forbidden):
+        return False
+    if re.search(r"\son[a-z]+\s*=", lowered):
+        return False
+    return lowered.lstrip().startswith("<svg")
+
+
+def _safe_vfs_path(path):
+    return (isinstance(path, str)
+            and 0 < len(path) <= 512
+            and not path.startswith("/")
+            and ".." not in path
+            and "\\" not in path
+            and "://" not in path
+            and not any(ord(ch) < 32 for ch in path))
+
+
+def _sniff_mime(data):
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if len(data) >= 12 and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    if data.lstrip().startswith(b"<svg"):
+        return "image/svg+xml"
+    return None
+
+
+def _read_vfs(path):
+    if not _safe_vfs_path(path) or not os.access(VFS_BIN, os.X_OK):
+        raise CanonicalError("VFS artifact path or fungos-vfs is unavailable")
+    handle, temporary = tempfile.mkstemp(prefix="soil-jupyter-vfs-")
+    os.close(handle)
+    try:
+        result = subprocess.run(
+            [VFS_BIN, "--root", VFS_ROOT, "get", path, "--output", temporary],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=15,
+        )
+        if result.returncode != 0:
+            raise CanonicalError(result.stderr.decode("utf-8", "replace").strip() or "VFS get failed")
+        with open(temporary, "rb") as stream:
+            return stream.read()
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+
+def _read_asset(descriptor):
+    path = field(descriptor, ":path")
+    if path is not None:
+        return _read_vfs(_text(path))
+    if not ASSET:
+        raise CanonicalError("no SOIL_JUPYTER_ASSET or VFS path for rich artifact")
+    with open(ASSET, "rb") as stream:
+        return stream.read()
+
+
+def _artifact_data(descriptor, data):
+    asset = field(descriptor, ":asset")
+    if not isinstance(asset, list):
+        raise CanonicalError("rich artifact has no asset")
+    sha = _text(field(asset, ":sha256"))
+    media_type = _text(field(asset, ":media_type"))
+    length = field(asset, ":byte_length")
+    try:
+        length = int(length)
+    except (TypeError, ValueError):
+        raise CanonicalError("rich artifact byte length is invalid")
+    raw = _read_asset(descriptor)
+    if len(raw) != length:
+        raise CanonicalError("rich artifact length mismatch")
+    if hashlib.sha256(raw).hexdigest() != sha:
+        raise CanonicalError("rich artifact digest mismatch")
+    sniffed = _sniff_mime(raw)
+    if sniffed != media_type:
+        raise CanonicalError("rich artifact MIME mismatch")
+    if media_type in ("image/png", "image/jpeg", "image/gif", "image/webp"):
+        data[media_type] = base64.b64encode(raw).decode("ascii")
+    elif media_type == "image/svg+xml":
+        svg = raw.decode("utf-8", "replace")
+        if not _safe_svg(svg):
+            raise CanonicalError("rich SVG artifact is unsafe")
+        data[media_type] = svg
+    elif media_type == "application/json":
+        data[media_type] = json.loads(raw.decode("utf-8"))
+    elif media_type == "text/plain":
+        data[media_type] = raw.decode("utf-8", "replace")
+    else:
+        raise CanonicalError("rich artifact MIME is not safe")
+
+
+def rich_data(execution):
+    """Map the canonical repl-result presentation to Jupyter MIME bundles.
+
+    The canonical server validates the descriptor; this host adapter only
+    verifies the asset it is about to render and fails closed to text/plain.
+    """
+    data = {"text/plain": execution.text if execution.text is not None else "nil"}
+    descriptor = execution.presentation
+    if not isinstance(descriptor, list):
+        return data
+    kind = field(descriptor, ":kind")
+    if kind == "json":
+        try:
+            data["application/json"] = json.loads(_text(field(descriptor, ":json")))
+        except (TypeError, ValueError):
+            pass
+    elif kind == "table":
+        headers = field(descriptor, ":headers") or []
+        rows = field(descriptor, ":rows") or []
+        head = "".join("<th>%s</th>" % html.escape(_text(cell)) for cell in headers)
+        body = "".join(
+            "<tr>%s</tr>" % "".join("<td>%s</td>" % html.escape(_text(cell)) for cell in row)
+            for row in rows if isinstance(row, list)
+        )
+        data["text/html"] = "<table class=\"soil-table\"><thead><tr>%s</tr></thead><tbody>%s</tbody></table>" % (head, body)
+    elif kind == "svg":
+        svg = field(descriptor, ":svg")
+        if _safe_svg(svg):
+            data["image/svg+xml"] = svg
+    elif kind in ("image", "artifact"):
+        try:
+            _artifact_data(descriptor, data)
+        except Exception:
+            pass
+    return data
+
+
 class SoilCanonicalKernel(Kernel):
     implementation = "soil-canonical"
-    implementation_version = "0.3.0"
+    implementation_version = "0.4.0"
     language = "soil"
     language_version = "0.1"
-    language_info = {"name": "soil", "mimetype": "text/x-soil", "file_extension": ".soil"}
+    language_info = {
+        "name": "soil",
+        "mimetype": "text/x-soil",
+        "file_extension": ".soil",
+        # JupyterLab 4 resolves codemirror_mode through its CodeMirror 6
+        # language registry. "Common Lisp" is a built-in Lisp mode, so this is
+        # a metadata-only first increment: comments, strings, numbers,
+        # def*/cond/let/if/defmacro keywords, symbols, and delimiters get native
+        # Lisp highlighting without a Python-side Soil parser or a new runtime.
+        "codemirror_mode": {
+            "name": "Common Lisp",
+            "mime": "text/x-common-lisp",
+        },
+    }
     banner = "Soil (canonical typed execution boundary)"
 
     def __init__(self, **kwargs):
@@ -390,12 +565,16 @@ class SoilCanonicalKernel(Kernel):
         if not result.ok:
             return self._fail(result.kind or "SoilError", result.message or "execution failed", silent)
         if not silent and result.text is not None:
+            try:
+                data = rich_data(result)
+            except Exception:
+                data = {"text/plain": result.text}
             self.send_response(
                 self.iopub_socket,
                 "execute_result",
                 {
                     "execution_count": self.execution_count,
-                    "data": {"text/plain": result.text},
+                    "data": data,
                     "metadata": {},
                 },
             )

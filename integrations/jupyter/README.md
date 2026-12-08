@@ -19,6 +19,66 @@ message. A failed load is atomic, so the persistent image recovers for the next
 cell. The request ID is the correlation key; there is no completion marker and
 no Python-side Soil reader.
 
+## Soil syntax highlighting (first increment)
+
+JupyterLab 4.6.7 uses CodeMirror 6. The canonical kernel now advertises:
+
+```json
+"language_info": {
+  "name": "soil",
+  "mimetype": "text/x-soil",
+  "file_extension": ".soil",
+  "codemirror_mode": {"name": "Common Lisp", "mime": "text/x-common-lisp"}
+}
+```
+
+That maps Soil cells to JupyterLab's built-in Lisp/Common Lisp mode, not Python.
+It colors comments, strings, numbers, `def*`/`cond`/`let`/`if`/`defmacro`
+keywords, symbols, and delimiters. This is metadata-only; it does not add a
+Python Soil parser, a second kernel, or a new runtime.
+
+The reproducible app-owner recipe is:
+
+```sh
+python3 integrations/jupyter/install_highlight.py \
+  --kernelspec-dir /path/to/jupyter/share/jupyter/kernels/soil
+```
+
+It backs up the bridge, copies the current canonical bridge, and leaves the
+kernelspec `argv`/`env`/display name and every other `kernel.json` field
+untouched. JupyterLab 4 takes `language_info` from the live kernel_info reply,
+which is where `codemirror_mode` is advertised. Existing running kernels keep
+their old `language_info` until restarted; new kernels/notebooks get the colored
+cells on the next browser load.
+
+## Shared rich results
+
+The canonical `repl-result` contract is preserved end to end. A cell may return
+`presentation/json-result`, `table-result`, `svg-result`, `image-result`, or
+`artifact-result`; the kernel maps the optional `:presentation` descriptor to a
+safe Jupyter MIME bundle while keeping `text/plain` as the fallback.
+
+| Kind | Jupyter MIME | Host check |
+|---|---|---|
+| text/plain | `text/plain` | native text fallback |
+| JSON | `application/json` | parsed JSON, no raw HTML |
+| table | `text/html` | cells escaped, table shape validated in Soil |
+| SVG | `image/svg+xml` | passive SVG only; scripts/events/external refs rejected |
+| image | `image/png` etc. | explicit `SOIL_JUPYTER_ASSET` or VFS path, sha256/length/sniff check |
+| VFS artifact | safe image/JSON/text | `fungos-vfs get` through an owner root, then sha256/length/MIME check |
+
+VFS artifact reads use:
+
+```sh
+SOIL_JUPYTER_VFS_ROOT=/owner/authorized/vfs
+SOIL_JUPYTER_VFS_BIN=/path/to/fungos-vfs
+```
+
+The VFS root/ACL is the host boundary; the bridge never accepts a URL, absolute
+path, or unverified MIME. A failed artifact check silently falls back to the
+canonical text result. Highlighting is metadata-only and does not depend on any
+rich-output descriptor.
+
 The provisional marker adapter remains available as a fallback:
 `kernel-fallback.json` launches `launch.py` / `soil_kernel.py`. It is kept only
 for comparison and rollback; its 17 tests still run.

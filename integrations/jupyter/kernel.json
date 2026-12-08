@@ -1,5 +1,10 @@
 {
- "argv": ["python", "{resource_dir}/canonical_launch.py", "-f", "{connection_file}"],
+ "argv": [
+  "python",
+  "{resource_dir}/canonical_launch.py",
+  "-f",
+  "{connection_file}"
+ ],
  "display_name": "Soil (canonical typed execution)",
  "language": "soil"
 }
