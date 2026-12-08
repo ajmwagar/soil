@@ -43,3 +43,14 @@
             (and
               (= (field (last-of (first seen)) :kind) :reconnect)
               (= (field (session/client state "a") :buffer) "(defun later (x)\n"))))))))
+
+(defun test/session-error-is-event-and-recovers ()
+  (let ((state (session/join (session/new) "a")))
+    (let ((state (session/step state "a" "(missing)")))
+      (let ((seen (session/drain state "a")))
+        (and
+          (= (field (last-of (first seen)) :kind) :error)
+          (string-contains? (field (last-of (first seen)) :text) "missing")
+          (let ((state (session/step state "a" "(+ 1 2)")))
+            (let ((seen (session/drain state "a")))
+              (= (field (last-of (first seen)) :text) "3"))))))))

@@ -67,11 +67,17 @@
                   (repl/write 3 (str (field step :message) "\n"))
                   (repl/run nil)))
               (else
-                (let ((result (load (field step :source))))
-                  (begin
-                    (repl/write 2 (repl/presentation-text result))
-                    (repl/write-presentation result)
-                    (repl/run nil))))))))))
+                (let ((source (field step :source)))
+                  (if (repl/complete? source)
+                      (let ((result (repl/execute source nil)))
+                        (begin
+                          (if (ok? result)
+                              (let ((value (value result)))
+                                (repl/write 2 (repl/presentation-text value))
+                                (repl/write-presentation value))
+                              (repl/write 3 (str (field (value result) :message) "\n")))
+                          (repl/run nil)))
+                      (repl/run source))))))))))
 
 (defun main ()
   (begin
