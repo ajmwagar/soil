@@ -30,3 +30,23 @@
   (and
     (= (repl/eval-source "(+ 20 22)") 42)
     (= (repl/text nil) "nil")))
+
+(defun test/repl-execute-nil ()
+  (let ((result (repl/execute "nil" nil)))
+    (and (ok? result)
+         (nil? (value result)))))
+
+(defun test/repl-execute-reader ()
+  (let ((result (repl/execute
+                  "(defun shared (x) ; comment\n  (+ x 1))\n(shared 41)"
+                  nil)))
+    (and (ok? result)
+         (= (value result) 42))))
+
+(defun test/repl-execute-error-recovers ()
+  (let ((bad (repl/execute "(missing)" nil)))
+    (let ((good (repl/execute "(+ 5 6)" nil)))
+      (and (err? bad)
+           (string-contains? (field (value bad) :message) "missing")
+           (ok? good)
+           (= (value good) 11)))))

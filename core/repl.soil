@@ -100,6 +100,17 @@
 (defun repl/eval-source (source)
   (repl/eval-forms (read source)))
 
+;;; Canonical typed execution boundary shared by the terminal REPL, sessions,
+;;; and host adapters such as Jupyter. The native reader parses the complete
+;;; source string (multiple forms, strings, and comments); `try-load` returns
+;;; (ok VALUE) or (err CONDITION-DATA) instead of aborting the image. A failed
+;;; load is atomic, so a later form still sees the previous definitions.
+;;; `steps` is optional; nil uses the evaluator's default budget.
+(defun repl/execute (source steps)
+  (if (nil? steps)
+      (try-load source)
+      (try-load source steps)))
+
 (defun repl/eval-forms (forms)
   (if (nil? forms)
       nil

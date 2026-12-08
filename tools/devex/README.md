@@ -36,12 +36,19 @@ diagnostics SOURCE
 symbols SOURCE
 definition NAME SOURCE
 inspect SOURCE
+execute SOURCE [STEPS]
 condition KIND MESSAGE OFFSET
 ```
 
 `inspect` reads one form and returns an inspector projection; it does not
-evaluate the form. Unknown methods return a structured `unsupported-method`
-condition with `abort` and `retry` restarts.
+evaluate the form. `execute` sends the complete SOURCE string through the
+shared native typed execution boundary (`core/repl.soil` -> `try-load`). The
+native reader handles multiple forms, multiline forms, strings, and comments.
+Success is `(response ID ok ((:type repl-result) ...))`, including `nil`;
+failure is `(response ID error ((:type condition) (:kind load-error) ...))`.
+A failed execution is atomic and the next request can use the same image.
+Unknown methods return a structured `unsupported-method` condition with `abort`
+and `retry` restarts.
 
 Run the server:
 
@@ -50,9 +57,9 @@ wasmtime run --dir . ~/.local/share/soil/current/bin/soil-wasm.wasm \
   --prelude core/prelude.soil --call main \
   std/bindings/wasi-io.generated.soil \
   std/bindings/wasi-cli.generated.soil std/wasi/stdio.soil \
-  tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
-  tools/devex/condition.soil tools/devex/inspector.soil \
-  tools/devex/protocol.soil tools/devex/main.soil
+  core/repl.soil tools/lsp/protocol.soil tools/lsp/document.soil tools/lsp/analyze.soil \
+  tools/devex/presentation.soil tools/devex/condition.soil \
+  tools/devex/inspector.soil tools/devex/protocol.soil tools/devex/main.soil
 ```
 
 ## Inspector
@@ -83,10 +90,13 @@ returning either a restart name or `(ok VALUE)`.
 
 ```sh
 scripts/test-devex.sh
+scripts/test-repl-typed.sh
 scripts/test-lsp-neovim.sh
 ```
 
 `test-devex.sh` runs the Soil corpus and the real line protocol through stdio.
+`test-repl-typed.sh` drives the actual terminal REPL through multiline forms,
+comments, strings, multiple forms, nil, a typed error, and recovery.
 `test-lsp-neovim.sh` starts the LSP through headless Neovim and checks symbols,
 hover, and definition. Both require `wasmtime`; the Neovim test skips when
 `nvim` is absent.
