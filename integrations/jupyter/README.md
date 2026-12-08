@@ -129,6 +129,14 @@ without restart, and a second disposable image remains unchanged. Notebook JSON
 manipulation is not reimplemented here: the existing Jupyter MCP provider owns
 revision-checked notebook edits and VFS snapshots.
 
+## Owner onboarding
+
+Owner-specific kernel/image bindings are installed by `install_owner.py` and
+`owner_launch.py`; each owner gets a private VFS root, content store, HOME, XDG
+directories, and explicit env. See [OWNER-ONBOARDING.md](OWNER-ONBOARDING.md).
+The shared `fpl` VFS root is refused, and the kernelspec env contains only a
+mode-0600 owner config path. This is the CLI replacement for the deferred ACL UI.
+
 ## Optional GPU canvas demo
 
 `examples/soil-gpu-canvas-demo.sh` runs the existing `soil-webgpu` host with a
