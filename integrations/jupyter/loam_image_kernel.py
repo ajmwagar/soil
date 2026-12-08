@@ -1,0 +1,160 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Jupyter bridge to one existing Loam native live image.
+
+This is not a second evaluator. Each cell is passed to the existing
+``loamd image eval`` closed vocabulary for a named image, with the existing
+actor/context ACL. The kernel never starts, patches, stops, or mutates an image;
+it only sends the already-authorized image REPL command.
+
+A kernelspec is bound to one image by environment:
+  LOAM_IMAGE_ID, LOAM_IMAGE_ACTOR, LOAM_IMAGE_CONTEXT, LOAM_IMAGE_SOCKET,
+  LOAMD_BIN, LOAM_IMAGE_DESKTOP, LOAM_IMAGE_ALLOW_MUTATION
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from dataclasses import dataclass
+
+try:
+    from ipykernel.kernelbase import Kernel
+except ImportError:  # pragma: no cover
+    sys.stderr.write("ipykernel is required: pip install ipykernel\n")
+    raise
+
+IMAGE_ID = os.environ.get("LOAM_IMAGE_ID", "")
+ACTOR = os.environ.get("LOAM_IMAGE_ACTOR", "")
+CONTEXT = os.environ.get("LOAM_IMAGE_CONTEXT", "")
+SOCKET = os.environ.get("LOAM_IMAGE_SOCKET", os.path.expanduser("~/.local/share/loam/loamd.sock"))
+LOAMD = os.environ.get("LOAMD_BIN") or shutil.which("loamd") or "loamd"
+DESKTOP = os.environ.get("LOAM_IMAGE_DESKTOP", "")
+ALLOW_MUTATION = os.environ.get("LOAM_IMAGE_ALLOW_MUTATION", "0") == "1"
+MUTATION_RE = re.compile(
+    r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b")
+
+
+@dataclass
+class ImageResult:
+    ok: bool
+    data: object = None
+    error: str = None
+
+
+def mutation_command(source):
+    return MUTATION_RE.match(source or "") is not None
+
+
+def image_eval_argv(source, image_id=None, actor=None, socket=None, loamd=None):
+    return [
+        loamd or LOAMD, "image", "eval", image_id or IMAGE_ID, source,
+        "--actor", actor or ACTOR, "--socket", socket or SOCKET,
+    ]
+
+
+def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
+                  allow_mutation=None, timeout=20):
+    """Run one closed image-REPL cell through the existing loamd runtime."""
+    image_id = image_id or IMAGE_ID
+    actor = actor or ACTOR
+    if not image_id or not actor:
+        return ImageResult(False, error="kernel is not bound to a Loam image/actor")
+    if allow_mutation is None:
+        allow_mutation = ALLOW_MUTATION
+    if mutation_command(source) and not allow_mutation:
+        return ImageResult(
+            False,
+            error="mutation commands are disabled for this Jupyter image kernel",
+        )
+    try:
+        result = subprocess.run(
+            image_eval_argv(source, image_id, actor, socket, loamd),
+            capture_output=True, text=True, timeout=timeout,
+        )
+    except Exception as error:
+        return ImageResult(False, error=type(error).__name__ + ": " + str(error))
+    try:
+        payload = json.loads(result.stdout)
+    except ValueError:
+        message = (result.stderr or result.stdout or "").strip()
+        return ImageResult(False, error=message or "image runtime returned no JSON")
+    if not isinstance(payload, dict):
+        return ImageResult(False, error="image runtime returned an invalid response")
+    if not payload.get("ok"):
+        return ImageResult(False, error=str(payload.get("error") or "image runtime refused the command"))
+    return ImageResult(True, data=payload.get("data"))
+
+
+class LoamImageKernel(Kernel):
+    implementation = "loam-image"
+    implementation_version = "0.1.0"
+    language = "soil"
+    language_version = "0.1"
+    language_info = {
+        "name": "soil",
+        "mimetype": "text/x-soil",
+        "file_extension": ".soil",
+        "codemirror_mode": {
+            "name": "Common Lisp",
+            "mime": "text/x-common-lisp",
+        },
+    }
+    banner = "Soil live image (%s / %s)" % (IMAGE_ID or "unbound", ACTOR or "unbound")
+
+    def do_execute(self, code, silent, store_history=True, user_expressions=None,
+                   allow_stdin=False, **_):
+        result = execute_image(code)
+        if not result.ok:
+            name = "LoamImageDenied" if "authorized" in (result.error or "").lower() or "scope" in (result.error or "").lower() else "LoamImageError"
+            return self._fail(name, result.error or "image command failed", silent)
+        data = result.data
+        if not silent:
+            text = json.dumps(data, indent=2, sort_keys=True) if not isinstance(data, str) else data
+            mime = data if isinstance(data, (dict, list)) else text
+            self.send_response(
+                self.iopub_socket,
+                "execute_result",
+                {
+                    "execution_count": self.execution_count,
+                    "data": {"text/plain": text, "application/json": mime},
+                    "metadata": {
+                        "loam_image": {
+                            "id": IMAGE_ID,
+                            "context": CONTEXT,
+                            "desktop": DESKTOP,
+                            "actor": ACTOR,
+                        }
+                    },
+                },
+            )
+        return {"status": "ok", "execution_count": self.execution_count,
+                "payload": [], "user_expressions": {}}
+
+    def _fail(self, ename, evalue, silent):
+        if not silent:
+            self.send_response(
+                self.iopub_socket, "error",
+                {"ename": ename, "evalue": evalue, "traceback": [evalue]},
+            )
+        return {"status": "error", "execution_count": self.execution_count,
+                "ename": ename, "evalue": evalue, "traceback": [evalue]}
+
+    def do_is_complete(self, code):
+        return {"status": "complete"}
+
+    def do_interrupt(self):
+        # Never stop or restart the shared image. Only the local Jupyter kernel
+        # request is interrupted; the image runtime and other clients remain.
+        return {"status": "ok"}
+
+    def do_shutdown(self, restart):
+        # Never stop the image: it is shared and owned by loamd, not by Jupyter.
+        return {"status": "ok", "restart": restart}
+
+
+if __name__ == "__main__":
+    from ipykernel.kernelapp import IPKernelApp
+
+    IPKernelApp.launch_instance(kernel_class=LoamImageKernel)

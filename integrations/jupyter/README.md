@@ -51,6 +51,60 @@ which is where `codemirror_mode` is advertised. Existing running kernels keep
 their old `language_info` until restarted; new kernels/notebooks get the colored
 cells on the next browser load.
 
+## Existing Loam live-image attach
+
+`loam_image_kernel.py` is a separate per-image Jupyter kernel. It does not
+evaluate Soil or start a second runtime: each cell is sent to the existing
+`loamd image eval` closed vocabulary for one named, already-running Loam image,
+using that image context's principal and scopes.
+
+A kernelspec is bound to one image by environment:
+
+```text
+LOAM_IMAGE_ID, LOAM_IMAGE_ACTOR, LOAM_IMAGE_CONTEXT, LOAM_IMAGE_SOCKET,
+LOAMD_BIN, LOAM_IMAGE_DESKTOP, LOAM_IMAGE_ALLOW_MUTATION
+```
+
+Install per-image kernelspecs from the owner policy with:
+
+```sh
+python3 integrations/jupyter/install_loam_image.py \
+  --policy /path/to/image-picker-policy.json \
+  --kernelspec-root /path/to/share/jupyter/kernels \
+  --desktop fpl \
+  --actor avery@fpl.dev \
+  --socket /path/to/loamd.sock \
+  --loamd /path/to/loamd
+```
+
+The installer reads the existing Loam image status; it never starts, stops, or
+registers an image. Production images are refused unless the policy explicitly
+allows production and the owner passes `--allow-prod`. Installed kernels default
+to `LOAM_IMAGE_ALLOW_MUTATION=0`; mutation commands (`patch`, `clear`,
+`activate`, `rollback`, `replace`) are rejected by the kernel. Kernel interrupt
+and shutdown are no-ops at the image layer, so restarting a Jupyter kernel never
+stops or mutates the shared image.
+
+For the disposable live test daemon:
+
+```sh
+LOAM_IMAGE_LIVE_TEST=1 LOAM_IMAGE_ID=dev LOAM_IMAGE_ACTOR=avery@fpl.dev \
+LOAM_IMAGE_SOCKET=/tmp/image-picker-tests/loamd.sock LOAMD_BIN=/tmp/loamd-live \
+/tmp/soil-jupyter-venv/bin/python -m unittest \
+  integrations.jupyter.tests.test_loam_image_live -v
+
+LOAM_IMAGE_ISOLATION_TEST=1 \
+LOAM_IMAGE_SOCKET=/tmp/image-picker-tests/loamd.sock \
+LOAM_IMAGE_SPORE=/tmp/image-picker-tests/marbles-live \
+LOAM_IMAGE_ACTOR=avery@fpl.dev LOAMD_BIN=/tmp/loamd-live \
+/tmp/soil-jupyter-venv/bin/python -m unittest \
+  integrations.jupyter.tests.test_loam_image_isolation -v
+```
+
+The live isolation test starts disposable `iso-a`/`iso-b`, patches only
+`iso-a`, verifies `iso-a probe=7` and `iso-b probe=0`, checks a wrong actor is
+denied, and stops only those two test images.
+
 ## Shared rich results
 
 The canonical `repl-result` contract is preserved end to end. A cell may return
