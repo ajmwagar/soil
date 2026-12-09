@@ -308,6 +308,20 @@ enum Command {
         #[arg(long, default_value = "theseus: apply VFS edits")]
         message: String,
     },
+    /// Join exact accepted predecessor commits into an isolated integration checkout.
+    ///
+    /// The checkout must be clean. The target HEAD is CAS-checked before any
+    /// merge; a conflict aborts the join and is reported with the conflicted paths.
+    Join {
+        #[arg(long)]
+        repo: PathBuf,
+        #[arg(long)]
+        expected: Option<String>,
+        #[arg(long, default_value = "gitmyc: join accepted predecessor commits")]
+        message: String,
+        #[arg(required = true)]
+        commits: Vec<String>,
+    },
 }
 
 #[tokio::main]
@@ -777,6 +791,27 @@ async fn main() -> Result<()> {
         Command::Commit { repo, expected, message } => {
             let local = LocalRepo::open(&repo)?;
             println!("{}", local.commit(expected.as_deref(), &message)?);
+            Ok(())
+        }
+        Command::Join {
+            repo,
+            expected,
+            message,
+            commits,
+        } => {
+            let local = LocalRepo::open(&repo)?;
+            let joined = local.join(&commits, expected.as_deref(), &message)?;
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&serde_json::json!({
+                    "ok": true,
+                    "repo": repo,
+                    "target_head": expected,
+                    "join_commit": joined,
+                    "commits": commits,
+                    "message": message
+                }))?
+            );
             Ok(())
         }
     }
