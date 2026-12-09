@@ -117,7 +117,7 @@ impl Host for SoilRecordsHost {
         interface == "soil:records"
             && matches!(
                 function,
-                "scan" | "get" | "upsert" | "delete" | "changes" | "scan-packed" | "cas"
+                "scan" | "get" | "upsert" | "delete" | "changes" | "scan-packed" | "cas" | "compare-and-swap"
             )
     }
 
@@ -195,7 +195,63 @@ impl Host for SoilRecordsHost {
                     .map_err(|error| error.to_string())?;
                 Ok(ok(Value::Nil))
             }
-            "scan-packed" | "cas" => Ok(err("unsupported")),
+            "compare-and-swap" | "cas" => {
+                let key = args
+                    .first()
+                    .ok_or_else(|| "compare-and-swap needs a key".to_string())?;
+                let (collection, id) = parse_key(key)?;
+                let expected = args.get(1).unwrap_or(&Value::Nil);
+                let entry = args
+                    .get(2)
+                    .cloned()
+                    .ok_or_else(|| "compare-and-swap needs an entry".to_string())?;
+                let scoped = Self::scoped(&collection, &id);
+                let current = self
+                    .store
+                    .get_optional(&self.book, &scoped)
+                    .map_err(|error| error.to_string())?;
+                let current_entry = current
+                    .as_ref()
+                    .map(|record| Self::entry_value(&collection, record.clone()));
+                let matches = match version_parts(expected) {
+                    None => current.as_ref().map(|record| record.deleted).unwrap_or(true),
+                    Some((revision, origin)) => match &current {
+                        None => return Ok(err("not-found")),
+                        Some(record) => {
+                            record.updated_hlc == revision && record.origin == origin
+                        }
+                    },
+                };
+                if !matches {
+                    return Ok(ok(cas_value(
+                        false,
+                        current_entry.expect("a CAS conflict has a current entry"),
+                    )));
+                }
+                let schema = field_value(&entry, "schema")
+                    .as_str()
+                    .filter(|schema| !schema.is_empty())
+                    .map(str::to_string)
+                    .or_else(|| current.as_ref().map(|record| record.schema_id.clone()))
+                    .unwrap_or_else(|| "soil.record.v1".to_string());
+                let deleted = matches!(field_value(&entry, "deleted"), Value::Bool(true));
+                if deleted {
+                    self.store
+                        .delete_record(&self.book, &scoped, &schema, 1)
+                        .map_err(|error| error.to_string())?;
+                } else {
+                    let fields = body_json(&field_value(&entry, "body"))?;
+                    self.store
+                        .put_record(&self.book, &scoped, &schema, 1, fields)
+                        .map_err(|error| error.to_string())?;
+                }
+                let after = self.get_entry(&collection, &id)?;
+                match after {
+                    Some(entry) => Ok(ok(cas_value(true, entry))),
+                    None => Ok(err("io")),
+                }
+            }
+            "scan-packed" => Ok(err("unsupported")),
             other => Err(format!("unknown soil:records function `{other}`")),
         }
     }
@@ -218,6 +274,22 @@ fn value_text(value: &Value) -> String {
         Value::String(text) | Value::Symbol(text) | Value::Keyword(text) => text.clone(),
         other => other.to_string(),
     }
+}
+
+fn version_parts(value: &Value) -> Option<(u64, String)> {
+    if matches!(value, Value::Nil) {
+        return None;
+    }
+    let revision = field_value(value, "revision").as_f64()? as u64;
+    let origin = field_value(value, "origin").as_str()?.to_string();
+    Some((revision, origin))
+}
+
+fn cas_value(applied: bool, entry: Value) -> Value {
+    Value::List(vec![
+        pair("applied", Value::Bool(applied)),
+        pair("entry", entry),
+    ])
 }
 
 fn body_json(value: &Value) -> std::result::Result<serde_json::Value, String> {
