@@ -1,0 +1,67 @@
+{
+  "expected": {
+    "2": {
+      "mime": [
+        "audio/wav",
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "4": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "6": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "8": {
+      "html_contains": [
+        "440.000000",
+        "8000"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "9": {
+      "json": {
+        "schema": "soil.audio_lab.tone_analysis.v1"
+      },
+      "mime": [
+        "application/json",
+        "text/plain"
+      ],
+      "status": "ok"
+    }
+  },
+  "kernel": "soil",
+  "notebook": "soil-audio-lab-v1.ipynb",
+  "requires": {
+    "canonical_modules": [
+      "core/repl.soil",
+      "tools/devex/presentation.soil",
+      "tools/devex/audio.soil",
+      "lib/presentation.soil"
+    ],
+    "host_capabilities": [
+      "vfs.read"
+    ],
+    "kernel": "soil",
+    "loam": false,
+    "mcp": false,
+    "network": false,
+    "vfs": true
+  },
+  "schema": "soil.jupyter.examples.v1",
+  "version": "1.0.0"
+}

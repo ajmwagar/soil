@@ -1,0 +1,520 @@
+{
+  "app_owner": {
+    "catalog_fragment": "This file is the source fragment; the app owner must map/catalog it without moving or deleting existing user notebooks.",
+    "stable_route_root": "workbench/"
+  },
+  "executed_root": "workbench/",
+  "journals": [
+    {
+      "cell_ids": [
+        "core-intro",
+        "core-square-def",
+        "core-square-call",
+        "core-error"
+      ],
+      "executed": "workbench/Core.ipynb",
+      "executed_sha256": "1a05fba82a965da25e3dfe79f0fefaa3e829dd0f7d79873c5823f7bc6dd971fd",
+      "id": "Core",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Core.ipynb",
+      "source_sha256": "b25ab76a07e7b94032b339d6804bc6cd44b9a34087a20e91e18f8c683ac28e37",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Core.ipynb",
+      "verified": {
+        "code_cells": 3,
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "present-intro",
+        "present-rows-def",
+        "present-samples-def",
+        "present-table",
+        "present-json",
+        "present-scope-1",
+        "present-scope-2"
+      ],
+      "executed": "workbench/Present.ipynb",
+      "executed_sha256": "88a2ce999ac751f4edf021f0a3a82450553d79cb136021f2f07dfed97876b31c",
+      "id": "Present",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Present.ipynb",
+      "source_sha256": "8bd6bd351caaff3ad225f575b8c8bc5ee05133cc1d529c471926ed41623d1520",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Present.ipynb",
+      "verified": {
+        "code_cells": 6,
+        "distinct_outputs": true,
+        "scope_1_svg_sha256": "f388692f8a2f7106c41c0331a1271d73ddb30677784ed1eee4fbf91a08581103",
+        "scope_2_svg_sha256": "c86276810ed732f344ad38835e53a606089cf155bde9b82500ac5f71e7747b1e",
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "signal-intro",
+        "signal-values",
+        "signal-scale-1",
+        "signal-scale-2"
+      ],
+      "executed": "workbench/Signal.ipynb",
+      "executed_sha256": "d9b9b54ec47979635a4987a112537fc8e8e9b9c0bb2ac14f0557294f7b436927",
+      "id": "Signal",
+      "kind": "live-soil",
+      "source": "integrations/jupyter/journals/Signal.ipynb",
+      "source_sha256": "7f789698f394531c87bfc977c3e4e0972d54cea23525b1cc31b6a309ddb5c0de",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Signal.ipynb",
+      "verified": {
+        "code_cells": 3,
+        "distinct_outputs": true,
+        "scale_1_svg_sha256": "833031d26346511c506b073db764b31a7559e886b0df1632b6a931455d8ab6f5",
+        "scale_2_svg_sha256": "c409f98ddf2e82617a1bbaa843758bca62ae7bb19f65dd31e6dcb2a6d33c1b20",
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "loam-setup",
+        "loam-cell-1",
+        "loam-cell-2",
+        "loam-cell-3",
+        "loam-cell-4",
+        "loam-cell-5",
+        "loam-proof"
+      ],
+      "executed": "workbench/LoamSession.ipynb",
+      "executed_sha256": "b208cf1f1148a05383791857e31f5d0f3bd7579ff75f6ba1e2f58abb4abcc308",
+      "gitmyc": {
+        "automatic_promotion": false,
+        "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
+        "commit": "6971f0890b1fed1301b9351840204dd4752009b0",
+        "repo": "ajmwagar/theseus",
+        "verify": "ok",
+        "wrong_repo_refused": true
+      },
+      "id": "LoamSession",
+      "image": {
+        "bind": "existing",
+        "context": "fpl-dev",
+        "desktop": "fpl",
+        "generation": 1,
+        "id": "dev",
+        "link": "vfs://fpl/projects/fpl/mycelium/image-links.json",
+        "link_grants_access": false,
+        "mode": "native",
+        "name": "journals/loam-session",
+        "project": "mycelium",
+        "scopes": [
+          "inspect",
+          "call"
+        ],
+        "task": "mycelium-3iy2"
+      },
+      "kind": "live-loam-native-desktop-bind",
+      "source": "integrations/jupyter/journals/LoamSession.ipynb",
+      "source_sha256": "a611d378e89c800f5d648e3f8277ff97bdfe04a25864c1cc543630c07c18799c",
+      "tend": {
+        "context": "journals/execute",
+        "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
+        "manifest_sha256": "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa"
+      },
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LoamSession.ipynb",
+      "verified": {
+        "arbitrary_eval": "unsupported image repl command",
+        "call_probe": 0,
+        "code_cells": 5,
+        "detach_reconnect_generation": 1,
+        "inspect_generation": 1,
+        "status": "ok"
+      },
+      "worktree": {
+        "base_commit": "dabe2f205a689ddc3262db5107c3c3b7d279c8dd",
+        "checkpoint": "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json",
+        "checkpoint_blake3": "blake3:9bcbdb2db155915d4cc68ae22fcd21eda1be05c0d4a3a9c3e662d96c4d773d54",
+        "instance": "4696f22e14c3ad7d",
+        "runtime": "isolated core/image",
+        "vfs_delta": [
+          "app.soil"
+        ],
+        "worktree_commit": "4bfd717c3da0173d9450a9e78ec75d990d40f91a"
+      }
+    },
+    {
+      "cell_ids": [
+        "wt-setup",
+        "wt-inspect-1",
+        "wt-patch",
+        "wt-call",
+        "wt-inspect-2",
+        "wt-proof"
+      ],
+      "executed": "workbench/WorktreeImage.ipynb",
+      "executed_sha256": "734832c24765f4ce670dd7c2b91d90c7cbd4c07342904f8efa573b122e51261e",
+      "gitmyc": {
+        "automatic_promotion": false,
+        "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
+        "commit": "6971f0890b1fed1301b9351840204dd4752009b0",
+        "repo": "ajmwagar/theseus",
+        "verify": "ok",
+        "wrong_repo_refused": true
+      },
+      "id": "WorktreeImage",
+      "image": {
+        "bind": "existing",
+        "context": "iso-a",
+        "desktop": "fpl",
+        "id": "journals-wt-a",
+        "mode": "native",
+        "name": "journals/loam-worktree-a",
+        "project": "mycelium",
+        "scopes": [
+          "inspect",
+          "call",
+          "patch",
+          "activate",
+          "rollback"
+        ],
+        "task": "mycelium-3iy2"
+      },
+      "kind": "live-loam-native-worktree-patch",
+      "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
+      "source_sha256": "4acf64117eaf58e57155a7e6a5371eec5a8dd14387bd4dd7c51108b8e36d1681",
+      "tend": {
+        "context": "journals/execute",
+        "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
+        "manifest_sha256": "64f4768576b1707d005a1d1e7ca601a2cde00988a0dc2c63c4a2b70519a94faa"
+      },
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WorktreeImage.ipynb",
+      "verified": {
+        "call_probe": 7,
+        "code_cells": 4,
+        "generation_after": 2,
+        "generation_before": 1,
+        "patch_expected_generation": 1,
+        "stale_cas": "expected 2, current 3",
+        "status": "ok"
+      },
+      "worktree": {
+        "base_commit": "dabe2f205a689ddc3262db5107c3c3b7d279c8dd",
+        "checkpoint": "vfs://fpl/artifacts/journals/loam-session/worktree-checkpoint.json",
+        "checkpoint_blake3": "blake3:9bcbdb2db155915d4cc68ae22fcd21eda1be05c0d4a3a9c3e662d96c4d773d54",
+        "instance": "4696f22e14c3ad7d",
+        "runtime": "isolated core/image",
+        "vfs_delta": [
+          "app.soil"
+        ],
+        "worktree_commit": "4bfd717c3da0173d9450a9e78ec75d990d40f91a"
+      }
+    },
+    {
+      "cell_ids": [
+        "live-setup",
+        "live-status",
+        "live-define-10",
+        "live-read-10",
+        "live-define-11",
+        "live-read-11",
+        "live-table",
+        "live-plot",
+        "live-proof"
+      ],
+      "executed": "workbench/LiveImage.ipynb",
+      "executed_sha256": "4f477dee78c22d6405b27b40551b699c6340b2f9abc882a2732f90ce3114f741",
+      "id": "LiveImage",
+      "image": {
+        "actor": "avery@fpl.dev",
+        "context": "live-dev",
+        "id": "soilimg-fpl-journals-live-image-e15e3deb49626a8f",
+        "mode": "external",
+        "name": "journals/live-image",
+        "policy": "persistent",
+        "source": "core/image+tools/image/main"
+      },
+      "kind": "live-loam-external-named-shared",
+      "receipt_a": "/home/ajmwagar/artifacts/soil-live-image-1209-a.json",
+      "receipt_a_sha256": "ae3dae2fb59d8a607ba9450955ecbda527fccd06c79ed729a3d7538521853295",
+      "receipt_b": "/home/ajmwagar/artifacts/soil-live-image-1209-b.json",
+      "receipt_b_sha256": "1239db9bb512403d6cc57a1c4bc8416735f027117bb74b6cca20280aac64a50f",
+      "source": "integrations/jupyter/journals/LiveImage.ipynb",
+      "source_sha256": "9fa85ba95d20e95e11558f060eefc8c0b9103b7b132d0b38444c8f83ad4c331b",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb",
+      "verified": {
+        "kernel_a": "define 10 -> read 10; define 11 -> read 11; rich table and SVG",
+        "kernel_b": "attach same image -> read 11; A detach -> B read 11",
+        "rich_outputs": [
+          "text/html table",
+          "image/svg+xml"
+        ],
+        "status": "ok",
+        "two_fresh_kernels": true
+      }
+    },
+    {
+      "cell_ids": [
+        "records-setup",
+        "records-status",
+        "records-scan",
+        "records-write-denied",
+        "records-cross-read-denied",
+        "records-proof"
+      ],
+      "executed": "workbench/RecordsReadonly.ipynb",
+      "executed_sha256": "cf25d78b798f1c9166d84eede202331599d51279890c64b8675619bff149fbfb",
+      "fixture": true,
+      "id": "RecordsReadonly",
+      "image": {
+        "context": "journals-records",
+        "generation": 1,
+        "id": "journals-records",
+        "mode": "native",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/dev/journals",
+        "records_root": "/home/ajmwagar/tmp/journals-records-fixture"
+      },
+      "kind": "records-readonly-fixture",
+      "receipt": "/home/ajmwagar/artifacts/soil-records-readonly-1209-receipt.json",
+      "source": "integrations/jupyter/journals/RecordsReadonly.ipynb",
+      "source_sha256": "0ce786fc9b456ec40896845bfa03ff02153d5075282819849ead7da695429339",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb",
+      "verified": {
+        "cross_read_denied": true,
+        "scan": "3 real backend records",
+        "status": "ok",
+        "svg": true,
+        "typed_table": true,
+        "write_denied": true
+      },
+      "wit": {
+        "auth": "collection allowlist journals.measure",
+        "query": "soil:records/scan(collection, cursor, limit)",
+        "write": "soil:records/upsert denied before runtime"
+      }
+    },
+    {
+      "cell_ids": [
+        "scrum-setup",
+        "scrum-run",
+        "scrum-clear",
+        "scrum-proof"
+      ],
+      "executed": "workbench/FplScrum.ipynb",
+      "executed_sha256": "9a5dd8fc9d471953030dd87c7960d708a762ba9d9c734333a6063b5eee8d2f6e",
+      "id": "FplScrum",
+      "image": {
+        "context": "journals-scrum",
+        "generation": 1,
+        "id": "journals-scrum",
+        "mode": "native",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/avery/marbles"
+      },
+      "kind": "records-readonly-scrum",
+      "parameters": {
+        "as_of": "2026-12-08",
+        "end": "2026-12-09",
+        "group_by": "status",
+        "project": "mycelium-program",
+        "start": "2026-11-01",
+        "status": "all",
+        "timezone": "America/Los_Angeles"
+      },
+      "receipt": "/home/ajmwagar/artifacts/soil-scrum-1209-receipt.json",
+      "source": "integrations/jupyter/journals/FplScrum.ipynb",
+      "source_sha256": "bf023719f3d46e8401e0af40cc72bf9119b8860bd04832b0e0dd6dc2cb4becd4",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb",
+      "verified": {
+        "clear_control": true,
+        "completed": 9,
+        "input_revision": 1796765597127,
+        "issues": 33,
+        "missing_created_event": 0,
+        "open_at_as_of": 24,
+        "reopened": 0,
+        "run_control": true,
+        "run_id": "scrum-a862117de76d",
+        "scope_added": 33,
+        "status": "ok",
+        "svg": true,
+        "typed_table": true
+      },
+      "wit": "soil:records/scan(collection,cursor,limit)"
+    },
+    {
+      "executed": null,
+      "id": "ContactGraph",
+      "kind": "private-records-template",
+      "notes": "No scraping, no LinkedIn data embedded, no Personal output in FPL Git.",
+      "schema": "fungos.contacts/contact",
+      "source": "integrations/jupyter/journals/ContactGraph.ipynb",
+      "source_acl": "private-personal",
+      "source_records": "personal/avery/contacts",
+      "source_sha256": "547c5d97041c18d64edaf49dd4dd9ebb2cdccd59dca31d4585c2b401ec2d573f",
+      "state": "template-missing-authorized-execution",
+      "url": null
+    },
+    {
+      "cell_ids": [
+        "mu-setup",
+        "mu-form",
+        "mu-proof"
+      ],
+      "comm": "ipywidgets",
+      "controls": [
+        "waveform-select",
+        "amplitude-slider",
+        "frequency-slider",
+        "date-range"
+      ],
+      "executed": "workbench/MuPreview.ipynb",
+      "executed_sha256": "9584895ad61452fb7f0bab5fa5cfa4826b3f607466816f19fbb5505f6383b30c",
+      "id": "MuPreview",
+      "image": {
+        "context": "live-dev",
+        "id": "journals-mu",
+        "mode": "external"
+      },
+      "kind": "mu-preview-standard-comm",
+      "receipt": "/home/ajmwagar/artifacts/soil-mu-1209-receipt.json",
+      "renderer": "present-svg",
+      "soil_library": "lib/mu.soil",
+      "source": "integrations/jupyter/journals/MuPreview.ipynb",
+      "source_sha256": "fdb360bca998141bcc4cbc0aaa1d11eb3cdf23ded87836f241eddefd969e685a",
+      "unsupported": [
+        "hover-tooltip",
+        "click-selection",
+        "zoom",
+        "pan",
+        "browser-comm-verified"
+      ],
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuPreview.ipynb",
+      "verified": {
+        "initial_plot": true,
+        "source_hashes": [
+          "20306c82674c",
+          "7697bafa069f"
+        ],
+        "status": "ok",
+        "two_changed_inputs": [
+          "1.0/4",
+          "2.0/8"
+        ],
+        "widget_view": true
+      }
+    },
+    {
+      "cell_ids": [
+        "pipeline-setup",
+        "pipeline-run",
+        "pipeline-clear",
+        "pipeline-proof"
+      ],
+      "executed": "workbench/SalesPipeline.ipynb",
+      "executed_sha256": "11d907f68a06bda4403e6695d20d6805890d210dcd0df7b01ffb49f313cec31a",
+      "federation_path": "/home/ajmwagar/src/theseus-repl/integrations/mcp/federations/twenty.federation.json",
+      "id": "SalesPipeline",
+      "kind": "twenty-readonly-provider",
+      "principal": "avery@fpl.dev",
+      "provider": "twenty",
+      "provider_operations": [
+        "identity",
+        "capabilities",
+        "describe-object",
+        "search",
+        "get-record",
+        "record-activity"
+      ],
+      "provider_path": "/home/ajmwagar/.config/mycelium/mcp/providers/twenty.provider.json",
+      "receipt": "/home/ajmwagar/artifacts/soil-sales-pipeline-1209-receipt.json",
+      "source": "integrations/jupyter/journals/SalesPipeline.ipynb",
+      "source_sha256": "3141cb0bbd2850961ae94cf8af520142a76dcca84348988a5744159092b0bccf",
+      "tenant": "fpl",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/SalesPipeline.ipynb",
+      "verified": {
+        "counts_invented": false,
+        "error": "no secret stored at geode://twenty/fpl/f661ad1b13487d8d4ae3ee6b744f0b00-read",
+        "run_id": "pipeline-66f3653d94c9",
+        "stage_bars": false,
+        "status": "unavailable"
+      },
+      "wit": null,
+      "writes": false
+    },
+    {
+      "cell_ids": [
+        "line",
+        "scatter",
+        "bars",
+        "function"
+      ],
+      "comm": "ipywidgets",
+      "controls": [
+        "hover-crosshair",
+        "click-selection",
+        "wheel-zoom",
+        "drag-pan",
+        "pinch-zoom",
+        "keyboard",
+        "reset",
+        "export"
+      ],
+      "executed": "workbench/MuGallery.ipynb",
+      "executed_sha256": "c2e866c3feb4a708ef678044cb8d4f5e852c80659467a578750031bbacc4be3e",
+      "id": "MuGallery",
+      "image": {
+        "context": "live-dev",
+        "id": "journals-mu",
+        "mode": "external"
+      },
+      "kind": "mu-interactive-gallery",
+      "kinds": [
+        "line",
+        "scatter",
+        "bars",
+        "function"
+      ],
+      "receipt": "artifacts/mu-gallery-1209/RECEIPT.md",
+      "renderer": "MuWebGpuPresent 0.2.0",
+      "soil_library": "lib/mu.soil",
+      "source": "integrations/jupyter/journals/MuGallery.ipynb",
+      "source_sha256": "06ea54c8f08dc5b1dbde382f8794fef9d978d684dbf4996c070db5166020736a",
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "unsupported": [
+        "native-mu-wit",
+        "webgpu-bars"
+      ],
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
+      "verified": {
+        "browser_shot": "artifacts/mu-gallery-1209/mu-gallery-page3.png",
+        "evaluations": 4,
+        "source_hashes": [
+          "1462fd4649c7",
+          "1872907b2440",
+          "0d6ddc9fd959",
+          "e22cdd58ba7a"
+        ],
+        "spec_schema": "soil.mu.plot.v1",
+        "status": "ok",
+        "widget_view": true
+      }
+    }
+  ],
+  "not_published": [
+    {
+      "id": "GPU",
+      "reason": "canonical wasm runner has no wasi:webgpu grant/dispatch; external soil-webgpu host is not linked",
+      "status": "blocked"
+    },
+    {
+      "id": "Inference",
+      "reason": "no authorized persistent inference surface in this journal set",
+      "status": "not implemented"
+    }
+  ],
+  "schema": "soil.jupyter.journals.v1",
+  "source_revision": "61064a8",
+  "source_root": "integrations/jupyter/journals/",
+  "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
+  "version": "1.0.0"
+}

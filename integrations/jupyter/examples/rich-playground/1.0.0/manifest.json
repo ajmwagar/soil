@@ -1,0 +1,99 @@
+{
+  "schema": "mycelium.soil.example.v1",
+  "id": "soil.rich-playground",
+  "version": "1.0.0",
+  "title": "Soil rich results playground",
+  "summary": "Executable Soil cells with an HTML table, real PNG plot, deterministic WAV audio, persistent redefinition and typed error recovery.",
+  "license": "MIT OR Apache-2.0",
+  "notebook": "notebook.ipynb",
+  "preview": "read_only_sanitized_html",
+  "thumbnail": "preview-thumb.png",
+  "notebook_sha256": "c95be801f7cd39bcbd112aacf58225e22d733d95ffef50237b096c8037ecee5e",
+  "preview_sha256": "d1d2daddab6f80f2173a692c4e1efd7f45a4b354cc56ea1514973ce1e99ace9a",
+  "kernel": {
+    "name": "soil",
+    "display_name": "Soil (canonical typed execution)",
+    "language": "soil",
+    "language_info": {
+      "codemirror_mode": {
+        "mime": "text/x-common-lisp",
+        "name": "Common Lisp"
+      },
+      "file_extension": ".soil",
+      "mimetype": "text/x-soil",
+      "name": "soil"
+    }
+  },
+  "required_capabilities": [
+    "kernel.soil",
+    "presentation",
+    "vfs.read"
+  ],
+  "requires": {
+    "media": [
+      "text/html",
+      "image/png",
+      "audio/wav"
+    ],
+    "vfs": [
+      "artifacts/soil-jupyter-kernel-1209/soil-chart.png",
+      "artifacts/soil-jupyter-kernel-1209/soil-tone.wav"
+    ]
+  },
+  "cells": [
+    {
+      "id": "165d0ebe",
+      "type": "markdown",
+      "role": "markdown"
+    },
+    {
+      "id": "6effe77c",
+      "type": "code",
+      "role": "table"
+    },
+    {
+      "id": "77f44e69",
+      "type": "code",
+      "role": "chart"
+    },
+    {
+      "id": "04cf32b1",
+      "type": "code",
+      "role": "audio"
+    },
+    {
+      "id": "8e024c19",
+      "type": "code",
+      "role": "soil-code"
+    },
+    {
+      "id": "aa1c477d",
+      "type": "code",
+      "role": "soil-code"
+    },
+    {
+      "id": "155a4611",
+      "type": "code",
+      "role": "soil-code"
+    },
+    {
+      "id": "196e2628",
+      "type": "code",
+      "role": "soil-code"
+    },
+    {
+      "id": "bec62b47",
+      "type": "code",
+      "role": "soil-code"
+    },
+    {
+      "id": "0c02bea4",
+      "type": "code",
+      "role": "soil-code"
+    }
+  ],
+  "execution_policy": "explicit_user_action_only",
+  "fork": "open_in_jupyter_then_save_as",
+  "docs_embed": "sanitized_markdown_thumbnail_and_links",
+  "created_at": "2026-12-08T12:00:00Z"
+}

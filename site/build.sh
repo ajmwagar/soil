@@ -31,7 +31,9 @@ cp site/loam.svg site/dist/loam.svg
 cp site/site.js site/dist/site.js
 cp site/example.js site/dist/examples/example.js
 mkdir -p site/dist/repl
+python3 scripts/build-browser-lab.py
 cp site/repl/soil_repl_wasm.js site/repl/soil_repl_wasm_bg.wasm site/dist/repl/
+cp site/repl/index.html site/repl/mu-gallery-lab.html site/dist/repl/
 cat core/prelude.soil core/url.soil core/json.soil core/date.soil core/ui.soil core/highlight.soil > site/dist/repl/prelude.soil
 cp site/repl.js site/dist/repl.js
 cp site/repl-life.js site/dist/repl-life.js

@@ -1,0 +1,69 @@
+{
+  "schema": "mycelium.mcp.provider.v1",
+  "id": "soil-repl",
+  "version": "0.1.0",
+  "summary": "Canonical Soil REPL over authorized named Loam live images; bounded inspect/call/patch and typed JSON results",
+  "command": "/home/ajmwagar/src/soil-jupyter-kernel-1209/integrations/jupyter/soil_repl_mcp_provider.py",
+  "environment": {
+    "SOIL_REPL_LOAMD": "/tmp/loamd-live",
+    "SOIL_REPL_SOCKET": "/tmp/image-picker-tests/loamd.sock",
+    "SOIL_REPL_POLICY": "/home/ajmwagar/swiss-watch/jupyter-preview/image-picker-policy.json",
+    "SOIL_REPL_STATE": "/tmp/soil-repl-mcp-state.json",
+    "SOIL_REPL_DESKTOP": "fpl",
+    "SOIL_REPL_LEASE_MS": "300000"
+  },
+  "credential": {
+    "required": false
+  },
+  "operations": [
+    {
+      "id": "images",
+      "method": "images",
+      "effect": "read",
+      "description": "List images authorized for this subject's desktop from the existing owner policy",
+      "input_schema": {"type": "object", "properties": {}}
+    },
+    {
+      "id": "attach",
+      "method": "attach",
+      "effect": "write",
+      "description": "Create a bounded provider session lease for one authorized, already-running Loam image",
+      "input_schema": {"type": "object", "properties": {"image": {"type": "string"}}, "required": ["image"]}
+    },
+    {
+      "id": "sessions",
+      "method": "sessions",
+      "effect": "read",
+      "description": "List active provider session leases owned by this subject",
+      "input_schema": {"type": "object", "properties": {}}
+    },
+    {
+      "id": "inspect",
+      "method": "inspect",
+      "effect": "read",
+      "description": "Inspect the selected image through the existing loamd image eval closed vocabulary",
+      "input_schema": {"type": "object", "properties": {"session_id": {"type": "string"}}, "required": ["session_id"]}
+    },
+    {
+      "id": "eval",
+      "method": "eval",
+      "effect": "write",
+      "description": "Run only (inspect), (call), or (patch record-count N) in the selected image; no arbitrary source or shell",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "session_id": {"type": "string"},
+          "source": {"type": "string", "enum": ["(inspect)", "(call)", "(patch record-count N)"]}
+        },
+        "required": ["session_id", "source"]
+      }
+    },
+    {
+      "id": "detach",
+      "method": "detach",
+      "effect": "write",
+      "description": "Release this subject's provider session lease; the image keeps running",
+      "input_schema": {"type": "object", "properties": {"session_id": {"type": "string"}}, "required": ["session_id"]}
+    }
+  ]
+}

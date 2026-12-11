@@ -116,6 +116,20 @@
                                                  (list (list :y (length (filter (lambda (v) (= (mod v 11) i)) values))))))
                                          (range 0 11))))))))))
 
+
+;;; Gallery waveform helper: advance the sine phase per sample so 32 samples
+;;; show several cycles instead of a near-linear ramp.
+(defun mu/gallery-wave (frequency i)
+  (audio/sine-sample (* i 512) 8000 frequency 12000))
+
+(defun mu/gallery-values (mode amplitude frequency count)
+  (map (lambda (i)
+         (let ((value (mu/gallery-wave frequency i)))
+           (if (= mode "square")
+               (if (> value 0) amplitude (- amplitude))
+               (* amplitude value))))
+       (range 0 count)))
+
 ;;; Gallery specs for the interactive Mu Journal. These are intentionally
 ;;; compact: no table payload, so the renderer keeps quiet chrome and the
 ;;; hover crosshair/tooltip carries the datum. Every value is computed here.
@@ -132,9 +146,9 @@
       (list :series
         (list
           (list (list :name "sine") (list :color "#2f6fed")
-                (list :points (mu/points (mu/values "sine" 2 3 160))))
+                (list :points (mu/points (mu/gallery-values "sine" 1 3 32))))
           (list (list :name "square") (list :color "#d97706")
-                (list :points (mu/points (mu/values "square" 1 5 160)))))))))
+                (list :points (mu/points (mu/gallery-values "square" 12000 5 32)))))))))
 
 (defun mu/gallery-scatter-spec ()
   (let ((rows (list (list 1 2 "alpha") (list 2 5 "beta") (list 3 3 "gamma")
@@ -186,7 +200,7 @@
           (list (list :name "signal") (list :color "#be123c")
                 (list :points
                   (map (lambda (i)
-                         (let ((x (/ (- i 60) 20)))
+                         (let ((x (/ (- i 16) 5)))
                            (list (list :x x)
-                                 (list :y (audio/sine-sample i 8000 1 12000)))))
-                       (range 0 121)))))))))
+                                 (list :y (mu/gallery-wave 3 i)))))
+                       (range 0 32)))))))))
