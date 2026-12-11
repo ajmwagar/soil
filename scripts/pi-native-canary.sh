@@ -169,6 +169,7 @@ summary = {
 print(json.dumps(summary, indent=2))
 sys.exit(0 if summary["ok"] else 1)
 PY
+summary_status=$?
 
 # Keep the raw agent logs beside the machine summary. They are model output,
 # never credentials; the canary's own leak scan below is the guard.
@@ -187,3 +188,6 @@ for file in out.glob("*"):
         sys.exit(1)
 (out / "leak-scan.txt").write_text("ok: no credential-shaped strings\n")
 PY
+leak_status=$?
+[ "$leak_status" -eq 0 ] || exit "$leak_status"
+exit "$summary_status"
