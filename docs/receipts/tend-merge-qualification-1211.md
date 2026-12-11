@@ -134,3 +134,24 @@ Loam image protocol   pong, attach,
 This final commit supersedes the temporary qualification commit d8d165d for
 delivery. The only qualification-only difference was the catalog refresh, which
 is included in 2c1ce25 and passes `verify.py`.
+
+## Final delivery bundles
+
+Regenerated for the final worker commit and current Tend/runtime branch tips:
+
+```text
+tend-native-source-digest-1211.bundle
+  sha256 9b9841ca51d6819b9a0d37d68560aec6f02c2a45de2e2f61b246c7ae5d720a51
+  VFS blake3:a21acca422462e452f8dfcbd66171602e72429d780510219b97c05921c6b9d87
+soil-rust-native-byte-digest-1211.bundle
+  sha256 e19e2fe0ba1f85a1b008dfdbbd9a38508d838965dbe00524428969c50573ab08
+  VFS blake3:02a0a454e045e54f2f09bfc02a40c29e9506160b260dd71a238c84727732ea27
+journals-tend-final-2c1ce25.bundle
+  sha256 ada46aed3ebe3f60e095188aa25bc952eac711b05b0c2829abed0a2bae3f71ac
+  VFS blake3:ec3a0ea473d804b2c2f7ee92a7dfa0fc2c64a818518fc46d7710bf05c76e7b05
+journals-tend-final-2c1ce25.patch
+  sha256 5598bb31dd4e6f47b3b22e1a24070e7e6bd0dbb777a8add9c9b8c37065e08411
+  VFS blake3:9d80f4c75cb1e4aa9648c740edcae57b2a2ea85037246a831ace00dfcb9d0eb0
+```
+
+The earlier d8d165d qualification bundle/patch is superseded by 2c1ce25.
