@@ -1,0 +1,13 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "enterprise-access-token",
+  "command": "codex login --with-access-token",
+  "consent": [
+    "Workspace owner enables access-token creation and local Codex permission; use only for a trusted non-interactive workflow."
+  ],
+  "token_material": "workspace access token; trusted non-interactive workflows only",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

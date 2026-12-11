@@ -1,0 +1,25 @@
+{
+  "schema": "fpl.provider.usage.batch@1",
+  "records": [
+    {
+      "schema": "fpl.provider.usage.v1",
+      "provider": "openai",
+      "harness": "codex",
+      "desktop_id": "alpha",
+      "session_id": "mock-thread-1",
+      "model": "gpt-6-sol",
+      "route": "direct",
+      "source": "official-codex-app-server",
+      "at": "2026-12-11T14:55:43.543Z",
+      "tokens": {
+        "input": 120,
+        "output": 30,
+        "cache_read": 20,
+        "cache_creation": 0
+      },
+      "cost_usd": 0.0042,
+      "content": "omitted"
+    }
+  ],
+  "prometheus": "fpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"input\"} 120\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"output\"} 30\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"cache_read\"} 20\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"cache_creation\"} 0\nfpl_provider_cost_usd_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\"} 0.0042\n"
+}

@@ -1,0 +1,8 @@
+{
+  "schema": "fpl.managed-harness.uninstall@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "profile_removed": true,
+  "home_retained": true,
+  "user_work_untouched": true
+}

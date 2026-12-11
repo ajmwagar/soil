@@ -1,0 +1,13 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "api-key",
+  "command": "codex login --with-api-key",
+  "consent": [
+    "Use only an explicitly authorized OpenAI Platform API key and billing route."
+  ],
+  "token_material": "host-mediated; platform API billing",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

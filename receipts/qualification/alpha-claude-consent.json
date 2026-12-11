@@ -1,0 +1,15 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "mode": "official-login",
+  "command": "claude auth login",
+  "consent": [
+    "Use the official Claude Code browser login with the user's own claude.ai, Claude for Teams/Enterprise, or Console account.",
+    "Subscription inference remains exclusively through unmodified official Claude Code.",
+    "Do not extract subscription tokens, impersonate the user, intercept TLS, or add an unsupported proxy."
+  ],
+  "token_material": "owned by official Claude Code; never read, copied, logged, or replayed by FPL",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

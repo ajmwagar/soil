@@ -1,0 +1,15 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "device-code",
+  "command": "codex login --device-auth",
+  "consent": [
+    "Enable device code login in ChatGPT security settings for a personal account, or by the workspace admin for a workspace.",
+    "Open the displayed verification link in a browser, sign in, and enter the one-time code.",
+    "Use the user's own ChatGPT plan or workspace entitlement; do not copy the CLI auth cache."
+  ],
+  "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

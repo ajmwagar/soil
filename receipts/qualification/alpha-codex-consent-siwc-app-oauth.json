@@ -1,0 +1,15 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "mode": "siwc-app-oauth",
+  "command": "app OAuth: https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+  "consent": [
+    "App owner registers a separate SIWC OAuth client with dynamic_agent_client and a stable ext_agent_host_id.",
+    "User explicitly approves the FPL app and the ChatGPT-plan usage scopes in the browser.",
+    "The app owns and refreshes its tokens; it supplies app-server ACCESS_TOKEN and never reuses a private Codex CLI token."
+  ],
+  "token_material": "app-owned OAuth token; supplied to app-server ACCESS_TOKEN; not a CLI token",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

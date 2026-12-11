@@ -1,0 +1,13 @@
+{
+  "schema": "fpl.managed-harness.consent-required@1",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "mode": "api-key",
+  "command": "(no command; official app flow)",
+  "consent": [
+    "Use only an explicitly authorized Anthropic API key and billing route; not a subscription token."
+  ],
+  "token_material": "host-mediated; not a subscription token",
+  "executed": false,
+  "reason": "requires explicit user authorization; no login was attempted"
+}

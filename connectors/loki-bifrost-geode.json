@@ -1,0 +1,28 @@
+{
+  "schema": "fpl.managed-harness.accounting-boundary@1",
+  "loki": {
+    "subscription_token_replay": "prohibited",
+    "claude_subscription_routing": "prohibited; official Claude Code only",
+    "codex_cli_token_replay": "prohibited; use documented device code or separate SIWC app OAuth",
+    "consent_status_refresh": "owner task loki-consent-1209; current Loki does not own this lifecycle",
+    "api_key_enterprise_routes": "separate authorization and billing"
+  },
+  "bifrost": {
+    "usage_ingest": "fpl.provider.usage.v1 even when the harness connects directly",
+    "normalized_fields": ["provider", "harness", "desktop", "model", "route", "input_tokens", "output_tokens", "cache_tokens", "cost_usd"],
+    "prohibited_fields": ["prompts", "responses", "tool_content", "credentials", "raw_headers"],
+    "direct_connection": true
+  },
+  "geode": {
+    "handle_material": "opaque scoped reference only",
+    "revoke_logout": "per Desktop principal",
+    "cross_user_pooling": "prohibited",
+    "quota_evasion": "prohibited"
+  },
+  "prometheus": {
+    "labels": ["provider", "harness", "desktop", "model", "route", "direction"],
+    "max_label_length": 64,
+    "session_id_label": false,
+    "user_email_label": false
+  }
+}

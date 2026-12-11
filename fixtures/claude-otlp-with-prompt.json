@@ -1,0 +1,12 @@
+{
+  "resourceMetrics": [
+    {"scopeMetrics": [{"metrics": [
+      {"name": "claude_code.user_prompt", "sum": {"dataPoints": [
+        {"asInt": "1", "attributes": [
+          {"key": "prompt", "value": {"stringValue": "must not be ingested"}},
+          {"key": "authorization", "value": {"stringValue": "Bearer must-not-appear"}}
+        ]}
+      ]}}
+    ]}]}
+  ]
+}

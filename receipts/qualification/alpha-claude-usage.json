@@ -1,0 +1,63 @@
+{
+  "schema": "fpl.provider.usage.batch@1",
+  "records": [
+    {
+      "schema": "fpl.provider.usage.v1",
+      "provider": "anthropic",
+      "harness": "claude-code",
+      "desktop_id": "alpha",
+      "session_id": "mock-claude-session",
+      "model": "claude-sonnet-4-5",
+      "route": "direct",
+      "source": "official-claude-code-otel",
+      "at": "2026-12-11T14:40:00.000Z",
+      "tokens": {
+        "input": 200,
+        "output": 0,
+        "cache_read": 0,
+        "cache_creation": 0
+      },
+      "cost_usd": 0,
+      "content": "omitted"
+    },
+    {
+      "schema": "fpl.provider.usage.v1",
+      "provider": "anthropic",
+      "harness": "claude-code",
+      "desktop_id": "alpha",
+      "session_id": "mock-claude-session",
+      "model": "claude-sonnet-4-5",
+      "route": "direct",
+      "source": "official-claude-code-otel",
+      "at": "2026-12-11T14:40:01.000Z",
+      "tokens": {
+        "input": 0,
+        "output": 40,
+        "cache_read": 0,
+        "cache_creation": 0
+      },
+      "cost_usd": 0,
+      "content": "omitted"
+    },
+    {
+      "schema": "fpl.provider.usage.v1",
+      "provider": "anthropic",
+      "harness": "claude-code",
+      "desktop_id": "alpha",
+      "session_id": null,
+      "model": "claude-sonnet-4-5",
+      "route": "direct",
+      "source": "official-claude-code-otel",
+      "at": "2026-12-11T14:40:01.000Z",
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_creation": 0
+      },
+      "cost_usd": 0.0075,
+      "content": "omitted"
+    }
+  ],
+  "prometheus": "fpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"input\"} 200\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"output\"} 40\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"cache_read\"} 0\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"cache_creation\"} 0\nfpl_provider_cost_usd_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\"} 0.0075\n"
+}

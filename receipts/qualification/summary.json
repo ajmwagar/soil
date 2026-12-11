@@ -1,0 +1,69 @@
+{
+  "schema": "fpl.managed-harnesses.mock-qualification@1",
+  "host": "agora-one",
+  "profiles": [
+    "pi",
+    "codex",
+    "claude-code"
+  ],
+  "desktop_isolation": {
+    "alpha_home": "/tmp/fpl-harness-qual.97PSwG/alpha/home/codex",
+    "beta_home": "/tmp/fpl-harness-qual.97PSwG/beta/home/codex",
+    "alpha_mock_logged_in": true,
+    "beta_mock_logged_in": false,
+    "different_home": true
+  },
+  "actual_login": {
+    "codex": {
+      "command": "codex login --device-auth",
+      "executed": false,
+      "status": 2
+    },
+    "claude": {
+      "command": "claude auth login",
+      "executed": false,
+      "status": 2
+    }
+  },
+  "logout": {
+    "alpha_after_logout_logged_in": false,
+    "user_work_survived": true
+  },
+  "usage": {
+    "codex_records": 1,
+    "claude_records": 3,
+    "codex_content_omitted": true,
+    "claude_content_omitted": true,
+    "session_label_present": false,
+    "prompt_or_auth_present": false
+  },
+  "consent_modes": {
+    "alpha-codex-consent-siwc-app-oauth.json": "app OAuth: https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+    "alpha-codex-consent-api-key.json": "codex login --with-api-key",
+    "alpha-codex-consent-enterprise-access-token.json": "codex login --with-access-token",
+    "alpha-claude-consent-api-key.json": "(no command; official app flow)"
+  },
+  "provider_docs": [
+    "https://learn.chatgpt.com/docs/auth",
+    "https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+    "https://learn.chatgpt.com/docs/enterprise/access-tokens",
+    "https://code.claude.com/docs/en/authentication",
+    "https://code.claude.com/docs/en/monitoring-usage",
+    "https://openai.com/policies/terms-of-use/",
+    "https://openai.com/policies/services-agreement/",
+    "https://www.anthropic.com/legal/consumer-terms"
+  ],
+  "cli_presence": [
+    "codex:not-installed",
+    "claude:not-installed"
+  ],
+  "normalizer_test": "normalizer ok: codex + claude usage, no content, bounded labels",
+  "blocked": [
+    "Codex actual device/SIWC/API login: user authorization required",
+    "Claude actual official login: user authorization required",
+    "Loki consent/status/refresh: owner",
+    "Bifrost normalized ingest endpoint: owner",
+    "Geode scoped handles: owner",
+    "Director harness selector: owner"
+  ]
+}

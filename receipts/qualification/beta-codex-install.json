@@ -1,0 +1,134 @@
+{
+  "schema": "fpl.managed-harness.install@1",
+  "desktop_id": "beta",
+  "harness": "codex",
+  "profile": {
+    "schema": "fpl.managed-harness-profile@1",
+    "harness": "codex",
+    "display_name": "Codex",
+    "provider": "openai",
+    "install_id": "codex",
+    "package": {
+      "kind": "official-cli",
+      "name": "codex",
+      "version_policy": "official-codex-cli; pin at installation",
+      "source": "OpenAI official Codex CLI",
+      "token_store": "official CLI-owned storage"
+    },
+    "desktop_scope": {
+      "home_env": "CODEX_HOME",
+      "config_dir": "home/codex",
+      "principal": "current Desktop principal only",
+      "cross_desktop": "deny",
+      "cross_user_pooling": "deny"
+    },
+    "auth": {
+      "default": "device-code",
+      "modes": {
+        "device-code": {
+          "supported": true,
+          "status": "official-documented-beta",
+          "command": [
+            "codex",
+            "login",
+            "--device-auth"
+          ],
+          "consent": [
+            "Enable device code login in ChatGPT security settings for a personal account, or by the workspace admin for a workspace.",
+            "Open the displayed verification link in a browser, sign in, and enter the one-time code.",
+            "Use the user's own ChatGPT plan or workspace entitlement; do not copy the CLI auth cache."
+          ],
+          "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL"
+        },
+        "siwc-app-oauth": {
+          "supported": true,
+          "separate_integration": true,
+          "docs": "https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server",
+          "sign_in_docs": "https://developers.openai.com/siwc/token-sharing-open-source/sign-in",
+          "client_id": "dynamic_agent_client for first registration; retain issued client_id per account",
+          "scopes": [
+            "openid",
+            "profile",
+            "email",
+            "offline_access",
+            "resource.invoke",
+            "chatgpt.tokens.use.direct"
+          ],
+          "resource": "https://api.openai.com/v1",
+          "redirect_uri": "http://127.0.0.1:<port>/auth/callback",
+          "token_material": "app-owned OAuth token; supplied to app-server ACCESS_TOKEN; not a CLI token",
+          "consent": [
+            "App owner registers a separate SIWC OAuth client with dynamic_agent_client and a stable ext_agent_host_id.",
+            "User explicitly approves the FPL app and the ChatGPT-plan usage scopes in the browser.",
+            "The app owns and refreshes its tokens; it supplies app-server ACCESS_TOKEN and never reuses a private Codex CLI token."
+          ]
+        },
+        "api-key": {
+          "supported": true,
+          "separate_billing": true,
+          "command_stdin": [
+            "codex",
+            "login",
+            "--with-api-key"
+          ],
+          "credential_env": "OPENAI_API_KEY",
+          "token_material": "host-mediated; platform API billing",
+          "consent": [
+            "Use only an explicitly authorized OpenAI Platform API key and billing route."
+          ]
+        },
+        "enterprise-access-token": {
+          "supported": true,
+          "separate_billing": true,
+          "command_stdin": [
+            "codex",
+            "login",
+            "--with-access-token"
+          ],
+          "credential_env": "CODEX_ACCESS_TOKEN",
+          "token_material": "workspace access token; trusted non-interactive workflows only",
+          "consent": [
+            "Workspace owner enables access-token creation and local Codex permission; use only for a trusted non-interactive workflow."
+          ]
+        }
+      }
+    },
+    "inference": {
+      "subscription": "official Codex CLI or official app-server OAuth only",
+      "general_api": "only with explicit authorized scopes and entitlement",
+      "loki": "not used to replay private CLI tokens",
+      "bifrost": "policy/accounting only; no subscription token substitution",
+      "prohibited": [
+        "CLI auth-cache replay",
+        "shared account pooling",
+        "quota or rate-limit circumvention"
+      ]
+    },
+    "usage": {
+      "sources": [
+        "app-server turn/completed",
+        "official CLI JSON usage"
+      ],
+      "normalizer": "fpl.provider.usage.v1",
+      "content": "no prompts, responses, tool content, or credentials",
+      "direct_ingest": "Bifrost accepts normalized direct-connection usage"
+    },
+    "director": {
+      "adapter": "official harness adapter",
+      "selection": "blocked until owner coordination"
+    },
+    "logout": {
+      "command": [
+        "codex",
+        "logout"
+      ],
+      "scope": "current Desktop CODEX_HOME only"
+    },
+    "desktop_id": "beta",
+    "installed_at": "2026-12-11T14:55:41.983Z",
+    "mock": true,
+    "home_dir": "/tmp/fpl-harness-qual.97PSwG/beta/home/codex",
+    "actual_login_executed": false,
+    "source": "Desktop VFS profile; no global registry"
+  }
+}

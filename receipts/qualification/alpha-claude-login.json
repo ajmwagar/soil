@@ -1,0 +1,8 @@
+{
+  "schema": "fpl.managed-harness.mock-auth-result@1",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "action": "mock-login",
+  "credentials": "none",
+  "state_file": "/tmp/fpl-harness-qual.97PSwG/alpha/home/claude/auth-state.json"
+}
