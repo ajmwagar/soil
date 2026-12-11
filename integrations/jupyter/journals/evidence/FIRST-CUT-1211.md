@@ -10,7 +10,8 @@ private source template and is not published as an executable Journal.
 
 | Notebook | Tier | Status | Evidence / blocker |
 |---|---|---|---|
-| `GettingStarted` | P0 | pass | live qualification; navigation aliases preserved |
+| `Showcase` | P0 | pass | plot-first live index; SVG/table/WAV/PNG Present outputs; screenshot CIDs in `SHOWCASE-1211.md` |
+| `GettingStarted` | P0 | pass | live qualification; navigation aliases preserved; links to Showcase |
 | `Core` | P0 | pass | live qualification; canonical Soil |
 | `Present` | P0 | pass | live qualification; typed table/JSON/SVG |
 | `Signal` | P0 | pass | live qualification; distinct computed SVG |
@@ -41,6 +42,17 @@ canonical `MuPresent 0.3.0` SVG-first renderer. Browser checks found:
 - CSV 7,525 B, JSON 25,511 B, SVG 12,767 B, PNG 84,814 B.
 - `JOURNALS-QUALIFICATION` Mu run: 2 notebooks passed, 0 failed, 0 blocked.
 - WebGPU is not promoted; no blank GPU canvas is claimed.
+
+## Showcase delivery
+
+Actual before/after Mu screenshots, Getting Started and Workbench screenshots were
+published to the FPL Desktop VFS under
+`artifacts/transcripts/journals-showcase-1211/` with a
+`mycelium.transcript.attachments.v1` manifest. `vfs_get` returned all ten as MCP
+image blocks with matching content ids, sizes and dimensions; a `pris` cross-node
+retrieval matched the manifest SHA-256. Exact CIDs and authenticated Jupyter URLs
+are in `SHOWCASE-1211.md`. The Showcase notebook and GettingStarted passed a
+clean-kernel qualification (2 passed, 0 failed, 0 blocked).
 
 ## Static gate
 

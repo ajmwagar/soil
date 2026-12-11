@@ -1,10 +1,13 @@
 # FPL Journals
 
 This workspace contains stable examples, read-only data journals, development
-notebooks, and older experiments. Start with [`Getting Started/Start Here.ipynb`](Getting%20Started/Start%20Here.ipynb).
+notebooks, and older experiments. Start with the plot-first
+[`Showcase`](workbench/Showcase.ipynb), then open
+[`Getting Started/Start Here.ipynb`](Getting%20Started/Start%20Here.ipynb).
 
 | Folder | Use |
 |---|---|
+| [Showcase](workbench/Showcase.ipynb) | live plot-first index of the best-qualified journals |
 | [Getting Started](Getting%20Started/README.md) | first runnable examples and kernel basics |
 | [Analysis](Analysis/README.md) | read-only records, scrum and CRM journals |
 | [Libraries and Development](Libraries%20and%20Development/README.md) | Present, Mu and Loam image development |

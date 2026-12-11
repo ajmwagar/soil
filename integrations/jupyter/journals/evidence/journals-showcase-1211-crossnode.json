@@ -1,0 +1,19 @@
+{
+  "backend_host": "agora-one",
+  "content_id": "blake3:d55281705fdbf086b918ccbb2625cda1f14ab6303ed395378bec30148aac76b8",
+  "dimensions": {
+    "height": 1000,
+    "width": 1280
+  },
+  "from_host": "pris",
+  "media_type": "image/png",
+  "ok": true,
+  "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-light.png",
+  "public_oauth": "blocked: consent_review_required for host health token",
+  "remote_sha256": "c0d309c0b1724ac58c83d74b7651c9bb0028e3f001b2d81612aad91c06470a00",
+  "schema": "mycelium.mcp.cross-node.vfs_get.v1",
+  "sha256": "c0d309c0b1724ac58c83d74b7651c9bb0028e3f001b2d81612aad91c06470a00",
+  "size": 164218,
+  "token_recorded": false,
+  "transport": "ssh reverse tunnel"
+}

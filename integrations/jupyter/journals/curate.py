@@ -33,6 +33,7 @@ SYMLINKS = {
     "Getting Started/Core.ipynb": "workbench/Core.ipynb",
     "Getting Started/LiveImage.ipynb": "workbench/LiveImage.ipynb",
     "Getting Started/Present.ipynb": "workbench/Present.ipynb",
+    "Getting Started/Showcase.ipynb": "workbench/Showcase.ipynb",
     "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
     "Analysis/RecordsReadonly.ipynb": "workbench/RecordsReadonly.ipynb",
     "Analysis/SalesPipeline.ipynb": "workbench/SalesPipeline.ipynb",

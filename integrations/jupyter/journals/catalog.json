@@ -16,6 +16,7 @@
       "workbench/Present.ipynb",
       "workbench/RecordsReadonly.ipynb",
       "workbench/SalesPipeline.ipynb",
+      "workbench/Showcase.ipynb",
       "workbench/Signal.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
@@ -28,6 +29,7 @@
       "Getting Started/Core.ipynb": "workbench/Core.ipynb",
       "Getting Started/LiveImage.ipynb": "workbench/LiveImage.ipynb",
       "Getting Started/Present.ipynb": "workbench/Present.ipynb",
+      "Getting Started/Showcase.ipynb": "workbench/Showcase.ipynb",
       "Getting Started/Start Here.ipynb": "workbench/GettingStarted.ipynb",
       "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
       "Libraries and Development/LoamSession.ipynb": "workbench/LoamSession.ipynb",
@@ -47,7 +49,7 @@
         "boundaries"
       ],
       "executed": "workbench/GettingStarted.ipynb",
-      "executed_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
+      "executed_sha256": "7e025cc5a75cbb270e3395667e13a62ec9aae7e99c1e215fab8ecbe5aecb5ca3",
       "id": "GettingStarted",
       "kind": "live-soil-entry-point",
       "quality": {
@@ -69,10 +71,57 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/GettingStarted.ipynb",
-      "source_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
+      "source_sha256": "7e025cc5a75cbb270e3395667e13a62ec9aae7e99c1e215fab8ecbe5aecb5ca3",
       "url": "https://jupyter.fpl.dev/lab/tree/Getting%20Started/Start%20Here.ipynb",
       "verified": {
         "code_cells": 3,
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "showcase-intro",
+        "showcase-signal-intro",
+        "showcase-signal",
+        "showcase-index",
+        "showcase-rich-intro",
+        "showcase-table",
+        "showcase-audio",
+        "showcase-math",
+        "showcase-image",
+        "showcase-boundaries"
+      ],
+      "executed": "workbench/Showcase.ipynb",
+      "executed_sha256": "26c30c09b7ad6d809e59be3d2368700be3b483ed32f566a7129f82feafc11e0b",
+      "id": "Showcase",
+      "kind": "live-soil-showcase-index",
+      "quality": {
+        "data": "deterministic computed synthetic signal; actual WAV artifact and actual browser screenshot",
+        "evidence": [
+          "evidence/journals-qualification-showcase-1211.json",
+          "evidence/SHOWCASE-1211.md",
+          "evidence/after-mu-gallery-light.png"
+        ],
+        "outputs": [
+          "image/svg+xml",
+          "text/html table",
+          "audio/wav",
+          "image/png"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel"
+        ],
+        "purpose": "Plot-first live index of the best-qualified Journals with rich Present outputs.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
+      "source": "integrations/jupyter/journals/Showcase.ipynb",
+      "source_sha256": "26c30c09b7ad6d809e59be3d2368700be3b483ed32f566a7129f82feafc11e0b",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb",
+      "verified": {
+        "code_cells": 4,
+        "qualification": "evidence/journals-qualification-showcase-1211.json",
         "status": "ok"
       }
     },
@@ -119,22 +168,28 @@
         "present-samples-def",
         "present-table",
         "present-json",
+        "present-rich",
+        "present-audio",
+        "present-image",
         "present-scope-1",
         "present-scope-2"
       ],
       "executed": "workbench/Present.ipynb",
-      "executed_sha256": "88a2ce999ac751f4edf021f0a3a82450553d79cb136021f2f07dfed97876b31c",
+      "executed_sha256": "c1ad2de2d81345cfb05d6e2942afa3b01b7e391eba8a1b17f03dc37e290bc129",
       "id": "Present",
       "kind": "live-soil",
       "quality": {
-        "data": "deterministic in-memory rows and sine samples",
+        "data": "deterministic in-memory rows and sine samples; actual WAV and browser screenshot artifacts",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1211.json",
+          "evidence/SHOWCASE-1211.md"
         ],
         "outputs": [
           "text/html table",
           "application/json",
-          "image/svg+xml"
+          "image/svg+xml",
+          "audio/wav",
+          "image/png"
         ],
         "prerequisites": [
           "canonical Soil kernel"
@@ -145,7 +200,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Present.ipynb",
-      "source_sha256": "8bd6bd351caaff3ad225f575b8c8bc5ee05133cc1d529c471926ed41623d1520",
+      "source_sha256": "c1ad2de2d81345cfb05d6e2942afa3b01b7e391eba8a1b17f03dc37e290bc129",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Present.ipynb",
       "verified": {
         "code_cells": 6,
@@ -824,5 +879,5 @@
   "source_revision": "b660637f563f9ea7af9ebe75100d5df0a636a9ac",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.2.4"
+  "version": "1.2.5"
 }
