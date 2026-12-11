@@ -14,8 +14,15 @@
  *
  * Config: MUSH_BIN (default "mush"), MUSH_TIMEOUT (default 900s), MUSH_DESKTOP (Desktop to use
  * when `mush origin` cannot tell which one owns the working directory).
+ *
+ * A managed profile sets MUSH_MANAGED=1 and MUSH_SCOPE: the host loadout is
+ * closed before the first request, paths are confined, output is bounded, and
+ * writes/edits carry an optional vN/blake3 CAS guard. Per-task worktrees,
+ * builds, typed Soil eval, and a Shroud shell are separate tools; the last two
+ * fail closed unless an explicit grant is present.
  */
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 
@@ -23,6 +30,24 @@ const BIN = process.env.MUSH_BIN || "mush";
 const TIMEOUT = process.env.MUSH_TIMEOUT || "900";
 /** Desktop to use when `mush origin` cannot tell which one owns the working directory. */
 const DEFAULT_DESKTOP = process.env.MUSH_DESKTOP || null;
+/** A managed profile turns this on before the first model request; there is no host fallback. */
+const MANAGED = /^(1|true|yes)$/i.test(process.env.MUSH_MANAGED || process.env.PI_MANAGED_TOOLS || "");
+/** Optional VFS prefix. Every model-facing path is confined to it. */
+const SCOPE = (process.env.MUSH_SCOPE || "").replace(/\/+$/, "");
+/** Model-facing output ceiling. The complete result remains in the VFS. */
+const MAX_OUTPUT = Math.max(1024, Number(process.env.MUSH_MAX_OUTPUT || 50_000) || 50_000);
+/** Task identity used when a caller does not name a worktree thread explicitly. */
+const TASK = process.env.PI_TASK_ID || process.env.MUSH_THREAD || null;
+/** Typed Soil REPL is opt-in and scoped to one canonical binary, never a shell string. */
+const SOIL_REPL_BIN = process.env.MUSH_SOIL_REPL_BIN || "";
+const SOIL_REPL_GRANT = /^(1|true|yes)$/i.test(process.env.MUSH_SOIL_REPL_GRANT || "");
+const SOIL_REPL_WORKSPACE = process.env.MUSH_SOIL_WORKSPACE || "";
+/** The only host build transport besides the VFS build plane. */
+const ELMERS_BIN = process.env.MUSH_ELMERS_BIN || "";
+const ELMERS_GRANT = /^(1|true|yes)$/i.test(process.env.MUSH_ELMERS_GRANT || "");
+const HOST_BUILD_ROOT = process.env.MUSH_HOST_BUILD_ROOT || "";
+/** A scoped Shroud shell is a grant, not a tool default. */
+const SHROUD_SHELL_GRANT = process.env.MUSH_SHROUD_SHELL_GRANT || "";
 
 type Shell = {
         enabled: boolean;
@@ -75,6 +100,10 @@ const VFS_TOOLS = [
         "vfs_ls",
         "vfs_diff",
         "vfs_json",
+        "vfs_worktree",
+        "build",
+        "soil_repl",
+        "shroud_shell",
 ];
 
 /** Everything `/mush` takes away from the model. */
@@ -86,7 +115,10 @@ function giveShellToMush(pi: ExtensionAPI) {
         const host = active.filter((name) => HOST_TOOLS.includes(name));
         // Re-running `/mush <desktop>` must not forget what `/mush off` has to restore.
         if (host.length) shell.suspended = host;
-        pi.setActiveTools([...new Set([...active.filter((name) => !HOST_TOOLS.includes(name)), "mush", ...VFS_TOOLS])]);
+        // A managed profile is a closed loadout: not even another extension's
+        // custom host tool survives. Only the reviewed native tools are named.
+        const keep = MANAGED ? [] : active.filter((name) => !HOST_TOOLS.includes(name));
+        pi.setActiveTools([...new Set([...keep, "mush", ...VFS_TOOLS])]);
 }
 
 /**
@@ -98,7 +130,9 @@ function tryAutoEnable(pi: ExtensionAPI): boolean {
         if (shell.enabled) return true;
         const active = pi.getActiveTools();
         // `/mush off` already handed the host shell back; do not reclaim it.
-        if (active.some((name) => HOST_TOOLS.includes(name))) return false;
+        // A managed session never gets that state: returning false keeps the
+        // host tools out and lets the caller fail closed.
+        if (!MANAGED && active.some((name) => HOST_TOOLS.includes(name))) return false;
         // A headless run has no prompt to type `/mush <desktop>` at, so
         // MUSH_ROOT pins the VFS root directly. It is also how the agent test
         // points a session at a throwaway workspace.
@@ -126,6 +160,14 @@ function tryAutoEnable(pi: ExtensionAPI): boolean {
 
 /** Put the host shell back and drop `mush`. Never leaves the session without a shell. */
 function giveShellBack(pi: ExtensionAPI) {
+        // `/mush off` is a human escape hatch only in an interactive,
+        // non-managed session. A managed profile that loses its root stays
+        // closed instead of silently restoring bash and the host filesystem.
+        if (MANAGED) {
+                pi.setActiveTools(["mush", ...VFS_TOOLS]);
+                shell.suspended = [];
+                return;
+        }
         const active = pi.getActiveTools().filter((name) => name !== "mush" && !VFS_TOOLS.includes(name));
         const restored = (shell.suspended.length ? shell.suspended : HOST_TOOLS).filter(
                 (name) => !active.includes(name),
@@ -206,6 +248,86 @@ function shellError(output: string): string | null {
 }
 
 const VFS_PATH_NOTE = "Paths are VFS-absolute: the working directory is `/`, never the host checkout.";
+
+function bounded(text: string, limit = MAX_OUTPUT): string {
+        if (text.length <= limit) return text;
+        return `${text.slice(0, limit)}\n[truncated ${text.length - limit} bytes; narrow the request or read with offset/limit]`;
+}
+
+/** Normalize and confine a model-supplied VFS path. This is a scope check, not a hint. */
+function vfsPath(raw: string, allowRoot = false): string {
+        if (typeof raw !== "string" || raw.length === 0) throw new Error("path is required");
+        if (raw.includes("\0")) throw new Error("path contains NUL");
+        if (!raw.startsWith("/")) throw new Error(`path must be VFS-absolute: ${raw}`);
+        const parts: string[] = [];
+        for (const part of raw.split("/")) {
+                if (!part || part === ".") continue;
+                if (part === "..") throw new Error(`path traversal is not allowed: ${raw}`);
+                parts.push(part);
+        }
+        const path = `/${parts.join("/")}`;
+        if (path === "/" && !allowRoot) throw new Error("a file path is required, not /");
+        if (SCOPE) {
+                if (path === SCOPE) return path;
+                if (!path.startsWith(`${SCOPE}/`)) {
+                        throw new Error(`path ${path} is outside the session scope ${SCOPE}`);
+                }
+        }
+        return path;
+}
+
+function defaultVfsPath(): string {
+        return SCOPE || "/";
+}
+
+type Stat = { version: string; content: string };
+function vfsStat(path: string): { stat: Stat | null; error: string | null } {
+        const call = vfs(`stat ${shellQuote(path)}`);
+        if (!call.ok) return { stat: null, error: call.err ?? "stat failed" };
+        const version = /^version:\s*(\d+)/m.exec(call.out)?.[1];
+        const content = /^content:\s*(\S+)/m.exec(call.out)?.[1];
+        if (!version || !content) return { stat: null, error: "stat did not return a version and content id" };
+        return { stat: { version, content }, error: null };
+}
+
+function revisionConflict(path: string, expected: string | undefined): string | null {
+        if (expected === undefined || expected === "") return null;
+        const { stat, error } = vfsStat(path);
+        if (!stat) return `cannot verify revision of ${path}: ${error}`;
+        const want = String(expected).trim();
+        const current = [`v${stat.version}`, stat.version, stat.content, stat.content.replace(/^blake3:/, "")];
+        if (!current.includes(want)) {
+                return `revision conflict: ${path} is v${stat.version} ${stat.content}; expected ${want}`;
+        }
+        return null;
+}
+
+function hostArgs(): string[] {
+        const args: string[] = [];
+        if (shell.desktop) args.push("--desktop", shell.desktop);
+        else if (shell.root) args.push("--root", shell.root);
+        return args;
+}
+
+function mushHost(args: string[], timeout = TIMEOUT) {
+        const result = spawnSync(BIN, [...hostArgs(), ...args], {
+                encoding: "utf8",
+                stdio: ["ignore", "pipe", "pipe"],
+                timeout: Math.max(1, Number(timeout) || 900) * 1000,
+                maxBuffer: 32 * 1024 * 1024,
+        });
+        return {
+                status: result.status ?? 1,
+                out: `${result.stdout || ""}${result.stderr || ""}`,
+                error: result.error ? String(result.error) : null,
+        };
+}
+
+function hostResult(command: string, result: { status: number; out: string; error: string | null }) {
+        if (result.error) return textResult(`${command} failed to start: ${result.error}`, true);
+        const out = bounded(result.out.trim());
+        return textResult(out || `[${command}: exit ${result.status}]`, result.status !== 0);
+}
 
 export default function (pi: ExtensionAPI) {
         pi.registerCommand("mush", {
@@ -298,7 +420,14 @@ export default function (pi: ExtensionAPI) {
                                 return textResult("mush is off for this session; ask the human to run /mush first", true);
                         }
                         const { command, cwd } = params as { command: string; cwd?: string };
-                        const line = cwd ? `cd ${shellQuote(cwd)} && ${command}` : command;
+                        let line = command;
+                        if (cwd) {
+                                try {
+                                        line = `cd ${shellQuote(vfsPath(cwd, true))} && ${command}`;
+                                } catch (error) {
+                                        return textResult(`mush failed: ${String(error)}`, true);
+                                }
+                        }
                         const args: string[] = [];
                         if (shell.desktop) args.push("--desktop", shell.desktop);
                         else if (shell.root) args.push("--root", shell.root);
@@ -307,10 +436,7 @@ export default function (pi: ExtensionAPI) {
                         if (result.error) {
                                 return textResult(`mush failed to start: ${result.error}`, true);
                         }
-                        const output = result.out;
-                        const trimmed =
-                                output.length > 200_000 ? `${output.slice(0, 200_000)}\n[mush: output truncated]\n` : output;
-                        return textResult(trimmed || `[exit ${result.status}]`, result.status !== 0);
+                        return textResult(bounded(result.out) || `[exit ${result.status}]`, result.status !== 0);
                 },
         });
 
@@ -326,17 +452,28 @@ export default function (pi: ExtensionAPI) {
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { path, offset, limit } = params as { path: string; offset?: number; limit?: number };
+                        const input = params as { path: string; offset?: number; limit?: number };
+                        let path: string;
+                        try {
+                                path = vfsPath(input.path);
+                        } catch (error) {
+                                return textResult(`read failed: ${String(error)}`, true);
+                        }
+                        const offset = input.offset;
+                        const limit = input.limit;
                         const call = vfs(`cat ${shellQuote(path)}`);
                         if (!call.ok) return textResult(`read ${path} failed: ${call.err ?? "unknown error"}`, true);
+                        const stat = vfsStat(path).stat;
+                        const revision = stat ? `  v${stat.version} ${stat.content}` : "";
                         const lines = call.out.replace(/\n$/, "").split("\n");
                         const start = offset && offset > 1 ? offset - 1 : 0;
                         const end = limit ? start + limit : lines.length;
-                        const body = lines
-                                .slice(start, end)
+                        const shown = lines.slice(start, end);
+                        const body = shown
                                 .map((line, index) => `${start + index + 1}\t${line}`)
                                 .join("\n");
-                        return textResult(`${path} (${lines.length} ${lines.length === 1 ? "line" : "lines"})\n${body}`, false);
+                        const tail = end < lines.length ? `\n[${lines.length - end} more line(s); use offset/limit]` : "";
+                        return textResult(bounded(`${path} (${lines.length} ${lines.length === 1 ? "line" : "lines"})${revision}\n${body}${tail}`), false);
                 },
         });
 
@@ -348,15 +485,35 @@ export default function (pi: ExtensionAPI) {
                 parameters: Type.Object({
                         path: Type.String({ description: "VFS-absolute path" }),
                         content: Type.String({ description: "Full file contents" }),
+                        expected_revision: Type.Optional(
+                                Type.String({
+                                        description:
+                                                "CAS guard: current `vN` or blake3 content id observed from an earlier read/stat. A mismatch refuses the write.",
+                                }),
+                        ),
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { path, content } = params as { path: string; content: string };
+                        const { path: rawPath, content, expected_revision } = params as {
+                                path: string;
+                                content: string;
+                                expected_revision?: string;
+                        };
+                        let path: string;
+                        try {
+                                path = vfsPath(rawPath);
+                        } catch (error) {
+                                return textResult(`write failed: ${String(error)}`, true);
+                        }
+                        const conflict = revisionConflict(path, expected_revision);
+                        if (conflict) return textResult(`write ${path} failed: ${conflict}`, true);
                         // `write` normalises a trailing newline onto the file; `printf '%s'` does not,
                         // so edits round-trip byte for byte.
                         const call = vfs(`printf '%s' ${shellQuote(content)} > ${shellQuote(path)}`);
                         if (!call.ok) return textResult(`write ${path} failed: ${call.err ?? "unknown error"}`, true);
-                        return textResult(call.out.trim() || `wrote ${path} (${content.length} bytes)`, false);
+                        const after = vfsStat(path).stat;
+                        const revision = after ? ` (v${after.version} ${after.content})` : "";
+                        return textResult(bounded(`${call.out.trim() || `wrote ${path} (${content.length} bytes)`}${revision}`), false);
                 },
         });
 
@@ -372,17 +529,46 @@ export default function (pi: ExtensionAPI) {
                         old_string: Type.String({ description: "Exact text to replace" }),
                         new_string: Type.String({ description: "Replacement text" }),
                         replace_all: Type.Optional(Type.Boolean({ description: "Replace every occurrence" })),
+                        expected_revision: Type.Optional(
+                                Type.String({
+                                        description:
+                                                "CAS guard: current `vN` or blake3 content id. The edit is refused if the file moved between read and write.",
+                                }),
+                        ),
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { path, old_string, new_string, replace_all } = params as {
+                        const { path: rawPath, old_string, new_string, replace_all, expected_revision } = params as {
                                 path: string;
                                 old_string: string;
                                 new_string: string;
                                 replace_all?: boolean;
+                                expected_revision?: string;
                         };
+                        let path: string;
+                        try {
+                                path = vfsPath(rawPath);
+                        } catch (error) {
+                                return textResult(`edit failed: ${String(error)}`, true);
+                        }
+                        const before = revisionConflict(path, expected_revision);
+                        if (before) return textResult(`edit ${path} failed: ${before}`, true);
                         const read = vfs(`cat ${shellQuote(path)}`);
                         if (!read.ok) return textResult(`edit ${path} failed: ${read.err ?? "unknown error"}`, true);
+                        const observed = vfsStat(path).stat;
+                        if (!observed) return textResult(`edit ${path} failed: could not stat the file`, true);
+                        // Close the read/modify/write window as far as a versioned
+                        // store allows: if another writer advanced the file after
+                        // our read, refuse instead of overwriting their version.
+                        const raced = revisionConflict(path, expected_revision);
+                        if (raced) return textResult(`edit ${path} failed: ${raced}`, true);
+                        const again = vfsStat(path).stat;
+                        if (!again || again.content !== observed.content) {
+                                return textResult(
+                                        `edit ${path} failed: revision conflict: file moved from ${observed.content} to ${again?.content ?? "unknown"}; re-read before editing`,
+                                        true,
+                                );
+                        }
                         // Raw bytes: stripping the trailing newline here is what made an edit
                         // change a file it only meant to touch in one place.
                         const original = read.out;
@@ -400,7 +586,9 @@ export default function (pi: ExtensionAPI) {
                                 : original.slice(0, at) + new_string + original.slice(at + old_string.length);
                         const write = vfs(`printf '%s' ${shellQuote(updated)} > ${shellQuote(path)}`);
                         if (!write.ok) return textResult(`edit ${path} failed: ${write.err ?? "unknown error"}`, true);
-                        return textResult(`${write.out.trim() || `wrote ${path}`}\n${hits} replacement(s) in ${path}`, false);
+                        const after = vfsStat(path).stat;
+                        const revision = after ? ` (v${after.version} ${after.content})` : "";
+                        return textResult(bounded(`${write.out.trim() || `wrote ${path}`}\n${hits} replacement(s) in ${path}${revision}`), false);
                 },
         });
 
@@ -415,11 +603,17 @@ export default function (pi: ExtensionAPI) {
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { pattern, path } = params as { pattern: string; path?: string };
-                        const call = vfs(`tgrep ${shellQuote(pattern)} ${shellQuote(path || "/")}`);
+                        const { pattern, path: rawPath } = params as { pattern: string; path?: string };
+                        let path: string;
+                        try {
+                                path = vfsPath(rawPath || defaultVfsPath(), true);
+                        } catch (error) {
+                                return textResult(`grep failed: ${String(error)}`, true);
+                        }
+                        const call = vfs(`tgrep ${shellQuote(pattern)} ${shellQuote(path)}`);
                         // `tgrep` reports "no matches" as empty output, not as an error.
                         const out = call.out.trim();
-                        if (out) return textResult(out, false);
+                        if (out) return textResult(bounded(out), false);
                         if (call.err) return textResult(`grep failed: ${call.err}`, true);
                         return textResult(`no matches for ${JSON.stringify(pattern)}`, false);
                 },
@@ -436,13 +630,19 @@ export default function (pi: ExtensionAPI) {
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { pattern, path } = params as { pattern: string; path?: string };
+                        const { pattern, path: rawPath } = params as { pattern: string; path?: string };
+                        let path: string;
+                        try {
+                                path = vfsPath(rawPath || defaultVfsPath(), true);
+                        } catch (error) {
+                                return textResult(`find failed: ${String(error)}`, true);
+                        }
                         // The Spore's own find: no tree parsing, no reconstructing paths from
                         // indentation, and the same matcher the shell uses.
-                        const call = vfs(`find ${shellQuote(path || "/")} -name ${shellQuote(pattern)}`);
+                        const call = vfs(`find ${shellQuote(path)} -name ${shellQuote(pattern)}`);
                         if (!call.ok) return textResult(`find failed: ${call.err ?? "unknown error"}`, true);
                         const hits = call.out.split("\n").filter((line) => line.trim().length > 0);
-                        return textResult(hits.length ? hits.join("\n") : `no paths match ${pattern}`, false);
+                        return textResult(bounded(hits.length ? hits.join("\n") : `no paths match ${pattern}`), false);
                 },
         });
 
@@ -457,7 +657,12 @@ export default function (pi: ExtensionAPI) {
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
                         const { path } = params as { path?: string };
-                        const dir = path || "/";
+                        let dir: string;
+                        try {
+                                dir = vfsPath(path || defaultVfsPath(), true);
+                        } catch (error) {
+                                return textResult(`ls failed: ${String(error)}`, true);
+                        }
                         const call = vfs(`ls -l ${shellQuote(dir)}`);
                         if (!call.ok) return textResult(`ls ${dir} failed: ${call.err ?? "unknown error"}`, true);
                         const rows = call.out
@@ -465,7 +670,7 @@ export default function (pi: ExtensionAPI) {
                                 .map((line) => /^([fd])\s+(\d+)\s+(\S*)\s+(.*)$/.exec(line.trim()))
                                 .filter((m): m is RegExpExecArray => Boolean(m))
                                 .map((m) => (m[1] === "d" ? `${m[4]}/` : `${m[4]}  (${m[2]} B)`));
-                        return textResult(rows.length ? `${dir}\n${rows.join("\n")}` : `${dir}: empty`, false);
+                        return textResult(bounded(rows.length ? `${dir}\n${rows.join("\n")}` : `${dir}: empty`), false);
                 },
         });
 
@@ -486,12 +691,20 @@ export default function (pi: ExtensionAPI) {
                 }),
                 async execute(_id, params) {
                         if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
-                        const { left, right, context, brief } = params as {
+                        const { left: rawLeft, right: rawRight, context, brief } = params as {
                                 left: string;
                                 right: string;
                                 context?: number;
                                 brief?: boolean;
                         };
+                        let left: string;
+                        let right: string;
+                        try {
+                                left = vfsPath(rawLeft);
+                                right = vfsPath(rawRight);
+                        } catch (error) {
+                                return textResult(`diff failed: ${String(error)}`, true);
+                        }
                         const flags = [
                                 brief ? "-q" : null,
                                 context !== undefined ? `-U ${Math.max(0, Math.floor(context))}` : null,
@@ -506,7 +719,7 @@ export default function (pi: ExtensionAPI) {
                         if (failure) return textResult(failure, true);
                         const out = call.out.replace(/\n$/, "");
                         if (!out.trim()) return textResult(`${left} and ${right} are identical`, false);
-                        return textResult(out, false);
+                        return textResult(bounded(out), false);
                 },
         });
 
@@ -555,7 +768,13 @@ export default function (pi: ExtensionAPI) {
                                 sources?: string[];
                                 indent?: number;
                         };
-                        const file = shellQuote(input.file);
+                        let filePath: string;
+                        try {
+                                filePath = vfsPath(input.file);
+                        } catch (error) {
+                                return textResult(`json ${input.action} failed: ${String(error)}`, true);
+                        }
+                        const file = shellQuote(filePath);
                         let command: string;
                         switch (input.action) {
                                 case "get":
@@ -583,11 +802,317 @@ export default function (pi: ExtensionAPI) {
                         }
                         const call = vfs(command);
                         const failure = call.err
-                                ? `json ${input.action} ${input.file} failed: ${call.err}`
+                                ? `json ${input.action} ${filePath} failed: ${call.err}`
                                 : shellError(call.out);
                         if (failure) return textResult(failure, true);
-                        return textResult(call.out.replace(/\n$/, ""), false);
+                        return textResult(bounded(call.out.replace(/\n$/, "")), false);
                 },
+        });
+
+        // ---- canonical VFS worktrees ---------------------------------------
+        //
+        // Mush's worktree records are content-addressed trees in the same
+        // records/VFS store as the files. The id is stable across a detach and
+        // a later resume, and a snapshot is enough to keep unmerged work after
+        // the checkout path is gone. This is the GitMyc-compatible tree
+        // identity; it does not create a second worktree registry.
+        pi.registerTool({
+                name: "vfs_worktree",
+                label: "vfs worktree",
+                defaultActive: false,
+                description:
+                        `Create and manage per-task worktrees in the Mush VFS. ${VFS_PATH_NOTE} ` +
+                        "Worktrees are content-addressed trees with a durable thread/task identity; " +
+                        "`diff` compares two worktrees, and `revoke` snapshots before removing the checkout so unmerged work is preserved.",
+                parameters: Type.Object({
+                        action: Type.Union([
+                                Type.Literal("create"),
+                                Type.Literal("list"),
+                                Type.Literal("show"),
+                                Type.Literal("status"),
+                                Type.Literal("snapshot"),
+                                Type.Literal("diff"),
+                                Type.Literal("checkout"),
+                                Type.Literal("revoke"),
+                        ]),
+                        path: Type.Optional(Type.String({ description: "VFS path for create/checkout target" })),
+                        id: Type.Optional(Type.String({ description: "Worktree id; create accepts an explicit id for resume" })),
+                        thread: Type.Optional(Type.String({ description: "Task/thread identity; defaults to PI_TASK_ID" })),
+                        name: Type.Optional(Type.String({ description: "Human name for create" })),
+                        from: Type.Optional(Type.String({ description: "VFS path to seed create from" })),
+                        left: Type.Optional(Type.String({ description: "Left worktree id for diff" })),
+                        right: Type.Optional(Type.String({ description: "Right worktree id for diff" })),
+                }),
+                async execute(_id, params) {
+                        if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
+                        const input = params as {
+                                action: string;
+                                path?: string;
+                                id?: string;
+                                thread?: string;
+                                name?: string;
+                                from?: string;
+                                left?: string;
+                                right?: string;
+                        };
+                        const bias = ["worktree", input.action];
+                        const thread = input.thread || TASK;
+                        try {
+                                if (input.action === "create") {
+                                        if (!input.path) return textResult("worktree create needs `path`", true);
+                                        if (!thread) return textResult("worktree create needs `thread` or PI_TASK_ID", true);
+                                        bias.push(vfsPath(input.path, true), "--thread", thread);
+                                        if (input.id) bias.push("--id", input.id);
+                                        if (input.name) bias.push("--name", input.name);
+                                        if (input.from) bias.push("--from", vfsPath(input.from, true));
+                                } else if (input.action === "list") {
+                                        if (input.thread || TASK) bias.push("--thread", input.thread || TASK!);
+                                } else if (input.action === "diff") {
+                                        if (!input.left || !input.right) return textResult("worktree diff needs `left` and `right`", true);
+                                        bias.push(input.left, input.right);
+                                } else {
+                                        if (!input.id) return textResult(`worktree ${input.action} needs \`id\``, true);
+                                        bias.push(input.id);
+                                        if (input.action === "snapshot" && input.path) bias.push(vfsPath(input.path, true));
+                                        if (input.action === "checkout") {
+                                                if (!input.path) return textResult("worktree checkout needs `path`", true);
+                                                bias.push(vfsPath(input.path, true));
+                                        }
+                                        if (input.action === "revoke") {
+                                                // Snapshot first. The tree record survives the
+                                                // checkout removal, so unmerged work is kept.
+                                                const snap = mushHost(["worktree", "snapshot", input.id]);
+                                                if (snap.error || snap.status !== 0) {
+                                                        return hostResult(`worktree snapshot ${input.id}`, snap);
+                                                }
+                                                const listed = mushHost(["worktree", "list", "--thread", thread || ""].filter(Boolean));
+                                                const row = listed.out
+                                                        .split("\n")
+                                                        .map((line) => line.split("\t"))
+                                                        .find((cols) => cols[0] === input.id);
+                                                const listedPath = row?.[2] || "";
+                                                const checkout = listedPath && !listedPath.startsWith("/") ? `/${listedPath}` : listedPath;
+                                                const receipt = {
+                                                        schema: "fpl.pi.worktree-revoke@1",
+                                                        id: input.id,
+                                                        thread: row?.[1] || thread || null,
+                                                        checkout,
+                                                        snapshot: snap.out.trim(),
+                                                        revoked_at: new Date().toISOString(),
+                                                        unmerged_work_preserved: true,
+                                                };
+                                                const receiptRoot = `${SCOPE || ""}/.pi/worktrees`;
+                                                const receiptPath = vfsPath(`${receiptRoot}/${input.id}.json`, false);
+                                                const write = vfs(`mkdir -p ${shellQuote(receiptRoot)} && printf '%s' ${shellQuote(JSON.stringify(receipt))} > ${shellQuote(receiptPath)}`);
+                                                if (!write.ok) return textResult(`worktree revoke failed to write receipt: ${write.err}`, true);
+                                                if (checkout && checkout !== "/" && checkout !== SCOPE) {
+                                                        const rm = vfs(`rm -r ${shellQuote(checkout)}`);
+                                                        // Mush's recursive rm can unlink the last
+                                                        // child and still report the final rmdir as
+                                                        // not-found. The only thing that matters is
+                                                        // whether the path is gone.
+                                                        const gone = !vfsStat(checkout).stat;
+                                                        if (!rm.ok && !gone) {
+                                                                return textResult(`worktree revoke snapshot kept but cleanup failed for ${checkout}: ${rm.err}`, true);
+                                                        }
+                                                }
+                                                return textResult(
+                                                        bounded(`${snap.out.trim()}\nrevoked ${input.id}; snapshot retained; receipt ${receiptPath}`),
+                                                        false,
+                                                );
+                                        }
+                                }
+                                return hostResult(`worktree ${input.action}`, mushHost(bias));
+                        } catch (error) {
+                                return textResult(`worktree ${input.action} failed: ${String(error)}`, true);
+                        }
+                },
+        });
+
+        // ---- build / test plane ---------------------------------------------
+        //
+        // Cargo and Bob run through Mush's existing overlay and allowlist. A
+        // real Elmers run is not a shell: it needs an explicit host grant and
+        // a fixed host workspace. No model-supplied absolute host path exists.
+        pi.registerTool({
+                name: "build",
+                label: "build/test",
+                defaultActive: false,
+                description:
+                        "Run a bounded build/test in the selected worktree. `cargo` and `bob` execute through Mush's host-program overlay " +
+                        "(the build plane already owns fleet routing); `elmers` requires an explicit host grant and fixed workspace.",
+                parameters: Type.Object({
+                        engine: Type.Union([Type.Literal("cargo"), Type.Literal("bob"), Type.Literal("elmers")]),
+                        action: Type.Optional(
+                                Type.Union([
+                                        Type.Literal("check"),
+                                        Type.Literal("test"),
+                                        Type.Literal("build"),
+                                        Type.Literal("status"),
+                                        Type.Literal("doctor"),
+                                ]),
+                        ),
+                        cwd: Type.Optional(Type.String({ description: "VFS directory; defaults to the scoped root" })),
+                        args: Type.Optional(Type.Array(Type.String(), { description: "Extra arguments after the fixed action" })),
+                }),
+                async execute(_id, params) {
+                        if (!tryAutoEnable(pi)) return textResult("mush is off for this session", true);
+                        const input = params as { engine: "cargo" | "bob" | "elmers"; action?: string; cwd?: string; args?: string[] };
+                        const action = input.action || (input.engine === "bob" ? "status" : "check");
+                        const extra = (input.args || []).map(shellQuote).join(" ");
+                        try {
+                                if (input.engine === "elmers") {
+                                        if (!ELMERS_GRANT || !ELMERS_BIN || !HOST_BUILD_ROOT) {
+                                                return textResult(
+                                                        "build elmers refused: requires MUSH_ELMERS_GRANT=1, MUSH_ELMERS_BIN and MUSH_HOST_BUILD_ROOT",
+                                                        true,
+                                                );
+                                        }
+                                        const args = [action === "doctor" ? "doctor" : action, ...(input.args || [])];
+                                        const result = spawnSync(ELMERS_BIN, args, {
+                                                cwd: HOST_BUILD_ROOT,
+                                                encoding: "utf8",
+                                                timeout: Math.max(1, Number(TIMEOUT) || 900) * 1000,
+                                                maxBuffer: 32 * 1024 * 1024,
+                                                stdio: ["ignore", "pipe", "pipe"],
+                                        });
+                                        return hostResult(`elmers ${action}`, {
+                                                status: result.status ?? 1,
+                                                out: `${result.stdout || ""}${result.stderr || ""}`,
+                                                error: result.error ? String(result.error) : null,
+                                        });
+                                }
+                                let dir: string;
+                                try {
+                                        dir = vfsPath(input.cwd || defaultVfsPath(), true);
+                                } catch (error) {
+                                        return textResult(`build failed: ${String(error)}`, true);
+                                }
+                                const command =
+                                        input.engine === "bob"
+                                                ? `fpl-bob ${action}${extra ? ` ${extra}` : ""}`
+                                                : `cargo ${action}${extra ? ` ${extra}` : ""}`;
+                                const call = vfs(`cd ${shellQuote(dir)} && ${command}`);
+                                const output = bounded(call.out.trim());
+                                return textResult(output || `[${command}: exit 0]`, !call.ok);
+                        } catch (error) {
+                                return textResult(`build ${input.engine} failed: ${String(error)}`, true);
+                        }
+                },
+        });
+
+        // ---- typed Soil REPL ------------------------------------------------
+        //
+        // The REPL is a capability, not a shell. It runs one reviewed native
+        // binary with a fixed workspace/records root; there is no command line
+        // interpolation and no ambient host environment beyond the grant.
+        pi.registerTool({
+                name: "soil_repl",
+                label: "soil repl",
+                defaultActive: false,
+                description:
+                        "Evaluate Soil through a granted native REPL rooted at a fixed workspace. " +
+                        "Returns bounded output; refuses without MUSH_SOIL_REPL_GRANT, a binary, and explicit workspace/records roots.",
+                parameters: Type.Object({
+                        action: Type.Union([Type.Literal("eval"), Type.Literal("describe")]),
+                        source: Type.Optional(Type.String({ description: "Soil form(s) for eval" })),
+                }),
+                async execute(_id, params) {
+                        const input = params as { action: "eval" | "describe"; source?: string };
+                        if (!SOIL_REPL_GRANT || !SOIL_REPL_BIN || !SOIL_REPL_WORKSPACE) {
+                                return textResult(
+                                        "soil_repl refused: requires MUSH_SOIL_REPL_GRANT=1, MUSH_SOIL_REPL_BIN and MUSH_SOIL_WORKSPACE",
+                                        true,
+                                );
+                        }
+                        const records = process.env.MUSH_SOIL_RECORDS || "";
+                        const args = ["--workspace-root", SOIL_REPL_WORKSPACE];
+                        if (records) args.push("--records-root", records, "--allow-exec");
+                        const inputLine = input.action === "describe" ? ":help" : `:eval ${input.source || ""}`;
+                        const result = spawnSync(SOIL_REPL_BIN, args, {
+                                cwd: SOIL_REPL_WORKSPACE,
+                                encoding: "utf8",
+                                input: `${inputLine}\n:quit\n`,
+                                timeout: Math.max(1, Number(TIMEOUT) || 900) * 1000,
+                                maxBuffer: 32 * 1024 * 1024,
+                                stdio: ["pipe", "pipe", "pipe"],
+                        });
+                        return hostResult(`soil_repl ${input.action}`, {
+                                status: result.status ?? 1,
+                                out: `${result.stdout || ""}${result.stderr || ""}`,
+                                error: result.error ? String(result.error) : null,
+                        });
+                },
+        });
+
+        // ---- scoped Shroud shell -------------------------------------------
+        //
+        // The default profile never exposes a host shell. A Shroud VM shell is
+        // only available when a grant file names the exact host and an
+        // allowlist of commands, and the grant has not expired.
+        pi.registerTool({
+                name: "shroud_shell",
+                label: "shroud shell",
+                defaultActive: false,
+                description:
+                        "Run one explicitly granted command in a scoped Shroud VM. Refuses unless MUSH_SHROUD_SHELL_GRANT names a valid grant file.",
+                parameters: Type.Object({
+                        action: Type.Union([Type.Literal("status"), Type.Literal("run")]),
+                        command: Type.Optional(Type.String({ description: "Must exactly match one command in the grant" })),
+                }),
+                async execute(_id, params) {
+                        const input = params as { action: "status" | "run"; command?: string };
+                        if (!SHROUD_SHELL_GRANT) {
+                                return textResult("shroud_shell refused: no MUSH_SHROUD_SHELL_GRANT", true);
+                        }
+                        let grant: any;
+                        try {
+                                grant = JSON.parse(readFileSync(SHROUD_SHELL_GRANT, "utf8"));
+                        } catch (error) {
+                                return textResult(`shroud_shell refused: unreadable grant: ${String(error)}`, true);
+                        }
+                        if (!grant || typeof grant.host !== "string" || !Array.isArray(grant.commands)) {
+                                return textResult("shroud_shell refused: grant must name host and commands[]", true);
+                        }
+                        if (grant.expires_at && Date.parse(grant.expires_at) <= Date.now()) {
+                                return textResult("shroud_shell refused: grant expired", true);
+                        }
+                        if (input.action === "status") {
+                                return textResult(`shroud_shell grant: host=${grant.host} commands=${grant.commands.length} expires=${grant.expires_at || "never"}`, false);
+                        }
+                        if (!input.command || !grant.commands.includes(input.command)) {
+                                return textResult("shroud_shell refused: command is not in the grant", true);
+                        }
+                        const result = spawnSync("ssh", ["-o", "BatchMode=yes", "-o", "ConnectTimeout=5", grant.host, "--", input.command], {
+                                encoding: "utf8",
+                                timeout: Math.max(1, Number(TIMEOUT) || 900) * 1000,
+                                maxBuffer: 16 * 1024 * 1024,
+                                stdio: ["ignore", "pipe", "pipe"],
+                        });
+                        return hostResult(`shroud_shell ${grant.host}`, {
+                                status: result.status ?? 1,
+                                out: `${result.stdout || ""}${result.stderr || ""}`,
+                                error: result.error ? String(result.error) : null,
+                        });
+                },
+        });
+
+        // A managed profile closes the loadout before the first model request.
+        // It is not enough for the tools to be inactive: the runtime must also
+        // never fall back to the host set when the root is missing.
+        pi.on("session_start", (_event, ctx) => {
+                if (!MANAGED) return;
+                const enabled = tryAutoEnable(pi);
+                if (!enabled) {
+                        // Keep only the reviewed names; every native call fails
+                        // closed until a root or Desktop is supplied.
+                        pi.setActiveTools(["mush", ...VFS_TOOLS]);
+                        try {
+                                ctx.ui.notify("managed Pi: no VFS root/Desktop; host tools stay disabled", "error");
+                        } catch {
+                                /* headless sessions have no UI */
+                        }
+                }
         });
 
         // `!cmd` is the human's shell. While mush is on it runs in the same place the agent's
@@ -608,7 +1133,17 @@ export default function (pi: ExtensionAPI) {
         });
 
         pi.on("user_bash", (event) => {
-                if (!shell.enabled) return undefined;
+                if (!shell.enabled) {
+                        if (!MANAGED) return undefined;
+                        return {
+                                result: {
+                                        output: "managed Pi: the host shell is disabled; use the `mush` tool\n",
+                                        exitCode: 126,
+                                        cancelled: false,
+                                        truncated: false,
+                                },
+                        };
+                }
                 const args: string[] = [];
                 if (shell.desktop) args.push("--desktop", shell.desktop);
                 else if (shell.root) args.push("--root", shell.root);
@@ -633,7 +1168,7 @@ export default function (pi: ExtensionAPI) {
         // Belt and braces: tool_search can activate `bash` again behind our back. While mush is on
         // a host-shell call is refused, so "no raw host shell" holds even then.
         pi.on("tool_call", (event) => {
-                if (!shell.enabled) return undefined;
+                if (!shell.enabled && !MANAGED) return undefined;
                 if (!HOST_TOOLS.includes(event.toolName)) return undefined;
                 return {
                         block: true,

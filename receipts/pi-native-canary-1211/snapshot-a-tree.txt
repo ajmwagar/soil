@@ -1,0 +1,12 @@
+{
+  "id": "blake3:f3c45a9ef39a7c4f99cb51ea032d37f0f5888deda13c9684008a7aef7438798f",
+  "entries": [
+    {
+      "path": "a.txt",
+      "content_id": "blake3:ac678d92b3d739773d18cd952cfcea443fa4a5a98ffc9554b66795bb22d5532d",
+      "size": 6,
+      "media_type": "text/plain"
+    }
+  ],
+  "created_at_ms": 1797006845804
+}

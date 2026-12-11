@@ -6,6 +6,9 @@ session's shell into Mush on a chosen Desktop. While it is on, `/mush`:
 - replaces the host shell (`bash`) and the host file tools (`read`, `write`,
   `edit`, `grep`, `find`, `ls`) with `mush` and `vfs_*` tools, and blocks the
   host tools if something else re-activates them;
+- in a managed session (`MUSH_MANAGED=1`) closes the loadout before the first
+  request: there is no host fallback, `/mush off` cannot restore bash, and an
+  extension tool that re-activates a host tool is refused at call time;
 - runs every command through `mush --desktop <desktop> sh -c`, so VFS builtins
   stay in the Spore and allowlisted host programs (`git`, `cargo`, `gh`, `rg`,
   `sed`, `make`, …) run against an overlay of the same VFS;
@@ -31,6 +34,18 @@ at.
 `/mush` state is per session: a reload re-attaches by looking at the active tool
 set, which is why `tryAutoEnable` runs on use rather than at load.
 
+Managed knobs:
+
+| variable | meaning |
+| --- | --- |
+| `MUSH_MANAGED=1` | close the tool loadout; no host shell/FS fallback |
+| `MUSH_SCOPE=/workspace` | confine every model path to this VFS prefix |
+| `MUSH_MAX_OUTPUT` | model-facing output byte ceiling (default 50,000) |
+| `PI_TASK_ID` / `MUSH_THREAD` | default worktree/thread identity |
+| `MUSH_SOIL_REPL_GRANT=1`, `MUSH_SOIL_REPL_BIN`, `MUSH_SOIL_WORKSPACE` | opt into typed Soil REPL evaluation |
+| `MUSH_ELMERS_GRANT=1`, `MUSH_ELMERS_BIN`, `MUSH_HOST_BUILD_ROOT` | opt into a host Elmers run |
+| `MUSH_SHROUD_SHELL_GRANT` | path to a JSON grant naming a Shroud host and exact commands |
+
 ## Tools
 
 | tool | what it is |
@@ -42,6 +57,21 @@ set, which is why `tryAutoEnable` runs on use rather than at load.
 | `vfs_ls` | `ls -l`, rendered |
 | `vfs_diff` | the Spore's unified diff; differences are a result, not an error |
 | `vfs_json` | `json get/set/del/merge/pretty` with dot/bracket paths |
+| `vfs_worktree` | per-task content-addressed worktrees: create/list/show/status/snapshot/diff/checkout/revoke |
+| `build` | bounded `cargo`/`fpl-bob` builds through the overlay, or a granted Elmers host run |
+| `soil_repl` | typed `eval`/`describe` through a granted native Soil REPL |
+| `shroud_shell` | one granted command in a scoped Shroud VM; refused without a grant file |
+
+`vfs_read` and `vfs_write` return the current `vN` and blake3 content id.
+Writes and edits accept `expected_revision`; a stale `vN`/digest is refused
+instead of overwriting another writer. `vfs_edit` also rechecks the content id
+between its read and write. The complete result stays in the VFS when a
+model-facing result is truncated.
+
+`vfs_worktree revoke` snapshots the worktree, writes
+`/.pi/worktrees/<id>.json` (or `<scope>/.pi/worktrees/<id>.json`), and removes
+only the checkout. The tree record, id and thread identity remain, so unmerged
+work can be inspected or checked out later.
 
 ## MCP (for muse)
 
@@ -86,6 +116,12 @@ scratch VFS, then calls every tool and checks the text and the error flag. It
 exits 0 when no `mush` binary is on `PATH`, so a checkout without Mush still
 tests clean.
 
+On a worker without Bun, the same checks run through Pi's bundled `jiti`:
+
+```sh
+MUSH_BIN="$HOME/.local/bin/mush" node integrations/pi/harness-node.mjs
+```
+
 What it does not cover: the Pi runtime itself (tool activation, `/mush` state
 machine, the system-prompt hook), a real Desktop, and anything about how the
 model chooses tools. Those are the reasons for the agent test.
@@ -105,3 +141,16 @@ model's prose, so a run that "succeeded" outside the sandbox fails.
 Knobs: `AGENT_MODEL` (passed as `--model`), `PI_BIN`, `MUSH_BIN`,
 `MUSH_TIMEOUT`. It costs a model call per run; that is the point — it is the
 only check that exercises the runtime, the tool swap and the daemon together.
+
+## Managed canary
+
+```sh
+scripts/pi-native-canary.sh
+```
+
+This runs two real Pi agents concurrently against isolated worktrees in one
+disposable VFS root, snapshots and diffs the divergent edits, resumes one
+session under the same identity, revokes its worktree, and checks the retained
+snapshot plus the absence of host tools in the session's declared loadout. It
+also runs a small `cargo check` through the same build plane. The receipt is
+`receipts/pi-native-canary-1211/`; `KEEP=1` keeps the temporary root.

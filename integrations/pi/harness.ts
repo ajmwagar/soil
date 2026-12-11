@@ -119,7 +119,21 @@ async function call(name: string, params: unknown) {
         };
 }
 
-const expected: string[] = ["mush", "vfs_read", "vfs_write", "vfs_edit", "vfs_grep", "vfs_find", "vfs_ls", "vfs_diff", "vfs_json"];
+const expected: string[] = [
+        "mush",
+        "vfs_read",
+        "vfs_write",
+        "vfs_edit",
+        "vfs_grep",
+        "vfs_find",
+        "vfs_ls",
+        "vfs_diff",
+        "vfs_json",
+        "vfs_worktree",
+        "build",
+        "soil_repl",
+        "shroud_shell",
+];
 for (const name of expected) {
         check(`registers ${name}`, tools.has(name) ? "yes" : "no", "yes");
 }
@@ -167,6 +181,33 @@ r = await call("vfs_read", { path: "/nested/new.txt" });
 check("edit landed", r.text, "/nested/new.txt (1 line)\n1\tgoodbye", r.error);
 r = await call("vfs_find", { pattern: "**/*.txt", path: "/" });
 check("find", r.text.includes("/a.txt") && r.text.includes("/nested/new.txt") ? "found" : r.text, "found", r.error);
+
+// Revision/CAS and scope are model-facing safety, so exercise them through
+// the same tool surface the agent uses, not a private helper.
+r = await call("vfs_write", { path: "/cas.txt", content: "one" });
+check("write exposes a revision", /v1 blake3:[0-9a-f]+/.test(r.text) ? "revision" : r.text, "revision");
+r = await call("vfs_write", { path: "/cas.txt", content: "nope", expected_revision: "v999" });
+check("stale write is refused", r.text.includes("revision conflict") ? "conflict" : r.text, "conflict", true);
+r = await call("vfs_write", { path: "/cas.txt", content: "two", expected_revision: "v1" });
+check("current write passes CAS", r.error ? r.text : "ok", "ok");
+r = await call("vfs_edit", { path: "/cas.txt", old_string: "two", new_string: "three", expected_revision: "v1" });
+check("stale edit is refused", r.text.includes("revision conflict") ? "conflict" : r.text, "conflict", true);
+r = await call("vfs_read", { path: "/../cas.txt" });
+check("path traversal is refused", r.text.includes("traversal") ? "refused" : r.text, "refused", true);
+
+// Per-task worktree identity, snapshot, diff and revoke-preserving-work.
+await call("vfs_write", { path: "/wt-a/a.txt", content: "base\n" });
+r = await call("vfs_worktree", { action: "create", path: "/wt-a", id: "task-a", thread: "task-a" });
+check("worktree create", r.text.includes("thread=task-a") ? "created" : r.text, "created");
+await call("vfs_write", { path: "/wt-b/a.txt", content: "other\n" });
+r = await call("vfs_worktree", { action: "create", path: "/wt-b", id: "task-b", thread: "task-b" });
+check("second worktree create", r.text.includes("thread=task-b") ? "created" : r.text, "created");
+r = await call("vfs_worktree", { action: "diff", left: "task-a", right: "task-b" });
+check("worktree diff sees both trees", r.text.includes("~ a.txt") ? "diff" : r.text, "diff");
+r = await call("vfs_worktree", { action: "revoke", id: "task-a", thread: "task-a" });
+check("revoke keeps a snapshot", r.text.includes("snapshot retained") && r.text.includes("/.pi/worktrees/task-a.json") ? "preserved" : r.text, "preserved");
+r = await call("vfs_worktree", { action: "show", id: "task-a" });
+check("revoked worktree identity remains", r.text.includes("task-a") ? "kept" : r.text, "kept");
 
 if (failures) {
         console.log(`\n${failures} check(s) failed`);

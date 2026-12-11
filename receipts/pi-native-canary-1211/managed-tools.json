@@ -1,0 +1,15 @@
+[
+  "build",
+  "mush",
+  "shroud_shell",
+  "soil_repl",
+  "vfs_diff",
+  "vfs_edit",
+  "vfs_find",
+  "vfs_grep",
+  "vfs_json",
+  "vfs_ls",
+  "vfs_read",
+  "vfs_worktree",
+  "vfs_write"
+]

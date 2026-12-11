@@ -1,0 +1,64 @@
+{
+  "schema": "fpl.pi.native-tools-canary@1",
+  "ok": true,
+  "checks": {
+    "agent_a_exit_zero": true,
+    "agent_b_exit_zero": true,
+    "resume_exit_zero": true,
+    "isolated_a": true,
+    "isolated_b": true,
+    "worktree_diff_detected": true,
+    "revoked_identity_retained": true,
+    "unmerged_work_preserved": true,
+    "revoke_receipt": true,
+    "host_tools_absent": true,
+    "cargo_build_ok": true
+  },
+  "sessions": {
+    "a": "e05b87ce-013f-47d7-8b25-77878a590f48",
+    "b": "12ee10a7-9eff-4257-ab16-77ad36facbf2"
+  },
+  "worktree_diff": [
+    "~ a.txt"
+  ],
+  "worktree_diff_after_revoke": [
+    "~ a.txt"
+  ],
+  "snapshot_a": "task-a\thead=blake3:f3c45a9ef39a7c4f99cb51ea032d37f0f5888deda13c9684008a7aef7438798f",
+  "snapshot_a_tree": [
+    "{",
+    "  \"id\": \"blake3:f3c45a9ef39a7c4f99cb51ea032d37f0f5888deda13c9684008a7aef7438798f\",",
+    "  \"entries\": [",
+    "    {",
+    "      \"path\": \"a.txt\",",
+    "      \"content_id\": \"blake3:ac678d92b3d739773d18cd952cfcea443fa4a5a98ffc9554b66795bb22d5532d\",",
+    "      \"size\": 6,",
+    "      \"media_type\": \"text/plain\""
+  ],
+  "content_a_before_revoke": "alpha",
+  "content_b": "beta",
+  "managed_tools": [
+    "build",
+    "mush",
+    "shroud_shell",
+    "soil_repl",
+    "vfs_diff",
+    "vfs_edit",
+    "vfs_find",
+    "vfs_grep",
+    "vfs_json",
+    "vfs_ls",
+    "vfs_read",
+    "vfs_worktree",
+    "vfs_write"
+  ],
+  "revoke_receipt": {
+    "schema": "fpl.pi.worktree-revoke@1",
+    "id": "task-a",
+    "thread": "task-a",
+    "checkout": "/workspace/task-a",
+    "snapshot": "task-a\thead=blake3:f9fa020cb3b82953993f2d92fa2d7866b333b72ee26d49d7034d17860f3b8337",
+    "revoked_at": "2026-12-11T16:34:12.529Z",
+    "unmerged_work_preserved": true
+  }
+}
