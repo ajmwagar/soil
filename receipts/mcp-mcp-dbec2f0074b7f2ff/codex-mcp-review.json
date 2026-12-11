@@ -14,7 +14,9 @@
     "scoped live image b owned by avery@fpl.dev / Desktop fpl"
   ],
   "actual_canary": {
-    "tools": ["demo_vfs_shot_shot_0_1_0_take"],
+    "tools": [
+      "demo_vfs_shot_shot_0_1_0_take"
+    ],
     "tool_call_image_bytes": 67,
     "tool_call_image_sha256": "57a7996bb7259ef40a566aaaa745fea145cf52d69d527d8a75c445f7c9120ff6",
     "codex_config_recognized": true,
@@ -36,5 +38,12 @@
     "projection references a debug-worktree loam-mcp binary; pin/install an owner-approved path before production",
     "canary policy path is disposable /tmp; a durable per-Desktop managed policy path is needed before promotion"
   ],
-  "secrets_in_receipts": false
+  "secrets_in_receipts": false,
+  "canonical_decision": {
+    "generic_mcp_projection": "catalog-only",
+    "reason": "Codex owns the separate qualified fpl.codex.mcp-projection.v1 WIT per-Desktop CODEX_CONFIG path (ee37517); canonical generic MCP projection must not duplicate projection authority.",
+    "codex_projection_commit": "ee37517",
+    "codex_active_branch": "pi/codex-spore-1209",
+    "codex_projection_accepted": true
+  }
 }

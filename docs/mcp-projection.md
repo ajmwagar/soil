@@ -83,6 +83,15 @@ per-Desktop `CODEX_CONFIG` fragment. Actual canary on image `b`
 sha256 `57a7996b...`; Codex `mcp list --json` recognized
 `fpl-codex-live-image`. Tests: 5/5 MCP, 11/11 full Codex.
 
+**Ownership decision.** The canonical generic MCP projection deliberately keeps
+Codex at `catalog-only`. Codex has a separate qualified WIT-derived per-Desktop
+`CODEX_CONFIG` projection (`fpl.codex.mcp-projection.v1`, commit `ee37517`) with
+an explicit Desktop grant and read-only `enabled_tools`. The canonical generic
+projection must not duplicate that projection authority; its Codex reason names
+the external projection and records `external_projection.commit=ee37517`. The
+Codex implementation is accepted and merged on `pi/codex-spore-1209`; the
+canonical generic path remains catalog-only by design.
+
 Review blockers: real agent-initiated Codex MCP calls need an authorized
 Responses model/login; the projection currently references a debug-worktree
 `loam-mcp` binary and a disposable `/tmp` policy path. Pin/install an

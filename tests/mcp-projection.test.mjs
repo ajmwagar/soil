@@ -132,6 +132,8 @@ test("projects MCP config to Pi/OpenCode and catalog-only to other harnesses", a
     assert.equal(receipt.harnesses.pi.mode, "config");
     assert.equal(receipt.harnesses.opencode.mode, "config");
     assert.equal(receipt.harnesses.codex.mode, "catalog-only");
+    assert.match(receipt.harnesses.codex.reason, /fpl\.codex\.mcp-projection\.v1/);
+    assert.equal(receipt.harnesses.codex.external_projection.commit, "ee37517");
     assert.equal(receipt.harnesses["claude-code"].mode, "catalog-only");
     assert.equal(receipt.harnesses.theseus.mode, "catalog-only");
     assert.equal(receipt.new_grant_created, false);

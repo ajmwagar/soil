@@ -263,12 +263,17 @@ export function projectMcp({
   };
   for (const harness of harnesses) {
     const projectable = ["pi", "opencode"].includes(harness);
+    const codexOwnsConfig = harness === "codex";
     const value = {
       schema: "fpl.loki.harness-mcp-projection.v1",
       harness,
       desktop_id: projection.desktop_id,
       mode: projectable ? "config" : "catalog-only",
-      reason: projectable ? "supported HTTP MCP client" : "harness adapter does not consume this MCP surface in this lane",
+      reason: projectable
+        ? "supported HTTP MCP client"
+        : codexOwnsConfig
+          ? "catalog-only: Codex uses the separate qualified fpl.codex.mcp-projection.v1 WIT per-Desktop CODEX_CONFIG path (ee37517); canonical generic MCP projection must not duplicate projection authority"
+          : "harness adapter does not consume this MCP surface in this lane",
       server_id: projection.server.id,
       url: projection.server.url,
       auth: projection.server.auth,
@@ -276,6 +281,15 @@ export function projectMcp({
       tools: projection.catalog.discoverable_tools,
       live_image: projection.catalog.live_image,
       config: projectable ? config : null,
+      ...(codexOwnsConfig ? {
+        external_projection: {
+          schema: "fpl.codex.mcp-projection.v1",
+          owner: "managed-codex",
+          commit: "ee37517",
+          grant: "explicit Desktop grant; read-only enabled_tools",
+          canonical_generic_projection: "catalog-only",
+        },
+      } : {}),
       secret_refs: projectable && projection.server.auth.kind === "env" ? [projection.server.auth.env] : [],
       new_grant_created: false,
       blanket_grant: false,
@@ -288,9 +302,11 @@ export function projectMcp({
     }
     receipt.harnesses[harness] = {
       mode: value.mode,
+      reason: value.reason,
       tools: value.tools.length,
       live_image: value.live_image.scoped,
       secret_refs: value.secret_refs,
+      ...(value.external_projection ? { external_projection: value.external_projection } : {}),
     };
   }
   return receipt;
