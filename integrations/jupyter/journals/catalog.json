@@ -1138,7 +1138,7 @@
     "tend_native_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt"
   },
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "2c1ce25f56b9f0cc596d5347d1c5bc88489fcb37",
+  "source_revision": "6215a066c6ea51aceefa4572bfe156bd3a0a7ec7",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.2.5"
