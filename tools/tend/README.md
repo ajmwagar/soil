@@ -43,3 +43,18 @@ in each implementation file:
 ```
 
 `tend/wit-plan` returns the mapping as data for the compiler or build step.
+
+## Package context, lock and API
+
+The generic package path extends the manifest reader with `tend lock`,
+`tend context` and `tend api`. It resolves existing `(dependency … (path …))`
+and `(dependency … (git URL REV))` forms, records source digests in
+`tend.lock.json`, and emits `tend.context.soil` with relative loads in
+dependency-first order. The same context is consumed by an ordinary REPL/image
+and by the Journals kernel.
+
+Git dependencies resolve only from `$TEND_CACHE/git/<sha256(url)>/<rev>`; Tend
+does not spawn a process or use the network. Missing dependencies, stale locks
+and source digest mismatches are typed errors. See
+[`docs/tend-package-context.md`](../../docs/tend-package-context.md) for the
+schema, ownership boundary and current pure-Soil digest performance limit.

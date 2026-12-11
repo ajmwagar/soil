@@ -151,3 +151,18 @@
                (= (field (first (field (value plan) :interfaces)) :name)
                   "acme:counter/math")))
         #f)))
+
+(defun test/tend-sha256 ()
+  (and (= (sha256 "") "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+       (= (sha256 "abc") "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+(defun test/tend-lock-name-version ()
+  (and (= (tend/lock-name-part "math-lib@2.0.0") "math-lib")
+       (= (tend/lock-version-part "math-lib@2.0.0") "2.0.0")
+       (= (tend/lock-version-part "math-lib") "unversioned")))
+
+(defun test/tend-init-library-plan ()
+  (let ((plan (tend/init-plan "library" "demo-lib")))
+    (and (= (field plan :root) "demo-lib")
+         (= (field (first (field plan :files)) :path) "demo-lib/tend.soil")
+         (string-contains? (field (first (field plan :files)) :text) "lib/*.soil"))))
