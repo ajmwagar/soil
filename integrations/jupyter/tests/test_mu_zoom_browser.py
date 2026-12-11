@@ -286,6 +286,22 @@ class MuZoomBrowserTest(unittest.TestCase):
         self.assertEqual(anchors, sorted(anchors))
         self.assertEqual(set(anchors), {0, 1, 2})
 
+    def test_table_and_csv_keep_typed_rows_after_hover(self):
+        self.page.evaluate("window.mount('missing')")
+        self.hover_at_data_x(1.0)
+        self.page.click(".mu-menu-btn")
+        self.page.click('[data-act="table"]')
+        table = self.page.locator(".mu-table").inner_text()
+        self.assertIn("missing", table)
+        self.page.click(".mu-menu-btn")
+        with self.page.expect_download() as download:
+            self.page.click('[data-act="csv"]')
+        path = download.value.path()
+        self.assertIsNotNone(path)
+        text = pathlib.Path(path).read_text()
+        self.assertIn('"id","label","series","x","y"', text)
+        self.assertIn("gappy:1", text)
+
     def test_keyboard_and_touch_hover_contract(self):
         self.page.evaluate("window.mount('irregular')")
         hover = self.hover_at_fraction(0.5)

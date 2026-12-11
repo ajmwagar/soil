@@ -406,7 +406,7 @@ class MuPresent(anywidget.AnyWidget):
 
         function renderTable() {
           const rows = data.rows;
-          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y ?? '')}</td></tr>`).join('');
+          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y === null ? 'missing' : (r.y ?? ''))}</td></tr>`).join('');
           tableEl.innerHTML = `<table><caption>${rows.length} typed rows${rows.length > 300 ? ' (first 300 shown)' : ''}</caption><thead><tr><th>label</th><th>series</th><th>x</th><th>y</th></tr></thead><tbody>${body}</tbody></table>`;
           tableEl.querySelectorAll('tr[data-row]').forEach((tr) => tr.addEventListener('click', () => {
             const row = data.rows[+tr.dataset.row];
