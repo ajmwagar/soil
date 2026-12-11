@@ -6,6 +6,7 @@ The only data read is the existing ``soil:records/scan`` WIT call against the
 authorized ``fpl/avery/marbles`` book. The kernel never writes records, never
 resets the image, and accepts only a small ``(scrum/report ...)`` parameter form.
 """
+import base64
 import datetime as dt
 import hashlib
 import html
@@ -222,24 +223,99 @@ def build_report(config, result):
 
 
 def render(report):
-    rows = report["rows"]
-    table = ["<table><thead><tr><th>run</th><th>project</th><th>issues</th><th>open at as-of</th><th>scope added</th><th>completed</th><th>reopened</th><th>missing created event</th></tr></thead><tbody>"]
-    table.append("<tr>" + "".join("<td>%s</td>" % html.escape(str(x)) for x in (
-        report["run_id"], report["project"], report["counts"]["issues"], report["counts"]["open_at_as_of"],
-        report["counts"]["scope_added_in_window"], report["counts"]["completed_in_window"],
-        report["counts"]["reopened_current_state"], report["counts"]["missing_created_event"])) + "</tr></tbody></table>")
-    width, height = 640, 220
-    max_open = max((d["open"] for d in report["days"]), default=1) or 1
+    counts = report["counts"]
+    days = report["days"]
+    width, height = 760, 250
+    left, right, top, bottom = 48, 18, 18, 38
+    plot_w = width - left - right
+    plot_h = height - top - bottom
+    max_open = max((d["open"] for d in days), default=1) or 1
+    top_value = max_open * 1.08
     points = []
-    for i, day in enumerate(report["days"]):
-        x = 30 + (width - 60) * (i / max(1, len(report["days"]) - 1))
-        y = 180 - 140 * (day["open"] / max_open)
-        points.append("%.1f,%.1f" % (x, y))
-    svg = ('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d">'
-           '<text x="12" y="18" font-size="12">%s burndown as of %s</text>'
-           '<polyline fill="none" stroke="#2563eb" stroke-width="2" points="%s"/></svg>'
-           % (width, height, html.escape(report["project"]), report["as_of"], " ".join(points)))
-    return "".join(table), svg
+    for i, day in enumerate(days):
+        x = left + plot_w * (i / max(1, len(days) - 1))
+        y = top + plot_h * (1 - day["open"] / top_value)
+        points.append((x, y))
+    poly = " ".join("%.1f,%.1f" % point for point in points)
+    area = ""
+    if points:
+        area = "%.1f,%.1f %s %.1f,%.1f" % (left, top + plot_h, poly, left + plot_w, top + plot_h)
+    grid = []
+    for step in range(5):
+        value = top_value * step / 4
+        y = top + plot_h * (1 - value / top_value)
+        grid.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#e7e7ec" stroke-dasharray="2 5"/>' % (left, y, left + plot_w, y))
+        grid.append('<text x="%d" y="%.1f" text-anchor="end" font-size="10.5" fill="#6b7280">%d</text>' % (left - 8, y + 3.5, round(value)))
+    x_ticks = []
+    if days:
+        for idx in sorted({0, len(days)//5, 2*len(days)//5, 3*len(days)//5, 4*len(days)//5, len(days)-1}):
+            day = days[idx]
+            x = left + plot_w * (idx / max(1, len(days) - 1))
+            label = day["date"][5:]
+            x_ticks.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#c9c9d1"/>' % (x, top + plot_h, x, top + plot_h + 4))
+            x_ticks.append('<text x="%.1f" y="%d" text-anchor="middle" font-size="10.5" fill="#6b7280">%s</text>' % (x, height - 10, html.escape(label)))
+    svg = ('<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s open issues over time" viewBox="0 0 %d %d" width="%d" height="%d">'
+           '<rect width="%d" height="%d" fill="#ffffff"/>'
+           '<g>%s%s</g><polygon points="%s" fill="#2563eb" opacity=".10"/>'
+           '<polyline points="%s" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
+           '<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#c9c9d1"/>'
+           '<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#c9c9d1"/>'
+           '<text x="%d" y="%d" font-size="10.5" fill="#6b7280">open issues</text>'
+           '<text x="%d" y="%d" text-anchor="end" font-size="10.5" fill="#6b7280">%s</text>'
+           '</svg>') % (
+               html.escape(report["project"]), width, height, width, height, width, height,
+               "".join(grid), "".join(x_ticks), area, poly,
+               left, top + plot_h, left + plot_w, top + plot_h,
+               left, top, left, top + plot_h,
+               left, top - 4, left + plot_w, height - 24,
+               html.escape(report["as_of"]),
+           )
+    png_b64 = ""
+    try:
+        rendered = subprocess.run(["rsvg-convert", "-f", "png"], input=svg.encode("utf-8"),
+                                  capture_output=True, timeout=12)
+        if rendered.returncode == 0 and rendered.stdout:
+            png_b64 = base64.b64encode(rendered.stdout).decode("ascii")
+    except Exception:
+        png_b64 = ""
+    grouped = report.get("grouped") or {}
+    group_rows = "".join('<tr><td>%s</td><td style="text-align:right">%d</td></tr>' % (html.escape(str(k)), v) for k, v in sorted(grouped.items(), key=lambda item: (-item[1], str(item[0]))))
+    config_rows = "".join('<tr><td>%s</td><td><code>%s</code></td></tr>' % (html.escape(k), html.escape(str(v))) for k, v in (
+        ("book", report["book"]), ("project", report["project"]), ("timezone", report["timezone"]),
+        ("start", report["start"]), ("end", report["end"]), ("as-of", report["as_of"]),
+        ("group by", report["group_by"]), ("status", report["status_filter"]),
+        ("query", report["query"]), ("input revision", report["input_revision"]),
+        ("run id", report["run_id"]),
+    ))
+    raw = html.escape(json.dumps(report, indent=2, sort_keys=True))
+    kpis = [
+        ("Open at as-of", counts["open_at_as_of"], "issues"),
+        ("Scope added", counts["scope_added_in_window"], "in window"),
+        ("Completed", counts["completed_in_window"], "in window"),
+        ("Reopened", counts["reopened_current_state"], "current state"),
+        ("Missing created event", counts["missing_created_event"], "historical coverage"),
+    ]
+    cards = "".join('<div style="flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff"><div style="font-size:10.5px;color:#6b7280">%s</div><div style="font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20">%s</div><div style="font-size:10px;color:#6b7280">%s</div></div>' % (html.escape(label), value, html.escape(hint)) for label, value, hint in kpis)
+    html_text = ('<div style="font:13px/1.45 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",sans-serif;color:#1b1b20">'
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px">%s</div>'
+        '<div style="font-size:11px;color:#6b7280;margin:2px 0 10px">Historical gap: reopen timestamps are not recorded; reopened rows are counted from current status. Missing created events are reported separately.</div>'
+        '<div style="flex:0 1 240px;min-width:180px;margin-bottom:10px"><table style="border-collapse:collapse;width:100%%;font-size:11.5px"><caption style="caption-side:top;text-align:left;color:#6b7280;font-size:10.5px;padding-bottom:4px">Grouped by %s</caption><thead><tr><th style="text-align:left;border-bottom:1px solid #e6e6eb;padding:3px 5px">group</th><th style="text-align:right;border-bottom:1px solid #e6e6eb;padding:3px 5px">issues</th></tr></thead><tbody>%s</tbody></table></div>'
+        '<details style="margin-top:8px;border-top:1px solid #e6e6eb;padding-top:8px"><summary style="cursor:pointer;color:#6b7280;font-size:11px">Configuration, provenance, and raw JSON</summary>'
+        '<table style="border-collapse:collapse;width:100%%;font-size:11px;margin:8px 0"><tbody>%s</tbody></table>'
+        '<div style="font-size:10.5px;color:#6b7280;margin:6px 0">Coverage: first event %s, last event %s. %s</div>'
+        '<pre style="max-height:260px;overflow:auto;font-size:10.5px;background:#f5f5f5;padding:8px;border-radius:6px">%s</pre>'
+        '</details></div>') % (
+            cards, html.escape(report["group_by"]), group_rows,
+            config_rows, html.escape(str(report["coverage"].get("first_event"))),
+            html.escape(str(report["coverage"].get("last_event"))), html.escape(str(report["coverage"].get("note"))), raw,
+        )
+    summary = ("FPL Scrum — %s\n"
+               "issues %d · open at as-of %d · scope added %d · completed %d · reopened %d · missing created event %d\n"
+               "as-of %s · run %s") % (
+        report["project"], counts["issues"], counts["open_at_as_of"], counts["scope_added_in_window"],
+        counts["completed_in_window"], counts["reopened_current_state"], counts["missing_created_event"],
+        report["as_of"], report["run_id"])
+    return html_text, summary, png_b64
 
 
 class ScrumKernel(Kernel):
@@ -264,16 +340,21 @@ class ScrumKernel(Kernel):
             report = build_report(config, raw)
             report["source_sha256"] = hashlib.sha256(source.encode()).hexdigest()
             report["source_revision"] = report["run_id"]
-            table, svg = render(report)
-            data = {"text/plain": json.dumps(report, indent=2, sort_keys=True),
-                    "application/json": report, "text/html": table,
-                    "image/svg+xml": svg}
+            html_report, summary, png_b64 = render(report)
+            metadata = {"scrum": {"run_id": report["run_id"],
+                                  "source_sha256": report["source_sha256"],
+                                  "input_revision": report["input_revision"]}}
             if not silent:
+                self.send_response(self.iopub_socket, "display_data", {
+                    "data": {"text/html": html_report}, "metadata": metadata,
+                })
+                if png_b64:
+                    self.send_response(self.iopub_socket, "display_data", {
+                        "data": {"image/png": png_b64}, "metadata": metadata,
+                    })
                 self.send_response(self.iopub_socket, "execute_result", {
-                    "execution_count": self.execution_count, "data": data,
-                    "metadata": {"scrum": {"run_id": report["run_id"],
-                                            "source_sha256": report["source_sha256"],
-                                            "input_revision": report["input_revision"]}},
+                    "execution_count": self.execution_count,
+                    "data": {"text/plain": summary}, "metadata": metadata,
                 })
             return {"status": "ok", "execution_count": self.execution_count,
                     "payload": [], "user_expressions": {}}

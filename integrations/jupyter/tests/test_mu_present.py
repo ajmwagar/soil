@@ -28,7 +28,10 @@ class MuPresentTest(unittest.TestCase):
         esm = MuPresent._esm
         for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "Auto-scale Y", "Enable XY zoom (scatter)", "mu-legend"):
             self.assertIn(marker, esm)
-        self.assertIn("prefers-color-scheme", MuPresent._css)
+        self.assertIn("color-scheme:light dark", MuPresent._css)
+        self.assertIn("var(--jp-layout-color0", MuPresent._css)
+        self.assertIn("var(--jp-ui-font-color0", MuPresent._css)
+        self.assertNotIn("@media(prefers-color-scheme:dark){.mu-card", MuPresent._css)
         self.assertNotIn("navigator.gpu", esm)
         self.assertNotIn("requestAdapter", esm)
         self.assertIn("!event.ctrlKey", esm)
@@ -42,9 +45,12 @@ class MuPresentTest(unittest.TestCase):
 
     def test_gallery_library_has_substantial_deterministic_samples(self):
         library = (ROOT / "lib" / "mu.soil").read_text()
-        self.assertIn("mu/gallery-values \"sine\" 1 3 96", library)
+        self.assertIn("mu/gallery-values \"sine\" 12000 250 96", library)
+        self.assertIn("mu/gallery-values \"square\" 12000 250 96", library)
+        self.assertIn("(audio/sine-sample i 8000 frequency 12000)", library)
+        self.assertIn("(- 0 amplitude)", library)
         self.assertIn("mu/gallery-scatter-points-from 0 160", library)
-        self.assertIn("mu/gallery-xy-points-from 0 128 20 64 3", library)
+        self.assertIn("mu/gallery-xy-points-from 0 128 20 64 250", library)
         self.assertIn("audio/mod", library)
         self.assertNotRegex(library, r"\(mod ")
 

@@ -8,6 +8,7 @@ notebooks, and older experiments. Start with the plot-first
 | Folder | Use |
 |---|---|
 | [Showcase](workbench/Showcase.ipynb) | live plot-first index of the best-qualified journals |
+| [Workbench](workbench/Workbench.ipynb) | rendered curated navigation for every workbench notebook |
 | [Getting Started](Getting%20Started/README.md) | first runnable examples and kernel basics |
 | [Analysis](Analysis/README.md) | read-only records, scrum and CRM journals |
 | [Libraries and Development](Libraries%20and%20Development/README.md) | Present, Mu and Loam image development |

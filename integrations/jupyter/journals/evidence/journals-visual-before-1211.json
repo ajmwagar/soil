@@ -1,0 +1,85 @@
+{
+  "captured_at": "2026-12-11T10:15:13+00:00",
+  "notebooks": [
+    {
+      "bytes": 173368,
+      "name": "GettingStarted",
+      "path": "integrations/jupyter/journals/evidence/before-1211/GettingStarted.png",
+      "title": "GettingStart\u2026 - JupyterLab"
+    },
+    {
+      "bytes": 92847,
+      "name": "Core",
+      "path": "integrations/jupyter/journals/evidence/before-1211/Core.png",
+      "title": "Core.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 191623,
+      "name": "Present",
+      "path": "integrations/jupyter/journals/evidence/before-1211/Present.png",
+      "title": "Present.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 132868,
+      "name": "Signal",
+      "path": "integrations/jupyter/journals/evidence/before-1211/Signal.png",
+      "title": "Signal.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 175790,
+      "name": "FplScrum",
+      "path": "integrations/jupyter/journals/evidence/before-1211/FplScrum.png",
+      "title": "FplScrum.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 170891,
+      "name": "RecordsReadonly",
+      "path": "integrations/jupyter/journals/evidence/before-1211/RecordsReadonly.png",
+      "title": "RecordsReado\u2026 - JupyterLab"
+    },
+    {
+      "bytes": 167000,
+      "name": "LiveImage",
+      "path": "integrations/jupyter/journals/evidence/before-1211/LiveImage.png",
+      "title": "LiveImage.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 191919,
+      "name": "LoamSession",
+      "path": "integrations/jupyter/journals/evidence/before-1211/LoamSession.png",
+      "title": "LoamSession.\u2026 - JupyterLab"
+    },
+    {
+      "bytes": 167867,
+      "name": "MuPreview",
+      "path": "integrations/jupyter/journals/evidence/before-1211/MuPreview.png",
+      "title": "MuPreview.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 152646,
+      "name": "MuGallery",
+      "path": "integrations/jupyter/journals/evidence/before-1211/MuGallery.png",
+      "title": "MuGallery.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 179957,
+      "name": "Showcase",
+      "path": "integrations/jupyter/journals/evidence/before-1211/Showcase.png",
+      "title": "Showcase.ipynb - JupyterLab"
+    },
+    {
+      "bytes": 193748,
+      "name": "SalesPipeline",
+      "path": "integrations/jupyter/journals/evidence/before-1211/SalesPipeline.png",
+      "title": "SalesPipelin\u2026 - JupyterLab"
+    },
+    {
+      "bytes": 182168,
+      "name": "WorktreeImage",
+      "path": "integrations/jupyter/journals/evidence/before-1211/WorktreeImage.png",
+      "title": "WorktreeImag\u2026 - JupyterLab"
+    }
+  ],
+  "schema": "soil.journals.visual.before.v1",
+  "surface": "authenticated JupyterLab local IPv6; token not recorded"
+}

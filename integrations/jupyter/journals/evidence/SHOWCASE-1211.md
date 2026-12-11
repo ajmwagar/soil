@@ -59,6 +59,10 @@ zoom, preserved page scroll, hover snapping and visible-window exports.
 - Details/links: `evidence/MU-ZOOM-1211.md`
 - Browser contract test: `integrations/jupyter/tests/test_mu_zoom_browser.py`
 
+## Visual pass
+
+Every actual workbench notebook has fresh before/after screenshots in `JOURNALS-VISUAL-1211.md`; the Mu numerical waveform and host-theme checks are in `mu-waveform-1211.json`. The VFS manifest is `artifacts/transcripts/journals-visual-1211/v2/attachments.json`.
+
 ## Qualification
 
 Showcase and GettingStarted were run on a clean canonical Soil kernel. Targeted summary: **3 passed, 0 failed, 0 blocked** (`evidence/journals-qualification-showcase-1211.json`). Full deployed-root qualification: **34 passed, 0 failed, 3 blocked, 0 invalid** (`evidence/journals-qualification-1211.json`).

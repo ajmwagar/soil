@@ -6,7 +6,7 @@
 (defun mu/sample (mode amplitude frequency i)
   (let ((value (audio/sine-sample i 8000 frequency 12000)))
     (if (= mode "square")
-        (if (> value 0) amplitude (- amplitude))
+        (if (> value 0) amplitude (- 0 amplitude))
         (* amplitude value))))
 
 (defun mu/values (mode amplitude frequency count)
@@ -123,13 +123,13 @@
 ;;; Points use compact [x, y] arrays because the external image runtime has a
 ;;; bounded response buffer; the renderer derives stable ids and labels.
 (defun mu/gallery-wave (frequency i)
-  (audio/sine-sample (* i 512) 8000 frequency 12000))
+  (/ (audio/sine-sample i 8000 frequency 12000) 12000))
 
 (defun mu/gallery-values (mode amplitude frequency count)
   (map (lambda (i)
          (let ((value (mu/gallery-wave frequency i)))
            (if (= mode "square")
-               (if (> value 0) amplitude (- amplitude))
+               (if (> value 0) amplitude (- 0 amplitude))
                (* amplitude value))))
        (range 0 count)))
 
@@ -146,7 +146,7 @@
   (if (>= i count)
       nil
       (cons (list (/ (+ (- i offset) 0) step)
-                  (mu/gallery-wave frequency i))
+                  (* 12000 (mu/gallery-wave frequency i)))
             (mu/gallery-xy-points-from (+ i 1) count step offset frequency))))
 
 (defun mu/gallery-line-spec ()
@@ -154,17 +154,17 @@
     (list
       (list :schema "soil.mu.plot.v1")
       (list :kind "line")
-      (list :title "Two signals")
-      (list :source "lib/mu.soil gallery-line; 96 samples per series; journals-mu image")
-      (list :x-label "sample")
-      (list :y-label "value")
+      (list :title "Two signals · 250 Hz")
+      (list :source "lib/mu.soil gallery-line; 96 samples per series at 8 kHz; 32 samples per 250 Hz cycle; ±12000 PCM")
+      (list :x-label "sample (8 kHz)")
+      (list :y-label "amplitude (PCM)")
       (list :legend #t)
       (list :series
         (list
           (list (list :name "sine") (list :color "#2f6fed")
-                (list :points (mu/gallery-points (mu/gallery-values "sine" 1 3 96))))
+                (list :points (mu/gallery-points (mu/gallery-values "sine" 12000 250 96))))
           (list (list :name "square") (list :color "#d97706")
-                (list :points (mu/gallery-points (mu/gallery-values "square" 12000 5 96)))))))))
+                (list :points (mu/gallery-points (mu/gallery-values "square" 12000 250 96)))))))))
 
 (defun mu/gallery-scatter-points-from (i count)
   (if (>= i count)
@@ -215,13 +215,13 @@
     (list
       (list :schema "soil.mu.plot.v1")
       (list :kind "function")
-      (list :title "Sampled sine")
-      (list :source "lib/mu.soil gallery-function; 128 samples; journals-mu image")
-      (list :x-label "x")
-      (list :y-label "y")
+      (list :title "Sampled sine · 250 Hz")
+      (list :source "lib/mu.soil gallery-function; 128 samples at 8 kHz; 32 samples per 250 Hz cycle")
+      (list :x-label "time (samples)")
+      (list :y-label "amplitude (PCM)")
       (list :legend #t)
       (list :series
         (list
           (list (list :name "signal") (list :color "#be123c")
                 (list :points
-                  (mu/gallery-xy-points-from 0 128 20 64 3))))))))
+                  (mu/gallery-xy-points-from 0 128 20 64 250))))))))

@@ -263,7 +263,7 @@ class MuPresent(anywidget.AnyWidget):
           grid.push(`<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="var(--mu-axis)"/>`);
           grid.push(`<line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="var(--mu-axis)"/>`);
           grid.push(`<text x="${L}" y="${H - 8}" class="mu-axis-label">${esc(spec['x-label'] || 'x')}</text>`);
-          grid.push(`<text x="10" y="${T + 8}" class="mu-axis-label">${esc(spec['y-label'] || 'y')}</text>`);
+          grid.push(`<text x="13" y="${((T + H - B) / 2).toFixed(2)}" transform="rotate(-90 13 ${((T + H - B) / 2).toFixed(2)})" text-anchor="middle" class="mu-axis-label">${esc(spec['y-label'] || 'y')}</text>`);
           let transient = '';
           if (hover?.row) {
             const hx = sx(hover.row.x), hy = sy(hover.row.y);
@@ -550,8 +550,7 @@ class MuPresent(anywidget.AnyWidget):
     }
     """
     _css = r"""
-    .mu-card{--mu-bg:#fbfbfd;--mu-panel:#fff;--mu-ink:#1b1b20;--mu-muted:#6b7280;--mu-line:#e6e6eb;--mu-grid:#e7e7ec;--mu-axis:#c9c9d1;--mu-accent:#2563eb;--mu-tip:#18181b;--mu-tip-ink:#fafafa;color-scheme:light dark;color:var(--mu-ink);background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:10px;overflow:hidden;width:100%;max-width:100%;box-sizing:border-box;font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-    @media(prefers-color-scheme:dark){.mu-card{--mu-bg:#151518;--mu-panel:#1c1c21;--mu-ink:#ededf0;--mu-muted:#a1a1aa;--mu-line:#303038;--mu-grid:#292930;--mu-axis:#4a4a54;--mu-accent:#8ab4ff;--mu-tip:#f4f4f5;--mu-tip-ink:#18181b}}
+    .mu-card{--mu-bg:var(--jp-layout-color0,#fbfbfd);--mu-panel:var(--jp-layout-color0,#fff);--mu-ink:var(--jp-ui-font-color0,#1b1b20);--mu-muted:var(--jp-ui-font-color2,#6b7280);--mu-line:var(--jp-border-color1,#e6e6eb);--mu-grid:var(--jp-border-color2,#e7e7ec);--mu-axis:var(--jp-border-color0,#c9c9d1);--mu-accent:var(--jp-brand-color1,#2563eb);--mu-tip:var(--jp-inverse-layout-color3,#18181b);--mu-tip-ink:var(--jp-layout-color0,#fafafa);color-scheme:light dark;color:var(--mu-ink);background:var(--mu-panel);border:1px solid var(--mu-line);border-radius:10px;overflow:hidden;width:100%;max-width:100%;box-sizing:border-box;font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
     .mu-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--mu-line);position:relative}
     .mu-title{font-size:13.5px;font-weight:600;letter-spacing:-.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .mu-menu-btn{margin-left:auto;border:1px solid transparent;background:transparent;color:var(--mu-muted);border-radius:6px;font:16px/1 ui-sans-serif,system-ui;padding:2px 8px;cursor:pointer}

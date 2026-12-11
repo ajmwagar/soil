@@ -18,6 +18,7 @@
       "workbench/SalesPipeline.ipynb",
       "workbench/Showcase.ipynb",
       "workbench/Signal.ipynb",
+      "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
     "aliases": {
@@ -31,6 +32,7 @@
       "Getting Started/Present.ipynb": "workbench/Present.ipynb",
       "Getting Started/Showcase.ipynb": "workbench/Showcase.ipynb",
       "Getting Started/Start Here.ipynb": "workbench/GettingStarted.ipynb",
+      "Getting Started/Workbench.ipynb": "workbench/Workbench.ipynb",
       "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
       "Libraries and Development/LoamSession.ipynb": "workbench/LoamSession.ipynb",
       "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
@@ -49,14 +51,15 @@
         "boundaries"
       ],
       "executed": "workbench/GettingStarted.ipynb",
-      "executed_sha256": "7e025cc5a75cbb270e3395667e13a62ec9aae7e99c1e215fab8ecbe5aecb5ca3",
+      "executed_sha256": "509f2b8b259079c67d28c75592e23a4fdd613e518859937acd0b6a133b283c0f",
       "id": "GettingStarted",
       "kind": "live-soil-entry-point",
       "quality": {
         "data": "none; two computed values and one typed table",
         "evidence": [
           "evidence/journals-qualification-1210.json",
-          "evidence/getting-started.png"
+          "evidence/getting-started.png",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "text/plain",
@@ -65,16 +68,46 @@
         "prerequisites": [
           "canonical Soil kernel"
         ],
-        "purpose": "Maintained entry point and navigation for the workbench.",
+        "purpose": "Concise task-oriented onboarding with safe cached outputs and live index links.",
         "run_policy": "safe",
         "status": "pass",
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/GettingStarted.ipynb",
-      "source_sha256": "7e025cc5a75cbb270e3395667e13a62ec9aae7e99c1e215fab8ecbe5aecb5ca3",
+      "source_sha256": "a2aa2fd08700642a2a26d976647a182b3c4679e24ed9f8292953b9957574f907",
       "url": "https://jupyter.fpl.dev/lab/tree/Getting%20Started/Start%20Here.ipynb",
       "verified": {
         "code_cells": 3,
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "workbench-index"
+      ],
+      "executed": "workbench/Workbench.ipynb",
+      "executed_sha256": "1dba6af8b195f1a1d3d5cdea2cab4abec3d034512273aa06f672a65691916fff",
+      "id": "Workbench",
+      "kind": "landing-index",
+      "quality": {
+        "data": "none",
+        "evidence": [
+          "evidence/journals-visual-1211.json"
+        ],
+        "outputs": [
+          "rendered Markdown index"
+        ],
+        "prerequisites": [],
+        "purpose": "Rendered workbench landing and curated navigation.",
+        "run_policy": "read-only",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
+      "source": "integrations/jupyter/journals/Workbench.ipynb",
+      "source_sha256": "1dba6af8b195f1a1d3d5cdea2cab4abec3d034512273aa06f672a65691916fff",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/Workbench.ipynb",
+      "verified": {
+        "code_cells": 0,
         "status": "ok"
       }
     },
@@ -92,7 +125,7 @@
         "showcase-boundaries"
       ],
       "executed": "workbench/Showcase.ipynb",
-      "executed_sha256": "26c30c09b7ad6d809e59be3d2368700be3b483ed32f566a7129f82feafc11e0b",
+      "executed_sha256": "11df62f3739992f55b4f1de67b9369ef77ed561453b32a376b509b4cc251eb6e",
       "id": "Showcase",
       "kind": "live-soil-showcase-index",
       "quality": {
@@ -100,7 +133,8 @@
         "evidence": [
           "evidence/journals-qualification-showcase-1211.json",
           "evidence/SHOWCASE-1211.md",
-          "evidence/after-mu-gallery-light.png"
+          "evidence/after-mu-gallery-light.png",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "image/svg+xml",
@@ -117,7 +151,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Showcase.ipynb",
-      "source_sha256": "26c30c09b7ad6d809e59be3d2368700be3b483ed32f566a7129f82feafc11e0b",
+      "source_sha256": "9973e4e450e9e850f3e42248c13b8354ccf7e9fa0e8b727fb32ae037c7f88a42",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb",
       "verified": {
         "code_cells": 4,
@@ -133,13 +167,14 @@
         "core-error"
       ],
       "executed": "workbench/Core.ipynb",
-      "executed_sha256": "e8ab582348edc03efd9b986529c594d604d584370b18f9d44e554335fe977b33",
+      "executed_sha256": "cfefe0240753e8ffa98841988deea985ea1b97ddec351cf30521cfdbf582475d",
       "id": "Core",
       "kind": "live-soil",
       "quality": {
         "data": "none; computed square of 9",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "text/plain",
@@ -175,14 +210,15 @@
         "present-scope-2"
       ],
       "executed": "workbench/Present.ipynb",
-      "executed_sha256": "c1ad2de2d81345cfb05d6e2942afa3b01b7e391eba8a1b17f03dc37e290bc129",
+      "executed_sha256": "abf22aaae142db4bc076a9c2a0a3a711c60469634a5ab04d603e84e5bb625f8d",
       "id": "Present",
       "kind": "live-soil",
       "quality": {
         "data": "deterministic in-memory rows and sine samples; actual WAV and browser screenshot artifacts",
         "evidence": [
           "evidence/journals-qualification-1211.json",
-          "evidence/SHOWCASE-1211.md"
+          "evidence/SHOWCASE-1211.md",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "text/html table",
@@ -218,13 +254,14 @@
         "signal-scale-2"
       ],
       "executed": "workbench/Signal.ipynb",
-      "executed_sha256": "d9b9b54ec47979635a4987a112537fc8e8e9b9c0bb2ac14f0557294f7b436927",
+      "executed_sha256": "93de4558fc4153276f6e0b28e9a204e778da7a84ec4402b814c296b0cc30bd9d",
       "id": "Signal",
       "kind": "live-soil",
       "quality": {
         "data": "deterministic computed sine samples",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "text/plain",
@@ -261,7 +298,7 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "e5b7e9d610b185493fe1edb766e22f16b6d40178ce9a5575fd9cb0a577894745",
+      "executed_sha256": "5b7470f3a291cc1ee1d5cba8cd2328212b0c40d2ed266d274ecc1128c715c30c",
       "gitmyc": {
         "automatic_promotion": false,
         "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
@@ -293,7 +330,8 @@
         "data": "live image generation and probe values",
         "evidence": [
           "evidence/journals-qualification-1210.json",
-          "evidence/isolated-image-fixture-1210.json"
+          "evidence/isolated-image-fixture-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "gap": "arbitrary image REPL eval remains unsupported and is labelled in the notebook",
         "outputs": [
@@ -310,7 +348,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
-      "source_sha256": "a611d378e89c800f5d648e3f8277ff97bdfe04a25864c1cc543630c07c18799c",
+      "source_sha256": "00c9e78e882674df9f5cd949836c6ff03f965b0600f120e7840fb3d2ced5f053",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -347,7 +385,7 @@
         "wt-proof"
       ],
       "executed": "workbench/WorktreeImage.ipynb",
-      "executed_sha256": "bf353aded973720f22c9e7272f434ac7f11198b7aad97cb998fa5dfaf2e76fc4",
+      "executed_sha256": "bd750e21fd73a61ad539dca8f070494a36f47af5e72f4278ad1eb52cf071d059",
       "gitmyc": {
         "automatic_promotion": false,
         "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
@@ -378,7 +416,8 @@
       "quality": {
         "data": "live worktree patch generation",
         "evidence": [
-          "evidence/isolated-image-fixture-1210.json"
+          "evidence/isolated-image-fixture-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "application/json",
@@ -394,7 +433,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
-      "source_sha256": "4acf64117eaf58e57155a7e6a5371eec5a8dd14387bd4dd7c51108b8e36d1681",
+      "source_sha256": "bd750e21fd73a61ad539dca8f070494a36f47af5e72f4278ad1eb52cf071d059",
       "tend": {
         "context": "journals/execute",
         "library_sha256": "1e7411614c04757bdf7925b6760837ec00daaec50b3acbd06cba5536abf7d09a",
@@ -435,7 +474,7 @@
         "live-proof"
       ],
       "executed": "workbench/LiveImage.ipynb",
-      "executed_sha256": "92310d85affaed6f6a6b08374b3d891434ac6f0d211ffafd584cff53d863db20",
+      "executed_sha256": "61260e14d8ceb6e0f4b72e58964ab7e837e5b43ddf0e17375d6966ea5cd0afa6",
       "id": "LiveImage",
       "image": {
         "actor": "avery@fpl.dev",
@@ -450,7 +489,8 @@
       "quality": {
         "data": "live image state plus computed table/SVG",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "gap": "source loading/checkpoint is separate and not claimed",
         "outputs": [
@@ -472,7 +512,7 @@
       "receipt_b": "/home/ajmwagar/artifacts/soil-live-image-1209-b.json",
       "receipt_b_sha256": "1239db9bb512403d6cc57a1c4bc8416735f027117bb74b6cca20280aac64a50f",
       "source": "integrations/jupyter/journals/LiveImage.ipynb",
-      "source_sha256": "9fa85ba95d20e95e11558f060eefc8c0b9103b7b132d0b38444c8f83ad4c331b",
+      "source_sha256": "c517d2daf19891632ba6578def61b6386bfe0302f61b290a3bef1be1a7f7bb31",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/LiveImage.ipynb",
       "verified": {
         "kernel_a": "define 10 -> read 10; define 11 -> read 11; rich table and SVG",
@@ -488,14 +528,13 @@
     {
       "cell_ids": [
         "records-setup",
-        "records-status",
         "records-scan",
         "records-write-denied",
         "records-cross-read-denied",
         "records-proof"
       ],
       "executed": "workbench/RecordsReadonly.ipynb",
-      "executed_sha256": "cf25d78b798f1c9166d84eede202331599d51279890c64b8675619bff149fbfb",
+      "executed_sha256": "19a71332ec36671c36f4301113c8a5bf6846ab29ac7fc1d976d05bc2e6faf12d",
       "fixture": true,
       "id": "RecordsReadonly",
       "image": {
@@ -511,7 +550,8 @@
       "quality": {
         "data": "real SQLite fixture collection journals.measure",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "application/json",
@@ -528,7 +568,7 @@
       },
       "receipt": "/home/ajmwagar/artifacts/soil-records-readonly-1209-receipt.json",
       "source": "integrations/jupyter/journals/RecordsReadonly.ipynb",
-      "source_sha256": "0ce786fc9b456ec40896845bfa03ff02153d5075282819849ead7da695429339",
+      "source_sha256": "4f2fc959ad0b4656e2423457f16b9dd1f234d35ae7da85da2a8038e734496836",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/RecordsReadonly.ipynb",
       "verified": {
         "cross_read_denied": true,
@@ -548,11 +588,11 @@
       "cell_ids": [
         "scrum-setup",
         "scrum-run",
-        "scrum-clear",
-        "scrum-proof"
+        "scrum-proof",
+        "scrum-clear"
       ],
       "executed": "workbench/FplScrum.ipynb",
-      "executed_sha256": "126a5ddd11cced564f57fa2c7c359a378ad5022186cb40d31c6b4aa074a6be67",
+      "executed_sha256": "48ed2340a8ed82aa958298d338ac1ad1bbf68a4148e062412f11077a108278a7",
       "id": "FplScrum",
       "image": {
         "context": "journals-scrum",
@@ -576,25 +616,26 @@
         "data": "real timestamped Records history for mycelium-program",
         "evidence": [
           "evidence/journals-qualification-1210.json",
-          "evidence/fpl-scrum.png"
+          "evidence/fpl-scrum.png",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
-          "application/json",
-          "text/html table",
-          "image/svg+xml"
+          "text/html KPI cards + daily chart",
+          "collapsed config/provenance/raw JSON",
+          "text/plain summary"
         ],
         "prerequisites": [
           "authorized book fpl/avery/marbles",
           "read-only records kernel"
         ],
-        "purpose": "Real read-only FPL Marbles scrum and burndown report.",
+        "purpose": "Read-only FPL Marbles KPI and burndown with config/provenance behind disclosure.",
         "run_policy": "explicit Run; no writes or image reset",
         "status": "pass",
         "tier": "P0-first-cut"
       },
       "receipt": "/home/ajmwagar/artifacts/soil-scrum-1209-receipt.json",
       "source": "integrations/jupyter/journals/FplScrum.ipynb",
-      "source_sha256": "bf023719f3d46e8401e0af40cc72bf9119b8860bd04832b0e0dd6dc2cb4becd4",
+      "source_sha256": "42a8bb291f80730259677c31d91bf8d6823403379c3679801336196eb8779d36",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb",
       "verified": {
         "clear_control": true,
@@ -627,7 +668,8 @@
       "quality": {
         "data": "none committed; private source ACL",
         "evidence": [
-          "source only"
+          "source only",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "text/plain template"
@@ -653,25 +695,21 @@
     {
       "cell_ids": [
         "intro",
-        "line-md",
         "line",
-        "scatter-md",
         "scatter",
-        "bars-md",
         "bars",
-        "function-md",
         "function",
         "proof"
       ],
       "executed": "workbench/MuGallery.ipynb",
-      "executed_sha256": "6aa5c037ccd185364217526bf080d518b28d2902cd30f1581b1557c4d0dc2010",
+      "executed_sha256": "229c943d24f013866b622f5c333777ae8d83ad371d7c7accb1db26b85eef3260",
       "id": "MuGallery",
       "kind": "mu-gallery",
       "library": "lib/mu.soil",
       "library_sha256": "11d691005dafdbc3680c1fd3f03145e3a5cc3c4f87541ab3e23edaa2cc8ad7a7",
       "quality": {
         "before": "evidence/mu-gallery.png (old MuWebGpuPresent; blank lines/scatter/function)",
-        "data": "deterministic synthetic samples computed in Soil (96/160/128 points; 8 bar categories)",
+        "data": "deterministic synthetic 250 Hz sine/square (96 samples each), 160-point scatter, 128-sample function, status bars",
         "evidence": [
           "evidence/mu-gallery-browser-1211.json",
           "evidence/mu-gallery-1211-light.png",
@@ -684,7 +722,9 @@
           "evidence/journals-qualification-mu-1211.json",
           "evidence/mu-zoom-jupyter-1211.json",
           "evidence/mu-zoom-standalone-1211.json",
-          "integrations/jupyter/tests/test_mu_zoom_browser.py"
+          "integrations/jupyter/tests/test_mu_zoom_browser.py",
+          "evidence/mu-waveform-1211.json",
+          "evidence/journals-visual-1211.json"
         ],
         "last_qualified": "2026-12-11T09:47:00Z",
         "outputs": [
@@ -705,7 +745,7 @@
       },
       "renderer": "MuPresent 0.4.0",
       "source": "integrations/jupyter/journals/MuGallery.ipynb",
-      "source_sha256": "4a19e5b220fbb13061371d1122206d6ffb605b79c0725c8c497ae386f56dfaac",
+      "source_sha256": "31ef58b444a8c71a9a2a423860a4eec88f79825a053bdb3eda0aede533a080a4",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
       "verified": {
         "cards": 4,
@@ -744,7 +784,7 @@
         "date-range"
       ],
       "executed": "workbench/MuPreview.ipynb",
-      "executed_sha256": "27f10d1cbb1bde7557088103c14cc3b13e5862f87ddc06117a18aec4ec09fbd2",
+      "executed_sha256": "5b061d5bd0ec94ced47c350d6e9a91c6c45eba6cc700a61f387725586494c5b4",
       "id": "MuPreview",
       "image": {
         "context": "live-dev",
@@ -757,7 +797,8 @@
         "evidence": [
           "evidence/journals-qualification-1210.json",
           "evidence/mu-gallery-browser-1211.json",
-          "evidence/journals-qualification-mu-1211.json"
+          "evidence/journals-qualification-mu-1211.json",
+          "evidence/journals-visual-1211.json"
         ],
         "gap": "superseded by MuGallery for the richer gallery; no WebGPU claim",
         "outputs": [
@@ -779,7 +820,7 @@
       "renderer": "MuPresent 0.3.0",
       "soil_library": "lib/mu.soil",
       "source": "integrations/jupyter/journals/MuPreview.ipynb",
-      "source_sha256": "f554ccaa3c8477b42b1cb325dac9f947b9e081ffea990284df75e7407ab70348",
+      "source_sha256": "e955e87eb6720311d878aee43955440bea0110e08dc73761c8e1012aa5c9780b",
       "unsupported": [
         "heatmap",
         "contour",
@@ -807,7 +848,7 @@
         "pipeline-proof"
       ],
       "executed": "workbench/SalesPipeline.ipynb",
-      "executed_sha256": "11d907f68a06bda4403e6695d20d6805890d210dcd0df7b01ffb49f313cec31a",
+      "executed_sha256": "c9651cd3d90f4df7c3cf6e39050eec4224a3e357a8437967f0c254864ea50c4e",
       "federation_path": "/home/ajmwagar/src/theseus-repl/integrations/mcp/federations/twenty.federation.json",
       "id": "SalesPipeline",
       "kind": "twenty-readonly-provider",
@@ -825,7 +866,8 @@
       "quality": {
         "data": "none returned; provider secret unavailable",
         "evidence": [
-          "evidence/journals-qualification-1210.json"
+          "evidence/journals-qualification-1210.json",
+          "evidence/journals-visual-1211.json"
         ],
         "outputs": [
           "application/json",
@@ -842,7 +884,7 @@
       },
       "receipt": "/home/ajmwagar/artifacts/soil-sales-pipeline-1209-receipt.json",
       "source": "integrations/jupyter/journals/SalesPipeline.ipynb",
-      "source_sha256": "3141cb0bbd2850961ae94cf8af520142a76dcca84348988a5744159092b0bccf",
+      "source_sha256": "fd2812fc75b15a4f0735aaf2210a0aad0db253882ae5848f1b9ff60b2a383cf4",
       "tenant": "fpl",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/SalesPipeline.ipynb",
       "verified": {
