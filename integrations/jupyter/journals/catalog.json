@@ -821,8 +821,8 @@
     "mu_qualification": "integrations/jupyter/journals/evidence/journals-qualification-mu-1211.json"
   },
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "feat/journals-first-class-1211",
+  "source_revision": "b660637f563f9ea7af9ebe75100d5df0a636a9ac",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.2.3"
+  "version": "1.2.4"
 }
