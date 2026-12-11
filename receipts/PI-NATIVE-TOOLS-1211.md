@@ -68,11 +68,20 @@ receipt: receipts/pi-native-canary-1211/summary.json  ok: true
 ```
 
 Two real Pi sessions ran concurrently against one disposable VFS root with isolated
-`task-a`/`task-b` worktrees. They produced `alpha` and `beta` independently; snapshots diverged
-on `~ a.txt`; session `task-a` was resumed under the same Pi session id, appended `resumed`, and
-revoked. After revoke the checkout was gone, the worktree identity was still readable, the
-retained snapshot still diffed against `task-b`, and the revoke receipt recorded
-`unmerged_work_preserved: true`.
+`task-a`/`task-b` worktrees. Each used the managed VFS read/edit tools: A produced `alpha`,
+B produced `beta`. Their snapshotted heads are independent:
+
+```text
+task-a  head=blake3:f3c45a9ef39a7c4f99cb51ea032d37f0f5888deda13c9684008a7aef7438798f
+task-b  head=blake3:4876fcfccb15b88b90eb850175e505f112a80bb681655289e9803182c584db5f
+```
+
+The worktree diff reports the same path changed on both sides (`~ a.txt`), which is the
+conflict signal. Session `task-a` was then resumed with the same Pi session id; the resume log
+has no "No project session found" warning, proving it loaded the existing identity rather than
+creating a new one. The resumed session appended `resumed` and revoked `task-a`. After revoke
+the checkout was gone, the worktree identity was still readable, the retained snapshot still
+diffed against `task-b`, and the revoke receipt recorded `unmerged_work_preserved: true`.
 
 The same canary read the first system entry of both sessions and found only:
 

@@ -126,6 +126,7 @@ for file in pathlib.Path(sys.argv[1]).glob("*.jsonl"):
 pathlib.Path(sys.argv[2]).write_text(json.dumps(sorted(names), indent=2) + "\n")
 PY
 
+cp -f "$work/logs/"*.log "$out/" 2>/dev/null || true
 python3 - "$out" "$status_a" "$status_b" "$status_resume" "$a_text" "$b_text" <<'PY'
 import json, pathlib, sys
 out = pathlib.Path(sys.argv[1])
@@ -134,7 +135,11 @@ a_text, b_text = sys.argv[5:7]
 diff = (out / "worktree-diff.txt").read_text() if (out / "worktree-diff.txt").exists() else ""
 after = (out / "worktree-diff-after-revoke.txt").read_text() if (out / "worktree-diff-after-revoke.txt").exists() else ""
 snapshot = (out / "snapshot-a.txt").read_text() if (out / "snapshot-a.txt").exists() else ""
+snapshot_b = (out / "snapshot-b.txt").read_text() if (out / "snapshot-b.txt").exists() else ""
+resume_log = (out / "agent-a-resume.log").read_text() if (out / "agent-a-resume.log").exists() else ""
 tree = (out / "snapshot-a-tree.txt").read_text() if (out / "snapshot-a-tree.txt").exists() else ""
+head_a = snapshot.split("head=", 1)[1].strip() if "head=" in snapshot else ""
+head_b = snapshot_b.split("head=", 1)[1].strip() if "head=" in snapshot_b else ""
 receipt = json.loads((out / "revoke-receipt.json").read_text()) if (out / "revoke-receipt.json").stat().st_size else {}
 managed = json.loads((out / "managed-tools.json").read_text())
 forbidden = {"bash", "powershell", "read", "write", "edit", "grep", "find", "ls"}
@@ -145,6 +150,8 @@ checks = {
     "isolated_a": "alpha" in a_text and "beta" not in a_text,
     "isolated_b": "beta" in b_text and "alpha" not in b_text,
     "worktree_diff_detected": "~ a.txt" in diff,
+    "independent_worktree_heads": bool(head_a) and bool(head_b) and head_a != head_b,
+    "resume_loaded_existing_session": bool(resume_log) and "No project session found" not in resume_log,
     "revoked_identity_retained": (out / "worktree-a-after-revoke.json").stat().st_size > 0,
     "unmerged_work_preserved": "~ a.txt" in after and bool(snapshot.strip()) and bool(tree.strip()),
     "revoke_receipt": receipt.get("schema") == "fpl.pi.worktree-revoke@1" and receipt.get("unmerged_work_preserved") is True,
@@ -159,6 +166,7 @@ summary = {
     "worktree_diff": diff.strip().splitlines(),
     "worktree_diff_after_revoke": after.strip().splitlines(),
     "snapshot_a": snapshot.strip(),
+    "snapshot_b": snapshot_b.strip(),
     "snapshot_a_tree": tree.strip().splitlines()[:8],
     "content_a_before_revoke": a_text.strip(),
     "content_b": b_text.strip(),
