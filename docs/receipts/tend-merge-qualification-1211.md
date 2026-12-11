@@ -106,3 +106,31 @@ bundles above are the exactly qualified revisions for that loop.
 
 Worker ACK/final commit is still pending; the worker has applied the same module
 lines and regenerated context in its live worktree.
+
+## Final worker commit
+
+The Journals worker committed the applied integration after this qualification
+started:
+
+```text
+Journals commit 2c1ce25
+  journals: use verified Tend context loader and native digest
+  parents: merge 4d1771c (includes Tend b03ca2a/7dc7ddf)
+  includes integrations/jupyter module lines, data-only context, regenerated
+  lock, MuGallery loader change, and catalog refresh.
+```
+
+Re-ran from `git archive 2c1ce25`:
+
+```text
+journals ci.sh        109 tests OK, 24 skipped
+verify                17 journals, 16 inventory notebooks, 11 landing files OK
+context/lock          lock 0b1a982a..., context 13300fd3...
+MathLab Jupyter       4/4 code cells, no errors
+Loam image protocol   pong, attach,
+                      ("2.0.0" "1.0.0" "1.0.0")
+```
+
+This final commit supersedes the temporary qualification commit d8d165d for
+delivery. The only qualification-only difference was the catalog refresh, which
+is included in 2c1ce25 and passes `verify.py`.
