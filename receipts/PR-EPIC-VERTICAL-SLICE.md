@@ -51,6 +51,9 @@ canary key, credential key, bearer value, or private key.
 3. Real task used the existing authorized Pi/opencode-go credential; cost
    `$0.000235662`, no new account consent.
 4. No live UMIE/Yggdrasil owner response; durable Marbles tasks exist.
+5. Codex has no local Responses-capable model; real Bifrost exposed only
+   `fpl/llm` chat. One 16-token probe fell back to OpenRouter/Reka, cost about
+   `$0.00003068`; no further call. Device/SIWC login still needs user consent.
 5. No canonical remote/PR target for this scratch branch; local bundle/patch.
 
 No production promotion, global config write, secret in receipts, or
