@@ -1,8 +1,8 @@
 # MCP projection canary — epic mcp-dbec2f0074b7f2ff
 
-- started: 2026-12-11T16:06:18Z
+- started: 2026-12-11T16:10:37Z
 - host: agora-one
-- git: 44906b23114b756d0f3d412f57e71e92b8f3b53d
+- git: 8a5bc133d8392324fad3a276e6feab5183d4d6f8
 - MCP server: http://127.0.0.1:18768/
 - context: existing `mcp-vfs` Desktop grant (no new grant)
 

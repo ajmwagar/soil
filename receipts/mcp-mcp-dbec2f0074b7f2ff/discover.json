@@ -2,7 +2,7 @@
   "schema": "fpl.loki.mcp-projection.v1",
   "desktop_id": "fpl",
   "principal": "avery@fpl.dev",
-  "generated_at": "2026-12-11T16:06:18.947Z",
+  "generated_at": "2026-12-11T16:10:37.427Z",
   "server": {
     "id": "mcp-vfs",
     "transport": "http",

@@ -2,35 +2,47 @@
   "schema": "fpl.loki.mcp-projection-batch.v1",
   "desktop_id": "fpl",
   "server_id": "mcp-vfs",
-  "generated_at": "2026-12-11T16:06:19.795Z",
+  "generated_at": "2026-12-11T16:10:38.263Z",
   "target": "mcp/projections/fpl/mcp-vfs.json",
   "harnesses": {
     "pi": {
       "mode": "config",
+      "reason": "supported HTTP MCP client",
       "tools": 15,
       "live_image": true,
       "secret_refs": []
     },
     "opencode": {
       "mode": "config",
+      "reason": "supported HTTP MCP client",
       "tools": 15,
       "live_image": true,
       "secret_refs": []
     },
     "codex": {
       "mode": "catalog-only",
+      "reason": "catalog-only: Codex uses the separate qualified fpl.codex.mcp-projection.v1 WIT per-Desktop CODEX_CONFIG path (ee37517); canonical generic MCP projection must not duplicate projection authority",
       "tools": 15,
       "live_image": true,
-      "secret_refs": []
+      "secret_refs": [],
+      "external_projection": {
+        "schema": "fpl.codex.mcp-projection.v1",
+        "owner": "managed-codex",
+        "commit": "ee37517",
+        "grant": "explicit Desktop grant; read-only enabled_tools",
+        "canonical_generic_projection": "catalog-only"
+      }
     },
     "claude-code": {
       "mode": "catalog-only",
+      "reason": "harness adapter does not consume this MCP surface in this lane",
       "tools": 15,
       "live_image": true,
       "secret_refs": []
     },
     "theseus": {
       "mode": "catalog-only",
+      "reason": "harness adapter does not consume this MCP surface in this lane",
       "tools": 15,
       "live_image": true,
       "secret_refs": []
