@@ -1,0 +1,59 @@
+{
+  "expected": {
+    "2": {
+      "mime": [
+        "image/png",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "4": {
+      "mime": [
+        "image/png",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "6": {
+      "html_contains": [
+        "NVIDIA GeForce RTX 3060",
+        "343.093"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "8": {
+      "json": {
+        "schema": "soil.gpu_lab.metrics.v1"
+      },
+      "mime": [
+        "application/json",
+        "text/plain"
+      ],
+      "status": "ok"
+    }
+  },
+  "kernel": "soil",
+  "notebook": "soil-gpu-lab-v1.ipynb",
+  "requires": {
+    "canonical_modules": [
+      "core/repl.soil",
+      "tools/devex/presentation.soil",
+      "tools/devex/audio.soil",
+      "lib/presentation.soil"
+    ],
+    "host_capabilities": [
+      "vfs.read"
+    ],
+    "kernel": "soil",
+    "loam": false,
+    "mcp": false,
+    "network": false,
+    "vfs": true
+  },
+  "schema": "soil.jupyter.examples.v1",
+  "version": "1.0.0"
+}

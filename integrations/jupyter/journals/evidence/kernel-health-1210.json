@@ -1,0 +1,40 @@
+{
+  "schema": "soil.journals.kernel_health.v1",
+  "root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+  "kernel": "soil",
+  "started_at": "2026-12-11T07:37:33Z",
+  "start": {
+    "ok": true,
+    "seconds": 0.628
+  },
+  "before_restart": {
+    "status": "ok",
+    "error": null,
+    "outputs": [
+      "execute_result"
+    ]
+  },
+  "restart": {
+    "ok": true,
+    "seconds": 0.634
+  },
+  "after_restart": {
+    "status": "ok",
+    "error": null,
+    "outputs": [
+      "execute_result"
+    ]
+  },
+  "interrupt": {
+    "sent": true
+  },
+  "after_interrupt": {
+    "status": "ok",
+    "error": null,
+    "outputs": [
+      "execute_result"
+    ]
+  },
+  "status": "ok",
+  "finished_at": "2026-12-11T07:37:36Z"
+}

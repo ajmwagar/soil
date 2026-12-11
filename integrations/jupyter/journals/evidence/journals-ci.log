@@ -1,0 +1,86 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+test_error_is_typed_and_kernel_recovers (test_canonical_kernel.CanonicalKernelTest.test_error_is_typed_and_kernel_recovers) ... ok
+test_generated_audio_has_safe_playback_controls (test_canonical_kernel.CanonicalKernelTest.test_generated_audio_has_safe_playback_controls) ... ok
+test_language_info_requests_soil_highlighting (test_canonical_kernel.CanonicalKernelTest.test_language_info_requests_soil_highlighting) ... ok
+test_multiline_native_reader (test_canonical_kernel.CanonicalKernelTest.test_multiline_native_reader) ... ok
+test_persistent_defun_nil_and_value (test_canonical_kernel.CanonicalKernelTest.test_persistent_defun_nil_and_value) ... ok
+test_restart_clears_image_and_stays_usable (test_canonical_kernel.CanonicalKernelTest.test_restart_clears_image_and_stays_usable) ... [IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+ok
+test_rich_json_table_and_svg (test_canonical_kernel.CanonicalKernelTest.test_rich_json_table_and_svg) ... ok
+test_error_is_typed_and_image_recovers (test_canonical_protocol.CanonicalProtocolTest.test_error_is_typed_and_image_recovers) ... ok
+test_interrupt_restarts_with_fresh_image (test_canonical_protocol.CanonicalProtocolTest.test_interrupt_restarts_with_fresh_image) ... ok
+test_language_info_maps_to_builtin_lisp_mode (test_canonical_protocol.CanonicalProtocolTest.test_language_info_maps_to_builtin_lisp_mode) ... ok
+test_native_reader_multiline_strings_comments_multiple_forms (test_canonical_protocol.CanonicalProtocolTest.test_native_reader_multiline_strings_comments_multiple_forms) ... ok
+test_value_nil_and_persistent_definition (test_canonical_protocol.CanonicalProtocolTest.test_value_nil_and_persistent_definition) ... ok
+test_dry_run_changes_nothing (test_highlight_recipe.HighlightRecipeTest.test_dry_run_changes_nothing) ... ok
+test_install_preserves_argv_env_and_adds_language_info (test_highlight_recipe.HighlightRecipeTest.test_install_preserves_argv_env_and_adds_language_info) ... ok
+test_comment_only_cell_does_not_hang (test_kernel.KernelProtocolTest.test_comment_only_cell_does_not_hang) ... skipped 'SOIL_REPL is not an executable'
+test_cross_cell_state_and_nil_defun (test_kernel.KernelProtocolTest.test_cross_cell_state_and_nil_defun) ... skipped 'SOIL_REPL is not an executable'
+test_error_is_reported_and_kernel_recovers (test_kernel.KernelProtocolTest.test_error_is_reported_and_kernel_recovers) ... skipped 'SOIL_REPL is not an executable'
+test_multiline_definition_and_comment (test_kernel.KernelProtocolTest.test_multiline_definition_and_comment) ... skipped 'SOIL_REPL is not an executable'
+test_missing_repl_is_a_typed_error (test_kernel_protocol.MissingReplTest.test_missing_repl_is_a_typed_error) ... ok
+test_repl_that_exits_at_startup_reports_stderr (test_kernel_protocol.MissingReplTest.test_repl_that_exits_at_startup_reports_stderr) ... ok
+test_timeout_is_typed_and_process_is_stopped (test_kernel_protocol.MissingReplTest.test_timeout_is_typed_and_process_is_stopped) ... ok
+test_blank_and_comment_only_cells_are_empty (test_kernel_protocol.NormalizeCellTest.test_blank_and_comment_only_cells_are_empty) ... ok
+test_literal_newline_in_string_is_rejected (test_kernel_protocol.NormalizeCellTest.test_literal_newline_in_string_is_rejected) ... ok
+test_multiline_definition_becomes_one_line (test_kernel_protocol.NormalizeCellTest.test_multiline_definition_becomes_one_line) ... ok
+test_semicolon_inside_string_is_not_a_comment (test_kernel_protocol.NormalizeCellTest.test_semicolon_inside_string_is_not_a_comment) ... ok
+test_unterminated_string_is_rejected (test_kernel_protocol.NormalizeCellTest.test_unterminated_string_is_rejected) ... ok
+test_install_writes_env_and_does_not_copy_image_state (test_loam_image_installer.InstallerTest.test_install_writes_env_and_does_not_copy_image_state) ... ok
+test_principal_mismatch_is_refused (test_loam_image_installer.InstallerTest.test_principal_mismatch_is_refused) ... ok
+test_prod_is_refused_by_default (test_loam_image_installer.InstallerTest.test_prod_is_refused_by_default) ... ok
+test_patch_one_image_does_not_change_the_other (test_loam_image_isolation.IsolationTest.test_patch_one_image_does_not_change_the_other) ... skipped 'LOAM_IMAGE_ISOLATION_TEST=1, LOAM_IMAGE_SOCKET, LOAM_IMAGE_SPORE required'
+test_mutation_can_be_explicitly_enabled (test_loam_image_kernel.LoamImageKernelTest.test_mutation_can_be_explicitly_enabled) ... ok
+test_mutation_is_denied_before_runtime (test_loam_image_kernel.LoamImageKernelTest.test_mutation_is_denied_before_runtime) ... ok
+test_named_load_and_restore_are_mutations (test_loam_image_kernel.LoamImageKernelTest.test_named_load_and_restore_are_mutations) ... ok
+test_success_and_argument_binding (test_loam_image_kernel.LoamImageKernelTest.test_success_and_argument_binding) ... ok
+test_wrong_actor_is_typed_error (test_loam_image_kernel.LoamImageKernelTest.test_wrong_actor_is_typed_error) ... ok
+test_inspect_call_and_restart_neutral_guard (test_loam_image_live.LiveLoamImageTest.test_inspect_call_and_restart_neutral_guard) ... skipped 'LOAM_IMAGE_LIVE_TEST=1 and LOAM_IMAGE_SOCKET are required'
+test_wrong_actor_is_denied_by_existing_runtime (test_loam_image_live.LiveLoamImageTest.test_wrong_actor_is_denied_by_existing_runtime) ... skipped 'LOAM_IMAGE_LIVE_TEST=1 and LOAM_IMAGE_SOCKET are required'
+test_acquire_reuses_one_named_image_and_detach_is_local (test_loam_named_images.NamedImageTest.test_acquire_reuses_one_named_image_and_detach_is_local) ... ok
+test_authored_image_declarations_parse_with_canonical_reader (test_loam_named_images.NamedImageTest.test_authored_image_declarations_parse_with_canonical_reader) ... ok
+test_bind_existing_never_starts_and_generation_cas (test_loam_named_images.NamedImageTest.test_bind_existing_never_starts_and_generation_cas) ... ok
+test_concurrent_acquire_is_single_flight (test_loam_named_images.NamedImageTest.test_concurrent_acquire_is_single_flight) ... ok
+test_control_protocol_is_not_an_evaluator (test_loam_named_images.NamedImageTest.test_control_protocol_is_not_an_evaluator) ... ok
+test_manifest_change_after_start_is_explicit (test_loam_named_images.NamedImageTest.test_manifest_change_after_start_is_explicit) ... ok
+test_name_is_scoped_and_ids_do_not_collide (test_loam_named_images.NamedImageTest.test_name_is_scoped_and_ids_do_not_collide) ... ok
+test_negative_acl_is_typed (test_loam_named_images.NamedImageTest.test_negative_acl_is_typed) ... ok
+test_only_persistent_policy_is_real (test_loam_named_images.NamedImageTest.test_only_persistent_policy_is_real) ... ok
+test_read_dev_vfs_image_link_is_not_access (test_loam_named_images.NamedImageTest.test_read_dev_vfs_image_link_is_not_access) ... ok
+test_reset_requires_grant_confirmation_and_epoch (test_loam_named_images.NamedImageTest.test_reset_requires_grant_confirmation_and_epoch) ... ok
+test_clean_environment_does_not_merge_ambient_credentials (test_owner_onboarding.OwnerOnboardingTest.test_clean_environment_does_not_merge_ambient_credentials) ... ok
+test_clean_environment_rejects_credential_keys (test_owner_onboarding.OwnerOnboardingTest.test_clean_environment_rejects_credential_keys) ... ok
+test_image_binding_is_mutation_disabled_and_does_not_copy_state (test_owner_onboarding.OwnerOnboardingTest.test_image_binding_is_mutation_disabled_and_does_not_copy_state) ... ok
+test_image_principal_mismatch_is_refused (test_owner_onboarding.OwnerOnboardingTest.test_image_principal_mismatch_is_refused) ... ok
+test_kernelspec_env_contains_only_config_path (test_owner_onboarding.OwnerOnboardingTest.test_kernelspec_env_contains_only_config_path) ... ok
+test_owner_roots_are_private_and_distinct (test_owner_onboarding.OwnerOnboardingTest.test_owner_roots_are_private_and_distinct) ... ok
+test_shared_fpl_root_is_refused (test_owner_onboarding.OwnerOnboardingTest.test_shared_fpl_root_is_refused) ... ok
+test_error_is_reported_and_repl_recovers (test_repl_protocol.NativeReplProtocolTest.test_error_is_reported_and_repl_recovers) ... skipped 'SOIL_REPL is not an executable'
+test_literal_newline_in_string_is_rejected_before_repl (test_repl_protocol.NativeReplProtocolTest.test_literal_newline_in_string_is_rejected_before_repl) ... skipped 'SOIL_REPL is not an executable'
+test_multiline_definition_with_comment (test_repl_protocol.NativeReplProtocolTest.test_multiline_definition_with_comment) ... skipped 'SOIL_REPL is not an executable'
+test_string_with_semicolon_and_escaped_quote (test_repl_protocol.NativeReplProtocolTest.test_string_with_semicolon_and_escaped_quote) ... skipped 'SOIL_REPL is not an executable'
+test_value_and_cross_cell_state (test_repl_protocol.NativeReplProtocolTest.test_value_and_cross_cell_state) ... skipped 'SOIL_REPL is not an executable'
+test_audio_renders_bytes_and_safe_controls (test_rich_output.RichOutputTest.test_audio_renders_bytes_and_safe_controls) ... ok
+test_bad_artifact_fails_closed (test_rich_output.RichOutputTest.test_bad_artifact_fails_closed) ... ok
+test_json_artifact_sniff_and_read (test_rich_output.RichOutputTest.test_json_artifact_sniff_and_read) ... ok
+test_json_renders_application_json (test_rich_output.RichOutputTest.test_json_renders_application_json) ... ok
+test_malformed_audio_fails_closed (test_rich_output.RichOutputTest.test_malformed_audio_fails_closed) ... ok
+test_svg_renders_only_when_safe (test_rich_output.RichOutputTest.test_svg_renders_only_when_safe) ... ok
+test_table_renders_escaped_html (test_rich_output.RichOutputTest.test_table_renders_escaped_html) ... ok
+test_untrusted_audio_vfs_path_fails_closed (test_rich_output.RichOutputTest.test_untrusted_audio_vfs_path_fails_closed) ... ok
+test_verified_0_6s_wav_artifact_renders_as_audio (test_rich_output.RichOutputTest.test_verified_0_6s_wav_artifact_renders_as_audio) ... ok
+test_vfs_artifact_is_read_with_digest_and_mime_checks (test_rich_output.RichOutputTest.test_vfs_artifact_is_read_with_digest_and_mime_checks) ... ok
+test_clear_control_accepts_bare_control (test_scrum_kernel.ScrumKernelTest.test_clear_control_accepts_bare_control) ... ok
+test_clear_control_accepts_documented_comment (test_scrum_kernel.ScrumKernelTest.test_clear_control_accepts_documented_comment) ... ok
+test_clear_control_does_not_accept_a_report (test_scrum_kernel.ScrumKernelTest.test_clear_control_does_not_accept_a_report) ... ok
+test_report_requires_parameters (test_scrum_kernel.ScrumKernelTest.test_report_requires_parameters) ... ok
+test_arbitrary_source_and_cross_image_are_denied (test_soil_repl_mcp_provider.SoilReplProviderTest.test_arbitrary_source_and_cross_image_are_denied) ... ok
+test_images_attach_inspect_eval_and_typed_result (test_soil_repl_mcp_provider.SoilReplProviderTest.test_images_attach_inspect_eval_and_typed_result) ... ok
+test_prod_and_detach (test_soil_repl_mcp_provider.SoilReplProviderTest.test_prod_and_detach) ... ok
+test_wrong_subject_and_expired_lease_are_denied (test_soil_repl_mcp_provider.SoilReplProviderTest.test_wrong_subject_and_expired_lease_are_denied) ... ok
+
+----------------------------------------------------------------------
+Ran 78 tests in 6.320s
+
+OK (skipped=12)
+OK 13 journals, 9 landing files

@@ -1,0 +1,5 @@
+(tend
+  (version 1)
+  (members "src/*.soil")
+  (dependency "math-lib@1.0.0" (path "deps/local-lib"))
+  (dependency "external-math@1.0.0" (git "file:///tmp/tend-package-external.git" "1111111111111111111111111111111111111111")))

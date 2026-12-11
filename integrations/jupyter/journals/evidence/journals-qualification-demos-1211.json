@@ -1,0 +1,300 @@
+{
+  "finished_at": "2026-12-11T11:07:31+00:00",
+  "notebooks": [
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "scrum-run",
+          "duration_s": 1.532,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/html": "<div style=\"font:13px/1.45 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",sans-serif;color:#1b1b20\"><div style=\"display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px\"><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Open at as-of</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">27</div><div style=\"font-size:10px;color:#6b7280\">issues</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Scope added</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">36</div><div style=\"font-size:10px;color:#6b7280\">in window</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Completed</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">9</div><div style=\"font-size:10px;color:#6b7280\">in window</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Reopened</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">0</div><div style=\"font-size:10px;color:#6b7280\">current state</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Missing created event</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">0</div><div style=\"font-size:10px;color:#6b7280\">historical coverage</div></div></div><div style=\"font-size:11px;color:#6b7280;margin:2px 0 10px\">Historical gap: reopen timestamps are not recorded; reopened rows are counted from current status. Missing created events are reported separately.</div><div style=\"flex:0 1 240px;min-width:180px;margin-bottom:10px\"><table style=\"border-collapse:collapse;width:100%;font-size:11.5px\"><caption style=\"caption-side:top;text-align:left;color:#6b7280;font-size:10.5px;padding-bottom:4px\">Grouped by status</caption><thead><tr><th style=\"text-align:left;border-bottom:1px solid #e6e6eb;padding:3px 5px\">group</th><th style=\"text-align:right;border-bottom:1px solid #e6e6eb;padding:3px 5px\">issues</th></tr></thead><tbody><tr><td>open</td><td style=\"text-align:right\">40</td></tr><tr><td>closed</td><td style=\"text-align:right\">38</td></tr><tr><td>review</td><td style=\"text-align:right\">5</td></tr><tr><td>blocked</td><td style=\"text-align:right\">1</td></tr></tbody></table></div><details style=\"margin-top:8px;border-top:1px solid #e6e6eb;padding-top:8px\"><summary style=\"cursor:pointer;color:#6b7280;font-size:11px\">Configuration, provenance, and raw JSON</summary><table style=\"border-collapse:collapse;width:100%;font-size:11px;margin:8px 0\"><tbody><tr><td>book</td><td><code>fpl/avery/marbles</code></td></tr><tr><td>project</td><td><code>mycelium-program</code></td></tr><tr><td>timezone</td><td><code>America/Los_Angeles</code></td></tr><tr><td>start</td><td><code>2026-11-01</code></td></tr><tr><td>end</td><td><code>2026-12-09</code></td></tr><tr><td>as-of</td><td><code>2026-12-08</code></td></tr><tr><td>group by</td><td><code>status</code></td></tr><tr><td>status</td><td><code>all</code></td></tr><tr><td>query</td><td><code>(soil:records/scan &quot;&quot; nil 30000)</code></td></tr><tr><td>input revision</td><td><code>1796987150961</code></td></tr><tr><td>run id</td><td><code>scrum-a862117de76d</code></td></tr></tbody></table><div style=\"font-size:10.5px;color:#6b7280;margin:6px 0\">Coverage: first event 1796536946, last event 1796987150. reopen timestamps are not recorded; reo"
+                },
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796987150961,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            },
+            {
+              "content": {
+                "data": {
+                  "image/png": {
+                    "bytes_b64": 12320,
+                    "mime": "image/png"
+                  }
+                },
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796987150961,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            },
+            {
+              "content": {
+                "data": {
+                  "image/png": {
+                    "bytes_b64": 14268,
+                    "mime": "image/png"
+                  }
+                },
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796987150961,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            },
+            {
+              "content": {
+                "data": {
+                  "text/plain": "FPL Scrum \u2014 mycelium-program\nissues 84 \u00b7 open at as-of 27 \u00b7 scope added 36 \u00b7 completed 9 \u00b7 reopened 0 \u00b7 missing created event 0\nas-of 2026-12-08 \u00b7 run scrum-a862117de76d"
+                },
+                "execution_count": 1,
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796987150961,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "scrum-clear",
+          "duration_s": 0.003,
+          "error": null,
+          "index": 3,
+          "outputs": [],
+          "reason": null,
+          "source_sha256": "41fc45f72d968d28e5c6b81b3dcc54a45e13df933a441a18c4e5e5c394d81ec8",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 2,
+        "skipped": 0
+      },
+      "display_name": "FPL scrum \u00b7 read-only Marbles",
+      "finished_at": "2026-12-11T11:07:28+00:00",
+      "journal_meta": {
+        "clear_control": "(scrum/clear)",
+        "context": "journals-scrum",
+        "desktop": "fpl",
+        "image": "journals-scrum",
+        "mode": "records-readonly",
+        "name": "journals/fpl-scrum",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/avery/marbles",
+        "run_control": "(scrum/report ...)",
+        "setup_collapsed": true,
+        "wit": "soil:records/scan"
+      },
+      "kernel": "soil-scrum-readonly",
+      "kernel_start_s": 0.612,
+      "path": "workbench/FplScrum.ipynb",
+      "sha256": "816b8c573a53e3ddc7606e0b0b09607f9a6dd37ebd19b9a1b4bbdebd25eb2fdc",
+      "size": 73963,
+      "started_at": "2026-12-11T11:07:25+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "signallab-dsp",
+          "duration_s": 0.919,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/plain": "nil"
+                },
+                "execution_count": 1,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "932e6d6b70e60292f660f7a77e444ccad8a2dca411ec0e2f6ea9dac070daec6e",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "signallab-table",
+          "duration_s": 0.525,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/html": "<table class=\"soil-table\"><thead><tr><th>field</th><th>value</th></tr></thead><tbody><tr><td>sample rate</td><td>8000 Hz</td></tr><tr><td>samples</td><td>64</td></tr><tr><td>duration</td><td>0.008 s</td></tr><tr><td>sine</td><td>500 Hz \u00b7 amplitude 6000</td></tr><tr><td>square</td><td>1000 Hz \u00b7 amplitude 4000</td></tr><tr><td>peak sample</td><td>10000</td></tr><tr><td>FFT bins</td><td>32</td></tr><tr><td>dominant bin</td><td>4</td></tr><tr><td>measured Hz</td><td>500</td></tr></tbody></table>",
+                  "text/plain": "table 2 columns, 9 rows"
+                },
+                "execution_count": 2,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "df605d9e19c744f5c1a9905f85fb38fa9a80f973ec33c6437a8cd4c2a0b18cea",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "signallab-scope",
+          "duration_s": 0.145,
+          "error": null,
+          "index": 4,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "image/svg+xml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"760\" height=\"260\" viewBox=\"0 0 760 260\"><rect width=\"760\" height=\"260\" fill=\"#f8fafc\"/><line x1=\"0\" y1=\"130\" x2=\"760\" y2=\"130\" stroke=\"#cbd5e1\"/><polyline fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" points=\"0,173 12,62 24,41 36,27 48,109 60,114 72,128 84,148 96,173 108,112 120,132 132,146 144,238 156,233 168,219 180,198 193,173 205,62 217,41 229,27 241,109 253,114 265,128 277,148 289,173 301,112 313,132 325,146 337,238 349,233 361,219 373,198 386,173 398,62 410,41 422,27 434,109 446,114 458,128 470,148 482,173 494,112 506,132 518,146 530,238 542,233 554,219 566,198 579,173 591,62 603,41 615,27 627,109 639,114 651,128 663,148 675,173 687,112 699,132 711,146 723,238 735,233 747,219 760,198\"/></svg>",
+                  "text/plain": "[image/svg+xml 754 chars]"
+                },
+                "execution_count": 3,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "94c6c46a7ce25c80bd2ddcced1c3e9c5e664967e68f57966ed237748f72638e9",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "signallab-spectrum",
+          "duration_s": 0.543,
+          "error": null,
+          "index": 5,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "image/svg+xml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"760\" height=\"260\" viewBox=\"0 0 760 260\"><rect width=\"760\" height=\"260\" fill=\"#f8fafc\"/><line x1=\"0\" y1=\"130\" x2=\"760\" y2=\"130\" stroke=\"#cbd5e1\"/><polyline fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" points=\"0,118 24,130 49,130 73,130 98,22 122,130 147,130 171,130 196,60 220,130 245,130 269,130 294,130 318,130 343,130 367,130 392,118 416,130 441,130 465,130 490,130 514,130 539,130 563,130 588,128 612,130 637,130 661,130 686,130 710,130 735,130 760,130\"/></svg>",
+                  "text/plain": "[image/svg+xml 512 chars]"
+                },
+                "execution_count": 4,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "8f1772e8245921f1edf390bf11f63b0edebc63e1e5d6058fdc80894760a0b9d4",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "signallab-audio",
+          "duration_s": 0.122,
+          "error": null,
+          "index": 6,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "audio/wav": "UklGRqQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYAAAABg8JgYMiBHJdAHBwbyAFj5YPCoBg7/+fnw2Lnazt9o52DwmBgyIEcl0AcHBvIAWPlg8KgGDv/5+fDYudrO32jnYPCYGDIgRyXQBwcG8gBY+WDwqAYO//n58Ni52s7faOdg8JgYMiBHJdAHBwbyAFj5YPCoBg7/+fnw2Lnazt9o5w==",
+                  "text/html": "<audio controls preload=\"metadata\" src=\"data:audio/wav;base64,UklGRqQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYAAAABg8JgYMiBHJdAHBwbyAFj5YPCoBg7/+fnw2Lnazt9o52DwmBgyIEcl0AcHBvIAWPlg8KgGDv/5+fDYudrO32jnYPCYGDIgRyXQBwcG8gBY+WDwqAYO//n58Ni52s7faOdg8JgYMiBHJdAHBwbyAFj5YPCoBg7/+fnw2Lnazt9o5w==\"></audio>",
+                  "text/plain": "[audio/wav 8000Hz 64 samples]"
+                },
+                "execution_count": 5,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "0d3536abca5e561fab403e18248045c4e40f6025d17047f7439a95a477d49009",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 5,
+        "skipped": 0
+      },
+      "display_name": "Soil (canonical typed execution)",
+      "finished_at": "2026-12-11T11:07:31+00:00",
+      "journal_meta": {
+        "audio": "generated WAV via existing audio helpers",
+        "fft": "bounded 64-point radix-2 in Soil",
+        "interactive_controls": "none claimed",
+        "kernel": "soil",
+        "mode": "native-signal-demo",
+        "name": "signal-lab"
+      },
+      "kernel": "soil",
+      "kernel_start_s": 0.493,
+      "path": "workbench/SignalLab.ipynb",
+      "sha256": "0ec6ab8b269b81226fe651fdce2e36ddc36067ca3632dc542f9ae842a0355758",
+      "size": 17255,
+      "started_at": "2026-12-11T11:07:28+00:00",
+      "status": "passed"
+    }
+  ],
+  "root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+  "runtime": {
+    "jupyter_client": "8.10.0",
+    "kernelspecs": [
+      "loam-dev",
+      "loam-staging",
+      "python3",
+      "soil",
+      "soil-dev-binding",
+      "soil-fallback",
+      "soil-live-dev",
+      "soil-live-image",
+      "soil-mu-gallery",
+      "soil-mu-gallery-v2",
+      "soil-mu-preview",
+      "soil-named",
+      "soil-records-readonly",
+      "soil-scrum-readonly",
+      "soil-twenty-pipeline",
+      "soil-wt-binding"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "schema": "soil.journals.qualification.v1",
+  "started_at": "2026-12-11T11:07:25+00:00",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "invalid": 0,
+    "passed": 2
+  }
+}

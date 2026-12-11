@@ -1,0 +1,13 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+(defpackage "math-lib" (:export "double" "mean"))
+(in-package "math-lib")
+
+;;; Return twice X.
+(defun double (x)
+  "Double X. Example: (math-lib:double 21) => 42."
+  (* x 2))
+
+;;; Return the arithmetic mean of a non-empty list.
+(defun mean (xs)
+  "Mean of XS. Example: (math-lib:mean (list 2 4 6)) => 4."
+  (/ (reduce + 0 xs) (length xs)))

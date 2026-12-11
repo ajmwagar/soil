@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Doctests for package math. These are executable examples from the API docs.
+(defun test/sum () (= (math:sum (list 1 2 3)) 6))
+(defun test/mean () (= (math:mean (list 2 4 6)) 4))
+(defun test/rms () (= (math:rms (list 1 -1)) 1))
+(defun test/signal-spec ()
+  (string? (math:signal-spec 100 2)))

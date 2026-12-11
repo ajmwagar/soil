@@ -1,0 +1,64 @@
+// Bounded symbolic math capability.
+//
+// The host adapter is a Wasm component; the C++ SymEngine implementation is a
+// native sidecar behind loam:plugin/ipc. All inputs are validated and every
+// operation carries explicit byte/term/time limits. Exact symbolic results are
+// returned as text with precision=exact; numeric evaluation and sampling are
+// precision=approximate.
+package fpl:symbolic@0.1.0;
+
+interface math {
+  enum error {
+    denied,
+    invalid,
+    unsupported,
+    limits-exceeded,
+    unavailable,
+    timeout,
+    io,
+  }
+
+  enum precision {
+    exact,
+    approximate,
+  }
+
+  record limits {
+    max-expression-bytes: u32,
+    max-result-bytes: u32,
+    max-terms: u32,
+    timeout-ms: u32,
+  }
+
+  record assignment {
+    name: string,
+    value: f64,
+  }
+
+  record outcome {
+    expression: string,
+    latex: option<string>,
+    precision: precision,
+    numeric: option<f64>,
+  }
+
+  record point {
+    x: f64,
+    y: f64,
+  }
+
+  derivative: func(expression: string, variable: string, limits: limits) -> result<outcome, error>;
+  simplify: func(expression: string, limits: limits) -> result<outcome, error>;
+  substitute: func(expression: string, variable: string, replacement: string, limits: limits) -> result<outcome, error>;
+  evaluate: func(expression: string, assignments: list<assignment>, limits: limits) -> result<outcome, error>;
+  sample: func(expression: string, variable: string, start: f64, end: f64, count: u32, limits: limits) -> result<list<point>, error>;
+}
+
+world plugin {
+  import loam:plugin/ipc@0.1.0;
+  export math;
+}
+
+world host {
+  import math;
+}

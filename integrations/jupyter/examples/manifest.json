@@ -1,0 +1,41 @@
+{
+  "schema": "soil.jupyter.examples.v1",
+  "version": "1.0.0",
+  "notebook": "soil-core-v1.ipynb",
+  "kernel": "soil",
+  "requires": {
+    "kernel": "soil",
+    "canonical_modules": [
+      "core/repl.soil",
+      "tools/devex/presentation.soil",
+      "tools/devex/audio.soil"
+    ],
+    "host_capabilities": [],
+    "vfs": false,
+    "loam": false,
+    "mcp": false,
+    "network": false
+  },
+  "expected": {
+    "1": {"status": "ok", "mime": ["text/plain"], "text_plain": "nil"},
+    "2": {"status": "ok", "mime": ["text/plain"], "text_plain": "49"},
+    "3": {"status": "ok", "mime": ["text/plain"], "text_plain": "nil"},
+    "4": {"status": "ok", "mime": ["text/plain"], "text_plain": "(if (not true) 1 2)"},
+    "5": {
+      "status": "ok",
+      "mime": ["text/html", "text/plain"],
+      "html_contains": ["<table", "unknown form or function", "missing"]
+    },
+    "6": {
+      "status": "ok",
+      "mime": ["application/json", "text/plain"],
+      "json": {"kind": "eval"},
+      "json_message_contains": "missing"
+    },
+    "7": {
+      "status": "ok",
+      "mime": ["image/svg+xml", "text/plain"],
+      "text_contains": "image/svg+xml"
+    }
+  }
+}

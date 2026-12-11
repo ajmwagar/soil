@@ -1,0 +1,5 @@
+(tend
+  (version 1)
+  (members "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/mu_api.soil")
+  (dependency "journals-runtime@1.0.0"
+    (path "integrations/jupyter/journals/packages/runtime")))

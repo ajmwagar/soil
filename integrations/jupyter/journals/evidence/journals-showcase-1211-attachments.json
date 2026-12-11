@@ -1,0 +1,211 @@
+{
+  "attachments": [
+    {
+      "caption": "Before: MuGallery blank WebGPU marks, SVG bars only",
+      "content_id": "blake3:d1cbfba3b6a46bcf88a00f7f72f626dac124bf37953be61ff0817ed326a41d71",
+      "dimensions": {
+        "height": 1000,
+        "width": 1600
+      },
+      "id": "before_mu_gallery",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/before-mu-gallery.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:28:13Z",
+        "renderer": "MuWebGpuPresent before-state",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "6833ac330a4ff0307fd48e258f8905726c8708bc482e6fdf76acd4585893b1ce",
+      "size": 155337
+    },
+    {
+      "caption": "After: MuGallery canonical SVG-first renderer, light theme",
+      "content_id": "blake3:d55281705fdbf086b918ccbb2625cda1f14ab6303ed395378bec30148aac76b8",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "after_mu_gallery_light",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-light.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-light.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "c0d309c0b1724ac58c83d74b7651c9bb0028e3f001b2d81612aad91c06470a00",
+      "size": 164218
+    },
+    {
+      "caption": "After: MuGallery canonical SVG-first renderer, dark theme",
+      "content_id": "blake3:532a04778654af4a54a124853ee48f9cae57e44acd7afcef42b41d568e6c7d46",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "after_mu_gallery_dark",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-dark.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-dark.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "da00faad8b0c5e273545690f59fe238329204bb8ecc25f86c2d5732c7b80d8db",
+      "size": 167169
+    },
+    {
+      "caption": "After: MuGallery linked table, 160 scatter rows",
+      "content_id": "blake3:e5f9ea0bc26d824015a57c86b39d76be24b8f2df9bf6e5eeff67d56fdf81266e",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "after_mu_gallery_table",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-table.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-table.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "501b7fa282e99f3a684733739bd5efd6abc4be2b11b72932343913fbfe7d6fa5",
+      "size": 120957
+    },
+    {
+      "caption": "After: MuGallery 244 px card in 360 px narrow viewport",
+      "content_id": "blake3:fb2c3b0c94852885b92ed2c858181dfd977f4615cbad03be4574246d22537e45",
+      "dimensions": {
+        "height": 226,
+        "width": 244
+      },
+      "id": "after_mu_gallery_narrow",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-narrow.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-narrow.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "79b4fbeb018694689b1696e529517d60488afbf2ce644d1231e200774271b082",
+      "size": 15470
+    },
+    {
+      "caption": "After: MuGallery SVG bar card",
+      "content_id": "blake3:a7ccf44d73960c9579986a1b40a15bc986cbe9637e045510053180f3fb7ade91",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "after_mu_gallery_bars",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-bars.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-bars.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "1a429576c9fcfe45b335c4be2e1a6efca5965b50e12b4a3406d14e8a3dca7496",
+      "size": 95921
+    },
+    {
+      "caption": "After: MuGallery sampled function card",
+      "content_id": "blake3:772127457ac4f31360c15899261beefed5f309a529bc1369c553d9860963f4f1",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "after_mu_gallery_function",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/after-mu-gallery-function.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:48:34Z",
+        "renderer": "MuPresent 0.3.0 SVG-first",
+        "source": "integrations/jupyter/journals/evidence/mu-gallery-1211-function.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "acd45cffd95536b799e1a54faa9139343523f0b021c574dd4b857ca90799cf6f",
+      "size": 143838
+    },
+    {
+      "caption": "Getting Started / Start Here on the authenticated Jupyter host",
+      "content_id": "blake3:689d2b11004614b37c292191b6c985373b081a6cd20012387a45166d91000181",
+      "dimensions": {
+        "height": 1000,
+        "width": 1600
+      },
+      "id": "getting_started",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/getting-started.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:28:13Z",
+        "renderer": "JupyterLab",
+        "source": "integrations/jupyter/journals/evidence/getting-started.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "a96d61af180ce02e23a8a6905c4059dc6d5453d3e8e0e3a719afbb60f25e0954",
+      "size": 149523
+    },
+    {
+      "caption": "Workbench and navigation tree on the authenticated Jupyter host",
+      "content_id": "blake3:c665caeb76611a5e770abef61e71194cb43aaf6aca0c029a9438a6a62fa3a51b",
+      "dimensions": {
+        "height": 1000,
+        "width": 1600
+      },
+      "id": "workbench",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/workbench.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:28:13Z",
+        "renderer": "JupyterLab",
+        "source": "integrations/jupyter/journals/evidence/workspace-tree.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "749ea13b6b4231c4ae951718112673edb839ad3bef1e20fc6453fe49139be1b0",
+      "size": 211734
+    },
+    {
+      "caption": "FplScrum read-only Marbles report on the authenticated Jupyter host",
+      "content_id": "blake3:3df09690796139854ceefb9bfdbd7001338e6df0c0cbf750c42d61eff8d34235",
+      "dimensions": {
+        "height": 1000,
+        "width": 1600
+      },
+      "id": "fpl_scrum",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-showcase-1211/fpl-scrum.png",
+      "provenance": {
+        "captured_at": "2026-12-11T00:28:13Z",
+        "renderer": "JupyterLab",
+        "source": "integrations/jupyter/journals/evidence/fpl-scrum.png",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "322c36d45cb7a8935d49f28febbc58a0c48c44c205c60a78aedce2df55e5f9a8",
+      "size": 180666
+    }
+  ],
+  "created_at": "2026-12-11T09:30:00Z",
+  "desktop": "fpl",
+  "note": "Actual before/after Mu and Jupyter screenshots; no generated mockups. All paths are vfs_get-eligible declared transcript attachments.",
+  "principal": "avery@fpl.dev",
+  "schema": "mycelium.transcript.attachments.v1",
+  "session_id": "journals-showcase-1211",
+  "shared": true
+}

@@ -159,12 +159,34 @@
          (= (length (field plan :files)) 5)
          (= (field (first (field plan :files)) :path) "demo/tend.soil"))))
 
+(defun test/tend-sha256 ()
+  (and (= (sha256 "") "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
+       (= (sha256 "abc") "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
+
+(defun test/tend-sha256-cross-check ()
+  (let ((block "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"))
+    (and (= (sha256 "") (sha/pure-sha256 ""))
+         (= (sha256 "abc") (sha/pure-sha256 "abc"))
+         (= (sha256 block) (sha/pure-sha256 block)))))
+
+(defun test/tend-context-safe-path ()
+  (and (tend/context-safe-path? "lib/a.soil")
+       (tend/context-safe-path? "./lib/a.soil")
+       (not (tend/context-safe-path? "../a.soil"))
+       (not (tend/context-safe-path? "lib/../a.soil"))
+       (not (tend/context-safe-path? "/tmp/a.soil"))
+       (not (tend/context-safe-path? ""))))
+
+(defun test/tend-lock-name-version ()
+  (and (= (tend/lock-name-part "math-lib@2.0.0") "math-lib")
+       (= (tend/lock-version-part "math-lib@2.0.0") "2.0.0")
+       (= (tend/lock-version-part "math-lib") "unversioned")))
+
 (defun test/tend-init-library-plan ()
   (let ((plan (tend/init-plan "library" "demo-lib")))
     (and (= (field plan :root) "demo-lib")
          (= (field (first (field plan :files)) :path) "demo-lib/tend.soil")
          (string-contains? (field (first (field plan :files)) :text) "lib/*.soil"))))
-
 (defun test/tend-init-workspace-plan ()
   (let ((plan (tend/init-plan "workspace" "unused")))
     (and (= (field plan :root) ".")

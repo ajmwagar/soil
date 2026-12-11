@@ -30,6 +30,12 @@
               (tend/run-project command))
             ((= (field command :name) "build")
               (tend/build (field command :args)))
+            ((= (field command :name) "lock")
+              (tend/lock (field command :args)))
+            ((= (field command :name) "context")
+              (tend/context (field command :args)))
+            ((= (field command :name) "api")
+              (tend/api (field command :args)))
             (else
               (list 'err (str "builtin command execution is not wired yet: "
                               (field command :name)))))))))

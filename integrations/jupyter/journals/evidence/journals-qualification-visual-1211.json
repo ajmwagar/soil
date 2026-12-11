@@ -1,0 +1,823 @@
+{
+  "finished_at": "2026-12-11T10:54:19+00:00",
+  "notebooks": [
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "scrum-run",
+          "duration_s": 1.469,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/html": "<div style=\"font:13px/1.45 ui-sans-serif,system-ui,-apple-system,\"Segoe UI\",sans-serif;color:#1b1b20\"><div style=\"display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 8px\"><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Open at as-of</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">27</div><div style=\"font-size:10px;color:#6b7280\">issues</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Scope added</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">36</div><div style=\"font-size:10px;color:#6b7280\">in window</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Completed</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">9</div><div style=\"font-size:10px;color:#6b7280\">in window</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Reopened</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">0</div><div style=\"font-size:10px;color:#6b7280\">current state</div></div><div style=\"flex:1 1 112px;min-width:112px;padding:9px 10px;border:1px solid #e6e6eb;border-radius:8px;background:#ffffff\"><div style=\"font-size:10.5px;color:#6b7280\">Missing created event</div><div style=\"font-size:23px;font-weight:600;letter-spacing:-.03em;line-height:1.15;color:#1b1b20\">0</div><div style=\"font-size:10px;color:#6b7280\">historical coverage</div></div></div><div style=\"font-size:11px;color:#6b7280;margin:2px 0 10px\">Historical gap: reopen timestamps are not recorded; reopened rows are counted from current status. Missing created events are reported separately.</div><div style=\"flex:0 1 240px;min-width:180px;margin-bottom:10px\"><table style=\"border-collapse:collapse;width:100%;font-size:11.5px\"><caption style=\"caption-side:top;text-align:left;color:#6b7280;font-size:10.5px;padding-bottom:4px\">Grouped by status</caption><thead><tr><th style=\"text-align:left;border-bottom:1px solid #e6e6eb;padding:3px 5px\">group</th><th style=\"text-align:right;border-bottom:1px solid #e6e6eb;padding:3px 5px\">issues</th></tr></thead><tbody><tr><td>open</td><td style=\"text-align:right\">40</td></tr><tr><td>closed</td><td style=\"text-align:right\">38</td></tr><tr><td>review</td><td style=\"text-align:right\">5</td></tr><tr><td>blocked</td><td style=\"text-align:right\">1</td></tr></tbody></table></div><details style=\"margin-top:8px;border-top:1px solid #e6e6eb;padding-top:8px\"><summary style=\"cursor:pointer;color:#6b7280;font-size:11px\">Configuration, provenance, and raw JSON</summary><table style=\"border-collapse:collapse;width:100%;font-size:11px;margin:8px 0\"><tbody><tr><td>book</td><td><code>fpl/avery/marbles</code></td></tr><tr><td>project</td><td><code>mycelium-program</code></td></tr><tr><td>timezone</td><td><code>America/Los_Angeles</code></td></tr><tr><td>start</td><td><code>2026-11-01</code></td></tr><tr><td>end</td><td><code>2026-12-09</code></td></tr><tr><td>as-of</td><td><code>2026-12-08</code></td></tr><tr><td>group by</td><td><code>status</code></td></tr><tr><td>status</td><td><code>all</code></td></tr><tr><td>query</td><td><code>(soil:records/scan &quot;&quot; nil 30000)</code></td></tr><tr><td>input revision</td><td><code>1796986014925</code></td></tr><tr><td>run id</td><td><code>scrum-a862117de76d</code></td></tr></tbody></table><div style=\"font-size:10.5px;color:#6b7280;margin:6px 0\">Coverage: first event 1796536946, last event 1796986014. reopen timestamps are not recorded; reo"
+                },
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796986014925,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            },
+            {
+              "content": {
+                "data": {
+                  "image/png": {
+                    "bytes_b64": 12320,
+                    "mime": "image/png"
+                  }
+                },
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796986014925,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            },
+            {
+              "content": {
+                "data": {
+                  "text/plain": "FPL Scrum \u2014 mycelium-program\nissues 84 \u00b7 open at as-of 27 \u00b7 scope added 36 \u00b7 completed 9 \u00b7 reopened 0 \u00b7 missing created event 0\nas-of 2026-12-08 \u00b7 run scrum-a862117de76d"
+                },
+                "execution_count": 1,
+                "metadata": {
+                  "scrum": {
+                    "input_revision": 1796986014925,
+                    "run_id": "scrum-a862117de76d",
+                    "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79"
+                  }
+                }
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "9dc35ca60a7dfb1e6f8ce2e589e1314a554853214c150063793657a76ba3ce79",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "scrum-clear",
+          "duration_s": 0.003,
+          "error": null,
+          "index": 3,
+          "outputs": [],
+          "reason": null,
+          "source_sha256": "41fc45f72d968d28e5c6b81b3dcc54a45e13df933a441a18c4e5e5c394d81ec8",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 2,
+        "skipped": 0
+      },
+      "display_name": "FPL scrum \u00b7 read-only Marbles",
+      "finished_at": "2026-12-11T10:54:14+00:00",
+      "journal_meta": {
+        "clear_control": "(scrum/clear)",
+        "context": "journals-scrum",
+        "desktop": "fpl",
+        "image": "journals-scrum",
+        "mode": "records-readonly",
+        "name": "journals/fpl-scrum",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/avery/marbles",
+        "run_control": "(scrum/report ...)",
+        "setup_collapsed": true,
+        "wit": "soil:records/scan"
+      },
+      "kernel": "soil-scrum-readonly",
+      "kernel_start_s": 0.653,
+      "path": "workbench/FplScrum.ipynb",
+      "sha256": "48ed2340a8ed82aa958298d338ac1ad1bbf68a4148e062412f11077a108278a7",
+      "size": 57689,
+      "started_at": "2026-12-11T10:54:12+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "first-form",
+          "duration_s": 0.157,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/plain": "3"
+                },
+                "execution_count": 1,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "5d902e222013febe124f169a47ec7be05fc991bea5a79e31cf1ca3368c245f5b",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "first-definition",
+          "duration_s": 0.008,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/plain": "hello, FPL"
+                },
+                "execution_count": 2,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "6c5b14fde5aaf3d1d61ff74d3cf57d12ee9ed8b31651307746a58d4e3056c04c",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "first-presentation",
+          "duration_s": 0.018,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/html": "<table class=\"soil-table\"><thead><tr><th>field</th><th>value</th></tr></thead><tbody><tr><td>kernel</td><td>soil</td></tr><tr><td>mode</td><td>read-only getting started</td></tr><tr><td>next</td><td>LiveImage.ipynb</td></tr></tbody></table>",
+                  "text/plain": "table 2 columns, 3 rows"
+                },
+                "execution_count": 3,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "70bc056750cc2d7a4bf136ad0e25e1149570aea5a68c460e790ab3062d801148",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 3,
+        "skipped": 0
+      },
+      "display_name": "Soil (canonical typed execution)",
+      "finished_at": "2026-12-11T10:54:15+00:00",
+      "journal_meta": {
+        "name": "GettingStarted",
+        "qualification": "safe",
+        "stable": true
+      },
+      "kernel": "soil",
+      "kernel_start_s": 0.601,
+      "path": "workbench/GettingStarted.ipynb",
+      "sha256": "509f2b8b259079c67d28c75592e23a4fdd613e518859937acd0b6a133b283c0f",
+      "size": 4151,
+      "started_at": "2026-12-11T10:54:14+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "line",
+          "duration_s": 0.129,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'line', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#2f6fed', 'name': 'sine', 'points': [[0, 0.0], [1, 2295.0], [2, 4592.0], [3, 6537.999999999999], [4, 8485.0], [5, 9786.0], [6, 11086.0], [7, 11542.0], [8, 12000.0], [9, 11542.0], [10, 11086.0], [11, 9786.0], [12, 8485.0], [13, 6537.999999999999], [14, 4592.0], [15, 2295.0], [16, 0.0], [17, -2295.0], [18, -4592.0], [19, -6537.999999999999], [20, -8485.0], [21, -9786.0], [22, -11086.0], [23, -11542.0], [24, -12000.0], [25, -11542.0], [26, -11086.0], [27, -9786.0], [28, -8485.0], [29, -6537.999999999999], [30, -4592.0], [31, -2295.0], [32, 0.0], [33, 2295.0], [34, 4592.0], [35, 6537.999999999999], [36, 8485.0], [37, 9786.0], [38, 11086.0], [39, 11542.0], [40, 12000.0], [41, 11542.0], [42, 11086.0], [43, 9786.0], [44, 8485.0], [45, 6537.999999999999], [46, 4592.0], [47, 2295.0], [48, 0.0], [49, -2295.0], [50, -4592.0], [51, -6537.999999999999], [52, -8485.0], [53, -9786.0], [54, -11086.0], [55, -11542.0], [56, -12000.0], [57, -11542.0], [58, -11086.0], [59, -9786.0], [60, -8485.0], [61, -6537.999999999999], [62, -4592.0], [63, -2295.0], [64, 0.0], [65, 2295.0], [66, 4592.0], [67, 6537.999999999999], [68, 8485.0], [69, 9786.0], [70, 11086.0], [71, 11542.0], [72, 12000.0], [73, 11542.0], [74, 11086.0], [75, 9786.0], [76, 8485.0], [77, 6537.999999999999], [78, 4592.0], [79, 2295.0], [80, 0.0], [81, -2295.0], [82, -4592.0], [83, -6537.999999999999], [84, -8485.0], [85, -9786.0], [86, -11086.0], [87, -11542.0], [88, -12000.0], [89, -11542.0], [90, -11086.0], [91, -9786.0], [92, -8485.0], [93, -6537.999999999999], [94, -4592.0], [95, -2295.0]]}, {'color': '#d97706', 'name': 'square', 'points': [[0, -12000], [1, 12000], [2, 12000], [3, 12000], [4, 12000], [5, 12000], [6, 12000], [7, 12000], [8, 12000], [9, 12000], [10, 12000], [11, 12000], [12, 12000], [13, 12000], [14, 12000], [15, 12000], [16, -12000], [17, -12000], [18, -12000], [19, -12000], [20, -12000], [21, -12000], [22, -12000], [23, -12000], [24, -12000], [25, -12000], [26, -12000], [27, -12000], [28, -12000], [29, -12000], [30, -12000], [31, -12000], [32, -12000], [33, 12000], [34, 12000], [35, 12000], [36, 12000], [37, 12000], [38, 12000], [39, 12000], [40, 12000], [41, 12000], [42, 12000], [43, 12000], [44, 12000], [45, 12000], [46, 12000], [47, 12000], [48, -12000], [49, -12000], [50, -12000], [51, -12000], [52, -12000], [53, -12000], [54, -12000], [55, -12000], [56, -12000], [57, -12000], [58, -12000], [59, -12000], [60, -12000], [61, -12000], [62, -12000], [63, -12000], [64, -12000], [65, 12000], [66, 12000], [67, 12000], [68, 12000], [69, 12000], [70, 12000], [71, 12000], [72, 12000], [73, 12000], [74, 12000], [75, 12000], [76, 12000], [77, 12000], [78, 12000], [79, 12000], [80, -12000], [81, -12000], [82, -12000], [83, -12000], [84, -12000], [85, -12000], [86, -12000], [87, -12000], [88, -12000], [89, -12000], [90, -12000], [91, -12000], [92, -12000], [93, -12000], [94, -12000], [95, -12000]]}], 'source': 'lib/mu.soil gallery-line; 96 samples per series at 8 kHz; 32 samples per 250 Hz cycle; \u00b112000 PCM', 'title': 'Two signals \u00b7 250 Hz', 'x-label': 'sample (8 kHz)', 'y-label': 'amplitude (PCM)'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '84ff5012967e4be998c9de8d3fa85690', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu line: Two signals \u00b7 250 Hz"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "1462fd4649c7c61c0099f28cf96dbba7c8fc7564dcfb8d2df7448a55cefbbb46",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "1462fd4649c7c61c0099f28cf96dbba7c8fc7564dcfb8d2df7448a55cefbbb46",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "scatter",
+          "duration_s": 0.116,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'scatter', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#0f766e', 'name': 'samples', 'points': [[0, 0], [1, 18], [2, 38], [3, 60], [4, 84], [5, 13], [6, 41], [7, 71], [8, 6], [9, 40], [10, 76], [11, 17], [12, 57], [13, 2], [14, 46], [15, 92], [16, 43], [17, 93], [18, 48], [19, 5], [20, 61], [21, 22], [22, 82], [23, 47], [24, 14], [25, 80], [26, 51], [27, 24], [28, 96], [29, 73], [30, 52], [31, 33], [32, 16], [33, 1], [34, 85], [35, 74], [36, 65], [37, 58], [38, 53], [39, 50], [40, 49], [41, 50], [42, 53], [43, 58], [44, 65], [45, 74], [46, 85], [47, 1], [48, 16], [49, 33], [50, 52], [51, 73], [52, 96], [53, 24], [54, 51], [55, 80], [56, 14], [57, 47], [58, 82], [59, 22], [60, 61], [61, 5], [62, 48], [63, 93], [64, 43], [65, 92], [66, 46], [67, 2], [68, 57], [69, 17], [70, 76], [71, 40], [72, 6], [73, 71], [74, 41], [75, 13], [76, 84], [77, 60], [78, 38], [79, 18], [80, 0], [81, 81], [82, 67], [83, 55], [84, 45], [85, 37], [86, 31], [87, 27], [88, 25], [89, 25], [90, 27], [91, 31], [92, 37], [93, 45], [94, 55], [95, 67], [96, 81], [97, 0], [98, 18], [99, 38], [100, 60], [101, 84], [102, 13], [103, 41], [104, 71], [105, 6], [106, 40], [107, 76], [108, 17], [109, 57], [110, 2], [111, 46], [112, 92], [113, 43], [114, 93], [115, 48], [116, 5], [117, 61], [118, 22], [119, 82], [120, 47], [121, 14], [122, 80], [123, 51], [124, 24], [125, 96], [126, 73], [127, 52], [128, 33], [129, 16], [130, 1], [131, 85], [132, 74], [133, 65], [134, 58], [135, 53], [136, 50], [137, 49], [138, 50], [139, 53], [140, 58], [141, 65], [142, 74], [143, 85], [144, 1], [145, 16], [146, 33], [147, 52], [148, 73], [149, 96], [150, 24], [151, 51], [152, 80], [153, 14], [154, 47], [155, 82], [156, 22], [157, 61], [158, 5], [159, 48]]}], 'source': 'lib/mu.soil gallery-scatter; 160 deterministic synthetic samples; journals-mu image', 'title': 'Linked sample scatter', 'x-label': 'sample', 'y-label': 'value'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '3d0309e701fe42cd8eb712238e8f1628', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu scatter: Linked sample scatter"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "1872907b244077ec5f6ed80c4f9c451c8fb17e3732f57e72b6126e9e720c48a9",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "1872907b244077ec5f6ed80c4f9c451c8fb17e3732f57e72b6126e9e720c48a9",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "bars",
+          "duration_s": 0.097,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'bars', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#7c3aed', 'name': 'issues', 'points': [{'id': 'open', 'label': 'open', 'x': 0, 'y': 554}, {'id': 'review', 'label': 'review', 'x': 1, 'y': 52}, {'id': 'blocked', 'label': 'blocked', 'x': 2, 'y': 16}, {'id': 'progress', 'label': 'in progress', 'x': 3, 'y': 10}, {'id': 'queued', 'label': 'queued', 'x': 4, 'y': 7}, {'id': 'verify', 'label': 'verify', 'x': 5, 'y': 4}, {'id': 'done', 'label': 'done', 'x': 6, 'y': 3}, {'id': 'archive', 'label': 'archive', 'x': 7, 'y': 2}]}], 'source': 'lib/mu.soil gallery-bars; deterministic status fixture; journals-mu image', 'title': 'Status counts', 'x-label': 'status', 'y-label': 'count'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '17c28c9a6feb4e1397c7677989a8899b', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: Status counts"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "0d6ddc9fd959889c4233cb751809dfb1bab068ad363f142549620733ae33b5b0",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "0d6ddc9fd959889c4233cb751809dfb1bab068ad363f142549620733ae33b5b0",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "function",
+          "duration_s": 0.122,
+          "error": null,
+          "index": 4,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'function', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#be123c', 'name': 'signal', 'points': [[-3.2, 0.0], [-3.15, 2295.0], [-3.1, 4592.0], [-3.05, 6537.999999999999], [-3.0, 8485.0], [-2.95, 9786.0], [-2.9, 11086.0], [-2.85, 11542.0], [-2.8, 12000.0], [-2.75, 11542.0], [-2.7, 11086.0], [-2.65, 9786.0], [-2.6, 8485.0], [-2.55, 6537.999999999999], [-2.5, 4592.0], [-2.45, 2295.0], [-2.4, 0.0], [-2.35, -2295.0], [-2.3, -4592.0], [-2.25, -6537.999999999999], [-2.2, -8485.0], [-2.15, -9786.0], [-2.1, -11086.0], [-2.05, -11542.0], [-2.0, -12000.0], [-1.95, -11542.0], [-1.9, -11086.0], [-1.85, -9786.0], [-1.8, -8485.0], [-1.75, -6537.999999999999], [-1.7, -4592.0], [-1.65, -2295.0], [-1.6, 0.0], [-1.55, 2295.0], [-1.5, 4592.0], [-1.45, 6537.999999999999], [-1.4, 8485.0], [-1.35, 9786.0], [-1.3, 11086.0], [-1.25, 11542.0], [-1.2, 12000.0], [-1.15, 11542.0], [-1.1, 11086.0], [-1.05, 9786.0], [-1.0, 8485.0], [-0.95, 6537.999999999999], [-0.9, 4592.0], [-0.85, 2295.0], [-0.8, 0.0], [-0.75, -2295.0], [-0.7, -4592.0], [-0.65, -6537.999999999999], [-0.6, -8485.0], [-0.55, -9786.0], [-0.5, -11086.0], [-0.45, -11542.0], [-0.4, -12000.0], [-0.35, -11542.0], [-0.3, -11086.0], [-0.25, -9786.0], [-0.2, -8485.0], [-0.15, -6537.999999999999], [-0.1, -4592.0], [-0.05, -2295.0], [0.0, 0.0], [0.05, 2295.0], [0.1, 4592.0], [0.15, 6537.999999999999], [0.2, 8485.0], [0.25, 9786.0], [0.3, 11086.0], [0.35, 11542.0], [0.4, 12000.0], [0.45, 11542.0], [0.5, 11086.0], [0.55, 9786.0], [0.6, 8485.0], [0.65, 6537.999999999999], [0.7, 4592.0], [0.75, 2295.0], [0.8, 0.0], [0.85, -2295.0], [0.9, -4592.0], [0.95, -6537.999999999999], [1.0, -8485.0], [1.05, -9786.0], [1.1, -11086.0], [1.15, -11542.0], [1.2, -12000.0], [1.25, -11542.0], [1.3, -11086.0], [1.35, -9786.0], [1.4, -8485.0], [1.45, -6537.999999999999], [1.5, -4592.0], [1.55, -2295.0], [1.6, 0.0], [1.65, 2295.0], [1.7, 4592.0], [1.75, 6537.999999999999], [1.8, 8485.0], [1.85, 9786.0], [1.9, 11086.0], [1.95, 11542.0], [2.0, 12000.0], [2.05, 11542.0], [2.1, 11086.0], [2.15, 9786.0], [2.2, 8485.0], [2.25, 6537.999999999999], [2.3, 4592.0], [2.35, 2295.0], [2.4, 0.0], [2.45, -2295.0], [2.5, -4592.0], [2.55, -6537.999999999999], [2.6, -8485.0], [2.65, -9786.0], [2.7, -11086.0], [2.75, -11542.0], [2.8, -12000.0], [2.85, -11542.0], [2.9, -11086.0], [2.95, -9786.0], [3.0, -8485.0], [3.05, -6537.999999999999], [3.1, -4592.0], [3.15, -2295.0]]}], 'source': 'lib/mu.soil gallery-function; 128 samples at 8 kHz; 32 samples per 250 Hz cycle', 'title': 'Sampled sine \u00b7 250 Hz', 'x-label': 'time (samples)', 'y-label': 'amplitude (PCM)'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'c75f9e74bee24712852a57ab0fd93599', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu function: Sampled sine \u00b7 250 Hz"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "e22cdd58ba7a64e79c33a18ec4aec8c25b7b22f1aca4ac4c6654aa9f6b129b28",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "e22cdd58ba7a64e79c33a18ec4aec8c25b7b22f1aca4ac4c6654aa9f6b129b28",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      },
+      "display_name": "Soil Mu gallery \u00b7 canonical Present",
+      "finished_at": "2026-12-11T10:54:16+00:00",
+      "journal_meta": {
+        "image": "journals-mu",
+        "interaction": [
+          "x-domain-wheel-zoom",
+          "horizontal-drag-pan",
+          "keyboard-pan-zoom",
+          "touch-pinch-x",
+          "hover-crosshair",
+          "click-selection",
+          "chart-table-toggle",
+          "csv-json-export",
+          "svg-png-export",
+          "auto-scale-y-menu",
+          "scatter-xy-menu-opt-in",
+          "bars-no-continuous-zoom"
+        ],
+        "kinds": [
+          "line",
+          "scatter",
+          "bars",
+          "function"
+        ],
+        "library": "lib/mu.soil",
+        "mode": "mu-gallery",
+        "name": "MuGallery",
+        "renderer": "MuPresent 0.4.0",
+        "renderer_contract": "SVG first paint; WebGPU not used",
+        "setup_collapsed": true,
+        "themes": [
+          "light",
+          "dark"
+        ]
+      },
+      "kernel": "soil-mu-gallery",
+      "kernel_start_s": 0.701,
+      "path": "workbench/MuGallery.ipynb",
+      "sha256": "229c943d24f013866b622f5c333777ae8d83ad371d7c7accb1db26b85eef3260",
+      "size": 205841,
+      "started_at": "2026-12-11T10:54:15+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "mu-function",
+          "duration_s": 0.092,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'function', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'signal', 'points': [{'x': 0, 'y': 0}, {'x': 1, 'y': 52}, {'x': 2, 'y': 108}, {'x': 3, 'y': 162}, {'x': 4, 'y': 218}, {'x': 5, 'y': 272}, {'x': 6, 'y': 328}, {'x': 7, 'y': 384}, {'x': 8, 'y': 438}, {'x': 9, 'y': 494}, {'x': 10, 'y': 548}, {'x': 11, 'y': 604}, {'x': 12, 'y': 660}, {'x': 13, 'y': 714}, {'x': 14, 'y': 770}, {'x': 15, 'y': 824}, {'x': 16, 'y': 880}, {'x': 17, 'y': 936}, {'x': 18, 'y': 990}, {'x': 19, 'y': 1046}, {'x': 20, 'y': 1100}, {'x': 21, 'y': 1156}, {'x': 22, 'y': 1212}, {'x': 23, 'y': 1266}, {'x': 24, 'y': 1322}, {'x': 25, 'y': 1376}, {'x': 26, 'y': 1432}, {'x': 27, 'y': 1484}, {'x': 28, 'y': 1540}, {'x': 29, 'y': 1596}, {'x': 30, 'y': 1650}, {'x': 31, 'y': 1706}]}], 'table': [{'label': 'sample 0', 'x': 0, 'y': 0}, {'label': 'sample 1', 'x': 1, 'y': 52}, {'label': 'sample 2', 'x': 2, 'y': 108}, {'label': 'sample 3', 'x': 3, 'y': 162}, {'label': 'sample 4', 'x': 4, 'y': 218}, {'label': 'sample 5', 'x': 5, 'y': 272}, {'label': 'sample 6', 'x': 6, 'y': 328}, {'label': 'sample 7', 'x': 7, 'y': 384}], 'title': 'Function / sine', 'x-label': 'sample', 'y-label': 'amplitude'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '59eebfbd57084055883540eca3dbdab3', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu function: Function / sine"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "d7d07a4e848b4a56dea983269bc28a1e2c35e31a0a29eeda45c142384e8d41b6",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "d7d07a4e848b4a56dea983269bc28a1e2c35e31a0a29eeda45c142384e8d41b6",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-series",
+          "duration_s": 0.096,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'series', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'sine', 'points': [{'x': 0, 'y': 0}, {'x': 1, 'y': 52}, {'x': 2, 'y': 108}, {'x': 3, 'y': 162}, {'x': 4, 'y': 218}, {'x': 5, 'y': 272}, {'x': 6, 'y': 328}, {'x': 7, 'y': 384}, {'x': 8, 'y': 438}, {'x': 9, 'y': 494}, {'x': 10, 'y': 548}, {'x': 11, 'y': 604}, {'x': 12, 'y': 660}, {'x': 13, 'y': 714}, {'x': 14, 'y': 770}, {'x': 15, 'y': 824}]}, {'name': 'square', 'points': [{'x': 0, 'y': -1}, {'x': 1, 'y': 1}, {'x': 2, 'y': 1}, {'x': 3, 'y': 1}, {'x': 4, 'y': 1}, {'x': 5, 'y': 1}, {'x': 6, 'y': 1}, {'x': 7, 'y': 1}, {'x': 8, 'y': 1}, {'x': 9, 'y': 1}, {'x': 10, 'y': 1}, {'x': 11, 'y': 1}, {'x': 12, 'y': 1}, {'x': 13, 'y': 1}, {'x': 14, 'y': 1}, {'x': 15, 'y': 1}]}], 'title': 'Two series', 'x-label': 'sample', 'y-label': 'value'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'e4059c19d5bd4c9a919e9322fb59a0e3', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu series: Two series"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "c6edccf749ca88ee484d427d31ba8064c794151923963bcffb0624e3b382939c",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "c6edccf749ca88ee484d427d31ba8064c794151923963bcffb0624e3b382939c",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-scatter",
+          "duration_s": 0.097,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'scatter', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'points', 'points': [{'group': 'A', 'label': 'alpha', 'x': 1, 'y': 2}, {'group': 'A', 'label': 'beta', 'x': 2, 'y': 4}, {'group': 'B', 'label': 'gamma', 'x': 3, 'y': 3}, {'group': 'B', 'label': 'delta', 'x': 5, 'y': 7}, {'group': 'C', 'label': 'epsilon', 'x': 7, 'y': 5}]}], 'table': [{'group': 'A', 'label': 'alpha', 'x': 1, 'y': 2}, {'group': 'A', 'label': 'beta', 'x': 2, 'y': 4}, {'group': 'B', 'label': 'gamma', 'x': 3, 'y': 3}, {'group': 'B', 'label': 'delta', 'x': 5, 'y': 7}, {'group': 'C', 'label': 'epsilon', 'x': 7, 'y': 5}], 'title': 'Linked scatter', 'x-label': 'x', 'y-label': 'y'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '4ca2f6f028f54094a089f33460d556c2', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu scatter: Linked scatter"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "ee1ed756945bc6c31aef03b7b880a3fea82698f81764e925c80a7d3e6dc8c955",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "ee1ed756945bc6c31aef03b7b880a3fea82698f81764e925c80a7d3e6dc8c955",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-bars",
+          "duration_s": 0.097,
+          "error": null,
+          "index": 4,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'bars', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'counts', 'points': [{'label': 'open', 'x': 0, 'y': 3}, {'label': 'review', 'x': 1, 'y': 5}, {'label': 'closed', 'x': 2, 'y': 2}]}], 'title': 'Bars', 'x-label': 'category', 'y-label': 'count'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '909931fe043647f1a053b928f097d71b', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: Bars"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "34266f2d7c174f24852151a9f8fc69e6e631ba2169804aa1f7da8590b1dc0fb9",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "34266f2d7c174f24852151a9f8fc69e6e631ba2169804aa1f7da8590b1dc0fb9",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      },
+      "display_name": "Soil Mu gallery \u00b7 canonical Present",
+      "finished_at": "2026-12-11T10:54:17+00:00",
+      "journal_meta": {
+        "image": "journals-mu",
+        "interaction": [
+          "hover",
+          "click-selection",
+          "zoom",
+          "pan",
+          "reset",
+          "export"
+        ],
+        "library": "lib/mu.soil",
+        "mode": "mu-gallery",
+        "name": "journals/mu-preview",
+        "renderer": "MuPresent 0.4.0",
+        "setup_collapsed": true,
+        "unsupported": [
+          "heatmap",
+          "contour",
+          "native-mu-wit"
+        ]
+      },
+      "kernel": "soil-mu-gallery",
+      "kernel_start_s": 0.535,
+      "path": "workbench/MuPreview.ipynb",
+      "sha256": "5b061d5bd0ec94ced47c350d6e9a91c6c45eba6cc700a61f387725586494c5b4",
+      "size": 158327,
+      "started_at": "2026-12-11T10:54:16+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "records-scan",
+          "duration_s": 0.021,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'image': {'ok': False, 'error': 'loamd: connect to /home/ajmwagar/tmp/loam-records-1209/loamd.sock: Connection refused (os error 111)'}, 'book': 'fpl/dev/journals', 'collection': 'journals.measure', 'limit': 3, 'query': '(soil:records/scan \"journals.measure\" nil 3)', 'page': {'entries': [{'body': [123, 34, 109, 101, 116, 114, 105, 99, 34, 58, 34, 108, 97, 116, 101, 110, 99, 121, 95, 109, 115, 34, 44, 34, 118, 97, 108, 117, 101, 34, 58, 49, 50, 125], 'deleted': False, 'key': {'collection': 'journals.measure', 'id': 'm1'}, 'origin': '6f2631b2-805b-41e5-bc83-fc682940beb3', 'revision': 1796765795424, 'schema': 'journals.measure@1', 'updated-at-ms': 1796765795424}, {'body': [123, 34, 109, 101, 116, 114, 105, 99, 34, 58, 34, 108, 97, 116, 101, 110, 99, 121, 95, 109, 115, 34, 44, 34, 118, 97, 108, 117, 101, 34, 58, 49, 56, 125], 'deleted': False, 'key': {'collection': 'journals.measure', 'id': 'm2'}, 'origin': '6f2631b2-805b-41e5-bc83-fc682940beb3', 'revision': 1796765795425, 'schema': 'journals.measure@1', 'updated-at-ms': 1796765795425}, {'body': [123, 34, 109, 101, 116, 114, 105, 99, 34, 58, 34, 108, 97, 116, 101, 110, 99, 121, 95, 109, 115, 34, 44, 34, 118, 97, 108, 117, 101, 34, 58, 50, 52, 125], 'deleted': False, 'key': {'collection': 'journals.measure', 'id': 'm3'}, 'origin': '6f2631b2-805b-41e5-bc83-fc682940beb3', 'revision': 1796765795427, 'schema': 'journals.measure@1', 'updated-at-ms': 1796765795427}], 'next': None}}",
+                  "image/svg+xml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"520\" height=\"140\"><text x=\"12\" y=\"18\" font-size=\"12\">journals.measure values</text><rect x=\"12.0\" y=\"65\" width=\"165.3\" height=\"45\" fill=\"#3b82f6\"/><rect x=\"185.3\" y=\"43\" width=\"165.3\" height=\"67\" fill=\"#3b82f6\"/><rect x=\"358.7\" y=\"20\" width=\"165.3\" height=\"90\" fill=\"#3b82f6\"/></svg>",
+                  "text/html": "<table><thead><tr><th>id</th><th>revision</th><th>updated</th><th>metric</th><th>value</th></tr></thead><tbody><tr><td>m1</td><td>1796765795424</td><td>1796765795424</td><td>latency_ms</td><td>12</td></tr><tr><td>m2</td><td>1796765795425</td><td>1796765795425</td><td>latency_ms</td><td>18</td></tr><tr><td>m3</td><td>1796765795427</td><td>1796765795427</td><td>latency_ms</td><td>24</td></tr></tbody></table>",
+                  "text/plain": "{\n  \"book\": \"fpl/dev/journals\",\n  \"collection\": \"journals.measure\",\n  \"image\": {\n    \"error\": \"loamd: connect to /home/ajmwagar/tmp/loam-records-1209/loamd.sock: Connection refused (os error 111)\",\n    \"ok\": false\n  },\n  \"limit\": 3,\n  \"page\": {\n    \"entries\": [\n      {\n        \"body\": [\n          123,\n          34,\n          109,\n          101,\n          116,\n          114,\n          105,\n          99,\n          34,\n          58,\n          34,\n          108,\n          97,\n          116,\n          101,\n          110,\n          99,\n          121,\n          95,\n          109,\n          115,\n          34,\n          44,\n          34,\n          118,\n          97,\n          108,\n          117,\n          101,\n          34,\n          58,\n          49,\n          50,\n          125\n        ],\n        \"deleted\": false,\n        \"key\": {\n          \"collection\": \"journals.measure\",\n          \"id\": \"m1\"\n        },\n        \"origin\": \"6f2631b2-805b-41e5-bc83-fc682940beb3\",\n        \"revision\": 1796765795424,\n        \"schema\": \"journals.measure@1\",\n        \"updated-at-ms\": 1796765795424\n      },\n      {\n        \"body\": [\n          123,\n          34,\n          109,\n          101,\n          116,\n          114,\n          105,\n          99,\n          34,\n          58,\n          34,\n          108,\n          97,\n          116,\n          101,\n          110,\n          99,\n          121,\n          95,\n          109,\n          115,\n          34,\n          44,\n          34,\n          118,\n          97,\n          108,\n          117,\n          101,\n          34,\n          58,\n          49,\n          56,\n          125\n        ],\n        \"deleted\": false,\n        \"key\": {\n          \"collection\": \"journals.measure\",\n          \"id\": \"m2\"\n        },\n        \"origin\": \"6f2631b2-805b-41e5-bc83-fc682940beb3\",\n        \"revision\": 1796765795425,\n        \"schema\": \"journals.measure@1\",\n        \"updated-at-ms\": 1796765795425\n      },\n      {\n        \"body\": [\n          123,\n          34,\n          109,\n          101,\n          116,\n          114,\n          105,\n          99,\n          34,\n          58,\n          34,\n          108,\n          97,\n          116,\n          101,\n          110,\n          99,\n          121,\n          95,\n          109,\n          115,\n          34,\n          44,\n          34,\n          118,\n          97,\n          108,\n          117,\n          101,\n          34,\n          58,\n          50,\n          52,\n          125\n        ],\n        \"deleted\": false,\n        \"key\": {\n          \"collection\": \"journals.measure\",\n          \"id\": \"m3\"\n        },\n        \"origin\": \"6f2631b2-805b-41e5-bc83-fc682940beb3\",\n        \"revision\": 1796765795427,\n        \"schema\": \"journals.measure@1\",\n        \"updated-at-ms\": 1796765795427\n      }\n    ],\n    \"next\": null\n  },\n  \"query\": \"(soil:records/scan \\\"journals.measure\\\" nil 3)\"\n}"
+                },
+                "execution_count": 1,
+                "metadata": {
+                  "records_readonly": {
+                    "book": "fpl/dev/journals",
+                    "collection": "journals.measure",
+                    "image": "journals-records"
+                  }
+                }
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "59827f6123b9bb711f918ec8a597d777178287ada57bb62906944b6ab53c4fde",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "records-write-denied",
+          "duration_s": 0.002,
+          "error": {
+            "ename": "RecordsWriteDenied",
+            "evalue": "records write is denied: this Journal handle is read-only",
+            "traceback": [
+              "records write is denied: this Journal handle is read-only"
+            ]
+          },
+          "expected_error": "documented read-only write refusal",
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "ename": "RecordsWriteDenied",
+                "evalue": "records write is denied: this Journal handle is read-only",
+                "traceback": [
+                  "records write is denied: this Journal handle is read-only"
+                ]
+              },
+              "msg_type": "error"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "23b9a3d1f3a3440d333af6d96538d70273f1106c164894edca62af52710bf3c7",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "records-cross-read-denied",
+          "duration_s": 0.002,
+          "error": {
+            "ename": "RecordsReadDenied",
+            "evalue": "collection 'personal.avery.mail.message' is not authorized for this Desktop/principal",
+            "traceback": [
+              "collection 'personal.avery.mail.message' is not authorized for this Desktop/principal"
+            ]
+          },
+          "expected_error": "documented ACL cross-Desktop refusal",
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "ename": "RecordsReadDenied",
+                "evalue": "collection 'personal.avery.mail.message' is not authorized for this Desktop/principal",
+                "traceback": [
+                  "collection 'personal.avery.mail.message' is not authorized for this Desktop/principal"
+                ]
+              },
+              "msg_type": "error"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "bd23a38a317d89f538d2fdd72a61de10e1e2872d1992c0c6609fd5cc3c91a083",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 3,
+        "skipped": 0
+      },
+      "display_name": "Soil records \u00b7 read-only fixture",
+      "finished_at": "2026-12-11T10:54:18+00:00",
+      "journal_meta": {
+        "collection": "journals.measure",
+        "context": "journals-records",
+        "desktop": "fpl",
+        "fixture": true,
+        "image": "journals-records",
+        "mode": "records-readonly",
+        "name": "journals/records-readonly",
+        "principal": "avery@fpl.dev",
+        "records_book": "fpl/dev/journals",
+        "setup_collapsed": true,
+        "wit": "soil:records/scan"
+      },
+      "kernel": "soil-records-readonly",
+      "kernel_start_s": 0.486,
+      "path": "workbench/RecordsReadonly.ipynb",
+      "sha256": "19a71332ec36671c36f4301113c8a5bf6846ab29ac7fc1d976d05bc2e6faf12d",
+      "size": 14050,
+      "started_at": "2026-12-11T10:54:17+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "showcase-signal",
+          "duration_s": 0.156,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "image/svg+xml": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"640\" height=\"180\" viewBox=\"0 0 640 180\"><rect width=\"640\" height=\"180\" fill=\"#f8fafc\"/><line x1=\"0\" y1=\"90\" x2=\"640\" y2=\"90\" stroke=\"#cbd5e1\"/><polyline fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" points=\"0,90 10,60 20,34 30,14 40,4 50,3 60,13 71,32 81,57 91,88 101,117 111,144 121,164 132,176 142,177 152,169 162,151 172,125 182,95 193,66 203,39 213,18 223,5 233,2 243,10 253,27 264,53 274,82 284,112 294,139 304,161 314,175 325,178 335,172 345,155 355,130 365,101 375,71 386,43 396,21 406,6 416,1 426,7 436,24 446,48 457,77 467,106 477,134 487,158 497,173 507,180 518,173 528,158 538,134 548,106 558,77 568,48 579,24 589,7 599,1 609,6 619,21 629,43 640,71\"/></svg>",
+                  "text/plain": "[image/svg+xml 715 chars]"
+                },
+                "execution_count": 1,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "ca9ee2eee44fde1a143ed37bdf2953212fdb6a45a0d32157791d8bd674c9bcae",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "showcase-table",
+          "duration_s": 0.016,
+          "error": null,
+          "index": 5,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "text/html": "<table class=\"soil-table\"><thead><tr><th>sample</th><th>value</th></tr></thead><tbody><tr><td>0</td><td>0</td></tr><tr><td>1</td><td>4040</td></tr><tr><td>2</td><td>7550</td></tr><tr><td>3</td><td>10149</td></tr><tr><td>4</td><td>11560</td></tr><tr><td>5</td><td>11634</td></tr><tr><td>6</td><td>10357</td></tr><tr><td>7</td><td>7861</td></tr></tbody></table>",
+                  "text/plain": "table 2 columns, 8 rows"
+                },
+                "execution_count": 2,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "95243577fd529ee439780456f545e5adda69e0631469e1ba05d12d95343fcd46",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "showcase-audio",
+          "duration_s": 0.026,
+          "error": null,
+          "index": 6,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "audio/wav": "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",
+                  "text/html": "<audio controls preload=\"metadata\" src=\"data:audio/wav;base64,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",
+                  "text/plain": "[audio/wav artifacts/soil-jupyter/audio-lab-1209/soil-tone.wav]"
+                },
+                "execution_count": 3,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "d433d161ae43c3558ccd0d643083e309863f24cf5bf7835e58ef77d33fe3f2bf",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "showcase-image",
+          "duration_s": 0.034,
+          "error": null,
+          "index": 8,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "image/png": {
+                    "bytes_b64": 207616,
+                    "mime": "image/png"
+                  },
+                  "text/plain": "[image/png artifacts/transcripts/journals-visual-1211/after-MuGallery-final.png]"
+                },
+                "execution_count": 4,
+                "metadata": {}
+              },
+              "msg_type": "execute_result"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "58f22db7e8f3acd5ec0d0711be1417765841e58507ec947067c459c4d03603e2",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      },
+      "display_name": "Soil (canonical typed execution)",
+      "finished_at": "2026-12-11T10:54:19+00:00",
+      "journal_meta": {
+        "data": "computed synthetic signal, actual WAV artifact, actual browser screenshot",
+        "kernel": "soil",
+        "mode": "showcase-index",
+        "name": "showcase",
+        "renderer": "canonical Present SVG-first",
+        "setup_collapsed": true,
+        "status": "pass"
+      },
+      "kernel": "soil",
+      "kernel_start_s": 0.46,
+      "path": "workbench/Showcase.ipynb",
+      "sha256": "11df62f3739992f55b4f1de67b9369ef77ed561453b32a376b509b4cc251eb6e",
+      "size": 35099,
+      "started_at": "2026-12-11T10:54:18+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 0,
+        "skipped": 0
+      },
+      "display_name": "Soil (canonical typed execution)",
+      "finished_at": "2026-12-11T10:54:19+00:00",
+      "journal_meta": {
+        "mode": "landing-index",
+        "name": "workbench",
+        "status": "pass"
+      },
+      "kernel": "soil",
+      "kernel_start_s": 0.435,
+      "path": "workbench/Workbench.ipynb",
+      "sha256": "1dba6af8b195f1a1d3d5cdea2cab4abec3d034512273aa06f672a65691916fff",
+      "size": 2508,
+      "started_at": "2026-12-11T10:54:19+00:00",
+      "status": "passed"
+    }
+  ],
+  "root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+  "runtime": {
+    "jupyter_client": "8.10.0",
+    "kernelspecs": [
+      "loam-dev",
+      "loam-staging",
+      "python3",
+      "soil",
+      "soil-dev-binding",
+      "soil-fallback",
+      "soil-live-dev",
+      "soil-live-image",
+      "soil-mu-gallery",
+      "soil-mu-gallery-v2",
+      "soil-mu-preview",
+      "soil-named",
+      "soil-records-readonly",
+      "soil-scrum-readonly",
+      "soil-twenty-pipeline",
+      "soil-wt-binding"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "schema": "soil.journals.qualification.v1",
+  "started_at": "2026-12-11T10:54:12+00:00",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "invalid": 0,
+    "passed": 7
+  }
+}

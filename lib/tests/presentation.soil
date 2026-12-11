@@ -1,0 +1,88 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Package import and helper tests for lib/presentation.soil.
+
+(defun test/package-nickname-qualified ()
+  (let ((result
+          (p:table ("name" "value") (("alpha" "1"))
+            (presentation/inspect-ref "repl" 1 "presentation:table"))))
+    (and (presentation/repl-result? result)
+         (= (field (field result :presentation) :kind) 'table))))
+
+(defun test/package-qualified-table ()
+  (let ((result
+          (presentation:table ("name" "value") (("alpha" "1"))
+            (presentation/inspect-ref "repl" 1 "presentation:table"))))
+    (and (presentation/repl-result? result)
+         (= (field (field result :presentation) :kind) 'table))))
+
+(defun test/package-qualified-scope ()
+  (let ((result
+          (presentation:scope (list 0 1 2 1 0 -1)
+            (presentation/inspect-ref "repl" 1 "presentation:scope"))))
+    (and (presentation/repl-result? result)
+         (= (field (field result :presentation) :kind) 'svg))))
+
+(defun test/package-qualified-spectrum ()
+  (let ((result
+          (presentation:spectrum (list 0 1 4 1 0)
+            (presentation/inspect-ref "repl" 1 "presentation:spectrum"))))
+    (and (presentation/repl-result? result)
+         (= (field (field result :presentation) :kind) 'svg))))
+
+(defun test/package-qualified-image-audio-present ()
+  (let ((image
+          (presentation:image
+            "artifacts/test/chart.png"
+            "2645880324bc8a95f38dfbd82cca5b0635c0629fd9c176623a832edaea6528ba"
+            8988
+            (presentation/inspect-ref "vfs" 1 "artifacts/test/chart.png")))
+        (audio
+          (presentation:audio
+            "artifacts/test/tone.wav"
+            "91f3d17e05b6eda79b0946d351e7e64d6f39a9456645edd6c7754864413f7c40"
+            9644
+            (presentation/inspect-ref "vfs" 1 "artifacts/test/tone.wav")))
+        (present (presentation:present 42)))
+    (and (= (field (field image :presentation) :mime) "image/png")
+         (= (field (field audio :presentation) :mime) "audio/wav")
+         (= (field present :text) "42"))))
+
+(defun test/package-macroexpand ()
+  (let ((expanded
+          (macroexpand
+            '(presentation:table ("a" "b") (("1" "2"))
+               (presentation/inspect-ref "repl" 1 "presentation:table")))))
+    (and (= (first expanded) 'presentation:table*)
+         (= (nth 1 expanded) (list 'quote (list "a" "b"))))))
+
+(defun test/package-nickname-macroexpand ()
+  (let ((expanded
+          (macroexpand
+            '(p:table ("a" "b") (("1" "2"))
+               (presentation/inspect-ref "repl" 1 "presentation:table")))))
+    (= (first expanded) 'presentation:table*)))
+
+;;; Actual :use import; no :only/alias/nickname support exists.
+(defpackage "acceptance/package" (:use "presentation") (:export "show"))
+(in-package "acceptance/package")
+(defun show (inspect)
+  (table ("a" "b") (("1" "2")) inspect))
+(in-package "soil-user")
+
+(defun test/package-use ()
+  (let ((result
+          (acceptance/package:show
+            (presentation/inspect-ref "repl" 1 "acceptance:package"))))
+    (and (presentation/repl-result? result)
+         (= (field (field result :presentation) :kind) 'table))))
+
+(defun test/package-tend-manifest ()
+  (let ((result
+          (tend/parse
+            "(tend\n  (version 1)\n  (members \"presentation.soil\")\n  (dependency presentation-lower (path \"../tools/devex\"))\n  (test \"presentation\"\n    (include \"tests/presentation.soil\")\n    (prelude \"../core/prelude.soil\")\n    (bindings)))")))
+    (and (ok? result)
+         (= (field (value result) :version) 1)
+         (= (field (value result) :members) (list "presentation.soil"))
+         (= (field (first (field (value result) :dependencies)) :name) 'presentation-lower)
+         (= (field (first (field (value result) :dependencies)) :kind) "path")
+         (= (field (first (field (value result) :tests)) :name) "presentation"))))

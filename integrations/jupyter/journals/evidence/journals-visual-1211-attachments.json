@@ -1,0 +1,491 @@
+{
+  "attachments": [
+    {
+      "caption": "Before: GettingStarted deployed view",
+      "content_id": "blake3:9713db36ad53fd3dbd109bc48a3492168e804bc7b0ad3bcecf83bdb02238b995",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_GettingStarted",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-GettingStarted.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "8f6cbad5666d6b7381878a026d5668cab78903c6359b939d1c3929e8775ec985",
+      "size": 173368
+    },
+    {
+      "caption": "Before: Core deployed view",
+      "content_id": "blake3:90ccf5c8308071582041ebc309e052982da992ed12ccab10e33f23266e74d221",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_Core",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-Core.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "6194e0230575d1e4dc60ab83d2beb78451658f308d875eb3921a76cc8930badd",
+      "size": 92847
+    },
+    {
+      "caption": "Before: Present deployed view",
+      "content_id": "blake3:4c11e9e80030125f9551c57162e8e3e0e9c3d81d182ff61b87d11e516de565a4",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_Present",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-Present.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "c4e77316899096f3c66b76a7fc0eab809f8f81f6acde66cbc307195b57fbbfe5",
+      "size": 191623
+    },
+    {
+      "caption": "Before: Signal deployed view",
+      "content_id": "blake3:b642e5528e642fe6cbd01b4e0ce88126e7a174df524ab3838fc88c9f4875cd01",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_Signal",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-Signal.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "390eb4e3c5f03e7d7bc276887c28deaae81faa6241329cc28bdc81c05169881d",
+      "size": 132868
+    },
+    {
+      "caption": "Before: FplScrum deployed view",
+      "content_id": "blake3:3d0fb060ab6505169b96d20e5eade512855880118963d99226fae0b1786146c0",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_FplScrum",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-FplScrum.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "af364fdd5401ca8e444743eeef4100bd44f8179939fafbeb4cce911826fc81a4",
+      "size": 175790
+    },
+    {
+      "caption": "Before: RecordsReadonly deployed view",
+      "content_id": "blake3:5f53271f4f45cdc98709812336ae751796e587af72495a99424aef770bc759e1",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_RecordsReadonly",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-RecordsReadonly.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "96e8411f1f1669e33fcf77f88e5c2c40cb0fda3d085aa09a33b4467df751155d",
+      "size": 170891
+    },
+    {
+      "caption": "Before: LiveImage deployed view",
+      "content_id": "blake3:82375189b2aab872c1a33b4f8a73f31be2cc69d40cb1c3854536e4c2e4c5b089",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_LiveImage",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-LiveImage.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "7f65c2e606bf0d4ae3d6aad85626801ea1ac67865ed99270dedae0f83882a45d",
+      "size": 167000
+    },
+    {
+      "caption": "Before: LoamSession deployed view",
+      "content_id": "blake3:2d50995587ed72e4bb53bca267a01550d5b36f7c3e522020e2026498e4d4c745",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_LoamSession",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-LoamSession.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "411ef11d54eb580c76117144160b0f240de1f2f2386bdd7ff71e12d53a5cb9b9",
+      "size": 191919
+    },
+    {
+      "caption": "Before: MuPreview deployed view",
+      "content_id": "blake3:fefe58ad84e3cee2c677954f2f52ab98a31c5262e9de296df8e7f72b6d98d134",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_MuPreview",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-MuPreview.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "3ded20f316fc27e662c15ed495bb6a40cb8cdfc7f7814caabe346406413dc584",
+      "size": 167867
+    },
+    {
+      "caption": "Before: MuGallery deployed view",
+      "content_id": "blake3:dc4f1d2f9f01a5098d61133f4b0051dd835a2f03dc9ac913c026137d7c674534",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_MuGallery",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-MuGallery.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "77b02ccff366a645409a876ac0aa09faec4289292082b30c41582c92ef13f3b5",
+      "size": 152646
+    },
+    {
+      "caption": "Before: Showcase deployed view",
+      "content_id": "blake3:a0990c3bd5514be69b97c406fd5d6f598a17874ad7c34d9851add68b2994ea62",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_Showcase",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-Showcase.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "a8843d4056838234ff9b6778c15935772f5a20784f8892f619fff6433f0e4cf6",
+      "size": 179957
+    },
+    {
+      "caption": "Before: SalesPipeline deployed view",
+      "content_id": "blake3:be34fa36a86c50c3ba53c23f301eb032f7d03975c6a9e0a9ccbf773e02bbeab9",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_SalesPipeline",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-SalesPipeline.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "8702a24a7bf5e914df6dcb29495a0964af0bbbb055b09527e7930f20cad9193d",
+      "size": 193748
+    },
+    {
+      "caption": "Before: WorktreeImage deployed view",
+      "content_id": "blake3:bdc53953e7e0d9aba6d9503b9b608e25fc515e51a97eaf37b3adfd345f45427e",
+      "dimensions": {
+        "height": 1000,
+        "width": 1440
+      },
+      "id": "before_WorktreeImage",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-WorktreeImage.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "00455c6340bf29ebb6faf8c0f337905fe5f19c200b2caeec0be5b1a076e4849a",
+      "size": 182168
+    },
+    {
+      "caption": "Before: Workbench deployed view",
+      "content_id": "blake3:c665caeb76611a5e770abef61e71194cb43aaf6aca0c029a9438a6a62fa3a51b",
+      "dimensions": {
+        "height": 1000,
+        "width": 1600
+      },
+      "id": "before_Workbench",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/before-Workbench.png",
+      "provenance": "authenticated JupyterLab before visual pass",
+      "sha256": "749ea13b6b4231c4ae951718112673edb839ad3bef1e20fc6453fe49139be1b0",
+      "size": 211734
+    },
+    {
+      "caption": "After: GettingStarted deployed view",
+      "content_id": "blake3:3783d537a576ac6c879b04f53cdca8dab78bfe05669c68759dbcf71c6c25fced",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_GettingStarted",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-GettingStarted.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "969002fa4279a01ac5835695d4fd0bda92f1ade03908af1ef6f8dc0af05382ea",
+      "size": 161584
+    },
+    {
+      "caption": "After: Core deployed view",
+      "content_id": "blake3:b426256d803528979834c84f3a78950c7341191044bead3f1d8fd6535fbee806",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_Core",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-Core.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "cbcaa8c8f35c0fefde6ae2b4e78c5c1af54093a203ab969ffdbe9187c3682db8",
+      "size": 97643
+    },
+    {
+      "caption": "After: Present deployed view",
+      "content_id": "blake3:fafa0f5327ddbe51826856151d2aac5ded02fc2e204ebf286f98a0122e296126",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_Present",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-Present.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "bd4903d6897beba5767ace6141c075aa2b8698ff597fe30b414028f1b86b8f0a",
+      "size": 175687
+    },
+    {
+      "caption": "After: Signal deployed view",
+      "content_id": "blake3:1871f53a38d0799455139d72f24f636aa6edecb009f650a86f0e73fae76a94e1",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_Signal",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-Signal.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "38249e0f59d1b52efbc30e3179d02e870a3851f5e265db4fd7e9d30549b00166",
+      "size": 137859
+    },
+    {
+      "caption": "After: FplScrum deployed view",
+      "content_id": "blake3:adda44b8d7135bd85f780ff32a38c0f7feb02e6088ce210965cbc2a4e0b55ade",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_FplScrum",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-FplScrum.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "49850f0df8a4431ea5b907be53387137bcd246e66a330c23007d9f772b8371e9",
+      "size": 146727
+    },
+    {
+      "caption": "After: RecordsReadonly deployed view",
+      "content_id": "blake3:810a40af8a8cd7603478bb07b6d698eba99f72b5fea8512a6100a65ecd5d97fa",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_RecordsReadonly",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-RecordsReadonly.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "09b3b0a280a821c1488b7cf0e7ee3d0eb9128d427b6a9d01d2e3733eac5db08b",
+      "size": 149930
+    },
+    {
+      "caption": "After: LiveImage deployed view",
+      "content_id": "blake3:57a58988dba8e4f127c7c783b45202410a4a072cfe15dffdf73779ec9f748723",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_LiveImage",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-LiveImage.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "444e98e4c256a742245e71cd75d9dd3c843b525075f01b751addbc1949baec7c",
+      "size": 130764
+    },
+    {
+      "caption": "After: LoamSession deployed view",
+      "content_id": "blake3:cccd2dd662e22f0ad168f1164a713919b2a2de7c3403c3e84374fd3cbe0ad96e",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_LoamSession",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-LoamSession.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "d0efe8e882b37b05f42d91caf091afe5e11614b7a89554246534c4a16992849a",
+      "size": 181579
+    },
+    {
+      "caption": "After: MuPreview deployed view",
+      "content_id": "blake3:c61d02a49926b01c7c69026e8022aafc66830fbbeee0267bd92b44443d50cb73",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_MuPreview",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuPreview.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "a91e8c0385c0b0c0e37a23a4d903d2e32e6cae23d641b2d4e795fd68e6d61fef",
+      "size": 117267
+    },
+    {
+      "caption": "After: MuGallery deployed view",
+      "content_id": "blake3:9d00f6d6b16f78ded0a862eec69d5bda8aa74d7ea4da0cbe7e2c369eb8875e8e",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_MuGallery",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuGallery.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "123d571ae1de6940416347fdc64349eb74f9e5a6e2f6cc909d27707e4d8c1a21",
+      "size": 155712
+    },
+    {
+      "caption": "After: Showcase deployed view",
+      "content_id": "blake3:f20e26205dcdd1c6219c81ab5671c4c517ca6f74c15d6f25b5c184593298d3dd",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_Showcase",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-Showcase.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "f3ee4f59827bf05acf6f5ac45c34384701eb1ded0461b0ff8ac461b9f65a71b8",
+      "size": 205890
+    },
+    {
+      "caption": "After: SalesPipeline unavailable; no Twenty lease",
+      "content_id": "blake3:a798b99d9b6ffd7c0d8c4eb53077755f0a5abedd689eebdac4a75cd2ddf06d38",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_SalesPipeline",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-SalesPipeline.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "8c27f7403aedef37a3535e5e7ec471d7d2fc5d12c7a1b8ca1766e9478afdae2f",
+      "size": 174195
+    },
+    {
+      "caption": "After: WorktreeImage blocked banner; not executed",
+      "content_id": "blake3:8d1f3bd29e495e3cd518d5a6a9eb1ffb8ca340c7cd3149980e89fe47c0c75153",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_WorktreeImage",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-WorktreeImage.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "75b421f501d81f8a5049bcae1140cfbb1a1bfbc2fcb361091d3bd45362b01458",
+      "size": 124857
+    },
+    {
+      "caption": "After: Workbench deployed view",
+      "content_id": "blake3:d0888cc25065f98d62e2363dadf9c1f0508060d3d9e48eb09d2fcdc6aca57d26",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_Workbench",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-Workbench.png",
+      "provenance": "authenticated JupyterLab after visual pass",
+      "sha256": "ce88441758468c9c9b7c078bafad534561fedbe56e159010d34c650f1f69682b",
+      "size": 171772
+    },
+    {
+      "caption": "After: ContactGraph source-only template; not published or executed",
+      "content_id": "blake3:15101891a25cf20e8e4f110572d2268396925b8667406c112d0c1b5a599020b2",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_ContactGraph_template",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-ContactGraph-template.png",
+      "provenance": "temporary authenticated JupyterLab file preview",
+      "sha256": "e03e0b121fc08c061de11d6dc03e149f63af25c2822ab03cf4ed78d820584d9f",
+      "size": 185983
+    },
+    {
+      "caption": "After: MuGallery in JupyterLab Light theme; host theme inherited",
+      "content_id": "blake3:f3011bc2b628e269d322faecb315aa7ce2a6f4629729527221a446a8a6807c72",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "after_MuGallery_light",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuGallery-light.png",
+      "provenance": "authenticated JupyterLab light theme",
+      "sha256": "19b7bebbbc3c78cb682633c145668a8e80fd358d4de8a4b50c619332fe794ef8",
+      "size": 143217
+    },
+    {
+      "caption": "After: standalone canonical Mu zoom in dark color scheme",
+      "content_id": "blake3:f6bafdce5c8f2f5d367c0e361e8943b976222afe910ab8a808a747f9b9f8bbda",
+      "dimensions": {
+        "height": 800,
+        "width": 1000
+      },
+      "id": "after_MuZoomStandalone_dark",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuZoomStandalone-dark.png",
+      "provenance": "standalone Jupyter /files page, dark color scheme",
+      "sha256": "40a73240290201744e354a80e0868e9ed9caf1e3d3433b186a57be93e7cfebe8",
+      "size": 67084
+    },
+    {
+      "caption": "After: standalone canonical Mu zoom in light color scheme",
+      "content_id": "blake3:e7e1e522a344de804e378e470cec256c9c5f4bb1c28c7a631376dae142c7d0c7",
+      "dimensions": {
+        "height": 800,
+        "width": 1000
+      },
+      "id": "after_MuZoomStandalone_light",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuZoomStandalone-light.png",
+      "provenance": "standalone Jupyter /files page, light color scheme",
+      "sha256": "c6add4ce5af6966f71e69df249673b67ee5c9f96a205668d9211da239915f121",
+      "size": 65299
+    }
+  ],
+  "created_at": "2026-12-11T11:30:00Z",
+  "desktop": "fpl",
+  "note": "Final before/after screenshots after live-image recovery, trust signatures, dashboard throughput and current workbench navigation. No mockups.",
+  "principal": "avery@fpl.dev",
+  "schema": "mycelium.transcript.attachments.v1",
+  "session_id": "journals-visual-1211-v3",
+  "shared": true
+}

@@ -1,0 +1,87 @@
+{
+  "attachments": [
+    {
+      "caption": "Signal Lab: native mix table and scope",
+      "content_id": "blake3:4f4595e27993038eaaf9f9e14cea9f116da952322ec9dd6f339fa5a262db5483",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "signal_lab",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-demos-1211/v2/signal-lab.png",
+      "provenance": {
+        "captured_at": "2026-12-11T11:10:00Z",
+        "renderer": "canonical Soil/Present",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "2b6fd61e1acd74beac3c8ff9815e64197264c6f78c909ee15ab59b02714c009b",
+      "size": 164495
+    },
+    {
+      "caption": "Signal Lab: actual 64-point Soil FFT spectrum with player",
+      "content_id": "blake3:90e08fa1146cf270b36fbdaa48a71c1a33bf6cf2cf4f48f4d8e468d7458815e9",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "signal_lab_spectrum",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-demos-1211/v2/signal-lab-spectrum.png",
+      "provenance": {
+        "captured_at": "2026-12-11T11:10:00Z",
+        "renderer": "canonical Soil/Present",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "a56df59772efdd25b3136e414e74c46a546266ae6b7b9481ce84ceef4559ba2f",
+      "size": 130965
+    },
+    {
+      "caption": "FPL delivery dashboard: KPI cards and burndown",
+      "content_id": "blake3:adda44b8d7135bd85f780ff32a38c0f7feb02e6088ce210965cbc2a4e0b55ade",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "fpl_delivery",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-demos-1211/v2/fpl-delivery.png",
+      "provenance": {
+        "captured_at": "2026-12-11T11:10:00Z",
+        "renderer": "canonical Soil/Present",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "49850f0df8a4431ea5b907be53387137bcd246e66a330c23007d9f772b8371e9",
+      "size": 146727
+    },
+    {
+      "caption": "FPL delivery dashboard: burndown and daily completion throughput",
+      "content_id": "blake3:ce73548fcd3424f02c63ff3a60609278959b771b03b16a3f4656082076400d9e",
+      "dimensions": {
+        "height": 1100,
+        "width": 1440
+      },
+      "id": "fpl_delivery_throughput",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-demos-1211/v2/fpl-delivery-throughput.png",
+      "provenance": {
+        "captured_at": "2026-12-11T11:10:00Z",
+        "renderer": "canonical Soil/Present",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "22d10164cb80b2afcc5d115cce45dec8ae6e8bba87f1c2f360657abfc05deae9",
+      "size": 128730
+    }
+  ],
+  "created_at": "2026-12-11T11:15:00Z",
+  "desktop": "fpl",
+  "note": "Actual screenshots for the two implemented flagship demos: native Signal Lab and live FPL delivery dashboard. No mockups.",
+  "principal": "avery@fpl.dev",
+  "schema": "mycelium.transcript.attachments.v1",
+  "session_id": "journals-demos-1211-v2",
+  "shared": true
+}

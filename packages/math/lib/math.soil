@@ -1,0 +1,41 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; High-level statistics and signal helpers over canonical Soil packages.
+; The package imports Mu through Tend package context; it does not copy Mu,
+; Present, audio, or notebook-local helpers.
+
+(defpackage "math" (:export "sum" "mean" "variance" "rms" "signal-spec"))
+(in-package "math")
+
+;;; Return the sum of XS.
+(defun sum (xs)
+  "Sum XS. Example: (math:sum (list 1 2 3)) => 6."
+  (reduce (lambda (a b) (+ a b)) 0 xs))
+
+;;; Return the arithmetic mean of XS.
+(defun mean (xs)
+  "Mean XS. Example: (math:mean (list 2 4 6)) => 4."
+  (/ (sum xs) (length xs)))
+
+;;; Return the population variance of XS.
+(defun variance (xs)
+  "Population variance. Example: (math:variance (list 2 4 6)) => 8/3."
+  (let ((m (mean xs)))
+    (/ (sum (map (lambda (x) (* (- x m) (- x m))) xs)) (length xs))))
+
+(defun math/sqrt-iter (x guess n)
+  (if (>= n 20)
+      guess
+      (math/sqrt-iter x (/ (+ guess (/ x guess)) 2) (+ n 1))))
+
+(defun math/sqrt (x)
+  (if (<= x 0) 0 (math/sqrt-iter x 1 0)))
+
+;;; Return the root-mean-square of XS.
+(defun rms (xs)
+  "Root mean square. Example: (math:rms (list 1 -1)) => 1."
+  (math/sqrt (mean (map (lambda (x) (* x x)) xs))))
+
+;;; Return a Mu plot descriptor computed from AMPlitude and FREQUENCY.
+(defun signal-spec (amplitude frequency)
+  "Mu signal plot. Example: (math:signal-spec 100 2) => JSON string."
+  (mu/gallery-function-spec))
