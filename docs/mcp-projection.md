@@ -71,6 +71,24 @@ It records:
 - projection to Pi/OpenCode config and catalog-only Codex/Claude/Theseus
 - no secret, duplicate registry, global config, or blanket grant
 
+## Codex WIT projection review
+
+Codex landed `ee37517` in `/home/ajmwagar/work/fpl-codex-spore-1209`:
+`fpl.codex.mcp-projection.v1` consumes `loamd image exports` and the existing
+`loam-mcp --image-socket ... --image ... --policy ... --actor ... --desktop ...`
+path. It admits only explicitly granted, read-only live-image tools and writes a
+per-Desktop `CODEX_CONFIG` fragment. Actual canary on image `b`
+(`avery@fpl.dev` / Desktop `fpl`) exposed
+`demo_vfs_shot_shot_0_1_0_take`; `tools/call` returned a 67-byte PNG with
+sha256 `57a7996b...`; Codex `mcp list --json` recognized
+`fpl-codex-live-image`. Tests: 5/5 MCP, 11/11 full Codex.
+
+Review blockers: real agent-initiated Codex MCP calls need an authorized
+Responses model/login; the projection currently references a debug-worktree
+`loam-mcp` binary and a disposable `/tmp` policy path. Pin/install an
+owner-approved binary and move policy to a durable per-Desktop path before
+production promotion.
+
 ## Local chat qualification
 
 No native local chat model is exposed; the existing Yggdrasil Mac Studio model is
