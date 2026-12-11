@@ -155,6 +155,16 @@ def main() -> int:
                     blocked.append(f"- `{item['path']}` cell `{cell.get('cell_id')}`: {cell.get('reason')}")
         if blocked:
             lines += ["", "## Blocked by policy", ""] + blocked
+        health = HERE / "evidence/kernel-health-1210.json"
+        isolated = HERE / "evidence/isolated-image-fixture-1210.json"
+        if health.exists() or isolated.exists():
+            lines += ["", "## Additional live checks", ""]
+        if health.exists():
+            item = json.loads(health.read_text())
+            lines.append(f"- Soil kernel start/restart/interrupt: **{item.get('status')}** (start {item.get('start', {}).get('seconds')} s, restart {item.get('restart', {}).get('seconds')} s, recovered after interrupt: {item.get('after_interrupt', {}).get('status')}).")
+        if isolated.exists():
+            item = json.loads(isolated.read_text())
+            lines.append(f"- Fresh isolated loamd fixture `{item.get('image_id')}`: start **{item.get('start', {}).get('ok')}**, eval `(+ 1 2)` → `{item.get('eval_1_plus_2', {}).get('data', {}).get('result', {}).get('result')}`, definition read → `{item.get('eval_definition_plus_1', {}).get('data', {}).get('result', {}).get('result')}`, stop **{item.get('stop', {}).get('ok')}**.")
         lines += ["", "## Reproduce", "", "From a checkout of the Soil Journals repository/worktree:", "", "```sh", "JOURNALS_LIVE_ROOT=/home/ajmwagar/swiss-watch/jupyter-preview/root", "/home/ajmwagar/swiss-watch/jupyter-preview/venv/bin/python integrations/jupyter/journals/qualify.py \\", "  --root \"$JOURNALS_LIVE_ROOT\" --json-out artifacts/journals-qualification-1210.json", "sh integrations/jupyter/journals/ci.sh", "```", ""]
         evidence = root / "artifacts/journals-qualification-1210"
         evidence.mkdir(parents=True, exist_ok=True)

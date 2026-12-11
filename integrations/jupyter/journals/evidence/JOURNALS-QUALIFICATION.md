@@ -67,6 +67,11 @@ This is a live result. `blocked` is not a pass; it means the cell was not execut
 - `workbench/WorktreeImage.ipynb` cell `wt-call`: mutates journals/loam-worktree-a generation; dedicated fixture required
 - `workbench/WorktreeImage.ipynb` cell `wt-inspect-2`: mutates journals/loam-worktree-a generation; dedicated fixture required
 
+## Additional live checks
+
+- Soil kernel start/restart/interrupt: **ok** (start 0.628 s, restart 0.634 s, recovered after interrupt: ok).
+- Fresh isolated loamd fixture `journals-qual-fresh-1210`: start **True**, eval `(+ 1 2)` → `3`, definition read → `42`, stop **True**.
+
 ## Reproduce
 
 From a checkout of the Soil Journals repository/worktree:
