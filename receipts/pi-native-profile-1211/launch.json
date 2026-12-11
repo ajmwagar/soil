@@ -1,0 +1,55 @@
+{
+  "schema": "fpl.pi.managed-launch@1",
+  "profile": "pi",
+  "root": "/tmp/pi-native-profile-render",
+  "home": "/tmp/pi-native-profile-render/agent",
+  "session_dir": "/tmp/pi-native-profile-render/agent/sessions",
+  "scope": "/workspace",
+  "settings": {
+    "defaultTools": [],
+    "extensions": [],
+    "sessionDir": "/tmp/pi-native-profile-render/agent/sessions",
+    "quietStartup": true
+  },
+  "env": {
+    "PI_CODING_AGENT_DIR": "/tmp/pi-native-profile-render/agent",
+    "PI_CODING_AGENT_SESSION_DIR": "/tmp/pi-native-profile-render/agent/sessions",
+    "MUSH_MANAGED": "1",
+    "MUSH_SCOPE": "/workspace",
+    "MUSH_MAX_OUTPUT": "50000"
+  },
+  "argv": [
+    "--no-builtin-tools",
+    "--no-extensions",
+    "--no-mcp",
+    "--no-skills",
+    "--extension",
+    "/home/ajmwagar/work/pi-native-tools-1211/integrations/pi/mush.ts",
+    "--tools",
+    "mush,vfs_read,vfs_write,vfs_edit,vfs_grep,vfs_find,vfs_ls,vfs_diff,vfs_json,vfs_worktree,build,soil_repl,shroud_shell",
+    "--model",
+    "deepseek-v4.1-flash"
+  ],
+  "forbidden_tools": [
+    "bash",
+    "powershell",
+    "read",
+    "write",
+    "edit",
+    "grep",
+    "find",
+    "ls"
+  ],
+  "host_shell": {
+    "default": "deny",
+    "shroud": "explicit-grant-only",
+    "grant_env": "MUSH_SHROUD_SHELL_GRANT"
+  },
+  "worktree": {
+    "mode": "per-task",
+    "backend": "mush-worktree/gitmyc-tree",
+    "thread_env": "PI_TASK_ID",
+    "preserve_unmerged": "snapshot-before-revoke"
+  },
+  "settings_file": "/tmp/pi-native-profile-render/agent/settings.json"
+}

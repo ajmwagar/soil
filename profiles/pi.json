@@ -31,5 +31,69 @@
     "normalizer": "fpl.provider.usage.v1",
     "content": "no prompts or credentials"
   },
-  "director": {"adapter": "pi", "selection": "in_progress"}
+  "director": {
+    "adapter": "pi",
+    "selection": "in_progress"
+  },
+  "native_tools": {
+    "schema": "fpl.pi.native-tools@1",
+    "extension": "integrations/pi/mush.ts",
+    "scope": "/workspace",
+    "default_tools": [],
+    "active_tools": [
+      "mush",
+      "vfs_read",
+      "vfs_write",
+      "vfs_edit",
+      "vfs_grep",
+      "vfs_find",
+      "vfs_ls",
+      "vfs_diff",
+      "vfs_json",
+      "vfs_worktree",
+      "build",
+      "soil_repl",
+      "shroud_shell"
+    ],
+    "forbidden_tools": [
+      "bash",
+      "powershell",
+      "read",
+      "write",
+      "edit",
+      "grep",
+      "find",
+      "ls"
+    ],
+    "output": {
+      "bounded_bytes": 50000
+    },
+    "revision_guard": "vN-or-blake3",
+    "host_shell": {
+      "default": "deny",
+      "shroud": "explicit-grant-only",
+      "grant_env": "MUSH_SHROUD_SHELL_GRANT"
+    },
+    "soil_repl": {
+      "grant_env": "MUSH_SOIL_REPL_GRANT",
+      "binary_env": "MUSH_SOIL_REPL_BIN"
+    },
+    "builds": {
+      "cargo": "mush-host-overlay",
+      "bob": "mush-host-overlay",
+      "elmers": "explicit-host-grant"
+    }
+  },
+  "worktree": {
+    "mode": "per-task",
+    "backend": "mush-worktree/gitmyc-tree",
+    "thread_env": "PI_TASK_ID",
+    "preserve_unmerged": "snapshot-before-revoke"
+  },
+  "host_isolation": {
+    "default": "vfs-only",
+    "arbitrary_extensions": "deny",
+    "arbitrary_host_paths": "deny",
+    "shell": "explicit-shroud-grant-only"
+  }
 }

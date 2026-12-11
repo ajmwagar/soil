@@ -15,6 +15,7 @@ the Desktop VFS install records remain the registry of record.
 | `fpl.provider.usage.v1` | `tools/usage-normalizer.mjs` | normalized provider usage |
 | `fpl.provider.usage.batch@1` | `tools/usage-ingest.mjs` | Bifrost direct-connection accounting |
 | `fpl.provider.usage.ingest@1` | `tools/usage-ingest.mjs` | idempotent VFS inbox under `bifrost/usage/` |
+| `fpl.pi.native-tools@1` | `profiles/pi.json`, `tools/pi-native-profile.mjs` | managed Pi loadout: no host shell/FS fallback, VFS-native tools, per-task worktrees, explicit-only Shroud/Soil grants |
 
 ### Consent request
 
