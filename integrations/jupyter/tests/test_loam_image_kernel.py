@@ -7,6 +7,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import unittest.mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -77,6 +78,101 @@ class LoamImageKernelTest(unittest.TestCase):
                                           allow_mutation=False)
             self.assertFalse(result.ok)
             self.assertIn("mutation commands are disabled", result.error)
+
+
+    def test_timeout_is_typed_and_does_not_claim_replay(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import time
+                time.sleep(5)
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd=str(path), timeout=0.2)
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "timeout")
+            self.assertIn("not replayed", result.error)
+
+    def test_oversized_response_is_typed_not_a_kernel_death(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import sys
+                sys.stdout.write("x" * 100000)
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            with unittest.mock.patch.object(kernel, "MAX_RESPONSE_BYTES", 128):
+                result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                              socket="/tmp/sock", loamd=str(path))
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "output-limit")
+            self.assertIn("not replayed", result.error)
+
+    def test_wasi_write_limit_is_classified(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import sys
+                sys.stderr.write("Buffer too large for blocking-write-and-flush (expected at most 4096)")
+                sys.exit(1)
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd=str(path))
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "output-limit")
+            self.assertIn("not replayed", result.error)
+
+    def test_socket_loss_is_typed_with_reattach_notice(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import sys
+                sys.stderr.write("core/image exited")
+                sys.exit(1)
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd=str(path))
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "runtime-lost")
+            self.assertIn("not replayed", result.error)
+            self.assertIn("reattach", result.error)
+
+
+    def test_inner_broken_pipe_is_typed_as_lost_not_generic_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import json
+                print(json.dumps({"ok": True, "data": {"ok": False, "error": "Broken pipe (os error 32)"}}))
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd=str(path))
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "runtime-lost")
+            self.assertIn("reattach", result.error)
+
+    def test_inner_eval_error_stays_runtime_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "loamd"
+            path.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import json
+                print(json.dumps({"ok": True, "data": {"ok": False, "error": "unknown form or function `x`"}}))
+                '''))
+            path.chmod(path.stat().st_mode | stat.S_IXUSR)
+            result = kernel.execute_image("(call)", image_id="dev", actor="avery@fpl.dev",
+                                          socket="/tmp/sock", loamd=str(path))
+            self.assertFalse(result.ok)
+            self.assertEqual(result.kind, "runtime-error")
 
     def test_mutation_can_be_explicitly_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:

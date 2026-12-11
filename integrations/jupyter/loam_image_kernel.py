@@ -11,12 +11,15 @@ A kernelspec is bound to one image by environment:
   LOAM_IMAGE_ID, LOAM_IMAGE_ACTOR, LOAM_IMAGE_CONTEXT, LOAM_IMAGE_SOCKET,
   LOAMD_BIN, LOAM_IMAGE_DESKTOP, LOAM_IMAGE_ALLOW_MUTATION
 """
+import hashlib
 import json
 import os
 import re
+import selectors
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 
 try:
@@ -53,6 +56,11 @@ IMAGE_LINK_PROJECT = os.environ.get("LOAM_IMAGE_LINK_PROJECT", "")
 IMAGE_WORKTREE_RECEIPT = os.environ.get("LOAM_IMAGE_WORKTREE_RECEIPT", "")
 NAMED_HANDLE = None
 NAMED_MANAGER = None
+# Bound the bridge's own buffer. The host chunks WASI writes correctly, but a
+# pathological result must still never grow the kernel until the OOM killer runs.
+MAX_RESPONSE_BYTES = int(os.environ.get("LOAM_IMAGE_MAX_RESPONSE_BYTES", str(32 * 1024 * 1024)))
+MAX_ERROR_BYTES = 8192
+METRICS_FILE = os.environ.get("LOAM_IMAGE_METRICS_FILE", "")
 MUTATION_RE = re.compile(
     r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b"
     r"|^\s*\(loam/image\s+(load|restore|reset)\b")
@@ -63,6 +71,122 @@ class ImageResult:
     ok: bool
     data: object = None
     error: str = None
+    kind: str = None
+
+
+def _clip(text, limit=MAX_ERROR_BYTES):
+    text = (text or "").strip()
+    if len(text) > limit:
+        return text[:limit] + "… [truncated]"
+    return text
+
+
+def _failure(kind, message):
+    return ImageResult(False, error=_clip(message), kind=kind)
+
+
+def _classify_image_error(message):
+    """Classify an image-originated error message without killing the kernel."""
+    detail = _clip(message)
+    lowered = detail.lower()
+    if "buffer too large for blocking-write-and-flush" in lowered:
+        return _failure(
+            "output-limit",
+            "image runtime rejected an oversized response (WASI write limit); "
+            "the cell was not delivered and image state was not replayed",
+        )
+    if any(token in lowered for token in (
+        "broken pipe", "connection reset", "connection refused",
+        "core/image exited", "no such file or directory", "socket",
+    )):
+        return _failure(
+            "runtime-lost",
+            (detail or "image runtime socket closed") +
+            " — shared image state may be lost; the cell was not replayed. "
+            "Run (loam/image reattach) to reconnect, or restart the kernel.",
+        )
+    return _failure("runtime-error", detail or "image runtime refused the command")
+
+
+def _classify_runtime_failure(returncode, stdout, stderr):
+    """Turn runtime/protocol text into a typed error without killing the kernel."""
+    decode = lambda value: value.decode("utf-8", "replace") if isinstance(value, bytes) else (value or "")
+    detail = decode(stderr) or decode(stdout)
+    classified = _classify_image_error(detail)
+    if classified.kind != "runtime-error":
+        return classified
+    return _failure(
+        "runtime-exit",
+        f"image runtime exited with status {returncode}: " + (_clip(detail) or "no diagnostic"),
+    )
+
+
+def _run_bounded(argv, timeout, limit):
+    """Run one image-eval CLI call with a hard time and output bound.
+
+    The CLI child is not the shared image server; killing it on timeout or
+    oversized output never stops the shared image or any other client.
+    """
+    try:
+        proc = subprocess.Popen(
+            argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=False, bufsize=0,
+        )
+    except OSError as error:
+        return "unavailable", b"", str(error).encode()
+    selector = selectors.DefaultSelector()
+    selector.register(proc.stdout, selectors.EVENT_READ)
+    selector.register(proc.stderr, selectors.EVENT_READ)
+    stdout, stderr = bytearray(), bytearray()
+    deadline = time.monotonic() + timeout
+    try:
+        while True:
+            running = proc.poll() is None
+            if not running:
+                # Drain whatever is already buffered after exit.
+                for stream, target in ((proc.stdout, stdout), (proc.stderr, stderr)):
+                    try:
+                        while True:
+                            chunk = os.read(stream.fileno(), 65536)
+                            if not chunk:
+                                break
+                            target += chunk
+                    except (BlockingIOError, OSError):
+                        pass
+                break
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                proc.kill()
+                proc.wait(timeout=2)
+                return "timeout", bytes(stdout), bytes(stderr)
+            for key, _ in selector.select(min(0.05, remaining)):
+                try:
+                    chunk = os.read(key.fileobj.fileno(), 65536)
+                except (BlockingIOError, OSError):
+                    continue
+                if not chunk:
+                    try:
+                        selector.unregister(key.fileobj)
+                    except KeyError:
+                        pass
+                    continue
+                if key.fileobj is proc.stdout:
+                    stdout += chunk
+                else:
+                    stderr += chunk
+                if len(stdout) > limit:
+                    proc.kill()
+                    proc.wait(timeout=2)
+                    return "overflow", bytes(stdout[:limit]), bytes(stderr)
+        proc.wait(timeout=2)
+        return proc.returncode, bytes(stdout), bytes(stderr)
+    finally:
+        selector.close()
+        for stream in (proc.stdout, proc.stderr):
+            try:
+                stream.close()
+            except OSError:
+                pass
 
 
 def mutation_command(source):
@@ -117,38 +241,98 @@ def ensure_named_image():
     return NAMED_HANDLE
 
 
+def _record_metric(result, image_id, source, started):
+    """Append one bounded operational health sample; never affect execution."""
+    if not METRICS_FILE:
+        return
+    try:
+        record = {
+            "ts_ms": int(time.time() * 1000),
+            "ok": bool(result.ok),
+            "kind": result.kind or ("ok" if result.ok else "error"),
+            "image": image_id or IMAGE_ID,
+            "duration_ms": round((time.monotonic() - started) * 1000, 1),
+            "cell_sha256": hashlib.sha256((source or "").encode("utf-8")).hexdigest(),
+        }
+        path = os.path.expanduser(METRICS_FILE)
+        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+        with open(path, "a", encoding="utf-8") as stream:
+            stream.write(json.dumps(record, sort_keys=True) + "\n")
+    except Exception:
+        pass
+
+
 def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
                   allow_mutation=None, timeout=20, expected_generation=None):
-    """Run one closed image-REPL cell through the existing loamd runtime."""
+    """Run one closed image-REPL cell through the existing loamd runtime.
+
+    Every failure is returned as a typed ImageResult; this function never
+    terminates or restarts the Jupyter kernel, and it never replays a cell.
+    """
+    started = time.monotonic()
+    result = _execute_image(source, image_id, actor, socket, loamd,
+                            allow_mutation, timeout, expected_generation)
+    _record_metric(result, image_id, source, started)
+    return result
+
+
+def _execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
+                   allow_mutation=None, timeout=20, expected_generation=None):
     handle = ensure_named_image()
     image_id = image_id or (handle.image_id if handle else None) or IMAGE_ID
     actor = actor or ACTOR
     if not image_id or not actor:
-        return ImageResult(False, error="kernel is not bound to a Loam image/actor")
+        return _failure("configuration", "kernel is not bound to a Loam image/actor")
     if allow_mutation is None:
         allow_mutation = ALLOW_MUTATION
     if mutation_command(source) and not allow_mutation:
-        return ImageResult(
-            False,
-            error="mutation commands are disabled for this Jupyter image kernel",
+        return _failure(
+            "mutation-denied",
+            "mutation commands are disabled for this Jupyter image kernel",
         )
-    try:
-        result = subprocess.run(
-            image_eval_argv(source, image_id, actor, socket, loamd, expected_generation),
-            capture_output=True, text=True, timeout=timeout,
+    status, stdout, stderr = _run_bounded(
+        image_eval_argv(source, image_id, actor, socket, loamd, expected_generation),
+        timeout, MAX_RESPONSE_BYTES,
+    )
+    if status == "timeout":
+        return _failure(
+            "timeout",
+            f"image evaluation exceeded {timeout}s; the shared image was left "
+            "untouched and the cell was not replayed. Interrupt or reattach explicitly.",
         )
-    except Exception as error:
-        return ImageResult(False, error=type(error).__name__ + ": " + str(error))
+    if status == "overflow":
+        return _failure(
+            "output-limit",
+            f"image response exceeded the {MAX_RESPONSE_BYTES}-byte bridge limit; "
+            "output was not delivered and the cell was not replayed.",
+        )
+    if status == "unavailable":
+        return _classify_runtime_failure(127, stdout, stderr)
+    # loamd may emit a structured JSON refusal and still exit non-zero; prefer
+    # that typed refusal over a generic process-exit diagnostic.
     try:
-        payload = json.loads(result.stdout)
+        payload = json.loads(stdout.decode("utf-8", "replace")) if stdout else None
     except ValueError:
-        message = (result.stderr or result.stdout or "").strip()
-        return ImageResult(False, error=message or "image runtime returned no JSON")
-    if not isinstance(payload, dict):
-        return ImageResult(False, error="image runtime returned an invalid response")
-    if not payload.get("ok"):
-        return ImageResult(False, error=str(payload.get("error") or "image runtime refused the command"))
-    return ImageResult(True, data=payload.get("data"))
+        payload = None
+    if isinstance(payload, dict):
+        if not payload.get("ok"):
+            return _classify_image_error(
+                str(payload.get("error") or "image runtime refused the command")
+            )
+        data = payload.get("data")
+        # The image REPL wraps a typed evaluation failure as an outer success.
+        # Surface it as a cell error so the notebook does not present it as a
+        # normal result, while keeping the live image attached.
+        if isinstance(data, dict) and data.get("ok") is False and data.get("error"):
+            return _classify_image_error(str(data.get("error")))
+        return ImageResult(True, data=data)
+    if status != 0:
+        return _classify_runtime_failure(status, stdout, stderr)
+    return _failure(
+        "protocol",
+        (stderr.decode("utf-8", "replace") or stdout.decode("utf-8", "replace"))
+        or "image runtime returned no JSON",
+    )
 
 
 class LoamImageKernel(Kernel):
@@ -227,7 +411,26 @@ class LoamImageKernel(Kernel):
             name = "LoamImageStale" if "stale" in type(error).__name__.lower() else "LoamImageError"
             return self._fail(name, str(error), silent)
         if not result.ok:
-            name = "LoamImageDenied" if "authorized" in (result.error or "").lower() or "scope" in (result.error or "").lower() else "LoamImageError"
+            if result.kind in {"runtime-lost", "runtime-exit"} and NAMED_HANDLE is not None:
+                # The shared image/socket may be gone. Drop only this local
+                # attachment; never replay the failed cell (it may have had
+                # side effects before the transport died).
+                NAMED_HANDLE.close()
+                NAMED_HANDLE = None
+            names = {
+                "timeout": "LoamImageTimeout",
+                "output-limit": "LoamImageOutputLimit",
+                "runtime-lost": "LoamImageLost",
+                "runtime-exit": "LoamImageLost",
+                "protocol": "LoamImageProtocolError",
+                "mutation-denied": "LoamImageDenied",
+                "configuration": "LoamImageError",
+            }
+            name = names.get(result.kind)
+            if name is None:
+                denied = ("authorized" in (result.error or "").lower()
+                          or "scope" in (result.error or "").lower())
+                name = "LoamImageDenied" if denied else "LoamImageError"
             return self._fail(name, result.error or "image command failed", silent)
         data = result.data
         if not silent:

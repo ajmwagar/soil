@@ -18,6 +18,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+          targets: wasm32-wasip2
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -51,3 +52,11 @@ jobs:
           wasmtime --version
           test "$(wasmtime run --invoke rt/test-cons /tmp/runtime.wasm 2>/dev/null)" = "1"
           test "$(wasmtime run --invoke rt/test-cdr /tmp/runtime.wasm 2>/dev/null)" = "2"
+
+      - name: Build WASI runner
+        run: cargo build --manifest-path soil-rust/Cargo.toml -p soil-wasm --target wasm32-wasip2 --release
+
+      - name: WASI large output does not trap the runner
+        env:
+          SOIL_WASM: ${{ github.workspace }}/soil-rust/target/wasm32-wasip2/release/soil-wasm.wasm
+        run: sh scripts/test-wasi-large-output.sh

@@ -20,6 +20,20 @@ LOAMD = os.environ.get("LOAMD_BIN", "/tmp/loamd-live")
 ACTOR = os.environ.get("MU_IMAGE_ACTOR", "avery@fpl.dev")
 LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e2/lib/mu.soil")
 
+ERROR_NAMES = {
+    "timeout": "MuGalleryTimeout",
+    "output-limit": "MuGalleryOutputLimit",
+    "runtime-lost": "MuGalleryLost",
+    "runtime-exit": "MuGalleryLost",
+    "protocol": "MuGalleryProtocolError",
+}
+
+
+class MuImageFailure(RuntimeError):
+    def __init__(self, result):
+        super().__init__(result.error or "Mu image command failed")
+        self.kind = result.kind
+
 
 class MuGalleryKernel(Kernel):
     implementation = "soil-mu-gallery"
@@ -35,7 +49,7 @@ class MuGalleryKernel(Kernel):
                                actor=ACTOR, socket=SOCKET, loamd=LOAMD,
                                allow_mutation=True, timeout=30)
         if not result.ok:
-            raise RuntimeError(result.error or "Mu library load failed")
+            raise MuImageFailure(result)
 
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False, **_):
         source = code.strip()
@@ -44,7 +58,7 @@ class MuGalleryKernel(Kernel):
             result = execute_image(source, image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
                                    loamd=LOAMD, allow_mutation=False, timeout=30)
             if not result.ok:
-                raise RuntimeError(result.error or "Mu spec failed")
+                raise MuImageFailure(result)
             raw = result.data
             spec_text = raw.get("result", {}).get("result") if isinstance(raw, dict) else None
             if not isinstance(spec_text, str):
@@ -66,12 +80,18 @@ class MuGalleryKernel(Kernel):
                 })
             return {"status": "ok", "execution_count": self.execution_count,
                     "payload": [], "user_expressions": {}}
+        except MuImageFailure as error:
+            name = ERROR_NAMES.get(error.kind, "MuGalleryError")
+            return self._fail(name, str(error), silent)
         except Exception as error:
-            msg = str(error)
-            if not silent:
-                self.send_response(self.iopub_socket, "error", {"ename": "MuGalleryError", "evalue": msg, "traceback": [msg]})
-            return {"status": "error", "execution_count": self.execution_count,
-                    "ename": "MuGalleryError", "evalue": msg, "traceback": [msg]}
+            return self._fail("MuGalleryError", str(error), silent)
+
+    def _fail(self, ename, evalue, silent):
+        if not silent:
+            self.send_response(self.iopub_socket, "error",
+                               {"ename": ename, "evalue": evalue, "traceback": [evalue]})
+        return {"status": "error", "execution_count": self.execution_count,
+                "ename": ename, "evalue": evalue, "traceback": [evalue]}
 
     def do_is_complete(self, code):
         return {"status": "complete"}
