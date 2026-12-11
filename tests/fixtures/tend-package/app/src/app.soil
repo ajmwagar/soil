@@ -4,4 +4,6 @@
 (defpackage "fixture/app" (:use "math-lib" "external-math") (:export "answer"))
 (in-package "fixture/app")
 (defun answer ()
-  (+ (math-lib:double 10) (external-math:increment (math-lib:double 10))))
+  (+ (root-offset)
+     (math-lib:double 10)
+     (external-math:increment (math-lib:double 10))))

@@ -1,10 +1,13 @@
 ; SPDX-License-Identifier: MIT OR Apache-2.0
-; Portable, host-free SHA-256 over UTF-8 source text.
+; SHA-256 over source bytes, with a generic native seam and a portable fallback.
 ;
-; Tend runs on the bootstrap interpreter, whose numeric core has arithmetic
-; only. The bit operations below are expressed with division and remainder so
-; the same source works on the bootstrap runner and on a compiler-backed image.
-; No host capability, clock, network, or external process is used.
+; The lock identity is SHA-256. A current Soil image exposes the host-free
+; `sha256-bytes` builtin; this module probes it once and uses it for source,
+; manifest and git-cache digests. Older bootstrap images keep the arithmetic
+; implementation below, so the same lock schema and digest spelling still work.
+; The fallback uses only division and remainder because the bootstrap numeric
+; core has no bit operations. No host capability, clock, network, or external
+; process is used by either path.
 
 (defun sha/idiv (a b)
   (int (/ a b)))
@@ -208,8 +211,26 @@
       (str (sha/hex-word (first words)) (sha/hex (rest words)))))
 
 ;;; Return the lowercase SHA-256 hex digest of UTF-8 source text.
-(defun sha256 (source)
+(defun sha/pure-sha256 (source)
   (sha/hex (sha/digest-bytes source)))
+
+;;; True when the image provides the generic native byte digest.
+(defun sha/native-digest? ()
+  (let ((probe (try-eval (sha256-bytes ""))))
+    (and (ok? probe)
+         (= (value probe)
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"))))
+
+(defconst sha/native? (sha/native-digest?))
+
+;;; Return the lowercase SHA-256 hex digest of source text.
+;;;
+;;; The native path hashes the same UTF-8 bytes as the portable path, so a lock
+;;; written by one image is byte-identical on the other.
+(defun sha256 (source)
+  (if sha/native?
+      (sha256-bytes source)
+      (sha/pure-sha256 source)))
 
 ;;; The lock spelling makes the algorithm explicit.
 (defun sha256-id (source)

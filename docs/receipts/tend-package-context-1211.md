@@ -97,6 +97,10 @@ packages/math/                          high-level stats/signal wrapper + doctes
 
 ## Limitation / blocker
 
+> Superseded by `docs/receipts/tend-native-source-digest-1211.md`, which adds the
+> generic native `sha256-bytes` seam, full root/transitive source digests, and
+> the canonical math/Mu/Present lock while keeping the pure-Soil fallback.
+
 The pure-Soil SHA-256 is correct and portable (standard vectors and multi-block
 inputs pass), but the arithmetic-only bit loop is slow on 10 KiB+ sources. The
 full Present+Mu package set (about 36 KiB of canonical source) was not locked in

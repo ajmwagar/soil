@@ -2,8 +2,8 @@
   (version 1)
   (members "presentation.soil")
   (dependency presentation-lower
-    (path "../../tools/devex"))
+    (path "../tools/devex"))
   (test "presentation"
     (include "tests/presentation.soil")
-    (prelude "../../core/prelude.soil")
+    (prelude "../core/prelude.soil")
     (bindings)))
