@@ -174,11 +174,21 @@ r = await call("vfs_write", { path: "/nested/new.txt", content: "hello\n" });
 check("write creates a file", r.error ? "error" : "ok", "ok");
 r = await call("vfs_read", { path: "/nested/new.txt" });
 // `vfs_read` drops the trailing newline before counting, hence one line.
-check("read returns it", r.text, "/nested/new.txt (1 line)\n1\thello", r.error);
+check(
+        "read returns it",
+        r.text.startsWith("/nested/new.txt (1 line)  v1 blake3:") && r.text.endsWith("\n1\thello") ? "match" : r.text,
+        "match",
+        r.error,
+);
 r = await call("vfs_edit", { path: "/nested/new.txt", old_string: "hello", new_string: "goodbye" });
 check("edit replaces", r.error ? "error" : "ok", "ok");
 r = await call("vfs_read", { path: "/nested/new.txt" });
-check("edit landed", r.text, "/nested/new.txt (1 line)\n1\tgoodbye", r.error);
+check(
+        "edit landed",
+        r.text.startsWith("/nested/new.txt (1 line)  v2 blake3:") && r.text.endsWith("\n1\tgoodbye") ? "match" : r.text,
+        "match",
+        r.error,
+);
 r = await call("vfs_find", { pattern: "**/*.txt", path: "/" });
 check("find", r.text.includes("/a.txt") && r.text.includes("/nested/new.txt") ? "found" : r.text, "found", r.error);
 
