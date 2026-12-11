@@ -315,7 +315,14 @@
           "artifacts/journals-reactive-hard-timeout-1211/tend-context.soil",
           "artifacts/journals-reactive-hard-timeout-1211/tend-live-signallab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-light.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png"
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-live-browser.json",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-left.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-mid.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-right.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-mugallery-mid.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-sweep.webm",
+          "artifacts/journals-reactive-hard-timeout-1211/HOVER-RECEIPT.md"
         ],
         "outputs": [
           "typed reactive controls",
@@ -374,9 +381,10 @@
         "tend_live_run": "0 errors, 2 widgets",
         "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table",
         "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
-        "tend_native_digest": true
+        "tend_native_digest": true,
+        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands"
       },
-      "renderer": "MuPresent 0.4.1 + typed controls"
+      "renderer": "MuPresent 0.5.0 canonical hover snapping"
     },
     {
       "cell_ids": [
@@ -829,7 +837,14 @@
           "evidence/mu-zoom-standalone-1211.json",
           "integrations/jupyter/tests/test_mu_zoom_browser.py",
           "evidence/mu-waveform-1211.json",
-          "evidence/journals-visual-1211.json"
+          "evidence/journals-visual-1211.json",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-live-browser.json",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-left.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-mid.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-right.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-mugallery-mid.png",
+          "artifacts/journals-reactive-hard-timeout-1211/hover-sweep.webm",
+          "artifacts/journals-reactive-hard-timeout-1211/HOVER-RECEIPT.md"
         ],
         "last_qualified": "2026-12-11T09:47:00Z",
         "outputs": [
@@ -848,7 +863,7 @@
         "status": "pass",
         "tier": "P0-first-cut"
       },
-      "renderer": "MuPresent 0.4.0",
+      "renderer": "MuPresent 0.5.0 canonical hover snapping",
       "source": "integrations/jupyter/journals/MuGallery.ipynb",
       "source_sha256": "31ef58b444a8c71a9a2a423860a4eec88f79825a053bdb3eda0aede533a080a4",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
@@ -868,7 +883,8 @@
           "scatter_xy_opt_in": true,
           "x_domain_zoom": true,
           "y_domain_invariant": true
-        }
+        },
+        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands"
       },
       "webgpu": "not-promoted; SVG first paint"
     },
