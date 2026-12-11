@@ -1,0 +1,159 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Deterministic Soil-generated WAV audio and a small plot/table projection.
+;
+; This module is pure Soil. It has no host imports and no Python evaluator: the
+; sine samples, little-endian PCM bytes, WAV header, and SVG points are all
+; calculated here. A host adapter only marshals the bounded base64 or reads an
+; authorized VFS artifact.
+
+(defun audio/sine-table ()
+  (list 0 3827 7071 9239 10000 9239 7071 3827
+        0 -3827 -7071 -9239 -10000 -9239 -7071 -3827))
+
+(defun audio/abs (n) (if (< n 0) (- 0 n) n))
+
+(defun audio/idiv (n d) (int (/ n d)))
+
+(defun audio/mod (n d)
+  (if (or (nil? d) (= d 0)) 0 (- n (* d (audio/idiv n d)))))
+
+(defun audio/table-at (index table)
+  (nth (audio/mod index 16) table))
+
+;;; Deterministic integer sine approximation. 16 table points, linear
+;;; interpolation; scaled by 10000. No host math library is used.
+(defun audio/sine (index rate frequency)
+  (let ((table (audio/sine-table)))
+    (let ((scaled (audio/idiv (* index frequency 16000) rate)))
+      (let ((whole (audio/idiv scaled 1000))
+            (fraction (audio/mod scaled 1000)))
+        (let ((a (audio/table-at whole table))
+              (b (audio/table-at (+ whole 1) table)))
+          (audio/idiv (+ (* a (- 1000 fraction)) (* b fraction)) 1000))))))
+
+(defun audio/sine-sample (index rate frequency amplitude)
+  (audio/idiv (* (audio/sine index rate frequency) amplitude) 10000))
+
+(defun audio/sine-samples-into (index count rate frequency amplitude out)
+  (if (>= index count)
+      (reverse out)
+      (audio/sine-samples-into
+        (+ index 1) count rate frequency amplitude
+        (cons (audio/sine-sample index rate frequency amplitude) out))))
+
+(defun audio/sine-samples (rate frequency milliseconds amplitude)
+  (audio/sine-samples-into 0 (audio/idiv (* rate milliseconds) 1000)
+                           rate frequency amplitude nil))
+
+(defun audio/byte (n place)
+  (audio/mod (audio/idiv n place) 256))
+
+(defun audio/le16 (n)
+  (list (audio/byte n 1) (audio/byte n 256)))
+
+(defun audio/le32 (n)
+  (list (audio/byte n 1) (audio/byte n 256)
+        (audio/byte n 65536) (audio/byte n 16777216)))
+
+(defun audio/pcm-bytes (samples out)
+  (if (nil? samples)
+      (reverse out)
+      (let ((sample (first samples)))
+        (let ((unsigned (if (< sample 0) (+ sample 65536) sample)))
+          (audio/pcm-bytes (rest samples)
+            (append (reverse (audio/le16 unsigned)) out))))))
+
+(defun audio/concat (lists)
+  (if (nil? lists)
+      nil
+      (append (first lists) (audio/concat (rest lists)))))
+
+(defun audio/wav-header (rate data-length)
+  (audio/concat
+    (list
+      (list 82 73 70 70)
+      (audio/le32 (+ 36 data-length))
+      (list 87 65 86 69)
+      (list 102 109 116 32)
+      (audio/le32 16)
+      (audio/le16 1)          ; PCM
+      (audio/le16 1)          ; mono
+      (audio/le32 rate)
+      (audio/le32 (* rate 2))
+      (audio/le16 2)
+      (audio/le16 16)
+      (list 100 97 116 97)
+      (audio/le32 data-length))))
+
+(defun audio/wav-bytes (samples rate)
+  (let ((pcm (audio/pcm-bytes samples nil)))
+    (append (audio/wav-header rate (length pcm)) pcm)))
+
+(defun audio/base64-alphabet ()
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/")
+
+(defun audio/base64-char (n)
+  (nth n (string-chars (audio/base64-alphabet))))
+
+(defun audio/base64-triple (a b c)
+  (str
+    (audio/base64-char (audio/idiv a 4))
+    (audio/base64-char (+ (* (audio/mod a 4) 16) (audio/idiv b 16)))
+    (audio/base64-char (+ (* (audio/mod b 16) 4) (audio/idiv c 64)))
+    (audio/base64-char (audio/mod c 64))))
+
+(defun audio/base64-pair (a b)
+  (str
+    (audio/base64-char (audio/idiv a 4))
+    (audio/base64-char (+ (* (audio/mod a 4) 16) (audio/idiv b 16)))
+    (audio/base64-char (* (audio/mod b 16) 4))
+    "="))
+
+(defun audio/base64-single (a)
+  (str
+    (audio/base64-char (audio/idiv a 4))
+    (audio/base64-char (* (audio/mod a 4) 16))
+    "=="))
+
+(defun audio/base64-bytes (bytes)
+  (cond
+    ((nil? bytes) "")
+    ((nil? (rest bytes)) (audio/base64-single (first bytes)))
+    ((nil? (rest (rest bytes))) (audio/base64-pair (first bytes) (nth 1 bytes)))
+    (else
+      (str
+        (audio/base64-triple (first bytes) (nth 1 bytes) (nth 2 bytes))
+        (audio/base64-bytes (drop 3 bytes))))))
+
+(defun audio/wav-base64 (rate frequency milliseconds amplitude)
+  (audio/base64-bytes
+    (audio/wav-bytes (audio/sine-samples rate frequency milliseconds amplitude) rate)))
+
+(defun audio/plot-point (sample index count width height)
+  (let ((x (if (<= count 1) 0 (audio/idiv (* index width) (- count 1))))
+        (y (- (audio/idiv height 2) (audio/idiv (* sample height) 24000))))
+    (str x "," (if (< y 0) 0 (if (> y height) height y)))))
+
+(defun audio/plot-points (samples width height index count out)
+  (if (nil? samples)
+      (reverse out)
+      (audio/plot-points (rest samples) width height (+ index 1) count
+        (cons (audio/plot-point (first samples) index count width height) out))))
+
+(defun audio/plot-svg (samples width height)
+  (let ((points (string-join
+                  (audio/plot-points samples width height 0 (length samples) nil)
+                  " ")))
+    (str
+      "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" width
+      "\" height=\"" height "\" viewBox=\"0 0 " width " " height "\">"
+      "<rect width=\"" width "\" height=\"" height "\" fill=\"#f8fafc\"/>"
+      "<line x1=\"0\" y1=\"" (/ height 2) "\" x2=\"" width "\" y2=\"" (/ height 2)
+      "\" stroke=\"#cbd5e1\"/><polyline fill=\"none\" stroke=\"#2563eb\" stroke-width=\"2\" points=\""
+      points "\"/></svg>")))
+
+(defun audio/table-rows (samples limit index out)
+  (if (or (nil? samples) (>= index limit))
+      (reverse out)
+      (audio/table-rows (rest samples) limit (+ index 1)
+        (cons (list (str index) (str (first samples))) out))))

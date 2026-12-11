@@ -4,21 +4,28 @@
 ;   soil-wasm ... --call main tools/tend/main.soil --arg fmt
 
 (defun tend/usage ()
-  "usage: tend <command> [args...]")
+  "usage: tend <command> [args...]\n       tend lock [--check]\n       tend context [--check]\n       tend api")
 
 (defun tend/manifest-path ()
   (let ((path (getenv "TEND_MANIFEST")))
     (if (nil? path) "tend.soil" path)))
 
+(defun tend/print-result (result)
+  (begin
+    (if (nil? result) nil (println (str result)))
+    (if (err? result) (exit 1) nil)))
+
 (defun main ()
   (let ((args (argv)))
     (if (nil? args)
         (println (tend/usage))
-        (let ((manifest (fs/read (tend/manifest-path))))
-          (if (ok? manifest)
-              (let ((result (tend/run-command
-                              (value manifest)
-                              (first args)
-                              (rest args))))
-                (if (nil? result) nil (println (str result))))
-              (println (str manifest)))))))
+        (if (= (first args) "init")
+            (tend/print-result (tend/init (rest args)))
+            (let ((manifest (fs/read (tend/manifest-path))))
+              (if (ok? manifest)
+                  (tend/print-result
+                    (tend/run-command
+                      (value manifest)
+                      (first args)
+                      (rest args)))
+                  (tend/print-result manifest)))))))

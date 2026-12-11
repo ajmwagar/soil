@@ -1,0 +1,7 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; The fixture app uses packages by package-qualified names. No source is
+; concatenated into this file and no absolute path is loaded by hand.
+(defpackage "fixture/app" (:use "math-lib" "external-math") (:export "answer"))
+(in-package "fixture/app")
+(defun answer ()
+  (+ (math-lib:double 10) (external-math:increment (math-lib:double 10))))

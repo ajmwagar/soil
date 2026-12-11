@@ -1,0 +1,4 @@
+(tend
+  (version 1)
+  (members "../../lib/mu.soil")
+  (dependency "presentation@0.3.0" (path "../../lib")))

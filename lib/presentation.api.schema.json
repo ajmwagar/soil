@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "soil.presentation.api.v1",
+  "type": "object",
+  "required": ["schema", "library", "version", "package", "capabilities", "exports", "errors", "examples", "install"],
+  "properties": {
+    "schema": {"const": "soil.presentation.api.v1"},
+    "library": {"const": "presentation"},
+    "version": {"type": "string"},
+    "package": {"type": "object"},
+    "capabilities": {"type": "object"},
+    "side_effects": {"type": "array"},
+    "permissions": {"type": "object"},
+    "exports": {"type": "array", "items": {"type": "object", "required": ["name", "kind", "signature", "returns"]}},
+    "errors": {"type": "array"},
+    "inspect": {"type": "object", "required": ["required", "automatic"]},
+    "examples": {"type": "array"},
+    "install": {"type": "object"},
+    "discovery": {"type": "object"}
+  }
+}
