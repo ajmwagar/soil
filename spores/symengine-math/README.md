@@ -59,6 +59,10 @@ Rust `wasm32-wasip2` components using `wit-bindgen`.
 - `evaluate(expression, assignments, limits)` → approximate numeric outcome
 - `sample(expression, variable, start, end, count, limits)` → approximate points
 
+Exact outcomes also carry the SymEngine printer's LaTeX. The Journal renders it as
+native MathJax with a `text/plain` fallback after rejecting active TeX/HTML
+commands; the notebook never sees provider JSON or IPC.
+
 The sidecar enforces expression/result byte caps, a term cap, a bounded sample
 count, finite numeric results, and a hard preemptive timeout. Each request runs
 in a disposable forked worker with RLIMIT_CPU/AS/FSIZE bounds; the supervisor

@@ -11,6 +11,7 @@
 #include <symengine/eval_double.h>
 #include <symengine/mul.h>
 #include <symengine/parser.h>
+#include <symengine/printers.h>
 #include <symengine/simplify.h>
 #include <symengine/subs.h>
 #include <symengine/symbol.h>
@@ -164,8 +165,22 @@ std::string render(const RCP<const Basic> &value, const Limits &limits) {
     return text;
 }
 
+std::string render_latex(const RCP<const Basic> &value, const Limits &limits) {
+    std::string text;
+    try {
+        text = SymEngine::latex(*value);
+    } catch (const std::exception &) {
+        throw Failure{"invalid"};
+    }
+    if (text.size() > limits.result_bytes) {
+        throw Failure{"limits-exceeded"};
+    }
+    return text;
+}
+
 json exact_outcome(const RCP<const Basic> &value, const Limits &limits) {
     return json{{"expression", render(value, limits)},
+                {"latex", render_latex(value, limits)},
                 {"precision", "exact"},
                 {"numeric", nullptr}};
 }
@@ -249,6 +264,7 @@ json evaluate(const json &payload, const Limits &limits,
     text.precision(17);
     text << value;
     return json{{"expression", text.str()},
+                {"latex", nullptr},
                 {"precision", "approximate"},
                 {"numeric", value}};
 }

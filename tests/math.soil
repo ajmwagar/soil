@@ -1,0 +1,19 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+
+(defun test/math-public-contract ()
+  (let ((expr (math/expr "x^3 - 3*x + 1" "x"))
+        (result (math/result "derivative" "exact" "-3 + 3*x**2" "-3 + 3 x^2" nil)))
+    (and (= (math/version) "1.0.0")
+         (= (math/provider) "fpl:symbolic/math@0.1.0")
+         (= (field expr :schema) "soil.math.expr.v1")
+         (= (field expr :variable) "x")
+         (= (field result :schema) "soil.math.result.v1")
+         (= (field result :provider) "fpl:symbolic/math@0.1.0")
+         (= (field result :latex) "-3 + 3 x^2"))))
+
+(defun test/math-latex-safety ()
+  (and (math/latex-safe? "-3 + 3 x^2")
+       (math/latex-safe? "\\frac{1}{2}")
+       (not (math/latex-safe? "\\href{https://example.invalid}{x}"))
+       (not (math/latex-safe? "<script>alert(1)</script>"))
+       (not (math/latex-safe? "\\begin{rawhtml}"))))

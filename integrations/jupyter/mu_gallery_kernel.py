@@ -38,6 +38,7 @@ SOCKET = os.environ.get("MU_IMAGE_SOCKET", "/home/ajmwagar/tmp/loam-named-1209/l
 LOAMD = os.environ.get("LOAMD_BIN", "/tmp/loamd-live")
 ACTOR = os.environ.get("MU_IMAGE_ACTOR", "avery@fpl.dev")
 LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e2/lib/mu.soil")
+LIBRARY_VERSION = os.environ.get("MU_LIBRARY_VERSION", "2.0.0")
 
 REACTIVE_SCHEMA = "soil.mu.reactive.v1"
 MAX_PARAMETERS = 12
@@ -53,6 +54,7 @@ ERROR_NAMES = {
     "runtime-exit": "MuGalleryLost",
     "protocol": "MuGalleryProtocolError",
     "mutation-denied": "MuGalleryDenied",
+    "stale-session": "MuGalleryStaleSession",
 }
 
 
@@ -151,11 +153,34 @@ class MuGalleryKernel(Kernel):
         self._reactive_cells = {}
 
     def _ensure(self):
+        if getattr(self, "_library_ready", False):
+            return
         result = execute_image(f'(loam/image load "{LIBRARY}")', image_id=IMAGE_ID,
                                actor=ACTOR, socket=SOCKET, loamd=LOAMD,
                                allow_mutation=True, timeout=30)
         if not result.ok:
             raise MuImageFailure(result)
+        version = execute_image("(mu/version)", image_id=IMAGE_ID, actor=ACTOR,
+                                socket=SOCKET, loamd=LOAMD,
+                                allow_mutation=False, timeout=30)
+        if not version.ok:
+            from loam_image_kernel import ImageResult
+            raise MuImageFailure(ImageResult(
+                False, kind="stale-session",
+                error=("the image library does not expose mu/version; this kernel "
+                       "is attached to an older package. Restart the Jupyter kernel "
+                       "(Kernel > Restart Kernel and Run All Cells) so it loads the "
+                       "canonical package. No notebook helper was pasted into a cell.")))
+        text = _result_text(version.data) or ""
+        if LIBRARY_VERSION not in text:
+            from loam_image_kernel import ImageResult
+            raise MuImageFailure(ImageResult(
+                False, kind="stale-session",
+                error=(f"loaded Mu package {text.strip()!r} does not match the "
+                       f"notebook contract {LIBRARY_VERSION!r}. This existing session "
+                       "is stale. Use Kernel > Restart Kernel and Run All Cells to "
+                       "reacquire the canonical package; image state is not replayed.")))
+        self._library_ready = True
 
     @staticmethod
     def _rich_data(raw):

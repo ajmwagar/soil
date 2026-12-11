@@ -109,8 +109,11 @@ Records book `personal/avery/contacts` when an owner-supplied handle exists, and
 refuses scraping or assumed access. Private outputs are governed by the source
 ACL and are not committed to FPL Git; the template explicitly shows missing data.
 
-`SignalLab` is the first reactive Journal proof. Its Soil cell returns the
-opt-in `soil.mu.reactive.v1` bundle with typed frequency/amplitude controls.
+`SignalLab` is the first reactive Journal proof. It imports one stable Mu
+package (`dist/mu.soil`, package version 2.0.0) and refuses to render when a
+stale session is attached to an older package; the explicit recovery is a
+kernel restart, not a pasted helper. Its Soil cell returns the opt-in
+`soil.mu.reactive.v1` bundle with typed frequency/amplitude controls.
 `MuPresent` emits `mu.present.event.v1` parameter events over Jupyter Comm; the
 kernel updates only the declared Soil definitions, re-executes the same pure
 cell, and replaces the time series, FFT, typed table and WAV together. Mutating
@@ -120,15 +123,17 @@ native computed marks, measured table and audio payload. No Python FFT and no
 raw HTML authored in Soil are involved.
 
 `MathLab` is the first native-scientific-plugin Journal. It uses the installed
-`fpl:symbolic/math@0.1.0` provider: a Wasm adapter exports the typed WIT, and an
-MIT-licensed SymEngine C++ sidecar handles derivative/simplify/substitute
-(exact) and evaluate/sample (approximate) behind `loam:plugin/ipc`. The plugin
-is installed with `loam install`; Loam is not rebuilt. The same `symbolic`
-command is callable from the REPL. Limits are expression/result bytes, terms,
-sample count, OS resource caps and a hard preemptive per-operation timeout. A
-stuck operation is killed in a disposable worker process; the sidecar parent
-and Journal kernel stay alive, and timeout is a typed WIT error. This is a
-prototype, not Mathematica equivalence.
+`fpl:symbolic/math@0.1.0` provider behind the high-level `lib/math.soil` wrapper:
+`math/expr`, `math/differentiate`, `math/simplify`, `math/substitute`,
+`math/evaluate`, `math/sample`, `math/plot` and `math/explore`. The notebook
+contains no raw provider JSON or IPC plumbing. Exact results carry the engine's
+own LaTeX plus a `text/plain` fallback; the renderer rejects active TeX/HTML
+commands. A Wasm adapter exports the typed WIT and the MIT-licensed SymEngine
+C++ sidecar handles exact/approximate operations behind `loam:plugin/ipc`.
+Limits are expression/result bytes, terms, sample count, OS resource caps and a
+hard preemptive per-operation timeout. A stuck operation is killed in a
+disposable worker process; the sidecar parent and Journal kernel stay alive, and
+timeout is a typed WIT error. This is a prototype, not Mathematica equivalence.
 
 `MuPreview` is a small Mu preview over the existing external Loam image. It uses
 standard Jupyter Comm/ipywidgets for waveform select, amplitude/frequency sliders

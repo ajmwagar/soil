@@ -102,6 +102,10 @@ fn request(method: &str, payload: Value) -> Result<Value, Error> {
 fn outcome(value: Value) -> Result<Outcome, Error> {
     let expression = value.get("expression").and_then(Value::as_str)
         .ok_or(Error::Invalid)?.to_string();
+    let latex = match value.get("latex") {
+        None | Some(Value::Null) => None,
+        Some(value) => Some(value.as_str().ok_or(Error::Invalid)?.to_string()),
+    };
     let precision = match value.get("precision").and_then(Value::as_str) {
         Some("exact") => Precision::Exact,
         Some("approximate") => Precision::Approximate,
@@ -111,7 +115,7 @@ fn outcome(value: Value) -> Result<Outcome, Error> {
         None | Some(Value::Null) => None,
         Some(value) => Some(value.as_f64().ok_or(Error::Invalid)?),
     };
-    Ok(Outcome { expression, precision, numeric })
+    Ok(Outcome { expression, latex, precision, numeric })
 }
 
 fn map_error(error: ipc::Error) -> Error {

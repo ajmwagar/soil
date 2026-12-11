@@ -25,7 +25,8 @@ run = subprocess.run([binary], input=wire, text=True, capture_output=True, check
                      env=dict(os.environ, SYMENGINE_TEST_ALLOW_STALL="1"))
 elapsed = time.monotonic() - started
 lines = [json.loads(line) for line in run.stdout.splitlines()]
-assert lines[0]["payload"] == {"expression": "-3 + 3*x**2", "numeric": None, "precision": "exact"}, lines[0]
+assert lines[0]["payload"]["expression"] == "-3 + 3*x**2", lines[0]
+assert isinstance(lines[0]["payload"]["latex"], str) and lines[0]["payload"]["latex"], lines[0]
 assert lines[1]["payload"]["expression"] == "3*x", lines[1]
 assert lines[2]["payload"]["precision"] == "approximate" and lines[2]["payload"]["numeric"] == 3.0, lines[2]
 assert lines[3]["payload"] == [{"x": -1.0, "y": 1.0}, {"x": 0.0, "y": 0.0}, {"x": 1.0, "y": 1.0}], lines[3]

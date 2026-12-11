@@ -306,3 +306,13 @@
       (list :parameters parameters)
       (list :outputs outputs)
       (list :source source))))
+
+;;; Canonical package identity. The Jupyter bridge loads one stable library
+;;; path and verifies this value before rendering; version-suffixed copies are
+;;; release evidence, not the import path.
+(defun mu/version () "2.0.0")
+
+(defun mu/capabilities ()
+  (list "reactive-v1" "typed-controls-v1" "time-series-spec-v1" "spectrum-spec-v1"))
+
+(defun mu/provider () "soil:mu/present@2.0.0")

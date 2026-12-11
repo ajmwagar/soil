@@ -62,6 +62,8 @@ class MuPresentTest(unittest.TestCase):
         self.assertIn("mu/reactive", library)
         self.assertIn("soil.mu.reactive.v1", library)
         self.assertIn("mu/control", library)
+        self.assertIn('(defun mu/version () "2.0.0")', library)
+        self.assertIn('(defun mu/capabilities ()', library)
 
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm

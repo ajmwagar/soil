@@ -46,6 +46,7 @@ impl exports::wasi::cli::run::Guest for Component {
                 math::derivative(&expression, &variable, limits())
                     .map(|outcome| json!({
                         "ok": true, "op": op, "expression": outcome.expression,
+                        "latex": outcome.latex,
                         "precision": match outcome.precision {
                             math::Precision::Exact => "exact",
                             math::Precision::Approximate => "approximate",
@@ -58,6 +59,7 @@ impl exports::wasi::cli::run::Guest for Component {
                 math::simplify(&expression, limits())
                     .map(|outcome| json!({
                         "ok": true, "op": op, "expression": outcome.expression,
+                        "latex": outcome.latex,
                         "precision": match outcome.precision {
                             math::Precision::Exact => "exact",
                             math::Precision::Approximate => "approximate",
@@ -72,6 +74,7 @@ impl exports::wasi::cli::run::Guest for Component {
                 math::substitute(&expression, &variable, &replacement, limits())
                     .map(|outcome| json!({
                         "ok": true, "op": op, "expression": outcome.expression,
+                        "latex": outcome.latex,
                         "precision": match outcome.precision {
                             math::Precision::Exact => "exact",
                             math::Precision::Approximate => "approximate",
@@ -90,6 +93,7 @@ impl exports::wasi::cli::run::Guest for Component {
                 math::evaluate(&expression, &assignments, limits())
                     .map(|outcome| json!({
                         "ok": true, "op": op, "expression": outcome.expression,
+                        "latex": outcome.latex,
                         "precision": match outcome.precision {
                             math::Precision::Exact => "exact",
                             math::Precision::Approximate => "approximate",

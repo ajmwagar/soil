@@ -37,6 +37,7 @@ interface math {
 
   record outcome {
     expression: string,
+    latex: option<string>,
     precision: precision,
     numeric: option<f64>,
   }

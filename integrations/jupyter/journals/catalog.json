@@ -107,7 +107,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Workbench.ipynb",
-      "source_sha256": "da749581f632b85ac9898b9a148edcd01b8571c8a87e6b427ea80a638db62687",
+      "source_sha256": "23695a3f0be6c8e42a1f493966d3c8a092f656fabd069040351ebdcce02c7753",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Workbench.ipynb",
       "verified": {
         "code_cells": 0,
@@ -154,7 +154,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Showcase.ipynb",
-      "source_sha256": "0afb171b58373e32f7d6c5d273cc7dd201eda2508234f4dee4cca3b07bd655a5",
+      "source_sha256": "4509eb8155aa522a7ad0dc6c9709d0ef09abc0f21e719bb0d61061647e630355",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb",
       "verified": {
         "code_cells": 4,
@@ -299,23 +299,24 @@
         "signallab-limits"
       ],
       "executed": "workbench/SignalLab.ipynb",
-      "executed_sha256": "69101b94f17e13cc2b77fc15a8300e62e09bc6040e0d24b0fb4bac5464182299",
+      "executed_sha256": "ae055280b667413b8858d0acd7ea3245cac2944ec326ef1368ee872826a500a3",
       "id": "SignalLab",
       "kind": "mu-signal-lab-reactive",
       "quality": {
-        "data": "native Soil 500 Hz sine + 1 kHz square mix; bounded 64-point FFT; typed frequency/amplitude events recompute time, Hz spectrum, typed table and WAV; two actual browser events recorded",
+        "data": "native Soil sine/square mix, bounded 64-point FFT, typed frequency/amplitude events; stable Mu package 2.0.0 import and explicit stale-session restart guidance",
         "evidence": [
+          "artifacts/journals-reactive-hard-timeout-1211/p0-regression-summary.json",
+          "artifacts/journals-reactive-hard-timeout-1211/live-kernel-fresh-runall.json",
+          "artifacts/journals-reactive-hard-timeout-1211/stale-kernel-repro.json",
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-stale-repro.png",
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-fresh-live-run.png",
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-light.png",
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png",
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-event-750.png",
           "artifacts/journals-reactive-hard-timeout-1211/browser-reactive-results.json",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-initial.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-event1.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-event2.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-light.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-dark.png",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-narrow.png",
-          "artifacts/journals-reactive-hard-timeout-1211/hard-timeout-evidence.txt",
-          "integrations/jupyter/tests/test_mu_reactive.py",
           "integrations/jupyter/kernel_comm.py",
-          "integrations/jupyter/journals/evidence/mu-waveform-1211.json"
+          "integrations/jupyter/tests/test_mu_reactive.py"
         ],
         "outputs": [
           "typed reactive controls",
@@ -326,18 +327,18 @@
         ],
         "prerequisites": [
           "soil-mu-gallery kernel",
-          "lib/mu.soil",
-          "journals-mu image",
+          "dist/mu.soil package 2.0.0",
+          "journals-mu-p0 image",
           "MuPresent 0.4.1 + kernel Comm manager",
           "existing audio/presentation helpers"
         ],
-        "purpose": "Reactive native Soil signal lab with typed Mu Comm controls, canonical time/FFT/table/audio outputs, and no mutating replay.",
+        "purpose": "Reactive native Soil signal lab with typed Mu Comm controls, canonical time/FFT/table/audio outputs, stable package import and no mutating replay.",
         "run_policy": "safe opt-in pure reactive cell; parameter events only; mutation commands refused; failed update marked stale, never replayed",
         "status": "pass",
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/SignalLab.ipynb",
-      "source_sha256": "598ed25ef958842b3606859e730c6ad1cd8a1a9b231d69e2646cfa5b12edd7b8",
+      "source_sha256": "665397427c5a49394bea51da99a02ffdc3fe3833681c8a7594532b712d89fa18",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
       "verified": {
         "code_cells": 3,
@@ -363,7 +364,12 @@
         "fake_sliders": false,
         "status": "ok",
         "x_domain_zoom": true,
-        "y_domain_fixed": true
+        "y_domain_fixed": true,
+        "stale_session_ux": "old kernel shows raw JSON/no cards; stable package path + MuGalleryStaleSession restart guidance added",
+        "fresh_live_kernel": "actual live server REST session + kernel websocket: 0 errors, 2 widgets",
+        "fresh_live_browser": "actual live workspace: 2 cards, 4 controls, 750 Hz event changed table",
+        "package_version": "2.0.0",
+        "stable_library": "dist/mu.soil"
       },
       "renderer": "MuPresent 0.4.1 + typed controls"
     },
@@ -995,58 +1001,62 @@
       "cell_ids": [
         "mathlab-intro",
         "mathlab-exact-note",
+        "mathlab-expression",
         "mathlab-derivative",
-        "mathlab-simplify",
-        "mathlab-substitute",
-        "mathlab-numeric-note",
         "mathlab-evaluate",
+        "mathlab-plot-note",
         "mathlab-plot",
         "mathlab-limits"
       ],
       "engine": "SymEngine 76304e269d789d45e0cfcf51f954198586ef3058 (MIT)",
       "executed": "workbench/MathLab.ipynb",
-      "executed_sha256": "2a72c79e247fab879b0be862d0de67e16369839baac7135058db6647ec11b3dc",
+      "executed_sha256": "ea2f0f55dbcb538640bc2c76f7bcd136b6b6233ba8b031b29b9b472df3c20763",
       "id": "MathLab",
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "x^3 - 3*x + 1 exact symbolic operations and reactive sampled f/f′ plot; expression and sampling-window events recompute through the installed provider",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-reactive-initial.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-reactive-event2.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-reactive-light.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-reactive-dark.png",
+          "artifacts/journals-reactive-hard-timeout-1211/live-kernel-mathlab-runall.json",
+          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-light.png",
+          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-dark.png",
+          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-plot-dark.png",
+          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-browser.json",
+          "artifacts/journals-reactive-hard-timeout-1211/math-tend-repl.txt",
           "artifacts/journals-reactive-hard-timeout-1211/hard-timeout-evidence.txt",
+          "lib/math.soil",
+          "tests/math.soil",
           "spores/symengine-math/README.md",
           "spores/symengine-math/test.sh",
           "integrations/jupyter/tests/test_symbolic_kernel.py"
         ],
         "gap": "SymEngine is not a full CAS and not Mathematica-equivalent; local dev seal is not publisher trust",
         "outputs": [
-          "application/json exact outcome",
-          "interactive Mu two-series plot with typed controls",
-          "bounded sample rows",
+          "text/latex",
+          "text/plain fallback",
+          "application/vnd.jupyter.widget-view+json",
           "typed timeout error"
         ],
         "prerequisites": [
           "symbolic kernel",
           "fpl.symbolic.symengine 0.1.0 installed via loam install",
+          "lib/math.soil wrapper 1.0.0",
           "native SymEngine sidecar with worker supervisor"
         ],
-        "purpose": "Bounded exact/approximate symbolic math with typed expression/window exploration and a hard preemptive worker timeout.",
+        "purpose": "Polished bounded symbolic worksheet over the Tend math wrapper, with native MathJax and Mu presentation and no raw JSON.",
         "run_policy": "safe; no user state mutation; math/plot is read-only",
         "status": "pass",
         "tier": "P1-native-prototype"
       },
       "source": "integrations/jupyter/journals/MathLab.ipynb",
-      "source_sha256": "6c484bd3548f1c3e3764d68a038247fb94c0cd35dc9eaf6883e741cdc8eb585c",
+      "source_sha256": "c0f3613483f15b4c219cb0ca033c5892b3971a9e366064a9bc7e108c1abd20ba",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MathLab.ipynb",
       "verified": {
-        "code_cells": 5,
+        "code_cells": 4,
         "controls": 4,
         "events_qualified": 2,
         "exact_operations": [
-          "derivative",
+          "differentiate",
           "simplify",
           "substitute"
         ],
@@ -1054,10 +1064,15 @@
           "evaluate",
           "sample"
         ],
-        "mathematica_equivalent": false,
+        "latex_source": "SymEngine printer",
+        "raw_json_visible": false,
         "hard_preemptive_timeout": true,
         "worker_process_isolation": true,
-        "status": "ok"
+        "status": "ok",
+        "wrapper": "lib/math.soil 1.0.0",
+        "tend_members_include_lib": true,
+        "live_kernel_status": "pass",
+        "browser_light_dark": true
       }
     }
   ],
