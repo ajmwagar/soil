@@ -125,9 +125,9 @@
       "scope": "current Desktop CODEX_HOME only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:33:27.989Z",
+    "installed_at": "2026-12-11T15:35:10.777Z",
     "mock": true,
-    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/codex",
+    "home_dir": "/tmp/loki-connections-canary.XlM977/alpha/home/codex",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

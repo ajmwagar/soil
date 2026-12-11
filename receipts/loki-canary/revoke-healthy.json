@@ -1,9 +1,9 @@
 {
   "schema": "fpl.loki.inference-revoke.v1",
-  "connection_id": "conn_e3d285d90fbd0e19c89a",
+  "connection_id": "conn_6cc2d4513f5dd563ff52",
   "status": "revoked",
   "credential_removed": true,
   "catalog_removed": true,
   "user_work_untouched": true,
-  "at": "2026-12-11T15:33:36.813Z"
+  "at": "2026-12-11T15:35:19.698Z"
 }

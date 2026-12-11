@@ -1,9 +1,9 @@
 # Loki unified inference connection manager canary
 
-- started: 2026-12-11T15:33:27Z
+- started: 2026-12-11T15:35:10Z
 - host: agora-one
-- git: 44431aa96d4be04d3c26010f9ff3a92e6a38773b
-- disposable root: /tmp/loki-connections-canary.gI8HOb
+- git: d9a38e86f4a9e8dd2538439e7c00d441d0050c0b
+- disposable root: /tmp/loki-connections-canary.XlM977
 - VFS: /home/ajmwagar/.local/bin/fungos-vfs
 - fixture: explicit local OpenAI/UMIE/Yggdrasil fixture on 127.0.0.1
 

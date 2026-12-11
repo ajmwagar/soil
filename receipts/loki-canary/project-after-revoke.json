@@ -1,7 +1,7 @@
 {
   "schema": "fpl.loki.projection-batch.v1",
   "desktop_id": "alpha",
-  "generated_at": "2026-12-11T15:33:37.024Z",
+  "generated_at": "2026-12-11T15:35:19.920Z",
   "harnesses": {
     "pi": {
       "mode": "config",

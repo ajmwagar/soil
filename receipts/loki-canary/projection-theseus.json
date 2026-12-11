@@ -2,7 +2,7 @@
   "schema": "fpl.loki.harness-projection.v1",
   "desktop_id": "alpha",
   "harness": "theseus",
-  "generated_at": "2026-12-11T15:33:32.327Z",
+  "generated_at": "2026-12-11T15:35:15.166Z",
   "mode": "catalog-only",
   "reason": "harness is catalog-only in this lane",
   "models": [
@@ -10,7 +10,7 @@
       "schema": "fpl.loki.model.v1",
       "id": "mock/echo",
       "object": "model",
-      "connection_id": "conn_09f00686c91e3c70d263",
+      "connection_id": "conn_5aa0892624aa61174f4d",
       "desktop_id": "alpha",
       "provider": "umie",
       "protocol": "umie-systemone",
@@ -51,10 +51,10 @@
   ],
   "connections": [
     {
-      "id": "conn_09f00686c91e3c70d263",
+      "id": "conn_5aa0892624aa61174f4d",
       "provider": "umie",
       "protocol": "umie-systemone",
-      "base_url": "http://127.0.0.1:42139/v1",
+      "base_url": "http://127.0.0.1:34389/v1",
       "credential": {
         "kind": "env",
         "env": "FPL_FIXTURE_KEY",

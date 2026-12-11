@@ -1,10 +1,10 @@
 {
   "schema": "fpl.loki.inference-test.v1",
-  "connection_id": "conn_a721cbf50dde316c39f1",
+  "connection_id": "conn_3e2411085984091f0637",
   "status": "consent-granted",
   "healthy": true,
   "catalog_summary": {
-    "tested_at": "2026-12-11T15:33:30.729Z",
+    "tested_at": "2026-12-11T15:35:13.559Z",
     "health": "consent-granted",
     "models": 1,
     "latency_ms": null
@@ -12,5 +12,5 @@
   "authorization_present": false,
   "provider_token_replayed": false,
   "note": "official-account test checks local consent only; no provider credential is read or replayed",
-  "at": "2026-12-11T15:33:30.729Z"
+  "at": "2026-12-11T15:35:13.559Z"
 }

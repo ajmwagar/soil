@@ -1,24 +1,24 @@
 {
   "schema": "fpl.loki.inference-test.v1",
-  "connection_id": "conn_09f00686c91e3c70d263",
+  "connection_id": "conn_5aa0892624aa61174f4d",
   "status": "healthy",
   "healthy": true,
   "catalog_summary": {
-    "tested_at": "2026-12-11T15:33:31.158Z",
+    "tested_at": "2026-12-11T15:35:13.994Z",
     "health": "healthy",
     "models": 1,
-    "latency_ms": 10.963,
+    "latency_ms": 12.213,
     "source": "umie-serve"
   },
   "authorization_present": true,
   "credential_value_logged": false,
   "endpoint_trust": {
     "schema": "fpl.loki.endpoint-trust.v1",
-    "url": "http://127.0.0.1:42139/v1",
+    "url": "http://127.0.0.1:34389/v1",
     "kind": "self-hosted",
     "scheme": "http",
     "host": "127.0.0.1",
-    "port": 42139,
+    "port": 34389,
     "path": "/v1",
     "trust": "loopback",
     "known_host": false,
@@ -33,5 +33,5 @@
       }
     ]
   },
-  "at": "2026-12-11T15:33:31.158Z"
+  "at": "2026-12-11T15:35:13.994Z"
 }

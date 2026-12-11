@@ -22,7 +22,7 @@
     "usage": {
       "schema": "fpl.loki.inference.usage.v1",
       "desktop_id": "alpha",
-      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "connection_id": "conn_6cc2d4513f5dd563ff52",
       "provider": "openai-compatible",
       "protocol": "openai-chat",
       "model": "mock/echo",
@@ -30,11 +30,11 @@
       "input_tokens": 12,
       "output_tokens": 3,
       "cost_usd": 0,
-      "latency_ms": 5.402,
-      "fallback_from": "conn_d5aefab796240029ce21",
-      "at": "2026-12-11T15:33:32.657Z",
+      "latency_ms": 5.761,
+      "fallback_from": "conn_13474087531f2156f55c",
+      "at": "2026-12-11T15:35:15.477Z",
       "content": "omitted",
-      "ingest_id": "a74e638c85472c6b17fc91ce4b0655b9a06779754afc7de3d8d2e896b8f924e6"
+      "ingest_id": "58e7f059c89d349a95d1d518a98c2845a3edc6a97c8e98a75ad189fb54352f76"
     }
   },
   "projection": {

@@ -2,7 +2,7 @@
   "schema": "fpl.loki.harness-projection.v1",
   "desktop_id": "alpha",
   "harness": "opencode",
-  "generated_at": "2026-12-11T15:33:32.327Z",
+  "generated_at": "2026-12-11T15:35:15.166Z",
   "mode": "config",
   "reason": "compatible non-subscription harness",
   "models": [
@@ -10,7 +10,7 @@
       "schema": "fpl.loki.model.v1",
       "id": "mock/echo",
       "object": "model",
-      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "connection_id": "conn_6cc2d4513f5dd563ff52",
       "desktop_id": "alpha",
       "provider": "openai-compatible",
       "protocol": "openai-chat",
@@ -34,10 +34,10 @@
   ],
   "connections": [
     {
-      "id": "conn_e3d285d90fbd0e19c89a",
+      "id": "conn_6cc2d4513f5dd563ff52",
       "provider": "openai-compatible",
       "protocol": "openai-chat",
-      "base_url": "http://127.0.0.1:42139/v1",
+      "base_url": "http://127.0.0.1:34389/v1",
       "credential": {
         "kind": "env",
         "env": "FPL_FIXTURE_KEY",
@@ -57,7 +57,7 @@
       "$schema": "https://pi.dev/schemas/models.schema.json",
       "providers": {
         "openai_compatible": {
-          "baseUrl": "http://127.0.0.1:42139/v1",
+          "baseUrl": "http://127.0.0.1:34389/v1",
           "api": "openai-completions",
           "apiKey": "$FPL_FIXTURE_KEY",
           "models": [
@@ -71,7 +71,7 @@
               "capabilities": [
                 "chat"
               ],
-              "connection_id": "conn_e3d285d90fbd0e19c89a",
+              "connection_id": "conn_6cc2d4513f5dd563ff52",
               "placement": null
             }
           ]
@@ -85,7 +85,7 @@
           "npm": "@ai-sdk/openai-compatible",
           "name": "openai_compatible",
           "options": {
-            "baseURL": "http://127.0.0.1:42139/v1",
+            "baseURL": "http://127.0.0.1:34389/v1",
             "apiKey": "{env:FPL_FIXTURE_KEY}"
           },
           "models": {

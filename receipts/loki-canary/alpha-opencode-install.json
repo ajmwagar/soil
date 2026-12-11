@@ -140,9 +140,9 @@
       "scope": "current Desktop XDG_CONFIG_HOME/XDG_DATA_HOME only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:33:27.852Z",
+    "installed_at": "2026-12-11T15:35:10.638Z",
     "mock": true,
-    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/opencode",
+    "home_dir": "/tmp/loki-connections-canary.XlM977/alpha/home/opencode",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

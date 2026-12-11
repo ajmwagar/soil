@@ -1,11 +1,11 @@
 {
   "schema": "fpl.loki.inference-connection.v1",
-  "id": "conn_09f00686c91e3c70d263",
+  "id": "conn_5aa0892624aa61174f4d",
   "desktop_id": "alpha",
   "name": "umie-fixture",
   "provider": "umie",
   "protocol": "umie-systemone",
-  "base_url": "http://127.0.0.1:42139/v1",
+  "base_url": "http://127.0.0.1:34389/v1",
   "kind": "self-hosted",
   "auth": {
     "mode": "api-key",
@@ -13,18 +13,18 @@
     "provider_mode": null,
     "consent_request_id": null,
     "env": "FPL_FIXTURE_KEY",
-    "credential_handle": "oph_Wc18aXCFJWXWOp_RUZidrTJZoy9s14U19eGxmPsMCjw",
+    "credential_handle": "oph_WfxV3IFSxA7LiqEz3u_TxH0csb0ymCg_kryXuB1xEGI",
     "credential_handle_is_secret": false,
     "provider_token_replayed": false,
     "value_in_manifest": false
   },
   "endpoint_trust": {
     "schema": "fpl.loki.endpoint-trust.v1",
-    "url": "http://127.0.0.1:42139/v1",
+    "url": "http://127.0.0.1:34389/v1",
     "kind": "self-hosted",
     "scheme": "http",
     "host": "127.0.0.1",
-    "port": 42139,
+    "port": 34389,
     "path": "/v1",
     "trust": "loopback",
     "known_host": false,
@@ -49,7 +49,7 @@
   "fallback_to": null,
   "status": "active",
   "catalog": null,
-  "created_at": "2026-12-11T15:33:29.076Z",
-  "updated_at": "2026-12-11T15:33:29.076Z",
+  "created_at": "2026-12-11T15:35:11.877Z",
+  "updated_at": "2026-12-11T15:35:11.877Z",
   "last_test": null
 }

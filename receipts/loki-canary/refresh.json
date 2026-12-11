@@ -1,28 +1,28 @@
 {
   "schema": "fpl.loki.inference-refresh.v1",
-  "refreshed_at": "2026-12-11T15:33:32.037Z",
+  "refreshed_at": "2026-12-11T15:35:14.877Z",
   "results": [
     {
       "schema": "fpl.loki.inference-test.v1",
-      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "connection_id": "conn_6cc2d4513f5dd563ff52",
       "status": "healthy",
       "healthy": true,
       "catalog_summary": {
-        "tested_at": "2026-12-11T15:33:32.037Z",
+        "tested_at": "2026-12-11T15:35:14.877Z",
         "health": "healthy",
         "models": 1,
-        "latency_ms": 10.474,
+        "latency_ms": 10.34,
         "source": "openai-compatible"
       },
       "authorization_present": true,
       "credential_value_logged": false,
       "endpoint_trust": {
         "schema": "fpl.loki.endpoint-trust.v1",
-        "url": "http://127.0.0.1:42139/v1",
+        "url": "http://127.0.0.1:34389/v1",
         "kind": "self-hosted",
         "scheme": "http",
         "host": "127.0.0.1",
-        "port": 42139,
+        "port": 34389,
         "path": "/v1",
         "trust": "loopback",
         "known_host": false,
@@ -37,29 +37,29 @@
           }
         ]
       },
-      "at": "2026-12-11T15:33:32.037Z"
+      "at": "2026-12-11T15:35:14.877Z"
     },
     {
       "schema": "fpl.loki.inference-test.v1",
-      "connection_id": "conn_09f00686c91e3c70d263",
+      "connection_id": "conn_5aa0892624aa61174f4d",
       "status": "healthy",
       "healthy": true,
       "catalog_summary": {
-        "tested_at": "2026-12-11T15:33:32.037Z",
+        "tested_at": "2026-12-11T15:35:14.877Z",
         "health": "healthy",
         "models": 1,
-        "latency_ms": 2.251,
+        "latency_ms": 2.033,
         "source": "umie-serve"
       },
       "authorization_present": true,
       "credential_value_logged": false,
       "endpoint_trust": {
         "schema": "fpl.loki.endpoint-trust.v1",
-        "url": "http://127.0.0.1:42139/v1",
+        "url": "http://127.0.0.1:34389/v1",
         "kind": "self-hosted",
         "scheme": "http",
         "host": "127.0.0.1",
-        "port": 42139,
+        "port": 34389,
         "path": "/v1",
         "trust": "loopback",
         "known_host": false,
@@ -74,29 +74,29 @@
           }
         ]
       },
-      "at": "2026-12-11T15:33:32.037Z"
+      "at": "2026-12-11T15:35:14.877Z"
     },
     {
       "schema": "fpl.loki.inference-test.v1",
-      "connection_id": "conn_8e83ce8413dcf711e3a0",
+      "connection_id": "conn_238e05003fbfb9f2b75b",
       "status": "healthy",
       "healthy": true,
       "catalog_summary": {
-        "tested_at": "2026-12-11T15:33:32.037Z",
+        "tested_at": "2026-12-11T15:35:14.877Z",
         "health": "healthy",
         "models": 1,
-        "latency_ms": 0.937,
+        "latency_ms": 0.944,
         "source": "yggdrasil"
       },
       "authorization_present": true,
       "credential_value_logged": false,
       "endpoint_trust": {
         "schema": "fpl.loki.endpoint-trust.v1",
-        "url": "http://127.0.0.1:42139/v1",
+        "url": "http://127.0.0.1:34389/v1",
         "kind": "self-hosted",
         "scheme": "http",
         "host": "127.0.0.1",
-        "port": 42139,
+        "port": 34389,
         "path": "/v1",
         "trust": "loopback",
         "known_host": false,
@@ -111,15 +111,15 @@
           }
         ]
       },
-      "at": "2026-12-11T15:33:32.037Z"
+      "at": "2026-12-11T15:35:14.877Z"
     },
     {
       "schema": "fpl.loki.inference-test.v1",
-      "connection_id": "conn_a721cbf50dde316c39f1",
+      "connection_id": "conn_3e2411085984091f0637",
       "status": "consent-granted",
       "healthy": true,
       "catalog_summary": {
-        "tested_at": "2026-12-11T15:33:32.037Z",
+        "tested_at": "2026-12-11T15:35:14.877Z",
         "health": "consent-granted",
         "models": 1,
         "latency_ms": null
@@ -127,7 +127,7 @@
       "authorization_present": false,
       "provider_token_replayed": false,
       "note": "official-account test checks local consent only; no provider credential is read or replayed",
-      "at": "2026-12-11T15:33:32.037Z"
+      "at": "2026-12-11T15:35:14.877Z"
     }
   ]
 }

@@ -108,9 +108,9 @@
       "scope": "current Desktop CLAUDE_CONFIG_DIR only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:33:28.282Z",
+    "installed_at": "2026-12-11T15:35:11.064Z",
     "mock": true,
-    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/claude",
+    "home_dir": "/tmp/loki-connections-canary.XlM977/alpha/home/claude",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

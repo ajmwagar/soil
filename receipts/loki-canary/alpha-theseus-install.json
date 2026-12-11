@@ -52,9 +52,9 @@
       "gitmyc": "existing"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:33:28.135Z",
+    "installed_at": "2026-12-11T15:35:10.923Z",
     "mock": true,
-    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/theseus",
+    "home_dir": "/tmp/loki-connections-canary.XlM977/alpha/home/theseus",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }
