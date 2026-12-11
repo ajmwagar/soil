@@ -60,7 +60,7 @@ Desktop install
 | --- | --- | --- |
 | Shared consent/entitlement/usage (`mcp-126c...`, `bifrost-d4ay`) | 42 tests pass; real-VFS canary | **merged into this branch** |
 | Main managed-harness profiles/normalizer (`e64c1a2a`) | mock-qualified; OpenCode/Theseus profiles and normalizer | **imported/merged** |
-| Managed Pi (`mcp-dd6a...`) | install/upgrade/rollback/attach qualified to boundary; new-session and steer gaps | receipt referenced; not re-merged |
+| Managed Pi (`mcp-dd6a...`) | vertical-slice canary passed: Pi 0.2.0 install, Bifrost/real Yggdrasil discovery, hosted `fpl/llm` ACP task, attach + followUps, usage, revoke/isolation | **accepted**; owner fix `chat-completions -> chat` applied; 437 Pi models projectable |
 | Managed Codex (`mcp-e6fd...`) | commit `7333898` mock-qualified; shared consumption accepted; alignment `d3698ba` fast-forwarded into active `pi/codex-spore-1209`; 6/6 tests | **merged** into Codex active branch; canonical lock pins `44431aa` |
 | Managed Claude (`mcp-6c3e...`) | mock-qualified; live CLI absent | reviewed; not merged |
 | Managed OpenCode (`mcp-b516...`) | official ACP mock-qualified; 9/9 tests; worktree uncommitted | reviewed; not merged until committed/qualified |
@@ -90,6 +90,23 @@ repositories are not force-merged.
   `geode-bifrost-client.*` — hosted route/credential blockers
 - `tests.txt`, `leak-scan.txt`
 
+## Pi vertical-slice review
+
+Evidence: `/home/ajmwagar/work/fpl-acp-canonical-1211/receipts/vertical-slice/summary.json`
+
+The Pi lane passed the actual chain: managed Pi 0.2.0 Desktop install -> Loki
+add/test Bifrost (existing authorized key via env only) + real Mac Studio
+Yggdrasil discovery -> projection -> managed Pi ACP hosted task through Bifrost
+`fpl/llm` -> attach + two followUps (HOSTED/STEER) -> usage 5628 in / 325 out ->
+real local Yggdrasil Qwen decision task -> revoke Bifrost -> Pi models 0 -> beta
+isolation 0 connections.
+
+Owner fix applied in canonical `tools/inference-catalog.mjs`:
+`chat-completions` is normalized to harness `chat` while `decision` is
+preserved. Regression fixture: `fixtures/bifrost-real-models.json`; regression
+test: `tests/inference-catalog.test.mjs`. The Pi receipt aliased 423 models and
+reported 437 projectable Pi models after normalization.
+
 ## Blockers reported to epic
 
 1. Hosted Bifrost (`100.70.187.127:4040`) health is `ok` with 465 models, but
@@ -108,3 +125,5 @@ repositories are not force-merged.
    `fpl/llm` chat. One 16-token probe fell back to OpenRouter/Reka before the
    limitation was understood, cost about `$0.00003068`; no further call.
 7. Actual Codex device/SIWC login still requires explicit user consent.
+8. Local Yggdrasil exposes a decision model, not a chat model; Pi's chat task
+   used the authorized hosted Bifrost route. No DGX Spark chat model was found.

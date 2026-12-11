@@ -31,9 +31,25 @@ function unique(values) {
   return [...new Set(values.filter(Boolean))];
 }
 
+const CAPABILITY_ALIASES = new Map([
+  ["chat-completions", "chat"],
+  ["chat_completions", "chat"],
+  ["chat.completions", "chat"],
+  ["chat-completion", "chat"],
+]);
+
+function normalizeCapabilityList(values) {
+  return unique(asArray(values)
+    .filter((item) => typeof item === "string")
+    .map((item) => CAPABILITY_ALIASES.get(item.toLowerCase()) || item));
+}
+
 function capabilitiesFrom(value, protocol) {
-  const explicit = asArray(value?.capabilities).filter((item) => typeof item === "string");
-  if (explicit.length) return unique(explicit);
+  // Bifrost/OpenRouter advertise wire capabilities (`chat-completions`) while
+  // harness compatibility is expressed as `chat`. Normalize the wire alias here
+  // while preserving non-chat capabilities such as `decision`.
+  const explicit = normalizeCapabilityList(value?.capabilities);
+  if (explicit.length) return explicit;
   const kind = String(value?.kind || "").toLowerCase();
   if (kind === "decision" || kind === "systemone") return ["decision"];
   if (protocol === "umie-systemone") return ["decision"];
@@ -129,7 +145,7 @@ export function normalizeUmieCatalog(modelsPayload, capabilitiesPayload, context
     },
   )).filter(Boolean).map((model) => ({
     ...model,
-    capabilities: unique([...model.capabilities, ...capabilities.filter((item) => item === "text" ? "chat" : item)]),
+    capabilities: unique([...model.capabilities, ...normalizeCapabilityList(capabilities.filter((item) => item === "text" ? "chat" : item))]),
   }));
 }
 

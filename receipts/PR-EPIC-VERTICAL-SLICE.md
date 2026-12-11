@@ -54,6 +54,8 @@ canary key, credential key, bearer value, or private key.
 5. Codex has no local Responses-capable model; real Bifrost exposed only
    `fpl/llm` chat. One 16-token probe fell back to OpenRouter/Reka, cost about
    `$0.00003068`; no further call. Device/SIWC login still needs user consent.
+6. Local Yggdrasil exposes a decision model, not a chat model; Pi's chat task
+   used the authorized hosted Bifrost route. No DGX Spark chat model was found.
 5. No canonical remote/PR target for this scratch branch; local bundle/patch.
 
 No production promotion, global config write, secret in receipts, or

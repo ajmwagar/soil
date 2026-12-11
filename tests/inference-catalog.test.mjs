@@ -150,6 +150,50 @@ test("projection gives Pi/OpenCode config with env references and no secret valu
   }
 });
 
+test("real Bifrost wire capabilities map chat-completions to chat and keep decision", () => {
+  const payload = JSON.parse(fs.readFileSync(path.join(root, "fixtures/bifrost-real-models.json"), "utf8"));
+  const models = normalizeOpenAiCatalog(payload, {
+    connection_id: "conn_bifrost_real",
+    desktop_id: "alpha",
+    provider: "bifrost",
+    protocol: "openai-chat",
+    source: "bifrost",
+    health: "healthy",
+  });
+  const llm = models.find((model) => model.id === "fpl/llm");
+  assert.deepEqual(llm.capabilities, ["chat", "decision"]);
+  assert.equal(llm.capabilities.includes("chat-completions"), false);
+  const chat = models.find((model) => model.id === "fpl/chat");
+  assert.deepEqual(chat.capabilities, ["chat"]);
+  const decide = models.find((model) => model.id === "fpl/decide");
+  assert.deepEqual(decide.capabilities, ["decision"]);
+
+  const connection = {
+    schema: "fpl.loki.inference-connection.v1",
+    id: "conn_bifrost_real",
+    desktop_id: "alpha",
+    name: "bifrost-real",
+    provider: "bifrost",
+    protocol: "openai-chat",
+    base_url: "https://ai.fpl.dev/v1",
+    kind: "self-hosted",
+    auth: { mode: "api-key", env: "FPL_BIFROST_KEY", credential_handle: "oph_bifrost" },
+    status: "active",
+    priority: 1,
+  };
+  const projection = buildHarnessProjection({
+    harness: "pi",
+    profile: pi,
+    connections: [connection],
+    catalogs: [{ schema: "fpl.loki.catalog.v1", connection_id: connection.id, models }],
+  });
+  assert.equal(projection.mode, "config");
+  assert.ok(projection.models.some((model) => model.id === "fpl/llm"));
+  assert.ok(projection.models.some((model) => model.id === "or/openai/gpt-6.2-sol"));
+  assert.equal(projection.models.some((model) => model.id === "fpl/decide"), false);
+  assert.equal(projection.subscription_widened, false);
+});
+
 test("Codex projects only an authorized Responses connection into config", () => {
   const responsesConnection = {
     ...connection,

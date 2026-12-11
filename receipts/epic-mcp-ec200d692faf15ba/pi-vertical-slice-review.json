@@ -1,0 +1,36 @@
+{
+  "schema": "fpl.epic.lane-review@1",
+  "epic": "mcp-ec200d692faf15ba",
+  "lane": "managed-pi",
+  "evidence": "/home/ajmwagar/work/fpl-acp-canonical-1211/receipts/vertical-slice/summary.json",
+  "status": "pass",
+  "chain": [
+    "managed Pi 0.2.0 Desktop install",
+    "Loki add/test Bifrost with existing authorized key via env only",
+    "real Yggdrasil Mac Studio discovery",
+    "projection to managed Pi",
+    "actual hosted Pi ACP task through Bifrost fpl/llm",
+    "attach plus two followUps (HOSTED/STEER)",
+    "usage 5628 input / 325 output",
+    "real local Yggdrasil Qwen decision inference",
+    "revoke Bifrost",
+    "reproject Pi models 0",
+    "beta Desktop isolation 0 connections"
+  ],
+  "owner_fix": {
+    "file": "tools/inference-catalog.mjs",
+    "alias": "chat-completions -> chat",
+    "preserve": ["decision"],
+    "regression_fixture": "fixtures/bifrost-real-models.json",
+    "regression_test": "tests/inference-catalog.test.mjs"
+  },
+  "projectable_models_after_fix": 437,
+  "models_aliased_in_pi_receipt": 423,
+  "owner_patch_reference": "/home/ajmwagar/work/fpl-acp-canonical-1211/receipts/patches/loki-chat-completions-capability-1211.patch",
+  "secrets_in_receipts": false,
+  "blockers": [
+    "local Yggdrasil exposes a decision model, not a chat model",
+    "Pi chat task used the authorized hosted Bifrost route",
+    "no DGX Spark chat model found"
+  ]
+}
