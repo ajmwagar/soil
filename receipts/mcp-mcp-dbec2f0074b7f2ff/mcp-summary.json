@@ -1,0 +1,27 @@
+{
+  "schema": "fpl.mcp.vertical-slice@1",
+  "epic": "mcp-dbec2f0074b7f2ff",
+  "status": "pass",
+  "mcp_tools": 15,
+  "live_image_tool": "mcp.tool_call/mcp.vfs",
+  "live_image_bytes": 67,
+  "live_image_sha256": "57a7996bb7259ef40a566aaaa745fea145cf52d69d527d8a75c445f7c9120ff6",
+  "projection": {
+    "pi": "config",
+    "opencode": "config",
+    "codex": "catalog-only"
+  },
+  "desktop_grant": {
+    "source": "existing Desktop context",
+    "context": "mcp-vfs",
+    "desktop": "fpl",
+    "principal": "avery@fpl.dev",
+    "new_grant_created": false,
+    "blanket_grant": false
+  },
+  "denied_context": "pass",
+  "cross_desktop": "fail-closed",
+  "leak_scan": "pass",
+  "tests": "pass",
+  "local_chat": "qualified-via-local-bifrost-fixture"
+}

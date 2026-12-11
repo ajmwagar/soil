@@ -1,0 +1,42 @@
+{
+  "schema": "fpl.loki.mcp-projection-batch.v1",
+  "desktop_id": "fpl",
+  "server_id": "mcp-vfs",
+  "generated_at": "2026-12-11T16:05:24.301Z",
+  "target": "mcp/projections/fpl/mcp-vfs.json",
+  "harnesses": {
+    "pi": {
+      "mode": "config",
+      "tools": 15,
+      "live_image": true,
+      "secret_refs": []
+    },
+    "opencode": {
+      "mode": "config",
+      "tools": 15,
+      "live_image": true,
+      "secret_refs": []
+    },
+    "codex": {
+      "mode": "catalog-only",
+      "tools": 15,
+      "live_image": true,
+      "secret_refs": []
+    },
+    "claude-code": {
+      "mode": "catalog-only",
+      "tools": 15,
+      "live_image": true,
+      "secret_refs": []
+    },
+    "theseus": {
+      "mode": "catalog-only",
+      "tools": 15,
+      "live_image": true,
+      "secret_refs": []
+    }
+  },
+  "secret_refs": [],
+  "new_grant_created": false,
+  "blanket_grant": false
+}

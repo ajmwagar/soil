@@ -1,0 +1,9 @@
+{
+  "error": "tools/call mcp.image.status failed: [\"err\",\"Error { code: 0, name: \\\"denied\\\", message: \\\"\\\" }\"]",
+  "detail": {
+    "error": {
+      "code": -32009,
+      "message": "[\"err\",\"Error { code: 0, name: \\\"denied\\\", message: \\\"\\\" }\"]"
+    }
+  }
+}

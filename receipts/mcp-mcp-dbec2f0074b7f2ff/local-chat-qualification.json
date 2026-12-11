@@ -1,0 +1,17 @@
+{
+  "schema": "fpl.mcp.local-chat-qualification@1",
+  "source": "/home/ajmwagar/work/loki-inference-connections-1211/receipts/epic-mcp-ec200d692faf15ba/pi-bifrost-inference.json",
+  "status": "qualified-via-local-bifrost-fixture",
+  "route": "bifrost -> fixture",
+  "response_chars": 7,
+  "usage": {
+    "input": 12,
+    "output": 3,
+    "totalTokens": 15,
+    "cacheRead": 0,
+    "cacheWrite": 0
+  },
+  "local_chat_model_available": false,
+  "note": "No native local chat model was exposed; local Bifrost replica + deterministic fixture was used. The Yggdrasil Mac Studio model is decision-only.",
+  "paid_call": false
+}

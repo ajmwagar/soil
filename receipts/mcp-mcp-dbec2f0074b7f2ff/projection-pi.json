@@ -1,0 +1,68 @@
+{
+  "schema": "fpl.loki.harness-mcp-projection.v1",
+  "harness": "pi",
+  "desktop_id": "fpl",
+  "mode": "config",
+  "reason": "supported HTTP MCP client",
+  "server_id": "mcp-vfs",
+  "url": "http://127.0.0.1:18768/",
+  "auth": {
+    "kind": "none",
+    "value_in_manifest": false
+  },
+  "grant": {
+    "source": "existing Desktop context",
+    "context": "mcp-vfs",
+    "desktop": "fpl",
+    "principal": "avery@fpl.dev",
+    "new_grant_created": false,
+    "blanket_grant": false
+  },
+  "tools": [
+    "mcp.vfs",
+    "mcp.tool_list",
+    "mcp.tool_call",
+    "mcp.image.create",
+    "mcp.image.attach",
+    "mcp.image.status",
+    "mcp.image.capabilities",
+    "mcp.image.eval",
+    "mcp.image.invoke",
+    "mcp.image.attach_handle",
+    "mcp.image.detach",
+    "mcp.image.handle_status",
+    "mcp.image.handle_capabilities",
+    "mcp.image.handle_eval",
+    "mcp.image.stop"
+  ],
+  "live_image": {
+    "scoped": true,
+    "tool_list": "mcp.tool_list",
+    "tool_call": "mcp.tool_call",
+    "tools": [
+      "mcp.image.create",
+      "mcp.image.attach",
+      "mcp.image.status",
+      "mcp.image.capabilities",
+      "mcp.image.eval",
+      "mcp.image.invoke",
+      "mcp.image.attach_handle",
+      "mcp.image.detach",
+      "mcp.image.handle_status",
+      "mcp.image.handle_capabilities",
+      "mcp.image.handle_eval",
+      "mcp.image.stop"
+    ]
+  },
+  "config": {
+    "mcpServers": {
+      "mcp-vfs": {
+        "type": "http",
+        "url": "http://127.0.0.1:18768/"
+      }
+    }
+  },
+  "secret_refs": [],
+  "new_grant_created": false,
+  "blanket_grant": false
+}

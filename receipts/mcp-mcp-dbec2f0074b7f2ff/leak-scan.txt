@@ -1,0 +1,3 @@
+files_checked 24
+findings 0
+PASS no bearer value or credential key in receipts or VFS

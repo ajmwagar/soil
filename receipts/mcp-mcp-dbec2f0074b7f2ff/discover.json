@@ -1,0 +1,344 @@
+{
+  "schema": "fpl.loki.mcp-projection.v1",
+  "desktop_id": "fpl",
+  "principal": "avery@fpl.dev",
+  "generated_at": "2026-12-11T16:05:23.395Z",
+  "server": {
+    "id": "mcp-vfs",
+    "transport": "http",
+    "url": "http://127.0.0.1:18768/",
+    "auth": {
+      "kind": "none",
+      "value_in_manifest": false
+    }
+  },
+  "grant": {
+    "source": "existing Desktop context",
+    "context": "mcp-vfs",
+    "desktop": "fpl",
+    "principal": "avery@fpl.dev",
+    "new_grant_created": false,
+    "blanket_grant": false
+  },
+  "catalog": {
+    "revision": null,
+    "digest": "sha256:32ab61ec846f861c47e41eddd0454d6b2bfb8c6835044122624ea4a5e3d3bc07",
+    "tools": [
+      {
+        "description": "Native WIT demo:vfs-shot/shot@0.1.0.take",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "mcp.vfs",
+        "outputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "value": {
+              "items": {
+                "maximum": 255,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "value"
+          ],
+          "type": "object"
+        }
+      },
+      {
+        "description": "List the authorized capability catalog",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+        },
+        "name": "mcp.tool_list"
+      },
+      {
+        "description": "Call one discovered capability",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "arguments": {
+              "type": "object"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "arguments"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.tool_call"
+      },
+      {
+        "description": "Create an authorized live image",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "context": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "spore": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "spore",
+            "context"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.create"
+      },
+      {
+        "description": "Attach to an authorized image",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.attach"
+      },
+      {
+        "description": "Read an authorized image status",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.status"
+      },
+      {
+        "description": "Read an authorized image WIT catalog",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.capabilities"
+      },
+      {
+        "description": "Evaluate the closed image REPL vocabulary",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "source"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.eval"
+      },
+      {
+        "description": "Call one typed WIT export in an authorized image",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "arguments": {
+              "type": "object"
+            },
+            "function": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "function",
+            "arguments"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.invoke"
+      },
+      {
+        "description": "Create an explicit connection-scoped attachment handle",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.attach_handle"
+      },
+      {
+        "description": "Detach one attachment handle; the image keeps running",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "handle"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.detach"
+      },
+      {
+        "description": "Read an attachment-bound image status",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "handle"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.handle_status"
+      },
+      {
+        "description": "Read attachment-bound typed WIT capabilities",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "handle": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "handle"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.handle_capabilities"
+      },
+      {
+        "description": "Evaluate bounded Soil in the attached resident image",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "handle": {
+              "type": "string"
+            },
+            "source": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "handle",
+            "source"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.handle_eval"
+      },
+      {
+        "description": "Stop an owned image",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id"
+          ],
+          "type": "object"
+        },
+        "name": "mcp.image.stop"
+      }
+    ],
+    "discoverable_tools": [
+      "mcp.vfs",
+      "mcp.tool_list",
+      "mcp.tool_call",
+      "mcp.image.create",
+      "mcp.image.attach",
+      "mcp.image.status",
+      "mcp.image.capabilities",
+      "mcp.image.eval",
+      "mcp.image.invoke",
+      "mcp.image.attach_handle",
+      "mcp.image.detach",
+      "mcp.image.handle_status",
+      "mcp.image.handle_capabilities",
+      "mcp.image.handle_eval",
+      "mcp.image.stop"
+    ],
+    "wrapper_tools": [
+      "mcp.tool_list",
+      "mcp.tool_call"
+    ],
+    "live_image": {
+      "scoped": true,
+      "tool_list": "mcp.tool_list",
+      "tool_call": "mcp.tool_call",
+      "tools": [
+        "mcp.image.create",
+        "mcp.image.attach",
+        "mcp.image.status",
+        "mcp.image.capabilities",
+        "mcp.image.eval",
+        "mcp.image.invoke",
+        "mcp.image.attach_handle",
+        "mcp.image.detach",
+        "mcp.image.handle_status",
+        "mcp.image.handle_capabilities",
+        "mcp.image.handle_eval",
+        "mcp.image.stop"
+      ]
+    }
+  },
+  "count": 15,
+  "content": "metadata-only"
+}

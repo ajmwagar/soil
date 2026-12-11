@@ -1,0 +1,7 @@
+{
+  "error": "Desktop context does not match the requested Desktop",
+  "detail": {
+    "expected": "alpha",
+    "actual": "fpl"
+  }
+}

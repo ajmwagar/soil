@@ -1,0 +1,6 @@
+mcp/projections/fpl/mcp-vfs.claude-code.json	1507	1	blake3:eef167afc22b8d54907ac82a1dfc1614cf68a6f16e3c704c9ceb39b377bec7a8
+mcp/projections/fpl/mcp-vfs.codex.json	1501	1	blake3:6218d8ad9872f541c3d5ed1296370914a5146719d3af6e91bc812d22e67e16b2
+mcp/projections/fpl/mcp-vfs.json	8365	1	blake3:3539c8b0891c99aea6f2d91725e5d9348dcaab1d45a8e4110e7378db3080c623
+mcp/projections/fpl/mcp-vfs.opencode.json	1580	1	blake3:0a1bd950c541ec6856b08b9b32e10f1984d77646983eff3beb193eeb33e1b37a
+mcp/projections/fpl/mcp-vfs.pi.json	1574	1	blake3:aebe3fa4ad5f50bfc8b5e97bb0c1edc70b347671236ae846054f1de5bf659072
+mcp/projections/fpl/mcp-vfs.theseus.json	1503	1	blake3:da9d656c84cc95bdcba52329e9074a03a48750132c86df469384784209979243
