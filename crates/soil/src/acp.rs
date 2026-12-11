@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 use serde_json::{Value, json};
 use soil_agent_host::{
     Activity, ActivityKind, Agent, AgentBackend, Answer, Binding, Change, Choice, Created, Error,
-    Goal, Page, Phase, Prompt, PromptKind, Role, Sessions, Status, Task, Turn, Usage,
+    Goal, Owner, Page, Phase, Prompt, PromptKind, Role, Sessions, Status, Task, Turn, Usage,
 };
 
 /// How long an ordinary request may take before it is treated as failed. A
@@ -168,7 +168,6 @@ impl HttpLink {
         }
     }
 }
-
 
 /// The writing end: `Write` is what the ACP client knows how to talk to, and
 /// the link underneath posts each frame.
@@ -484,6 +483,10 @@ pub struct AcpBackend {
     /// local endpoint borrows the kernel's name for itself.
     local_endpoint: bool,
     started_at_ms: u64,
+    /// When the roster was last read from `session/list`. A live service can
+    /// change under a long-lived surface; a cached empty list must not become
+    /// a permanent empty wall.
+    last_list: Option<Instant>,
 }
 
 impl AcpBackend {
@@ -582,6 +585,7 @@ impl AcpBackend {
             tunnel: None,
             local_endpoint: false,
             started_at_ms: now_ms(),
+            last_list: None,
         })
     }
 
@@ -651,6 +655,7 @@ impl AcpBackend {
         agent.title = created.title.clone();
         agent.workspace = created.workspace.clone();
         agent.model = created.model.clone();
+        agent.parent = created.parent.clone();
         agent.phase = Phase::Idle;
         agent.revision += 1;
         agent.updated_at_ms = started_at_ms;
@@ -682,8 +687,12 @@ impl AcpBackend {
             return &mut self.agents[index];
         }
         let device = self.resolved_device();
-        self.agents
-            .push(agent_stub(id, self.started_at_ms, &self.harness, device.as_deref()));
+        self.agents.push(agent_stub(
+            id,
+            self.started_at_ms,
+            &self.harness,
+            device.as_deref(),
+        ));
         let last = self.agents.len() - 1;
         &mut self.agents[last]
     }
@@ -727,8 +736,12 @@ impl AcpBackend {
 
 impl AgentBackend for AcpBackend {
     fn list(&mut self) -> Vec<Agent> {
-        if self.agents.is_empty() {
+        let stale = self
+            .last_list
+            .is_none_or(|at| at.elapsed() >= Duration::from_secs(2));
+        if self.agents.is_empty() || stale {
             self.relist();
+            self.last_list = Some(Instant::now());
         }
         // A surface that was opened for one agent wants its stream, not the
         // whole roster's: attaching is one process per conversation.
@@ -747,8 +760,12 @@ impl AgentBackend for AcpBackend {
     }
 
     fn get(&mut self, id: &str) -> Option<Agent> {
-        if self.agents.is_empty() {
+        let stale = self
+            .last_list
+            .is_none_or(|at| at.elapsed() >= Duration::from_secs(2));
+        if self.agents.is_empty() || stale {
             self.relist();
+            self.last_list = Some(Instant::now());
         }
         // Deliberately no `attach`: opening a session is seconds of work on the
         // harness (a session is built, not read) and a click in a rail must not
@@ -788,37 +805,27 @@ impl AgentBackend for AcpBackend {
         // half. A thread nobody has prompted has no stream, and reading its
         // bundle costs one file — far less than loading a session to show text
         // that was already written.
-        if !self.turns.contains_key(id)
-            && self.history_fetched.insert(id.to_string())
-            && let Ok(reply) =
-                self.acp
-                    .request("session/history", json!({"sessionId": id}), REQUEST_TIMEOUT)
-        {
-            let mut turns = Vec::new();
-            for turn in reply
-                .get("messages")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-            {
-                let (Some(role), Some(text)) = (
-                    turn.get("role").and_then(Value::as_str),
-                    turn.get("text").and_then(Value::as_str),
-                ) else {
-                    continue;
-                };
-                turns.push(Turn {
-                    role: match role {
-                        "user" => Role::User,
-                        "tool" => Role::Tool,
-                        _ => Role::Assistant,
-                    },
-                    text: text.to_string(),
-                    at_ms: 0,
+        if !self.turns.contains_key(id) && self.history_fetched.insert(id.to_string()) {
+            // ACP has no history method in the base protocol: a harness may
+            // replay through `session/load`, or offer an extension. Try the
+            // history extension first, then the `session/transcript` extension
+            // that the live Pi fleet serves. A harness with neither is not
+            // asked again on every scroll.
+            let history = self
+                .acp
+                .request("session/history", json!({"sessionId": id}), REQUEST_TIMEOUT)
+                .or_else(|_| {
+                    self.acp.request(
+                        "session/transcript",
+                        json!({"sessionId": id, "before": Value::Null, "limit": 400}),
+                        REQUEST_TIMEOUT,
+                    )
                 });
-            }
-            if !turns.is_empty() {
-                self.turns.insert(id.to_string(), turns);
+            if let Ok(reply) = history {
+                let turns = turns_from_reply(&reply);
+                if !turns.is_empty() {
+                    self.turns.insert(id.to_string(), turns);
+                }
             }
         }
         let turns = self.turns.get(id).map(Vec::as_slice).unwrap_or_default();
@@ -957,8 +964,21 @@ impl Sessions for AcpBackend {
         // A model is a request, not a promise: the harness that cannot set one
         // refuses, and the surface says so.
         let mut params = json!({"cwd": self.cwd(), "mcpServers": []});
-        if let Some(model) = task.model.as_deref().filter(|model| !model.trim().is_empty()) {
+        if let Some(model) = task
+            .model
+            .as_deref()
+            .filter(|model| !model.trim().is_empty())
+        {
             params["model"] = json!(model);
+        }
+        if let Some(parent) = task
+            .parent
+            .as_deref()
+            .filter(|parent| !parent.trim().is_empty())
+        {
+            // An ACP harness may ignore this extension; the host still records
+            // the relation it was given and never invents one later.
+            params["parent"] = json!(parent);
         }
         let reply = self
             .acp
@@ -1010,6 +1030,11 @@ fn created_from(
             .or(workspace)
             .map(str::to_string),
         model: None,
+        parent: reply
+            .get("parent")
+            .and_then(Value::as_str)
+            .map(str::to_string)
+            .or_else(|| task.parent.clone()),
     })
 }
 
@@ -1022,6 +1047,91 @@ fn task_title(text: &str) -> String {
         .chars()
         .take(TITLE_LIMIT)
         .collect()
+}
+
+fn phase_from_name(name: &str) -> Option<Phase> {
+    match name {
+        "connecting" => Some(Phase::Connecting),
+        "idle" => Some(Phase::Idle),
+        "thinking" => Some(Phase::Thinking),
+        "working" => Some(Phase::Working),
+        "needs-you" | "needs_you" => Some(Phase::NeedsYou),
+        "finished" => Some(Phase::Finished),
+        "failed" => Some(Phase::Failed),
+        "paused" => Some(Phase::Paused),
+        _ => None,
+    }
+}
+
+fn number_at(value: &Value, keys: &[&str]) -> u64 {
+    keys.iter()
+        .find_map(|key| value.get(*key).and_then(Value::as_u64))
+        .unwrap_or(0)
+}
+
+fn usage_from_session(value: Option<&Value>) -> Usage {
+    let Some(value) = value else {
+        return Usage::default();
+    };
+    Usage {
+        context_tokens: number_at(value, &["contextTokens", "context_tokens"]),
+        context_window: number_at(value, &["contextWindow", "context_window"]),
+        input_tokens: number_at(value, &["inputTokens", "input_tokens"]),
+        output_tokens: number_at(value, &["outputTokens", "output_tokens"]),
+        turns: number_at(value, &["turns"]) as u32,
+        tool_calls: number_at(value, &["toolCalls", "tool_calls"]),
+        tool_errors: number_at(value, &["toolErrors", "tool_errors"]),
+        model_time_ms: number_at(value, &["modelTimeMs", "model_time_ms"]),
+    }
+}
+
+fn owner_from_session(value: Option<&Value>) -> Option<Owner> {
+    let value = value?;
+    if let Some(actor) = value.as_str().filter(|actor| !actor.trim().is_empty()) {
+        return Some(Owner {
+            actor: actor.to_string(),
+            display_name: None,
+        });
+    }
+    let actor = value
+        .get("actor")
+        .or_else(|| value.get("id"))
+        .or_else(|| value.get("name"))
+        .and_then(Value::as_str)
+        .filter(|actor| !actor.trim().is_empty())?;
+    let display_name = value
+        .get("displayName")
+        .or_else(|| value.get("display_name"))
+        .or_else(|| value.get("name"))
+        .and_then(Value::as_str)
+        .filter(|name| !name.trim().is_empty())
+        .map(str::to_string);
+    Some(Owner {
+        actor: actor.to_string(),
+        display_name,
+    })
+}
+
+fn goal_from_session(session: &Value, started_at_ms: u64) -> Option<Goal> {
+    if let Some(goal) = session.get("goal")
+        && let Some(text) = goal
+            .get("text")
+            .and_then(Value::as_str)
+            .filter(|text| !text.trim().is_empty())
+    {
+        return Some(Goal {
+            text: text.to_string(),
+            set_at_ms: number_at(goal, &["setAtMs", "set_at_ms"]).max(started_at_ms),
+        });
+    }
+    session
+        .get("summary")
+        .and_then(Value::as_str)
+        .filter(|summary| !summary.trim().is_empty())
+        .map(|summary| Goal {
+            text: summary.to_string(),
+            set_at_ms: started_at_ms,
+        })
 }
 
 fn agent_from_session(
@@ -1040,13 +1150,18 @@ fn agent_from_session(
         .and_then(Value::as_str)
         .filter(|title| !title.trim().is_empty())
         .unwrap_or("agent");
-    let goal = session
-        .get("summary")
+    let started = number_at(session, &["startedAtMs", "started_at_ms"]);
+    let updated = number_at(session, &["updatedAtMs", "updated_at_ms"]);
+    let started = if started > 0 { started } else { started_at_ms };
+    let updated = if updated > 0 { updated } else { started };
+    let phase = session
+        .get("phase")
         .and_then(Value::as_str)
-        .filter(|summary| !summary.trim().is_empty())
-        .map(|summary| Goal {
-            text: summary.to_string(),
-            set_at_ms: started_at_ms,
+        .and_then(phase_from_name)
+        .unwrap_or(if archived {
+            Phase::Finished
+        } else {
+            Phase::Idle
         });
     Some(Agent {
         id: id.to_string(),
@@ -1061,21 +1176,58 @@ fn agent_from_session(
             .get("model")
             .and_then(Value::as_str)
             .map(str::to_string),
-        device: device.map(str::to_string),
-        phase: if archived {
-            Phase::Finished
-        } else {
-            Phase::Idle
-        },
-        goal,
-        owner: None,
+        device: session
+            .get("device")
+            .and_then(Value::as_str)
+            .filter(|value| !value.trim().is_empty())
+            .or(device)
+            .map(str::to_string),
+        phase,
+        goal: goal_from_session(session, started),
+        owner: owner_from_session(session.get("owner")),
+        parent: session
+            .get("parent")
+            .or_else(|| session.get("parentId"))
+            .and_then(Value::as_str)
+            .filter(|parent| !parent.trim().is_empty())
+            .map(str::to_string),
         activity: Vec::new(),
         prompts: Vec::new(),
-        usage: Usage::default(),
-        revision: 0,
-        started_at_ms,
-        updated_at_ms: started_at_ms,
+        usage: usage_from_session(session.get("usage")),
+        revision: number_at(session, &["revision"]),
+        started_at_ms: started,
+        updated_at_ms: updated,
     })
+}
+
+/// Read a transcript reply in either shape: the base `messages` extension or
+/// the `turns` extension served by the live Pi fleet.
+fn turns_from_reply(reply: &Value) -> Vec<Turn> {
+    let rows = reply
+        .get("messages")
+        .or_else(|| reply.get("turns"))
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    rows.iter()
+        .filter_map(|turn| {
+            let role = match turn.get("role").and_then(Value::as_str) {
+                Some("user") => Role::User,
+                Some("tool") => Role::Tool,
+                Some("assistant") => Role::Assistant,
+                _ => return None,
+            };
+            let text = turn
+                .get("text")
+                .and_then(Value::as_str)
+                .filter(|text| !text.trim().is_empty())?;
+            Some(Turn {
+                role,
+                text: text.to_string(),
+                at_ms: number_at(turn, &["atMs", "at_ms", "at"]),
+            })
+        })
+        .collect()
 }
 
 fn agent_stub(id: &str, started_at_ms: u64, harness: &str, device: Option<&str>) -> Agent {
@@ -1089,6 +1241,7 @@ fn agent_stub(id: &str, started_at_ms: u64, harness: &str, device: Option<&str>)
         phase: Phase::Thinking,
         goal: None,
         owner: None,
+        parent: None,
         activity: Vec::new(),
         prompts: Vec::new(),
         usage: Usage::default(),
@@ -1119,11 +1272,19 @@ fn merge_listed(
             let changed = existing.title != listed.title
                 || existing.workspace != listed.workspace
                 || existing.model != listed.model
-                || existing.device != listed.device;
+                || existing.device != listed.device
+                || existing.parent != listed.parent
+                || existing.phase != listed.phase
+                || existing.usage != listed.usage
+                || existing.updated_at_ms != listed.updated_at_ms;
             existing.title = listed.title;
             existing.workspace = listed.workspace;
             existing.model = listed.model;
             existing.device = listed.device;
+            existing.parent = listed.parent;
+            existing.usage = listed.usage;
+            existing.owner = listed.owner;
+            existing.revision = existing.revision.max(listed.revision);
             if existing.prompts.is_empty() {
                 existing.phase = listed.phase;
             }
@@ -1132,7 +1293,7 @@ fn merge_listed(
             }
             existing.updated_at_ms = existing.updated_at_ms.max(listed.updated_at_ms);
             if changed {
-                existing.revision += 1;
+                existing.revision = existing.revision.max(listed.revision).saturating_add(1);
             }
         } else {
             agents.push(listed);
@@ -1322,9 +1483,7 @@ fn ssh_target(url: &str) -> Option<(String, u16)> {
     let rest = url.strip_prefix("ssh://")?;
     let authority = rest.trim_end_matches('/');
     let (host, port) = match authority.rsplit_once(':') {
-        Some((host, port))
-            if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) =>
-        {
+        Some((host, port)) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => {
             (host, port.parse().ok()?)
         }
         _ => (authority, ACP_SSH_PORT),
@@ -1379,9 +1538,7 @@ impl Tunnel {
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             let address = std::net::SocketAddr::from(([127, 0, 0, 1], local_port));
-            if std::net::TcpStream::connect_timeout(&address, Duration::from_millis(250))
-                .is_ok()
-            {
+            if std::net::TcpStream::connect_timeout(&address, Duration::from_millis(250)).is_ok() {
                 return Ok(Self { child, local_port });
             }
             if let Some(status) = child
@@ -1472,6 +1629,7 @@ mod tests {
             environment: String::new(),
             title: title.map(str::to_string),
             model: None,
+            parent: None,
         }
     }
 
@@ -1503,6 +1661,15 @@ mod tests {
     }
 
     #[test]
+    fn a_task_parent_becomes_the_created_hierarchy_relation() {
+        let mut task = task(None, "child work");
+        task.parent = Some("pi:test:director".into());
+        let created = created_from(&json!({"sessionId": "s10"}), &task, "pi", Some("/w"))
+            .expect("a reply with an id");
+        assert_eq!(created.parent.as_deref(), Some("pi:test:director"));
+    }
+
+    #[test]
     fn the_title_a_person_gave_wins_over_the_text() {
         let created = created_from(
             &json!({"sessionId": "s9"}),
@@ -1530,13 +1697,8 @@ mod tests {
     #[test]
     fn a_first_line_past_a_row_is_cut() {
         let long = "x".repeat(TITLE_LIMIT + 40);
-        let created = created_from(
-            &json!({"sessionId": "s9"}),
-            &task(None, &long),
-            "acp",
-            None,
-        )
-        .expect("a reply with an id");
+        let created = created_from(&json!({"sessionId": "s9"}), &task(None, &long), "acp", None)
+            .expect("a reply with an id");
         assert_eq!(created.title.chars().count(), TITLE_LIMIT);
     }
 
@@ -1796,6 +1958,73 @@ mod tests {
     }
 
     #[test]
+    fn a_listed_fleet_session_keeps_phase_goal_usage_and_owner() {
+        let session = json!({
+            "sessionId": "pi:studio:real",
+            "title": "singularity · real",
+            "cwd": "/Users/ajmwagar/src/singularity",
+            "model": "deepseek-v4.1-flash",
+            "phase": "working",
+            "goal": {"text": "integrate the host", "setAtMs": 10},
+            "usage": {
+                "contextTokens": 53826,
+                "contextWindow": 0,
+                "inputTokens": 25,
+                "outputTokens": 5,
+                "turns": 7,
+                "toolCalls": 11,
+                "toolErrors": 2,
+                "modelTimeMs": 2500
+            },
+            "revision": 44,
+            "startedAtMs": 100,
+            "updatedAtMs": 200,
+            "device": "studio",
+            "owner": "ajmwagar"
+        });
+        let agent = agent_from_session(&session, 1, "pi", None).expect("a session");
+        assert_eq!(agent.phase, Phase::Working);
+        assert_eq!(
+            agent.goal.as_ref().map(|goal| goal.text.as_str()),
+            Some("integrate the host")
+        );
+        assert_eq!(agent.usage.input_tokens, 25);
+        assert_eq!(agent.usage.output_tokens, 5);
+        assert_eq!(agent.usage.tool_calls, 11);
+        assert_eq!(agent.usage.tool_errors, 2);
+        assert_eq!(agent.usage.model_time_ms, 2500);
+        assert_eq!(agent.usage.turns, 7);
+        assert_eq!(agent.revision, 44);
+        assert_eq!(agent.started_at_ms, 100);
+        assert_eq!(agent.updated_at_ms, 200);
+        assert_eq!(agent.device.as_deref(), Some("studio"));
+        assert_eq!(
+            agent.owner.as_ref().map(|owner| owner.actor.as_str()),
+            Some("ajmwagar")
+        );
+    }
+
+    #[test]
+    fn both_fleet_transcript_shapes_fold_to_turns() {
+        let messages = json!({"messages": [
+            {"role": "user", "text": "hello"},
+            {"role": "assistant", "text": "on it"},
+            {"role": "tool", "text": "done"}
+        ]});
+        let turns = turns_from_reply(&messages);
+        assert_eq!(turns.len(), 3);
+        assert_eq!(turns[1].role, Role::Assistant);
+
+        let ticks = json!({"turns": [
+            {"role": "user", "text": "hello", "atMs": 5},
+            {"role": "assistant", "text": "on it", "atMs": 9}
+        ]});
+        let turns = turns_from_reply(&ticks);
+        assert_eq!(turns.len(), 2);
+        assert_eq!(turns[1].at_ms, 9);
+    }
+
+    #[test]
     fn a_permission_request_is_a_prompt_with_real_options() {
         let prompt = prompt_from_permission(
             9,
@@ -1931,7 +2160,10 @@ done
         assert!(!created.id.is_empty());
         assert!(!created.harness.is_empty());
         let after = backend.list().len();
-        assert!(after > before, "the new session is listed: {after} > {before}");
+        assert!(
+            after > before,
+            "the new session is listed: {after} > {before}"
+        );
     }
 
     /// A harness that is a service: a POST per frame, and the session's updates
@@ -1999,12 +2231,9 @@ done
             .expect("the row exists");
         assert_eq!(row.title, "flaky lane");
 
-        let asked: Value = serde_json::from_str(
-            std::fs::read_to_string(&log)
-                .expect("read the log")
-                .trim(),
-        )
-        .expect("the session/new frame");
+        let asked: Value =
+            serde_json::from_str(std::fs::read_to_string(&log).expect("read the log").trim())
+                .expect("the session/new frame");
         assert_eq!(asked["method"], "session/new");
         assert_eq!(asked["params"]["cwd"], "/w");
     }

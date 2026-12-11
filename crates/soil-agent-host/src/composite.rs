@@ -171,6 +171,7 @@ mod tests {
                 set_at_ms: 0,
             }),
             owner: None,
+            parent: None,
             activity: vec![Activity {
                 kind: ActivityKind::Other,
                 label: "step".into(),

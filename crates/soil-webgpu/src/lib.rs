@@ -69,9 +69,6 @@ wasmtime::component::bindgen!({
         "soil:git/git@0.1.0": ::soil::git_host::git,
         "soil:vfs-mut/vfs-mut@0.1.0": ::soil::vfs_host::vfs_mut,
         "soil:desktops/desktops@0.1.0": ::soil::desktops::desktops,
-        // A subscription is host state, not a generated shadow type: the
-        // backend keeps the position, so two subscriptions cannot disagree.
-        "soil:agents/observe.subscription": AgentSubscription,
     },
     require_store_data_send: true,
 });
@@ -1884,8 +1881,6 @@ fn catalog_error(error: CatalogError) -> soil::spore::catalog::Error {
 }
 
 /// One per `observe.subscribe`.
-pub struct AgentSubscription;
-
 fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
     use crate::soil::agents::types::Error;
     match error {
@@ -1990,6 +1985,30 @@ fn agent_scope(scope: soil_agent_host::Scope) -> soil::agents::types::Scope {
     }
 }
 
+fn agent_prompt(prompt: soil_agent_host::Prompt) -> soil::agents::types::Prompt {
+    soil::agents::types::Prompt {
+        id: prompt.id,
+        kind: agent_prompt_kind(prompt.kind),
+        title: prompt.title,
+        body: prompt.body,
+        details: prompt.details,
+        origin: prompt.origin,
+        options: prompt
+            .choices
+            .into_iter()
+            .map(|choice| soil::agents::types::Choice {
+                id: choice.id,
+                label: choice.label,
+                detail: choice.detail,
+                danger: choice.danger,
+            })
+            .collect(),
+        allows_text: prompt.allows_text,
+        asked_at_ms: prompt.asked_at_ms,
+        deadline_at_ms: prompt.deadline_at_ms,
+    }
+}
+
 fn agent_record(agent: soil_agent_host::Agent) -> soil::agents::types::Agent {
     soil::agents::types::Agent {
         id: agent.id,
@@ -2004,6 +2023,8 @@ fn agent_record(agent: soil_agent_host::Agent) -> soil::agents::types::Agent {
             set_at_ms: goal.set_at_ms,
         }),
         owner: agent.owner.map(agent_owner),
+        parent: agent.parent,
+        avatar: None,
         activity: agent
             .activity
             .into_iter()
@@ -2016,37 +2037,16 @@ fn agent_record(agent: soil_agent_host::Agent) -> soil::agents::types::Agent {
                 finished_at_ms: row.finished_at_ms,
             })
             .collect(),
-        prompts: agent
-            .prompts
-            .into_iter()
-            .map(|prompt| soil::agents::types::Prompt {
-                id: prompt.id,
-                kind: agent_prompt_kind(prompt.kind),
-                title: prompt.title,
-                body: prompt.body,
-                details: prompt.details,
-                origin: prompt.origin,
-                options: prompt
-                    .choices
-                    .into_iter()
-                    .map(|choice| soil::agents::types::Choice {
-                        id: choice.id,
-                        label: choice.label,
-                        detail: choice.detail,
-                        danger: choice.danger,
-                    })
-                    .collect(),
-                allows_text: prompt.allows_text,
-                asked_at_ms: prompt.asked_at_ms,
-                deadline_at_ms: prompt.deadline_at_ms,
-            })
-            .collect(),
+        prompts: agent.prompts.into_iter().map(agent_prompt).collect(),
         usage: soil::agents::types::Usage {
             context_tokens: agent.usage.context_tokens,
             context_window: agent.usage.context_window,
             input_tokens: agent.usage.input_tokens,
             output_tokens: agent.usage.output_tokens,
             turns: agent.usage.turns,
+            tool_calls: agent.usage.tool_calls,
+            tool_errors: agent.usage.tool_errors,
+            model_time_ms: agent.usage.model_time_ms,
         },
         revision: agent.revision,
         started_at_ms: agent.started_at_ms,
@@ -2084,6 +2084,23 @@ impl soil::agents::observe::Host for WebGpuHost {
         // answer. Nothing polls a harness in the background.
         self.dispatch.pump(&mut *self.agents);
         Ok(self.agents.list().into_iter().map(agent_record).collect())
+    }
+
+    fn escalations(
+        &mut self,
+    ) -> std::result::Result<Vec<soil::agents::types::Escalation>, soil::agents::types::Error> {
+        self.dispatch.pump(&mut *self.agents);
+        let mut rows = Vec::new();
+        for agent in self.agents.list() {
+            for prompt in agent.prompts {
+                rows.push(soil::agents::types::Escalation {
+                    agent_id: agent.id.clone(),
+                    agent_title: agent.title.clone(),
+                    prompt: agent_prompt(prompt),
+                });
+            }
+        }
+        Ok(rows)
     }
 
     fn get(
@@ -2134,45 +2151,6 @@ impl soil::agents::observe::Host for WebGpuHost {
             .map_err(agent_error)
     }
 
-    fn subscribe(
-        &mut self,
-    ) -> std::result::Result<
-        wasmtime::component::Resource<AgentSubscription>,
-        soil::agents::types::Error,
-    > {
-        self.table
-            .push(AgentSubscription)
-            .map_err(|_| soil::agents::types::Error::Io)
-    }
-}
-
-impl soil::agents::observe::HostSubscription for WebGpuHost {
-    fn next(
-        &mut self,
-        subscription: wasmtime::component::Resource<AgentSubscription>,
-        timeout_ms: u32,
-    ) -> std::result::Result<Option<soil::agents::observe::Change>, soil::agents::types::Error>
-    {
-        self.dispatch.pump(&mut *self.agents);
-        // A handle the guest already dropped is `stale`, not an empty poll.
-        self.table
-            .get(&subscription)
-            .map_err(|_| soil::agents::types::Error::Stale)?;
-        Ok(self.agents.next(timeout_ms).map(|change| match change {
-            soil_agent_host::Change::Upserted(agent) => {
-                soil::agents::observe::Change::Upserted(agent_record(*agent))
-            }
-            soil_agent_host::Change::Removed(id) => soil::agents::observe::Change::Removed(id),
-        }))
-    }
-
-    fn drop(
-        &mut self,
-        subscription: wasmtime::component::Resource<AgentSubscription>,
-    ) -> std::result::Result<(), wasmtime::Error> {
-        let _ = self.table.delete(subscription);
-        Ok(())
-    }
 }
 
 impl soil::agents::control::Host for WebGpuHost {

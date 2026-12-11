@@ -48,6 +48,9 @@ pub struct Task {
     /// The model the person asked for, when they named one. A harness that
     /// cannot set it must refuse rather than silently run another.
     pub model: Option<String>,
+    /// The session that owns this child, when the dispatcher has one. The host
+    /// records it on the created agent; it is not process authority.
+    pub parent: Option<String>,
 }
 
 /// A session that now exists, as [`SESSION_NOTICE`] reports it.
@@ -61,6 +64,7 @@ pub struct Created {
     pub title: String,
     pub workspace: Option<String>,
     pub model: Option<String>,
+    pub parent: Option<String>,
 }
 
 /// Where new work becomes a session.
@@ -244,6 +248,13 @@ pub struct Usage {
     pub input_tokens: u64,
     pub output_tokens: u64,
     pub turns: u32,
+    /// Tool calls observed in this session. Zero when the adapter reported
+    /// none; an adapter that cannot count should not claim a number.
+    pub tool_calls: u64,
+    /// Tool calls that ended in an error or cancellation.
+    pub tool_errors: u64,
+    /// Measured wall time of model calls. Zero means unknown.
+    pub model_time_ms: u64,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -307,6 +318,9 @@ pub struct Agent {
     pub goal: Option<Goal>,
     /// Present on a shared desktop; omitted when the scope is one principal.
     pub owner: Option<Owner>,
+    /// The session that created and owns this one, when it is a child. A root
+    /// has no parent; adapters that cannot attest one leave it absent.
+    pub parent: Option<String>,
     pub activity: Vec<Activity>,
     pub prompts: Vec<Prompt>,
     pub usage: Usage,
@@ -553,6 +567,7 @@ mod tests {
                 title: task.text.clone(),
                 workspace: None,
                 model: None,
+                parent: None,
             })
         }
     }
@@ -564,6 +579,7 @@ mod tests {
             environment: environment.into(),
             title: None,
             model: None,
+            parent: None,
         }
     }
 

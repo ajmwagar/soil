@@ -309,20 +309,24 @@ pub const CONTRACTS: &[Contract] = &[
     Contract {
         file: "wit/soil-agents.wit",
         source: include_str!("../../../wit/soil-agents.wit"),
-        package: "soil:agents@0.1.0",
+        package: "soil:agents@0.2.0",
         interfaces: &[
             (
                 "observe",
                 &[
                     "agents",
+                    "escalations",
+                    "devices",
+                    "models",
                     "get",
                     "intent",
                     "current-scope",
                     "transcript",
-                    "subscribe",
                 ],
             ),
             ("control", &["respond", "send", "interrupt"]),
+            ("metrics", &["stats"]),
+            ("dispatch", &["dispatch"]),
         ],
     },
     Contract {
