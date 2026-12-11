@@ -2,14 +2,14 @@
   "schema": "fpl.loki.harness-projection.v1",
   "desktop_id": "alpha",
   "harness": "pi",
-  "generated_at": "2026-12-11T15:43:41.212Z",
+  "generated_at": "2026-12-11T15:45:23.109Z",
   "mode": "config",
   "reason": "compatible non-subscription harness",
   "models": [
     {
       "schema": "fpl.loki.model.v1",
       "id": "mock/echo",
-      "connection_id": "conn_04ea6fe9a6727497a7e2",
+      "connection_id": "conn_fe7ce7c3b93bf0cdd838",
       "provider": "bifrost",
       "protocol": "openai-chat",
       "capabilities": [
@@ -25,10 +25,10 @@
   ],
   "connections": [
     {
-      "id": "conn_04ea6fe9a6727497a7e2",
+      "id": "conn_fe7ce7c3b93bf0cdd838",
       "provider": "bifrost",
       "protocol": "openai-chat",
-      "base_url": "http://127.0.0.1:58225/v1",
+      "base_url": "http://127.0.0.1:48703/v1",
       "credential": {
         "kind": "env",
         "env": "BIFROST_USER_KEY",
@@ -45,7 +45,7 @@
       "$schema": "https://pi.dev/schemas/models.schema.json",
       "providers": {
         "bifrost": {
-          "baseUrl": "http://127.0.0.1:58225/v1",
+          "baseUrl": "http://127.0.0.1:48703/v1",
           "api": "openai-completions",
           "apiKey": "$BIFROST_USER_KEY",
           "models": [
@@ -57,7 +57,7 @@
               "capabilities": [
                 "chat"
               ],
-              "connection_id": "conn_04ea6fe9a6727497a7e2",
+              "connection_id": "conn_fe7ce7c3b93bf0cdd838",
               "placement": null
             }
           ]
@@ -71,7 +71,7 @@
           "npm": "@ai-sdk/openai-compatible",
           "name": "bifrost",
           "options": {
-            "baseURL": "http://127.0.0.1:58225/v1",
+            "baseURL": "http://127.0.0.1:48703/v1",
             "apiKey": "{env:BIFROST_USER_KEY}"
           },
           "models": {

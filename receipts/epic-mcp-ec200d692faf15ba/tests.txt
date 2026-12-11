@@ -2,254 +2,254 @@ TAP version 13
 # Subtest: external provider endpoints require HTTPS and public addresses
 ok 1 - external provider endpoints require HTTPS and public addresses
   ---
-  duration_ms: 8.457607
+  duration_ms: 8.005463
   type: 'test'
   ...
 # Subtest: custom external hosts need explicit authorization
 ok 2 - custom external hosts need explicit authorization
   ---
-  duration_ms: 0.397114
+  duration_ms: 0.419334
   type: 'test'
   ...
 # Subtest: self-hosted loopback and private endpoints are allowed over HTTP
 ok 3 - self-hosted loopback and private endpoints are allowed over HTTP
   ---
-  duration_ms: 0.310703
+  duration_ms: 0.332733
   type: 'test'
   ...
 # Subtest: metadata addresses, userinfo, fragments, and secret query parameters are denied
 ok 4 - metadata addresses, userinfo, fragments, and secret query parameters are denied
   ---
-  duration_ms: 1.12905
+  duration_ms: 1.212791
   type: 'test'
   ...
 # Subtest: DNS answers containing any private address are rejected for external endpoints
 ok 5 - DNS answers containing any private address are rejected for external endpoints
   ---
-  duration_ms: 0.287102
+  duration_ms: 0.283432
   type: 'test'
   ...
 # Subtest: consent is a request, not an execution, and carries no provider token
 ok 6 - consent is a request, not an execution, and carries no provider token
   ---
-  duration_ms: 7.086965
+  duration_ms: 4.699602
   type: 'test'
   ...
 # Subtest: grant writes an opaque, expiring, non-exportable handle in the shared account path
 ok 7 - grant writes an opaque, expiring, non-exportable handle in the shared account path
   ---
-  duration_ms: 2.2509
+  duration_ms: 1.642605
   type: 'test'
   ...
 # Subtest: status, refresh and revoke are shared across harnesses and preserve user work
 ok 8 - status, refresh and revoke are shared across harnesses and preserve user work
   ---
-  duration_ms: 2.146309
+  duration_ms: 1.491524
   type: 'test'
   ...
 # Subtest: policy denies malicious consent requests before creating a pending prompt
 ok 9 - policy denies malicious consent requests before creating a pending prompt
   ---
-  duration_ms: 0.851098
+  duration_ms: 0.609166
   type: 'test'
   ...
 # Subtest: expired consent cannot become a grant
 ok 10 - expired consent cannot become a grant
   ---
-  duration_ms: 0.573026
+  duration_ms: 0.408144
   type: 'test'
   ...
 # Subtest: revoke without an account is idempotent and does not invent state
 ok 11 - revoke without an account is idempotent and does not invent state
   ---
-  duration_ms: 0.261592
+  duration_ms: 0.175081
   type: 'test'
   ...
 # Subtest: profile lookup uses the installed registry path, not a second registry
 ok 12 - profile lookup uses the installed registry path, not a second registry
   ---
-  duration_ms: 0.548975
+  duration_ms: 0.369424
   type: 'test'
   ...
 # Subtest: OpenAI-compatible catalog preserves discovered context, output and capabilities
 ok 13 - OpenAI-compatible catalog preserves discovered context, output and capabilities
   ---
-  duration_ms: 4.832113
+  duration_ms: 3.503262
   type: 'test'
   ...
 # Subtest: UMIE catalog merges /v1/models and /v1/umie/capabilities
 ok 14 - UMIE catalog merges /v1/models and /v1/umie/capabilities
   ---
-  duration_ms: 0.678676
+  duration_ms: 0.482544
   type: 'test'
   ...
 # Subtest: Yggdrasil catalog carries hardware placement and capacity metadata
 ok 15 - Yggdrasil catalog carries hardware placement and capacity metadata
   ---
-  duration_ms: 0.832188
+  duration_ms: 0.684907
   type: 'test'
   ...
 # Subtest: projection gives Pi/OpenCode config with env references and no secret value
 ok 16 - projection gives Pi/OpenCode config with env references and no secret value
   ---
-  duration_ms: 1.639675
+  duration_ms: 1.342492
   type: 'test'
   ...
 # Subtest: subscription harnesses are catalog-only and never widened
 ok 17 - subscription harnesses are catalog-only and never widened
   ---
-  duration_ms: 1.043269
+  duration_ms: 0.772537
   type: 'test'
   ...
 # Subtest: add stores an opaque handle and env name, never a secret value
 ok 18 - add stores an opaque handle and env name, never a secret value
   ---
-  duration_ms: 5.705762
+  duration_ms: 5.620951
   type: 'test'
   ...
 # Subtest: test discovers a catalog and stores no credential value
 ok 19 - test discovers a catalog and stores no credential value
   ---
-  duration_ms: 1.914457
+  duration_ms: 1.996118
   type: 'test'
   ...
 # Subtest: missing credential env fails closed without contacting the endpoint
 ok 20 - missing credential env fails closed without contacting the endpoint
   ---
-  duration_ms: 2.178459
+  duration_ms: 2.204299
   type: 'test'
   ...
 # Subtest: API-key providers can be updated, rotated and revoked
 ok 21 - API-key providers can be updated, rotated and revoked
   ---
-  duration_ms: 1.240471
+  duration_ms: 1.267691
   type: 'test'
   ...
 # Subtest: external custom endpoint with private DNS is rejected before save
 ok 22 - external custom endpoint with private DNS is rejected before save
   ---
-  duration_ms: 4.865814
+  duration_ms: 4.971865
   type: 'test'
   ...
 # Subtest: official-account connection uses shared consent, not a replayed token
 ok 23 - official-account connection uses shared consent, not a replayed token
   ---
-  duration_ms: 2.952027
+  duration_ms: 2.981457
   type: 'test'
   ...
 # Subtest: projection produces Pi/OpenCode config and catalog-only subscription harnesses
 ok 24 - projection produces Pi/OpenCode config and catalog-only subscription harnesses
   ---
-  duration_ms: 2.354301
+  duration_ms: 2.438802
   type: 'test'
   ...
 # Subtest: inference records content-free usage and falls back on a transient failure
 ok 25 - inference records content-free usage and falls back on a transient failure
   ---
-  duration_ms: 1.821016
+  duration_ms: 1.936277
   type: 'test'
   ...
 # normalizer ok: codex + claude + opencode usage, no content, bounded labels
 # Subtest: /home/ajmwagar/work/loki-inference-connections-1211/tests/normalizer.test.mjs
 ok 5 - /home/ajmwagar/work/loki-inference-connections-1211/tests/normalizer.test.mjs
   ---
-  duration_ms: 199.210491
+  duration_ms: 135.323544
   type: 'test'
   ...
 # Subtest: official Codex device login is allowed only on the official route
 ok 27 - official Codex device login is allowed only on the official route
   ---
-  duration_ms: 2.967597
+  duration_ms: 2.922696
   type: 'test'
   ...
 # Subtest: subscription inference via proxy or Loki is denied as private CLI token replay
 ok 28 - subscription inference via proxy or Loki is denied as private CLI token replay
   ---
-  duration_ms: 0.509464
+  duration_ms: 0.689846
   type: 'test'
   ...
 # Subtest: policy denies cross-Desktop, pooling, quota evasion, extraction and interception
 ok 29 - policy denies cross-Desktop, pooling, quota evasion, extraction and interception
   ---
-  duration_ms: 0.499524
+  duration_ms: 0.654626
   type: 'test'
   ...
 # Subtest: API-key and enterprise routes require separate billing and are not subscription proxies
 ok 30 - API-key and enterprise routes require separate billing and are not subscription proxies
   ---
-  duration_ms: 0.350793
+  duration_ms: 0.442714
   type: 'test'
   ...
 # Subtest: SIWC app OAuth is a separate integration with explicit scopes
 ok 31 - SIWC app OAuth is a separate integration with explicit scopes
   ---
-  duration_ms: 0.305592
+  duration_ms: 0.388493
   type: 'test'
   ...
 # Subtest: unknown provider, mode, route, or unsupported mode fail closed
 ok 32 - unknown provider, mode, route, or unsupported mode fail closed
   ---
-  duration_ms: 0.339773
+  duration_ms: 0.380193
   type: 'test'
   ...
 # Subtest: OpenCode official, OpenCode Go and Bifrost host-handle routes are distinct
 ok 33 - OpenCode official, OpenCode Go and Bifrost host-handle routes are distinct
   ---
-  duration_ms: 0.487475
+  duration_ms: 0.475504
   type: 'test'
   ...
 # Subtest: Theseus uses its existing native session boundary
 ok 34 - Theseus uses its existing native session boundary
   ---
-  duration_ms: 0.244833
+  duration_ms: 0.270242
   type: 'test'
   ...
 # Subtest: usage policy allows direct normalized accounting but rejects replay and bad records
 ok 35 - usage policy allows direct normalized accounting but rejects replay and bad records
   ---
-  duration_ms: 0.808327
+  duration_ms: 1.05779
   type: 'test'
   ...
 # Subtest: Codex and Claude usage normalize into one bounded, content-free batch
 ok 36 - Codex and Claude usage normalize into one bounded, content-free batch
   ---
-  duration_ms: 6.201056
+  duration_ms: 5.399319
   type: 'test'
   ...
 # Subtest: OpenCode usage normalizes and respects the selected auth route
 ok 37 - OpenCode usage normalizes and respects the selected auth route
   ---
-  duration_ms: 1.650125
+  duration_ms: 1.451583
   type: 'test'
   ...
 # Subtest: ingestion is idempotent and writes one VFS envelope per event
 ok 38 - ingestion is idempotent and writes one VFS envelope per event
   ---
-  duration_ms: 1.06797
+  duration_ms: 1.602295
   type: 'test'
   ...
 # Subtest: Codex receipt time does not change identity; Claude event time does
 ok 39 - Codex receipt time does not change identity; Claude event time does
   ---
-  duration_ms: 0.696056
+  duration_ms: 0.819657
   type: 'test'
   ...
 # Subtest: content, extra fields, unknown route and oversized values fail closed
 ok 40 - content, extra fields, unknown route and oversized values fail closed
   ---
-  duration_ms: 0.906538
+  duration_ms: 0.779697
   type: 'test'
   ...
 # Subtest: a record cannot claim another Desktop than the ingestion context
 ok 41 - a record cannot claim another Desktop than the ingestion context
   ---
-  duration_ms: 0.540855
+  duration_ms: 0.381854
   type: 'test'
   ...
 # Subtest: Claude prompt-bearing OTLP is rejected before normalization
 ok 42 - Claude prompt-bearing OTLP is rejected before normalization
   ---
-  duration_ms: 0.616876
+  duration_ms: 0.446304
   type: 'test'
   ...
 1..42
@@ -260,4 +260,4 @@ ok 42 - Claude prompt-bearing OTLP is rejected before normalization
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 282.779147
+# duration_ms 285.745494

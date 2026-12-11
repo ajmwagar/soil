@@ -2,7 +2,7 @@
   "schema": "fpl.loki.harness-projection.v1",
   "desktop_id": null,
   "harness": "pi",
-  "generated_at": "2026-12-11T15:43:52.396Z",
+  "generated_at": "2026-12-11T15:45:35.045Z",
   "mode": "config",
   "reason": "compatible non-subscription harness",
   "models": [],

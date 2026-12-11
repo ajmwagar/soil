@@ -125,9 +125,9 @@
       "scope": "current Desktop CODEX_HOME only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:43:39.545Z",
+    "installed_at": "2026-12-11T15:45:21.426Z",
     "mock": true,
-    "home_dir": "/tmp/fpl-epic-vertical.EYgDsH/alpha/home/codex",
+    "home_dir": "/tmp/fpl-epic-vertical.bWshWw/alpha/home/codex",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

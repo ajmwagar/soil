@@ -1,11 +1,11 @@
 {
   "schema": "fpl.loki.inference-connection.v1",
-  "id": "conn_04ea6fe9a6727497a7e2",
+  "id": "conn_fe7ce7c3b93bf0cdd838",
   "desktop_id": "alpha",
   "name": "local-bifrost",
   "provider": "bifrost",
   "protocol": "openai-chat",
-  "base_url": "http://127.0.0.1:58225/v1",
+  "base_url": "http://127.0.0.1:48703/v1",
   "kind": "self-hosted",
   "auth": {
     "mode": "api-key",
@@ -13,18 +13,18 @@
     "provider_mode": null,
     "consent_request_id": null,
     "env": "BIFROST_USER_KEY",
-    "credential_handle": "oph_XsFW1C2emDP3JL3QV5D90M5XgQmH3Bu2yM8OK7vy8mw",
+    "credential_handle": "oph_m_QHDpQ_ERrC3bB2plggDrFFi2XpImJkKyO16wFDYnk",
     "credential_handle_is_secret": false,
     "provider_token_replayed": false,
     "value_in_manifest": false
   },
   "endpoint_trust": {
     "schema": "fpl.loki.endpoint-trust.v1",
-    "url": "http://127.0.0.1:58225/v1",
+    "url": "http://127.0.0.1:48703/v1",
     "kind": "self-hosted",
     "scheme": "http",
     "host": "127.0.0.1",
-    "port": 58225,
+    "port": 48703,
     "path": "/v1",
     "trust": "loopback",
     "known_host": false,
@@ -49,7 +49,7 @@
   "fallback_to": null,
   "status": "active",
   "catalog": null,
-  "created_at": "2026-12-11T15:43:40.170Z",
-  "updated_at": "2026-12-11T15:43:40.170Z",
+  "created_at": "2026-12-11T15:45:22.050Z",
+  "updated_at": "2026-12-11T15:45:22.050Z",
   "last_test": null
 }

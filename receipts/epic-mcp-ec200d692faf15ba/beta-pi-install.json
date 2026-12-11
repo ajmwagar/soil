@@ -40,9 +40,9 @@
       "selection": "in_progress"
     },
     "desktop_id": "beta",
-    "installed_at": "2026-12-11T15:43:39.964Z",
+    "installed_at": "2026-12-11T15:45:21.849Z",
     "mock": true,
-    "home_dir": "/tmp/fpl-epic-vertical.EYgDsH/beta/home/pi",
+    "home_dir": "/tmp/fpl-epic-vertical.bWshWw/beta/home/pi",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

@@ -6,14 +6,14 @@
   "status": "ok",
   "file_created": true,
   "file_content": "ROUTE_OK",
-  "response_sha256": "622df96103c6e332acc4bdc5165205a2b7166cbcfee75e535a15ffe951de6751",
-  "response_chars": 56,
+  "response_sha256": "770a8ad872bc97325f4830bb9414fa38e888b60914750d79eaae3c56861a3231",
+  "response_chars": 55,
   "usage": {
-    "input": 1752,
+    "input": 1145,
     "output": 95,
-    "cacheRead": 1664,
+    "cacheRead": 2304,
     "cacheWrite": 0,
-    "cost_usd": 0.000324792
+    "cost_usd": 0.000235662
   },
   "paid_call": true,
   "new_account_consent": false,

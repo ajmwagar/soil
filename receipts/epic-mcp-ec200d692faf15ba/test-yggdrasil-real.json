@@ -1,13 +1,13 @@
 {
   "schema": "fpl.loki.inference-test.v1",
-  "connection_id": "conn_420edccc73b67ae6e686",
+  "connection_id": "conn_456607dbc0eabdea1815",
   "status": "healthy",
   "healthy": true,
   "catalog_summary": {
-    "tested_at": "2026-12-11T15:43:40.851Z",
+    "tested_at": "2026-12-11T15:45:22.735Z",
     "health": "healthy",
     "models": 1,
-    "latency_ms": 3.143,
+    "latency_ms": 2.136,
     "source": "yggdrasil"
   },
   "authorization_present": false,
@@ -33,5 +33,5 @@
       }
     ]
   },
-  "at": "2026-12-11T15:43:40.851Z"
+  "at": "2026-12-11T15:45:22.735Z"
 }

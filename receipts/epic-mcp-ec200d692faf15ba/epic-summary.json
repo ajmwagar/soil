@@ -15,15 +15,15 @@
     "file": "ROUTE_OK",
     "status": "ok",
     "usage": {
-      "input": 1752,
+      "input": 1145,
       "output": 95,
-      "cacheRead": 1664,
+      "cacheRead": 2304,
       "cacheWrite": 0,
-      "cost_usd": 0.000324792
+      "cost_usd": 0.000235662
     }
   },
   "usage": {
-    "manager_ingest": "aa6f8d7c24cb101f42548fb22a0b3cfc183468046c8755e4e8e85f8176592e9e",
+    "manager_ingest": "06dede22b79d228afbb37c6fe3252cd7931963bb6123a5bb056275d81a53d6d6",
     "bifrost_summary": "receipt"
   },
   "revocation": {

@@ -2,7 +2,7 @@
   "schema": "fpl.loki.harness-projection.v1",
   "desktop_id": "alpha",
   "harness": "theseus",
-  "generated_at": "2026-12-11T15:43:41.212Z",
+  "generated_at": "2026-12-11T15:45:23.109Z",
   "mode": "catalog-only",
   "reason": "harness is catalog-only in this lane",
   "models": [
@@ -10,7 +10,7 @@
       "schema": "fpl.loki.model.v1",
       "id": "qwen/qwen2.5-1.5b-instruct-rlcd",
       "object": "model",
-      "connection_id": "conn_420edccc73b67ae6e686",
+      "connection_id": "conn_456607dbc0eabdea1815",
       "desktop_id": "alpha",
       "provider": "yggdrasil",
       "protocol": "yggdrasil-openai",
@@ -20,8 +20,7 @@
       "context_tokens": null,
       "max_output_tokens": null,
       "capabilities": [
-        "decision",
-        "chat"
+        "decision"
       ],
       "hardware": {
         "node": "averys-mac-studio",
@@ -74,7 +73,7 @@
   ],
   "connections": [
     {
-      "id": "conn_420edccc73b67ae6e686",
+      "id": "conn_456607dbc0eabdea1815",
       "provider": "yggdrasil",
       "protocol": "yggdrasil-openai",
       "base_url": "http://100.108.9.93:8717/v1",
