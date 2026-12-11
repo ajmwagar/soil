@@ -12,7 +12,8 @@ repo      /home/ajmwagar/src/fungOS/soil
 worktree  /home/ajmwagar/work/tend-native-source-digest-1211
 branch    feat/tend-native-source-digest-1211
 base      feat/tend-package-context-1211  7b411df
-commit    bec2c8bfa234a06b4fd4f84d116417df54c05b39
+code      b03ca2abf778316743dedd4cba1324fecf22217d
+commit    ca5f75b/864b745 receipts, amended here
 
 runtime checkout  /home/ajmwagar/work/soil-rust-native-digest-1211
 runtime branch    feat/native-byte-digest-1211
@@ -52,16 +53,25 @@ Tend:
   (`../tools/devex`, not `../../tools/devex`).
 - The fixture root now has two members, so root member locking/tamper detection
   is exercised rather than assumed.
-- Previous eight fixture steps are preserved; step 5 now tampers with every
-  locked source plus the manifest.
+- `tend.context.soil` is now data-only (`tend.context.v1`) and calls one
+  canonical loader, `tend/context-load`, with the lock path and expected lock
+  digest. No generated raw `load`/`fs/read` statements remain.
+- `tools/tend/context.soil` verifies the lock digest/schema, root manifest,
+  every package/root source digest and byte count, rejects absolute paths and
+  `..`, and loads only verified source strings. Missing `fs/read` or digest is
+  a typed `capability` error; there is no unverified fallback.
+- Previous eight fixture steps are preserved. Step 2 now checks loader `ok`,
+  wrong lock digest, unsafe lock path, and the explicit missing-capability
+  error. Step 5 tampers with every locked source and requires both
+  `tend lock --check` and the runtime loader to reject it.
 
 ## Benchmark
 
 Native builtin, Agora One, isolated worktree:
 
 ```text
-canonical math -> Mu -> Present -> presentation-lower   36,696 bytes   56 ms
-representative root source                            1,048,576 bytes   46 ms
+canonical math -> Mu -> Present -> presentation-lower   36,696 bytes  103 ms
+representative root source                            1,048,576 bytes  111 ms
 ```
 
 Portable fallback on a legacy image (no `sha256-bytes` builtin):
@@ -73,7 +83,9 @@ elapsed         2.612 s for one 64-byte block
 ```
 
 This is the intended compatibility path only; the previous 16 KiB pure-Soil
-lock took about 346 s.
+lock took about 346 s. The legacy context loader also completed on the old
+wasm with the pure-Soil fallback: a 300-byte lock plus 20-byte source took
+14.1 s and loaded the expected definition.
 
 ## Acceptance
 
@@ -94,8 +106,8 @@ SOIL_WASM=/home/ajmwagar/work/soil-rust-native-digest-1211/target/wasm32-wasip2/
 [6/8] version/source update changes computation
 [7/8] API reference is generated from real exports
 [8/8] no copied package bodies
-TEND-PACKAGE-OK clean=/tmp/tend-package.fmev0w/app
-lock=2d3ecc84f817a6ccf2bccb25f613f9f00d5b5c8343477a9c9047e9e312d8fe48
+TEND-PACKAGE-OK clean=/tmp/tend-package.9UN6vC/app
+lock=e62d78ae9d53f9428e0cb6b584d6975e0a40c144c0183bfcfd025a3c1ef2e307
 ```
 
 Canonical package/digest gate:
@@ -108,12 +120,12 @@ SOIL_WASM=/home/ajmwagar/work/soil-rust-native-digest-1211/target/wasm32-wasip2/
 
 ```text
 canonical sources=7 bytes=36696 (~36 KiB)
-canonical-lock-ms=56 lock=9f682fbb2335286d45b84738859536b1bda0658816671ec92ae2e520b8cb0786
+canonical-lock-ms=103 lock=9f682fbb2335286d45b84738859536b1bda0658816671ec92ae2e520b8cb0786
 canonical-context answer=(6 4 3.5355339059327378 true)
 tamper-sources=8
 big-bytes=1048576 digest=sha256:37cb9feddde9135548ad1c4de7afb0a7b9e16e9b311b825181f88c2b96cf60ee
-big-lock-ms=46
-TEND-NATIVE-DIGEST-OK canonical-ms=56 big-ms=46
+big-lock-ms=111
+TEND-NATIVE-DIGEST-OK canonical-ms=103 big-ms=111
 ```
 
 The canonical lock resolves four real packages:
@@ -134,7 +146,7 @@ comments-only because lock correctness is about bytes, not compilation.
 Core suite with the same runtime:
 
 ```text
-199 passed, 0 failed, 0 skipped
+200 passed, 0 failed, 0 skipped
 ```
 
 This preserves the prior 198-test gate and adds the native/fallback
@@ -144,15 +156,16 @@ cross-check test.
 
 ```text
 96c0d9792e2850babe002e0d0240cd65d181fa4e2df8df23f22c3f4e666389fb  tools/tend/digest.soil
-c601841fa9664c577ba138fa346c9a72119d36f6b67fcd74d6a85651400e691d  tools/tend/lock.soil
+5a616572f6dad3f958de5d00a12234c6882c13e5ca4b30b37a3a609339ce0734  tools/tend/context.soil
+77f12dce5f2d14bb3d9ab24474b79a66db69a62855bdcc9a33be410a6e5d9439  tools/tend/lock.soil
 da0d4dc45802bc14a1a30ebc3480a0511e3553b57a74fe77f06ebe85c922e32d  lib/tend.soil
-73d723d74b4aafc0574a9d919380f761b344bff4b2a463a3e16b543d577ab62d  tests/tend.soil
-6a45933e491832cf29917bddd830c3a7717fc91eb08820b30e3569d2e913cf65  scripts/test-tend-package.sh
-222d57e2499755eb319950406dc37b896efdbd1a6ffd8ec5c7adb094d0104b4e  scripts/test-tend-native-digest.sh
+ab0d6472d0d9b2e8e63e8fd0155fc14a81bc3ddb11b4f558bcacbb3cae240987  tests/tend.soil
+cb2a9b08692d83739d1cf3f8f3b19ef3804667271732e82ea92ad1c2719d6589  scripts/test-tend-package.sh
+f0715f03c164fd4e95e61ac2c9c131b3939da2734b1a38609db3f1f7f6549d8a  scripts/test-tend-native-digest.sh
 7ab46ec402b23d9cbd2f0190edc77ad164733fda71eb794ddf7562560ecc96bf  tests/fixtures/tend-package/app/src/app.soil
 64dd51523d4a3d81dc04e9e42ca0f28596a9a664b25ca5bf14ced3ca7d83fb6f  tests/fixtures/tend-package/app/src/helper.soil
-94844f0176b7f162f13093734c8df9d7afeb9f2980bf67b4128d043d88276c94  docs/tend-package-context.md
-c8ac484e8743603c8fbe074df14e9439a767950144f9d5dfb56fd68cd8824b3b  tools/tend/README.md
+5aedb8426c4d3b22f8c3b63079d824dee55f15bac3bb9eface4035a46a6ca33f  docs/tend-package-context.md
+868465726dcea9c7fd6f7974671dec5d4e87ed898cf9adb8d6b9d841c0832a14  tools/tend/README.md
 5ef160bfa52845fb7387e1a021726316abe8cdd517fe731be0719b45335190b9  lib/README.md
 3dff56948a7c21fa44342ab101731caede416dd2d9d08f30eeb5532e0e0f7714  lib/tests/presentation.soil
 ```
@@ -172,11 +185,13 @@ Handoff contract:
    members (`lib/mu.soil`, `lib/math.soil`) and all transitive packages. Existing
    locks that predate root/provenance fields fail closed with a typed stale-lock
    error; regenerate rather than hand-editing.
-3. Keep passing `tend.context.soil` before notebook/user source and keep
-   `TEND_CONTEXT`/`TEND_WORKSPACE` as the kernel already expects. The context
-   shape and relative load lines are unchanged.
-4. `tend context --check` is the fail-closed pre-run check. There is no second
-   resolver and no notebook helper.
+3. Add `tools/tend/digest.soil` and `tools/tend/context.soil` to the canonical
+   module list before the context file, in both the REPL and Loam/Jupyter image
+   runtime. The context file itself is now data-only and calls
+   `(tend/context-load "tend.lock.json" "sha256:…")`; it contains no raw loads.
+4. Fail closed on an `(err ((:kind …) (:message …)))` result from the context
+   file. `tend context --check` remains the pre-run lock check. There is no
+   second resolver and no notebook helper.
 
 Coordination message `dispatch-tend-native-digest-coord-1` was delivered to the
 worker's fleet control queue at 2026-12-11T14:03:46Z. It states the ownership
@@ -194,7 +209,7 @@ worktree:
 derived worktree  /home/ajmwagar/work/tend-journals-handoff-1211
 manifest          journals-runtime.tend.soil (copied from the worker worktree)
 lock              tend.lock.json   sha256 d484a8843c00032aac9232055aa0543f23e740a9951348fa044fc7d933e79f42
-context           tend.context.soil sha256 93524099ca4551c2c54982ad37bb6d0d951fcbd1f43da1a49362a8bf19a72d49
+context           tend.context.soil sha256 b75016ab7e9d6d377fe044fee82c78f78f5476e41dbe6c62af92d1dfcbb7ec64
 packages          1 (journals-runtime@1.0.0)
 root sources      2 (lib/math.soil, lib/mu.soil)
 context sources   3
@@ -212,12 +227,63 @@ VFS handoff artifacts:
 artifacts/tend-native-source-digest-1211/journals-handoff/tend.lock.json
   blake3:177b4189c1917f2028d2d3b24656e89bf47b717591c84c001fe991e374eb34c4
 artifacts/tend-native-source-digest-1211/journals-handoff/tend.context.soil
-  blake3:c9438372a19fe24126c72a5d19bb8fdcd4fc276c8b6aaf8920a5a5ef77b44f2f
+  blake3:40dc0770bd61997ac5882082755763116ebb6ba6b0f20117f7d4ddd5467f69d5
 ```
 
 The worker should regenerate from its own live sources after any further edits;
 this bundle is a reference proof of the handoff shape, not a replacement for
 the worker's own context.
+
+## Actual Jupyter execution proof
+
+A real Jupyter kernel (MathLab, `symbolic` bridge) was run against the new
+context/loader, without modifying the worker's live checkout:
+
+```text
+workspace       /home/ajmwagar/work/journals-native-digest-jupyter-1211
+canonical root  /home/ajmwagar/work/jupyter-tend-root-1211
+                (canonical jupyter-soil root + tools/tend/digest.soil/context.soil)
+kernel          symbolic-tend (venv ipykernel, actual nbconvert --execute)
+SOIL_WASM       f3ef98c50eacacfee7f0d4fbfd39ed012f1de438048bd15277c6c3c1d626db2c
+TEND_CONTEXT    tend.context.soil
+```
+
+The canonical module lists in the proof root/workspace included
+`tools/tend/digest.soil` and `tools/tend/context.soil` before the context file.
+The kernel loaded the context, then:
+
+```text
+mathlab-expression   execution 1  display_data
+mathlab-derivative   execution 2  display_data
+mathlab-evaluate     execution 3  display_data
+mathlab-plot         execution 4  display_data, display_data
+errors               []
+```
+
+The context source was exactly:
+
+```soil
+; generated by tend context; do not edit
+; schema tend.context.v1
+(tend/context-load "tend.lock.json" "sha256:0b1a982ad32dc9cfe80c59ebb3d732645d6701bff6eaf79b5c6a4d3ab483bb8f")
+```
+
+A direct canonical REPL check also returned:
+
+```text
+(ok ((:schema "tend.context.v1") (:lock "tend.lock.json")
+     (:lock-digest "sha256:0b1a982a...") (:sources 3)))
+("1.0.0" "1.0.0")
+```
+
+VFS Jupyter evidence:
+
+```text
+artifacts/tend-native-source-digest-1211/jupyter/MathLab.executed.ipynb
+  blake3:fc3192a27dc0c9f4ae86785c20e93b81501264b0296c0952d2336ceedb116749
+artifacts/tend-native-source-digest-1211/jupyter/MathLab.proof.json
+  blake3:fc257fe5ac50f16604a4c75270f97a9da96ea2fcf5cce504e95e4b50f9094539
+```
 
 ## VFS receipt
 
