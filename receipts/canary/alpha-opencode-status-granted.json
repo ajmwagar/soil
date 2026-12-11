@@ -1,0 +1,85 @@
+{
+  "schema": "fpl.provider.status.v1",
+  "desktop_id": "alpha",
+  "harness": "opencode",
+  "status": "granted",
+  "account": {
+    "schema": "fpl.managed-harness.account@1",
+    "desktop_id": "alpha",
+    "harness": "opencode",
+    "provider": "opencode",
+    "status": "granted",
+    "mode": "bifrost-openai-compatible",
+    "route": "bifrost",
+    "entitlement": {
+      "schema": "fpl.provider.entitlement.v1",
+      "decision": "allow",
+      "reasons": [],
+      "credential": {
+        "kind": "host-mediated",
+        "exportable": false,
+        "replayable": false,
+        "handle": "opaque-host-handle",
+        "token_material": "host-mediated Geode handle; no token in profile"
+      },
+      "restrictions": {
+        "cross_desktop": false,
+        "cross_user_pooling": false,
+        "quota_evasion": false,
+        "token_extraction": false,
+        "tls_interception": false,
+        "unsupported_proxy": false,
+        "subscription_proxy": false,
+        "general_api_from_subscription": false
+      },
+      "usage": {
+        "allowed": true,
+        "normalized_only": true,
+        "direct_connection": true,
+        "route": "bifrost",
+        "source": "official-opencode-acp"
+      },
+      "checked_at": "2026-12-11T15:13:03.745Z"
+    },
+    "consent": {
+      "request_id": "consent-10268a07-2335-479f-9dec-db45e3cfb252",
+      "action": "opencode.bifrost-openai-compatible.bifrost",
+      "scope": "session",
+      "granted_at": "2026-12-11T15:13:03.745Z",
+      "expires_at_ms": 1797030783745,
+      "expires_at": "2026-12-11T23:13:03.745Z",
+      "granted_by": "canary:user",
+      "payload_digest": "sha256:ae898905b66833d6457ed5ab54aeaaa48408be8fefdf74ac36d2bb824ed92e5d",
+      "status": "granted"
+    },
+    "credential": {
+      "handle": "oph_XQ-ocNn3WU3Nscgjr0MMy1ziAKLKODuUkiFA8HWgsBA",
+      "kind": "host-mediated",
+      "purpose": "opencode:bifrost-openai-compatible:bifrost",
+      "scope": "session",
+      "expires_at_ms": 1797030783745,
+      "expires_at": "2026-12-11T23:13:03.745Z",
+      "exportable": false,
+      "replayable": false,
+      "provider_token": false,
+      "handle_is_secret": false
+    },
+    "created_at": "2026-12-11T15:13:03.745Z",
+    "updated_at": "2026-12-11T15:13:03.745Z"
+  },
+  "credential": {
+    "handle": "oph_XQ-ocNn3WU3Nscgjr0MMy1ziAKLKODuUkiFA8HWgsBA",
+    "kind": "host-mediated",
+    "purpose": "opencode:bifrost-openai-compatible:bifrost",
+    "scope": "session",
+    "expires_at_ms": 1797030783745,
+    "expires_at": "2026-12-11T23:13:03.745Z",
+    "exportable": false,
+    "replayable": false,
+    "provider_token": false,
+    "handle_is_secret": false
+  },
+  "remaining_ms": 28799586,
+  "provider_token_present": false,
+  "at": "2026-12-11T15:13:04.159Z"
+}

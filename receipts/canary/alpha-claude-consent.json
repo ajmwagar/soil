@@ -1,0 +1,103 @@
+{
+  "schema": "fpl.provider.consent-request.v1",
+  "request_id": "consent-322181fa-cc1f-4414-b1bb-6bed852466ba",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "provider": "anthropic",
+  "mode": "official-login",
+  "route": "official-cli",
+  "action": "claude-code.official-login.official-cli",
+  "payload_digest": "sha256:3e7b973a7281c71a38f16454cd0ddcb800a300ef023992a784c751e928735e7e",
+  "requested_scope": "once",
+  "scopes": [
+    "provider:anthropic",
+    "harness:claude-code",
+    "mode:official-login",
+    "route:official-cli"
+  ],
+  "effects": [
+    "external"
+  ],
+  "resources": [
+    "desktop:alpha",
+    "harness:claude-code"
+  ],
+  "consent": {
+    "required": true,
+    "texts": [
+      "Use the official Claude Code browser login with the user's own claude.ai, Claude for Teams/Enterprise, or Console account.",
+      "Subscription inference remains exclusively through unmodified official Claude Code.",
+      "Do not extract subscription tokens, impersonate the user, intercept TLS, or add an unsupported proxy."
+    ],
+    "separate": false
+  },
+  "token_material": "owned by official Claude Code; never read, copied, logged, or replayed by FPL",
+  "entitlement": {
+    "schema": "fpl.provider.entitlement.v1",
+    "version": 1,
+    "provider": "anthropic",
+    "harness": "claude-code",
+    "desktop_id": "alpha",
+    "mode": "official-login",
+    "route": "official-cli",
+    "decision": "allow",
+    "allowed": true,
+    "reasons": [],
+    "credential": {
+      "kind": "official-cli-owned",
+      "exportable": false,
+      "replayable": false,
+      "handle": "local-correlation-only",
+      "token_material": "owned by official Claude Code; never read, copied, logged, or replayed by FPL"
+    },
+    "restrictions": {
+      "cross_desktop": false,
+      "cross_user_pooling": false,
+      "quota_evasion": false,
+      "token_extraction": false,
+      "tls_interception": false,
+      "unsupported_proxy": false,
+      "subscription_proxy": false,
+      "general_api_from_subscription": false
+    },
+    "inference": {
+      "subscription": "official Claude Code only; no Loki/Bifrost proxy for subscription inference",
+      "route": "official-cli",
+      "allowed": true
+    },
+    "usage": {
+      "allowed": true,
+      "normalized_only": true,
+      "direct_connection": true,
+      "route": "official-cli",
+      "source": "official-claude-code-otel"
+    },
+    "consent": {
+      "required": true,
+      "texts": [
+        "Use the official Claude Code browser login with the user's own claude.ai, Claude for Teams/Enterprise, or Console account.",
+        "Subscription inference remains exclusively through unmodified official Claude Code.",
+        "Do not extract subscription tokens, impersonate the user, intercept TLS, or add an unsupported proxy."
+      ],
+      "separate": false
+    },
+    "evidence": {
+      "official_harness": "official-claude-code",
+      "profile_schema": "fpl.managed-harness-profile@1",
+      "mode_status": "official-documented"
+    }
+  },
+  "decision": "pending",
+  "status": "pending",
+  "created_at": "2026-12-11T15:13:03.101Z",
+  "expires_at_ms": 1797002883101,
+  "expires_at": "2026-12-11T15:28:03.101Z",
+  "executed": false,
+  "login_executed": false,
+  "provider_command": [
+    "claude",
+    "auth",
+    "login"
+  ],
+  "reason": "awaiting explicit user decision; no login was attempted"
+}

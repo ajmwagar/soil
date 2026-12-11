@@ -1,0 +1,3 @@
+files_checked 125
+findings 0
+PASS no planted provider token, access_token/refresh_token key, bearer value, or private key in receipts or VFS

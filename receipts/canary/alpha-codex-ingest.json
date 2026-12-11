@@ -1,0 +1,18 @@
+{
+  "schema": "fpl.provider.usage.ingest@1",
+  "batch_id": "df89a2b911677a9ec1bfe51968485ee3b4219ff55bb220379c559689f36cebf2",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "provider": "openai",
+  "records": 1,
+  "written": [
+    {
+      "ingest_id": "77467b6e407fd4eb98715804a9f797255e001885fdee6a76dbcf08b3df191fc6",
+      "target": "bifrost/usage/alpha/77467b6e407fd4eb98715804a9f797255e001885fdee6a76dbcf08b3df191fc6.json"
+    }
+  ],
+  "duplicates": [],
+  "content": "omitted",
+  "direct_connection": true,
+  "prometheus": "fpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"input\"} 120\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"output\"} 30\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"cache_read\"} 20\nfpl_provider_tokens_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\",direction=\"cache_creation\"} 0\nfpl_provider_cost_usd_total{provider=\"openai\",harness=\"codex\",desktop=\"alpha\",model=\"gpt-6-sol\",route=\"direct\"} 0.0042\n"
+}

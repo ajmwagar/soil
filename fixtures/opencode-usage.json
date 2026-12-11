@@ -1,0 +1,9 @@
+{
+  "desktop_id": "alpha",
+  "session_id": "ses_mock_opencode",
+  "model": "mock/mock-coder",
+  "route": "mock",
+  "source": "official-opencode-acp",
+  "usage": {"inputTokens": 12, "outputTokens": 3, "totalTokens": 15},
+  "cost_usd": 0
+}

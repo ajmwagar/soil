@@ -114,6 +114,28 @@ export function normalizeClaudeOtlp(payload, { desktop_id, route = "direct" } = 
   }
   return records;
 }
+export function normalizeOpenCode(input) {
+  assertNoContent(input);
+  const usage = input.usage || input.promptResponse?.usage || {};
+  const record = base({
+    provider: "opencode",
+    harness: "opencode",
+    desktop_id: input.desktop_id || input.desktopId,
+    session_id: input.session_id || input.sessionId,
+    model: input.model,
+    route: input.route || "direct",
+    source: input.source || "official-opencode-acp",
+    at: input.completed_at || input.at,
+  });
+  record.tokens = {
+    input: num(usage.inputTokens ?? usage.input_tokens ?? usage.prompt_tokens),
+    output: num(usage.outputTokens ?? usage.output_tokens ?? usage.completion_tokens),
+    cache_read: num(usage.cacheReadTokens ?? usage.cache_read_tokens),
+    cache_creation: num(usage.cacheCreationTokens ?? usage.cache_creation_tokens),
+  };
+  record.cost_usd = num(input.cost_usd ?? input.cost?.amount ?? usage.cost?.amount);
+  return record;
+}
 export function aggregate(records) {
   const by = new Map();
   for (const record of records) {
@@ -139,9 +161,9 @@ export function prometheus(records) {
 }
 function main() {
   const [, , kind, file, desktopId = "unknown"] = process.argv;
-  if (!kind || !file) fail("usage: usage-normalizer.mjs codex|claude-otlp FILE [DESKTOP_ID]");
+  if (!kind || !file) fail("usage: usage-normalizer.mjs codex|claude-otlp|opencode FILE [DESKTOP_ID]");
   const payload = JSON.parse(fs.readFileSync(file, "utf8"));
-  const records = kind === "codex" ? [normalizeCodex(payload)] : normalizeClaudeOtlp(payload, { desktop_id: desktopId });
+  const records = kind === "codex" ? [normalizeCodex(payload)] : kind === "opencode" ? [normalizeOpenCode(payload)] : normalizeClaudeOtlp(payload, { desktop_id: desktopId });
   process.stdout.write(`${JSON.stringify({ schema: "fpl.provider.usage.batch@1", records, prometheus: prometheus(records) }, null, 2)}\n`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) { try { main(); } catch (e) { process.stderr.write(`${e.message}\n`); process.exit(1); } }

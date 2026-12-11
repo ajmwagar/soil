@@ -1,0 +1,66 @@
+{
+  "schema": "fpl.provider.status.v1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "status": "revoked",
+  "account": {
+    "schema": "fpl.managed-harness.account@1",
+    "desktop_id": "alpha",
+    "harness": "codex",
+    "provider": "openai",
+    "status": "revoked",
+    "mode": "device-code",
+    "route": "official-cli",
+    "entitlement": {
+      "schema": "fpl.provider.entitlement.v1",
+      "decision": "allow",
+      "reasons": [],
+      "credential": {
+        "kind": "official-cli-owned",
+        "exportable": false,
+        "replayable": false,
+        "handle": "local-correlation-only",
+        "token_material": "owned by official Codex CLI; never read, copied, logged, or replayed by FPL"
+      },
+      "restrictions": {
+        "cross_desktop": false,
+        "cross_user_pooling": false,
+        "quota_evasion": false,
+        "token_extraction": false,
+        "tls_interception": false,
+        "unsupported_proxy": false,
+        "subscription_proxy": false,
+        "general_api_from_subscription": false
+      },
+      "usage": {
+        "allowed": true,
+        "normalized_only": true,
+        "direct_connection": true,
+        "route": "official-cli",
+        "source": "official-codex-app-server-or-cli"
+      },
+      "checked_at": "2026-12-11T15:13:04.445Z"
+    },
+    "consent": {
+      "request_id": "consent-059885fe-d6fc-47de-9d9d-4941d116e64e",
+      "action": "codex.device-code.official-cli",
+      "scope": "session",
+      "granted_at": "2026-12-11T15:13:03.271Z",
+      "expires_at_ms": 1797030783271,
+      "expires_at": "2026-12-11T23:13:03.271Z",
+      "granted_by": "canary:user",
+      "payload_digest": "sha256:8015c8df9e60052db75786d0d4ec74b6a1952289b7c1098e50b737a58d685db5",
+      "status": "revoked"
+    },
+    "credential": null,
+    "created_at": "2026-12-11T15:13:03.271Z",
+    "updated_at": "2026-12-11T15:13:04.593Z",
+    "revoked_at": "2026-12-11T15:13:04.593Z",
+    "revoke_reason": "canary revoke",
+    "revoked_by": "desktop-user"
+  },
+  "credential": null,
+  "remaining_ms": 0,
+  "provider_token_present": false,
+  "at": "2026-12-11T15:13:04.739Z"
+}

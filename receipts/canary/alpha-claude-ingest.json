@@ -1,0 +1,26 @@
+{
+  "schema": "fpl.provider.usage.ingest@1",
+  "batch_id": "7f79c7e4713c1eecf050d35fd29906a5d10481f045cf387e2fe5cc537423dcd0",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "provider": "anthropic",
+  "records": 3,
+  "written": [
+    {
+      "ingest_id": "09490f181805c396a0736453833f84f5f3cb4810dca6e2e08b49180a6369b621",
+      "target": "bifrost/usage/alpha/09490f181805c396a0736453833f84f5f3cb4810dca6e2e08b49180a6369b621.json"
+    },
+    {
+      "ingest_id": "281f0772bae8a9f509d1cb579a7f5439157e901c18b04f3d7c4f63ca41a341df",
+      "target": "bifrost/usage/alpha/281f0772bae8a9f509d1cb579a7f5439157e901c18b04f3d7c4f63ca41a341df.json"
+    },
+    {
+      "ingest_id": "edd2d44d3b2bf75435f5846911b86a4677cf88bbe29dbe6bbae0817f6f7a8772",
+      "target": "bifrost/usage/alpha/edd2d44d3b2bf75435f5846911b86a4677cf88bbe29dbe6bbae0817f6f7a8772.json"
+    }
+  ],
+  "duplicates": [],
+  "content": "omitted",
+  "direct_connection": true,
+  "prometheus": "fpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"input\"} 200\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"output\"} 40\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"cache_read\"} 0\nfpl_provider_tokens_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\",direction=\"cache_creation\"} 0\nfpl_provider_cost_usd_total{provider=\"anthropic\",harness=\"claude-code\",desktop=\"alpha\",model=\"claude-sonnet-4-5\",route=\"direct\"} 0.0075\n"
+}

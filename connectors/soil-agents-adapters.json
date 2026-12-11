@@ -2,10 +2,26 @@
   "schema": "fpl.managed-harness.agents-adapters@1",
   "canonical_contract": "soil:agents@0.1.0",
   "harnesses": {
-    "pi": {"adapter": "fpl.pi / ACP", "status": "qualified"},
-    "codex": {"adapter": "official Codex app-server / CLI", "status": "mock-only; login blocked"},
-    "claude-code": {"adapter": "official Claude Code hooks/OTel", "status": "mock-only; login blocked"},
-    "theseus": {"adapter": "native Theseus", "status": "existing"}
+    "pi": {
+      "adapter": "fpl.pi / ACP",
+      "status": "qualified"
+    },
+    "codex": {
+      "adapter": "official Codex app-server / CLI",
+      "status": "mock-only; login blocked"
+    },
+    "claude-code": {
+      "adapter": "official Claude Code hooks/OTel",
+      "status": "mock-only; login blocked"
+    },
+    "theseus": {
+      "adapter": "native Theseus",
+      "status": "existing"
+    },
+    "opencode": {
+      "adapter": "official OpenCode ACP/server",
+      "status": "mock-qualified; live login blocked"
+    }
   },
   "director": {
     "selection": "blocked; owner task director-harness-1209",

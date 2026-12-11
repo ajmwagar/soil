@@ -1,0 +1,55 @@
+{
+  "schema": "fpl.provider.entitlement.v1",
+  "version": 1,
+  "provider": "opencode",
+  "harness": "opencode",
+  "desktop_id": "alpha",
+  "mode": "bifrost-openai-compatible",
+  "route": "bifrost",
+  "decision": "allow",
+  "allowed": true,
+  "reasons": [],
+  "credential": {
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false,
+    "handle": "opaque-host-handle",
+    "token_material": "host-mediated Geode handle; no token in profile"
+  },
+  "restrictions": {
+    "cross_desktop": false,
+    "cross_user_pooling": false,
+    "quota_evasion": false,
+    "token_extraction": false,
+    "tls_interception": false,
+    "unsupported_proxy": false,
+    "subscription_proxy": false,
+    "general_api_from_subscription": false
+  },
+  "inference": {
+    "subscription": null,
+    "route": "bifrost",
+    "allowed": true
+  },
+  "usage": {
+    "allowed": true,
+    "normalized_only": true,
+    "direct_connection": true,
+    "route": "bifrost",
+    "source": "official-opencode-acp"
+  },
+  "consent": {
+    "required": true,
+    "texts": [
+      "Bifrost owner authorizes the logical model and provider policy for this Desktop principal.",
+      "Geode leases an opaque scoped handle at launch; no key is written into the OpenCode profile.",
+      "General inference is used only under the authorized scope/entitlement."
+    ],
+    "separate": false
+  },
+  "evidence": {
+    "official_harness": "official-opencode-acp",
+    "profile_schema": "fpl.managed-harness-profile@1",
+    "mode_status": null
+  }
+}

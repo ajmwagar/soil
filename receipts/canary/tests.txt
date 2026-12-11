@@ -1,0 +1,155 @@
+TAP version 13
+# Subtest: consent is a request, not an execution, and carries no provider token
+ok 1 - consent is a request, not an execution, and carries no provider token
+  ---
+  duration_ms: 4.46995
+  type: 'test'
+  ...
+# Subtest: grant writes an opaque, expiring, non-exportable handle in the shared account path
+ok 2 - grant writes an opaque, expiring, non-exportable handle in the shared account path
+  ---
+  duration_ms: 1.542364
+  type: 'test'
+  ...
+# Subtest: status, refresh and revoke are shared across harnesses and preserve user work
+ok 3 - status, refresh and revoke are shared across harnesses and preserve user work
+  ---
+  duration_ms: 1.454133
+  type: 'test'
+  ...
+# Subtest: policy denies malicious consent requests before creating a pending prompt
+ok 4 - policy denies malicious consent requests before creating a pending prompt
+  ---
+  duration_ms: 0.564956
+  type: 'test'
+  ...
+# Subtest: expired consent cannot become a grant
+ok 5 - expired consent cannot become a grant
+  ---
+  duration_ms: 0.384134
+  type: 'test'
+  ...
+# Subtest: revoke without an account is idempotent and does not invent state
+ok 6 - revoke without an account is idempotent and does not invent state
+  ---
+  duration_ms: 0.172672
+  type: 'test'
+  ...
+# Subtest: profile lookup uses the installed registry path, not a second registry
+ok 7 - profile lookup uses the installed registry path, not a second registry
+  ---
+  duration_ms: 0.357883
+  type: 'test'
+  ...
+# normalizer ok: codex + claude + opencode usage, no content, bounded labels
+# Subtest: /home/ajmwagar/work/fpl-managed-harnesses-consent-1209/tests/normalizer.test.mjs
+ok 2 - /home/ajmwagar/work/fpl-managed-harnesses-consent-1209/tests/normalizer.test.mjs
+  ---
+  duration_ms: 144.049197
+  type: 'test'
+  ...
+# Subtest: official Codex device login is allowed only on the official route
+ok 9 - official Codex device login is allowed only on the official route
+  ---
+  duration_ms: 2.614413
+  type: 'test'
+  ...
+# Subtest: subscription inference via proxy or Loki is denied as private CLI token replay
+ok 10 - subscription inference via proxy or Loki is denied as private CLI token replay
+  ---
+  duration_ms: 0.502005
+  type: 'test'
+  ...
+# Subtest: policy denies cross-Desktop, pooling, quota evasion, extraction and interception
+ok 11 - policy denies cross-Desktop, pooling, quota evasion, extraction and interception
+  ---
+  duration_ms: 0.506135
+  type: 'test'
+  ...
+# Subtest: API-key and enterprise routes require separate billing and are not subscription proxies
+ok 12 - API-key and enterprise routes require separate billing and are not subscription proxies
+  ---
+  duration_ms: 0.330853
+  type: 'test'
+  ...
+# Subtest: SIWC app OAuth is a separate integration with explicit scopes
+ok 13 - SIWC app OAuth is a separate integration with explicit scopes
+  ---
+  duration_ms: 0.293752
+  type: 'test'
+  ...
+# Subtest: unknown provider, mode, route, or unsupported mode fail closed
+ok 14 - unknown provider, mode, route, or unsupported mode fail closed
+  ---
+  duration_ms: 0.306542
+  type: 'test'
+  ...
+# Subtest: OpenCode official, OpenCode Go and Bifrost host-handle routes are distinct
+ok 15 - OpenCode official, OpenCode Go and Bifrost host-handle routes are distinct
+  ---
+  duration_ms: 0.340733
+  type: 'test'
+  ...
+# Subtest: Theseus uses its existing native session boundary
+ok 16 - Theseus uses its existing native session boundary
+  ---
+  duration_ms: 0.217172
+  type: 'test'
+  ...
+# Subtest: usage policy allows direct normalized accounting but rejects replay and bad records
+ok 17 - usage policy allows direct normalized accounting but rejects replay and bad records
+  ---
+  duration_ms: 0.786167
+  type: 'test'
+  ...
+# Subtest: Codex and Claude usage normalize into one bounded, content-free batch
+ok 18 - Codex and Claude usage normalize into one bounded, content-free batch
+  ---
+  duration_ms: 7.136624
+  type: 'test'
+  ...
+# Subtest: OpenCode usage normalizes and respects the selected auth route
+ok 19 - OpenCode usage normalizes and respects the selected auth route
+  ---
+  duration_ms: 2.117009
+  type: 'test'
+  ...
+# Subtest: ingestion is idempotent and writes one VFS envelope per event
+ok 20 - ingestion is idempotent and writes one VFS envelope per event
+  ---
+  duration_ms: 1.250521
+  type: 'test'
+  ...
+# Subtest: Codex receipt time does not change identity; Claude event time does
+ok 21 - Codex receipt time does not change identity; Claude event time does
+  ---
+  duration_ms: 0.810308
+  type: 'test'
+  ...
+# Subtest: content, extra fields, unknown route and oversized values fail closed
+ok 22 - content, extra fields, unknown route and oversized values fail closed
+  ---
+  duration_ms: 0.730357
+  type: 'test'
+  ...
+# Subtest: a record cannot claim another Desktop than the ingestion context
+ok 23 - a record cannot claim another Desktop than the ingestion context
+  ---
+  duration_ms: 0.424234
+  type: 'test'
+  ...
+# Subtest: Claude prompt-bearing OTLP is rejected before normalization
+ok 24 - Claude prompt-bearing OTLP is rejected before normalization
+  ---
+  duration_ms: 0.548995
+  type: 'test'
+  ...
+1..24
+# tests 24
+# suites 0
+# pass 24
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 217.846286

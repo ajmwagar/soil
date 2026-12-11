@@ -108,3 +108,30 @@ Actual login was **not** attempted. The mock qualification only proves profile
 install, per-Desktop isolation, mock status/login/logout, consent text, and
 usage normalization. The founder/user must explicitly authorize the exact
 provider login above before any real credential is created.
+
+## OpenCode
+
+Official docs: <https://opencode.ai/docs/acp/> and
+<https://opencode.ai/docs/sdk/>.
+
+Consent required:
+
+1. Use the official login:
+   ```sh
+   opencode auth login
+   ```
+   OpenCode owns its credential store. FPL does not read, copy, or replay it.
+2. For **OpenCode Go**, the user/workspace must have an entitled OpenCode
+   Console subscription and complete the official account connection. Respect
+   the monthly, weekly, and 5-hour limits; do not pool accounts or evade quotas.
+3. For **Bifrost**, the Bifrost owner must authorize the logical endpoint/model
+   and provider policy. The profile references `bifrost-client` /
+   `geode://fungos/bifrost/local-key`; Geode leases an opaque handle at launch
+   and no key is written into OpenCode config.
+4. For MCP, pass stdio/HTTP servers through ACP `session/new`; no MCP-over-ACP
+   and no credential in the profile.
+5. For a per-task GitMyc worktree, create the worktree before `session/new` and
+   use its absolute path as ACP `cwd`.
+
+No OpenCode login, account connection, or quota-affecting dispatch was executed
+in the mock qualification. The mock used a local OpenAI-compatible provider.

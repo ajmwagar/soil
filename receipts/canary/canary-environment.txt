@@ -1,0 +1,6 @@
+canary root: /tmp/fpl-consent-canary.KRZk7X
+vfs: /home/ajmwagar/.local/bin/fungos-vfs
+started: 2026-12-11T15:12:59Z
+host: agora-one
+git: fe8e54f6b72d7ab9c005a2690a53c0c90d768d22
+global HOME redirected to: /tmp/fpl-consent-canary.KRZk7X/fake-home

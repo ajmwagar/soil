@@ -1,0 +1,1 @@
+normalizer ok: codex + claude + opencode usage, no content, bounded labels

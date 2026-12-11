@@ -1,0 +1,18 @@
+{
+  "schema": "fpl.provider.usage.ingest@1",
+  "batch_id": "419568697f74708b614a1bae83f943b923f83ed62c819bc7a5f2b88ce777d364",
+  "desktop_id": "alpha",
+  "harness": "opencode",
+  "provider": "opencode",
+  "records": 1,
+  "written": [
+    {
+      "ingest_id": "3cb54ebc842166f2c142458282991970af334bc2deb23f2e87b0538be3ac8357",
+      "target": "bifrost/usage/alpha/3cb54ebc842166f2c142458282991970af334bc2deb23f2e87b0538be3ac8357.json"
+    }
+  ],
+  "duplicates": [],
+  "content": "omitted",
+  "direct_connection": true,
+  "prometheus": "fpl_provider_tokens_total{provider=\"opencode\",harness=\"opencode\",desktop=\"alpha\",model=\"mock_mock-coder\",route=\"direct\",direction=\"input\"} 12\nfpl_provider_tokens_total{provider=\"opencode\",harness=\"opencode\",desktop=\"alpha\",model=\"mock_mock-coder\",route=\"direct\",direction=\"output\"} 3\nfpl_provider_tokens_total{provider=\"opencode\",harness=\"opencode\",desktop=\"alpha\",model=\"mock_mock-coder\",route=\"direct\",direction=\"cache_read\"} 0\nfpl_provider_tokens_total{provider=\"opencode\",harness=\"opencode\",desktop=\"alpha\",model=\"mock_mock-coder\",route=\"direct\",direction=\"cache_creation\"} 0\nfpl_provider_cost_usd_total{provider=\"opencode\",harness=\"opencode\",desktop=\"alpha\",model=\"mock_mock-coder\",route=\"direct\"} 0\n"
+}

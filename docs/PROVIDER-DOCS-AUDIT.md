@@ -64,3 +64,35 @@ certification.
   an owner task.
 - Bifrost receives only normalized usage, including direct connections.
 - Geode references are opaque and scoped per Desktop principal.
+
+## OpenCode
+
+- <https://opencode.ai/docs/acp/>
+  - `opencode acp` is the official ACP server over stdio, protocol version 1.
+  - It uses existing provider credentials; `opencode auth login` is the
+    documented terminal login.
+  - ACP supports `session/new`, `session/load`, `session/resume`, `session/fork`,
+    `session/list`, streaming `session/update`, prompt usage, and `session/cancel`.
+  - The documented session model is one prompt at a time; there is no explicit
+    steer/interrupt method. A concurrent prompt must be treated as serialized or
+    rejected, not as a true steer.
+- <https://opencode.ai/docs/sdk/>
+  - `@opencode/sdk` hosts OpenCode in-process and exposes the same session/event
+    APIs; worktree create/refresh/remove is an official SDK operation.
+- <https://opencode.ai/docs/providers/>
+  - Official provider login uses the user's own account. OpenCode Go is an
+    optional subscription connected through the OpenCode Console.
+  - Custom OpenAI-compatible providers use the official provider package and
+    `settings`/`options` base URL; no credential should be embedded in config.
+- <https://opencode.ai/docs/go/>
+  - Go requires an entitled OpenCode Console subscription and respects monthly,
+    weekly, and 5-hour usage limits.
+  - Clients should identify themselves and send a stable `x-opencode-session`
+    header; OpenCode Go traffic is monitored for abuse.
+- <https://opencode.ai/legal/terms-of-service>
+  - Do not create/maintain/use multiple accounts to circumvent usage limits,
+    access restrictions, billing, promotions, or suspensions.
+  - Do not share, resell, sublicense, or make accounts/API keys/credentials/
+    Credits available to third parties without written approval.
+  - Do not automatically/programmatically extract data or Output; do not bypass
+    protective measures or usage limits.

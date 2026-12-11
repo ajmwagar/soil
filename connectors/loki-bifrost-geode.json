@@ -9,8 +9,24 @@
   },
   "bifrost": {
     "usage_ingest": "fpl.provider.usage.v1 even when the harness connects directly",
-    "normalized_fields": ["provider", "harness", "desktop", "model", "route", "input_tokens", "output_tokens", "cache_tokens", "cost_usd"],
-    "prohibited_fields": ["prompts", "responses", "tool_content", "credentials", "raw_headers"],
+    "normalized_fields": [
+      "provider",
+      "harness",
+      "desktop",
+      "model",
+      "route",
+      "input_tokens",
+      "output_tokens",
+      "cache_tokens",
+      "cost_usd"
+    ],
+    "prohibited_fields": [
+      "prompts",
+      "responses",
+      "tool_content",
+      "credentials",
+      "raw_headers"
+    ],
     "direct_connection": true
   },
   "geode": {
@@ -20,9 +36,54 @@
     "quota_evasion": "prohibited"
   },
   "prometheus": {
-    "labels": ["provider", "harness", "desktop", "model", "route", "direction"],
+    "labels": [
+      "provider",
+      "harness",
+      "desktop",
+      "model",
+      "route",
+      "direction"
+    ],
     "max_label_length": 64,
     "session_id_label": false,
     "user_email_label": false
+  },
+  "opencode": {
+    "subscription": "official OpenCode login only",
+    "opencode_go": "official entitlement and endpoint",
+    "bifrost": "authorized logical endpoint",
+    "loki": "no replay",
+    "worktree": "per-task GitMyc"
+  },
+  "policy": {
+    "schema": "fpl.provider.entitlement.v1",
+    "tool": "tools/provider-policy.mjs",
+    "shared_lifecycle": "tools/harness-account.mjs",
+    "fail_closed": true,
+    "private_cli_token_replay": "deny",
+    "subscription_proxy": "deny",
+    "cross_desktop": "deny",
+    "cross_user_pooling": "deny",
+    "quota_evasion": "deny",
+    "harnesses": [
+      "codex",
+      "claude-code",
+      "pi",
+      "opencode",
+      "theseus"
+    ]
+  },
+  "consent_lifecycle": {
+    "schema": "fpl.provider.consent-request.v1",
+    "implementation": "tools/harness-account.mjs",
+    "canonical_host_contract": "soil-consent Request",
+    "live_broker_adapter": "blocked; local VFS canary only",
+    "account_path": "harnesses/<harness>/account.json",
+    "handle": {
+      "schema": "soil:creds@1.0.0 handle shape",
+      "provider_token": false,
+      "exportable": false,
+      "replayable": false
+    }
   }
 }

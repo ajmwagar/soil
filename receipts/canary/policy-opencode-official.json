@@ -1,0 +1,55 @@
+{
+  "schema": "fpl.provider.entitlement.v1",
+  "version": 1,
+  "provider": "opencode",
+  "harness": "opencode",
+  "desktop_id": "alpha",
+  "mode": "opencode-login",
+  "route": "official-cli",
+  "decision": "allow",
+  "allowed": true,
+  "reasons": [],
+  "credential": {
+    "kind": "official-cli-owned",
+    "exportable": false,
+    "replayable": false,
+    "handle": "local-correlation-only",
+    "token_material": "owned by official OpenCode; never read or copied by FPL"
+  },
+  "restrictions": {
+    "cross_desktop": false,
+    "cross_user_pooling": false,
+    "quota_evasion": false,
+    "token_extraction": false,
+    "tls_interception": false,
+    "unsupported_proxy": false,
+    "subscription_proxy": false,
+    "general_api_from_subscription": false
+  },
+  "inference": {
+    "subscription": null,
+    "route": "official-cli",
+    "allowed": true
+  },
+  "usage": {
+    "allowed": true,
+    "normalized_only": true,
+    "direct_connection": true,
+    "route": "official-cli",
+    "source": "official-opencode-acp"
+  },
+  "consent": {
+    "required": true,
+    "texts": [
+      "Use the official OpenCode login for the user's own provider account.",
+      "OpenCode owns credential storage; FPL must not read, copy, or replay it.",
+      "OpenCode Go requires an entitled OpenCode Console subscription; connect the user's OpenCode account through the official flow."
+    ],
+    "separate": false
+  },
+  "evidence": {
+    "official_harness": "official-opencode-acp",
+    "profile_schema": "fpl.managed-harness-profile@1",
+    "mode_status": "official-documented"
+  }
+}

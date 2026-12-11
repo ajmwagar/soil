@@ -1,0 +1,51 @@
+{
+  "schema": "fpl.provider.entitlement.v1",
+  "version": 1,
+  "provider": "theseus",
+  "harness": "theseus",
+  "desktop_id": "alpha",
+  "mode": "theseus-session",
+  "route": "fleet-session",
+  "decision": "allow",
+  "allowed": true,
+  "reasons": [],
+  "credential": {
+    "kind": "fleet-owned",
+    "exportable": false,
+    "replayable": false,
+    "handle": "opaque-host-handle",
+    "token_material": "Theseus/Records-owned; not read by FPL"
+  },
+  "restrictions": {
+    "cross_desktop": false,
+    "cross_user_pooling": false,
+    "quota_evasion": false,
+    "token_extraction": false,
+    "tls_interception": false,
+    "unsupported_proxy": false,
+    "subscription_proxy": false,
+    "general_api_from_subscription": false
+  },
+  "inference": {
+    "subscription": null,
+    "route": "fleet-session",
+    "allowed": true
+  },
+  "usage": {
+    "allowed": true,
+    "normalized_only": true,
+    "direct_connection": true,
+    "route": "fleet-session",
+    "source": "canonical-theseus-records"
+  },
+  "consent": {
+    "required": true,
+    "texts": [],
+    "separate": false
+  },
+  "evidence": {
+    "official_harness": "native-theseus",
+    "profile_schema": "fpl.managed-harness-profile@1",
+    "mode_status": "existing"
+  }
+}

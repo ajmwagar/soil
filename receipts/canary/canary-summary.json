@@ -1,0 +1,30 @@
+{
+  "schema": "fpl.managed-harness.canary@1",
+  "status": {
+    "alpha_codex": "granted",
+    "alpha_claude": "granted",
+    "alpha_opencode": "granted",
+    "beta_codex": "unauthenticated"
+  },
+  "source": "disposable /tmp Desktop roots with real fungos-vfs",
+  "tests": "pass",
+  "consent": "pending request, no login executed",
+  "grant": "opaque oph_ handle, provider_token=false, exportable=false",
+  "revoke": {
+    "status": "revoked",
+    "credential_removed": true,
+    "opencode_host_handle_removed": true,
+    "user_work_untouched": true
+  },
+  "refresh": {
+    "provider_token_refreshed": false
+  },
+  "usage": {
+    "codex_records": 1,
+    "claude_records": 3,
+    "opencode_records": 1,
+    "opencode_bifrost_records": 1,
+    "duplicate_retry": 1
+  },
+  "leak_scan": "pass"
+}

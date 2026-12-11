@@ -1,0 +1,9 @@
+{
+  "schema": "fpl.provider.status.v1",
+  "desktop_id": "beta",
+  "harness": "codex",
+  "status": "unauthenticated",
+  "credential": null,
+  "provider_token_present": false,
+  "at": "2026-12-11T15:13:04.301Z"
+}

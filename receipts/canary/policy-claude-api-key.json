@@ -1,0 +1,53 @@
+{
+  "schema": "fpl.provider.entitlement.v1",
+  "version": 1,
+  "provider": "anthropic",
+  "harness": "claude-code",
+  "desktop_id": "alpha",
+  "mode": "api-key",
+  "route": "api-key",
+  "decision": "allow",
+  "allowed": true,
+  "reasons": [],
+  "credential": {
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false,
+    "handle": "opaque-host-handle",
+    "token_material": "host-mediated; not a subscription token"
+  },
+  "restrictions": {
+    "cross_desktop": false,
+    "cross_user_pooling": false,
+    "quota_evasion": false,
+    "token_extraction": false,
+    "tls_interception": false,
+    "unsupported_proxy": false,
+    "subscription_proxy": false,
+    "general_api_from_subscription": false
+  },
+  "inference": {
+    "subscription": "official Claude Code only; no Loki/Bifrost proxy for subscription inference",
+    "route": "api-key",
+    "allowed": true
+  },
+  "usage": {
+    "allowed": true,
+    "normalized_only": true,
+    "direct_connection": true,
+    "route": "api-key",
+    "source": "official-claude-code-otel"
+  },
+  "consent": {
+    "required": true,
+    "texts": [
+      "Use only an explicitly authorized Anthropic API key and billing route; not a subscription token."
+    ],
+    "separate": true
+  },
+  "evidence": {
+    "official_harness": "official-claude-code",
+    "profile_schema": "fpl.managed-harness-profile@1",
+    "mode_status": null
+  }
+}
