@@ -184,6 +184,41 @@ boundary and asks for an ACK plus any hard constraints before the worker
 regenerates its own context. No duplicate edits were made in the worker's
 files.
 
+## Journals handoff bundle
+
+A read-only derived copy of the worker's current untracked Journals runtime
+manifest was locked with this Tend/runtime pair, without editing the worker's
+worktree:
+
+```text
+derived worktree  /home/ajmwagar/work/tend-journals-handoff-1211
+manifest          journals-runtime.tend.soil (copied from the worker worktree)
+lock              tend.lock.json   sha256 d484a8843c00032aac9232055aa0543f23e740a9951348fa044fc7d933e79f42
+context           tend.context.soil sha256 93524099ca4551c2c54982ad37bb6d0d951fcbd1f43da1a49362a8bf19a72d49
+packages          1 (journals-runtime@1.0.0)
+root sources      2 (lib/math.soil, lib/mu.soil)
+context sources   3
+```
+
+The context loads and computes through the ordinary interpreter:
+
+```text
+("1.0.0" "1.0.0" "x^3 - 3*x + 1")
+```
+
+VFS handoff artifacts:
+
+```text
+artifacts/tend-native-source-digest-1211/journals-handoff/tend.lock.json
+  blake3:177b4189c1917f2028d2d3b24656e89bf47b717591c84c001fe991e374eb34c4
+artifacts/tend-native-source-digest-1211/journals-handoff/tend.context.soil
+  blake3:c9438372a19fe24126c72a5d19bb8fdcd4fc276c8b6aaf8920a5a5ef77b44f2f
+```
+
+The worker should regenerate from its own live sources after any further edits;
+this bundle is a reference proof of the handoff shape, not a replacement for
+the worker's own context.
+
 ## VFS receipt
 
 The same receipt is written through the existing VFS at:
