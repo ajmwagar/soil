@@ -155,3 +155,31 @@ journals-tend-final-2c1ce25.patch
 ```
 
 The earlier d8d165d qualification bundle/patch is superseded by 2c1ce25.
+
+## Final Journals tip
+
+After the qualified code commit, the worker added one docs/catalog receipt commit:
+
+```text
+cf87085 journals: pin Tend context integration receipt
+```
+
+`git archive cf87085` clean-checkout CI re-run:
+
+```text
+109 tests OK, 24 skipped
+verify 17 journals, 16 inventory notebooks, 11 landing files OK
+lock 0b1a982a..., context 13300fd3...
+```
+
+The kernel/Loam code is unchanged from the qualified `2c1ce25`; the final
+delivery bundle for `cf87085` is:
+
+```text
+artifacts/tend-native-source-digest-1211/delivery/journals-tend-final-cf87085.bundle
+  sha256 ada46aed3ebe3f60e095188aa25bc952eac711b05b0c2829abed0a2bae3f71ac
+  blake3:ec3a0ea473d804b2c2f7ee92a7dfa0fc2c64a818518fc46d7710bf05c76e7b05
+artifacts/tend-native-source-digest-1211/delivery/journals-tend-final-cf87085.patch
+  sha256 abb5227dc771a7b7ac7ca2318da2b3f67c42116dfaa97c54cb69c212af6f7596
+  blake3:036bf1ecd26e32563850d4a77d000c5e2048799ac28da0cea5926085ef1d7315
+```
