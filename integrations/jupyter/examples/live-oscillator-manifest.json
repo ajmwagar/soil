@@ -1,0 +1,125 @@
+{
+  "expected": {
+    "1": {
+      "mime": [
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_plain": "nil"
+    },
+    "11": {
+      "html_contains": [
+        "20000",
+        "500"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "12": {
+      "mime": [
+        "audio/wav",
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "14": {
+      "html_contains": [
+        "denied",
+        "wasi:webgpu"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "2": {
+      "html_contains": [
+        "500",
+        "64"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "3": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "4": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "5": {
+      "mime": [
+        "audio/wav",
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "6": {
+      "html_contains": [
+        "1500",
+        "64"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "7": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "8": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "9": {
+      "mime": [
+        "audio/wav",
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    }
+  },
+  "kernel": "soil",
+  "notebook": "live-oscillator-v1.ipynb",
+  "requires": {
+    "canonical_modules": [
+      "core/repl.soil",
+      "tools/devex/presentation.soil",
+      "tools/devex/audio.soil",
+      "lib/presentation.soil"
+    ],
+    "host_capabilities": [],
+    "kernel": "soil",
+    "loam": false,
+    "mcp": false,
+    "network": false,
+    "vfs": false
+  },
+  "schema": "soil.jupyter.examples.v1",
+  "version": "1.0.0"
+}

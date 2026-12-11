@@ -1,0 +1,120 @@
+{
+  "expected": {
+    "1": {
+      "html_contains": [
+        "<table",
+        "alpha",
+        "beta"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "2": {
+      "html_contains": [
+        "<table",
+        "alpha",
+        "beta"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_contains": [
+        "table 2 columns, 2 rows"
+      ]
+    },
+    "3": {
+      "json": {
+        "answer": 42,
+        "ok": true
+      },
+      "mime": [
+        "application/json",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "4": {
+      "mime": [
+        "image/svg+xml",
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_contains": [
+        "image/svg+xml"
+      ]
+    },
+    "5": {
+      "mime": [
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_contains": [
+        "presentation:table*"
+      ]
+    },
+    "6": {
+      "mime": [
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_contains": [
+        "presentation:plot*"
+      ]
+    },
+    "7": {
+      "html_contains": [
+        "<table",
+        "alpha",
+        "beta"
+      ],
+      "mime": [
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok",
+      "text_contains": [
+        "table 2 columns, 2 rows"
+      ]
+    },
+    "8": {
+      "mime": [
+        "image/png",
+        "text/plain"
+      ],
+      "status": "ok"
+    },
+    "9": {
+      "mime": [
+        "audio/wav",
+        "text/html",
+        "text/plain"
+      ],
+      "status": "ok"
+    }
+  },
+  "kernel": "soil",
+  "notebook": "presentation-namespace-v1.ipynb",
+  "requires": {
+    "canonical_modules": [
+      "core/repl.soil",
+      "tools/devex/presentation.soil",
+      "tools/devex/audio.soil",
+      "lib/presentation.soil"
+    ],
+    "host_capabilities": [
+      "vfs.read"
+    ],
+    "kernel": "soil",
+    "loam": false,
+    "mcp": false,
+    "network": false,
+    "vfs": true
+  },
+  "schema": "soil.jupyter.examples.v1",
+  "version": "1.0.0"
+}

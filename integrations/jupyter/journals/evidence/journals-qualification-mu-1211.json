@@ -1,0 +1,356 @@
+{
+  "finished_at": "2026-12-11T08:50:00+00:00",
+  "notebooks": [
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "line",
+          "duration_s": 0.116,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'line', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#2f6fed', 'name': 'sine', 'points': [[0, 0], [1, 11151], [2, 7923], [3, -5432], [4, -11736], [5, -2938], [6, 9608], [7, 9775], [8, -2644], [9, -11678], [10, -5682], [11, 7675], [12, 11210], [13, 292], [14, -11094], [15, -8173], [16, 5184], [17, 11794], [18, 3232], [19, -9441], [20, -9942], [21, 2350], [22, 11619], [23, 5930], [24, -7425], [25, -11269], [26, -586], [27, 10940], [28, 8422], [29, -4934], [30, -11853], [31, -3526], [32, 9276], [33, 10107], [34, -2056], [35, -11560], [36, -6180], [37, 7177], [38, 11326], [39, 880], [40, -10773], [41, -8610], [42, 4684], [43, 11911], [44, 3820], [45, -9109], [46, -10274], [47, 1762], [48, 11503], [49, 6429], [50, -6927], [51, -11385], [52, -1174], [53, 10608], [54, 8775], [55, -4407], [56, -11970], [57, -4113], [58, 8942], [59, 10441], [60, -1468], [61, -11444], [62, -6678], [63, 6678], [64, 11444], [65, 1468], [66, -10441], [67, -8942], [68, 4113], [69, 11970], [70, 4407], [71, -8775], [72, -10608], [73, 1174], [74, 11385], [75, 6927], [76, -6429], [77, -11503], [78, -1762], [79, 10274], [80, 9109], [81, -3820], [82, -11911], [83, -4684], [84, 8610], [85, 10773], [86, -880], [87, -11326], [88, -7177], [89, 6180], [90, 11560], [91, 2056], [92, -10107], [93, -9276], [94, 3526], [95, 11853]]}, {'color': '#d97706', 'name': 'square', 'points': [[0, 12000], [1, 12000], [2, 12000], [3, 12000], [4, 12000], [5, 12000], [6, 12000], [7, 12000], [8, 12000], [9, 12000], [10, 12000], [11, 12000], [12, 12000], [13, 12000], [14, 12000], [15, 12000], [16, 12000], [17, 12000], [18, 12000], [19, 12000], [20, 12000], [21, 12000], [22, 12000], [23, 12000], [24, 12000], [25, 12000], [26, 12000], [27, 12000], [28, 12000], [29, 12000], [30, 12000], [31, 12000], [32, 12000], [33, 12000], [34, 12000], [35, 12000], [36, 12000], [37, 12000], [38, 12000], [39, 12000], [40, 12000], [41, 12000], [42, 12000], [43, 12000], [44, 12000], [45, 12000], [46, 12000], [47, 12000], [48, 12000], [49, 12000], [50, 12000], [51, 12000], [52, 12000], [53, 12000], [54, 12000], [55, 12000], [56, 12000], [57, 12000], [58, 12000], [59, 12000], [60, 12000], [61, 12000], [62, 12000], [63, 12000], [64, 12000], [65, 12000], [66, 12000], [67, 12000], [68, 12000], [69, 12000], [70, 12000], [71, 12000], [72, 12000], [73, 12000], [74, 12000], [75, 12000], [76, 12000], [77, 12000], [78, 12000], [79, 12000], [80, 12000], [81, 12000], [82, 12000], [83, 12000], [84, 12000], [85, 12000], [86, 12000], [87, 12000], [88, 12000], [89, 12000], [90, 12000], [91, 12000], [92, 12000], [93, 12000], [94, 12000], [95, 12000]]}], 'source': 'lib/mu.soil gallery-line; 96 samples per series; journals-mu image', 'title': 'Two signals', 'x-label': 'sample', 'y-label': 'value'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '1f5bacbe095a49fe94461a110b812ede', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu line: Two signals"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "1462fd4649c7c61c0099f28cf96dbba7c8fc7564dcfb8d2df7448a55cefbbb46",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "1462fd4649c7c61c0099f28cf96dbba7c8fc7564dcfb8d2df7448a55cefbbb46",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "scatter",
+          "duration_s": 0.066,
+          "error": null,
+          "index": 4,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'scatter', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#0f766e', 'name': 'samples', 'points': [[0, 0], [1, 18], [2, 38], [3, 60], [4, 84], [5, 13], [6, 41], [7, 71], [8, 6], [9, 40], [10, 76], [11, 17], [12, 57], [13, 2], [14, 46], [15, 92], [16, 43], [17, 93], [18, 48], [19, 5], [20, 61], [21, 22], [22, 82], [23, 47], [24, 14], [25, 80], [26, 51], [27, 24], [28, 96], [29, 73], [30, 52], [31, 33], [32, 16], [33, 1], [34, 85], [35, 74], [36, 65], [37, 58], [38, 53], [39, 50], [40, 49], [41, 50], [42, 53], [43, 58], [44, 65], [45, 74], [46, 85], [47, 1], [48, 16], [49, 33], [50, 52], [51, 73], [52, 96], [53, 24], [54, 51], [55, 80], [56, 14], [57, 47], [58, 82], [59, 22], [60, 61], [61, 5], [62, 48], [63, 93], [64, 43], [65, 92], [66, 46], [67, 2], [68, 57], [69, 17], [70, 76], [71, 40], [72, 6], [73, 71], [74, 41], [75, 13], [76, 84], [77, 60], [78, 38], [79, 18], [80, 0], [81, 81], [82, 67], [83, 55], [84, 45], [85, 37], [86, 31], [87, 27], [88, 25], [89, 25], [90, 27], [91, 31], [92, 37], [93, 45], [94, 55], [95, 67], [96, 81], [97, 0], [98, 18], [99, 38], [100, 60], [101, 84], [102, 13], [103, 41], [104, 71], [105, 6], [106, 40], [107, 76], [108, 17], [109, 57], [110, 2], [111, 46], [112, 92], [113, 43], [114, 93], [115, 48], [116, 5], [117, 61], [118, 22], [119, 82], [120, 47], [121, 14], [122, 80], [123, 51], [124, 24], [125, 96], [126, 73], [127, 52], [128, 33], [129, 16], [130, 1], [131, 85], [132, 74], [133, 65], [134, 58], [135, 53], [136, 50], [137, 49], [138, 50], [139, 53], [140, 58], [141, 65], [142, 74], [143, 85], [144, 1], [145, 16], [146, 33], [147, 52], [148, 73], [149, 96], [150, 24], [151, 51], [152, 80], [153, 14], [154, 47], [155, 82], [156, 22], [157, 61], [158, 5], [159, 48]]}], 'source': 'lib/mu.soil gallery-scatter; 160 deterministic synthetic samples; journals-mu image', 'title': 'Linked sample scatter', 'x-label': 'sample', 'y-label': 'value'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '3e6fb7b41a5d47b38927b3ffce48a013', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu scatter: Linked sample scatter"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "1872907b244077ec5f6ed80c4f9c451c8fb17e3732f57e72b6126e9e720c48a9",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "1872907b244077ec5f6ed80c4f9c451c8fb17e3732f57e72b6126e9e720c48a9",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "bars",
+          "duration_s": 0.097,
+          "error": null,
+          "index": 6,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'bars', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#7c3aed', 'name': 'issues', 'points': [{'id': 'open', 'label': 'open', 'x': 0, 'y': 554}, {'id': 'review', 'label': 'review', 'x': 1, 'y': 52}, {'id': 'blocked', 'label': 'blocked', 'x': 2, 'y': 16}, {'id': 'progress', 'label': 'in progress', 'x': 3, 'y': 10}, {'id': 'queued', 'label': 'queued', 'x': 4, 'y': 7}, {'id': 'verify', 'label': 'verify', 'x': 5, 'y': 4}, {'id': 'done', 'label': 'done', 'x': 6, 'y': 3}, {'id': 'archive', 'label': 'archive', 'x': 7, 'y': 2}]}], 'source': 'lib/mu.soil gallery-bars; deterministic status fixture; journals-mu image', 'title': 'Status counts', 'x-label': 'status', 'y-label': 'count'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '17d26e13fcc74833bb2c2fa80e703979', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: Status counts"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "0d6ddc9fd959889c4233cb751809dfb1bab068ad363f142549620733ae33b5b0",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "0d6ddc9fd959889c4233cb751809dfb1bab068ad363f142549620733ae33b5b0",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "function",
+          "duration_s": 0.123,
+          "error": null,
+          "index": 8,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'function', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'color': '#be123c', 'name': 'signal', 'points': [[-3.2, 0], [-3.15, 11151], [-3.1, 7923], [-3.05, -5432], [-3.0, -11736], [-2.95, -2938], [-2.9, 9608], [-2.85, 9775], [-2.8, -2644], [-2.75, -11678], [-2.7, -5682], [-2.65, 7675], [-2.6, 11210], [-2.55, 292], [-2.5, -11094], [-2.45, -8173], [-2.4, 5184], [-2.35, 11794], [-2.3, 3232], [-2.25, -9441], [-2.2, -9942], [-2.15, 2350], [-2.1, 11619], [-2.05, 5930], [-2.0, -7425], [-1.95, -11269], [-1.9, -586], [-1.85, 10940], [-1.8, 8422], [-1.75, -4934], [-1.7, -11853], [-1.65, -3526], [-1.6, 9276], [-1.55, 10107], [-1.5, -2056], [-1.45, -11560], [-1.4, -6180], [-1.35, 7177], [-1.3, 11326], [-1.25, 880], [-1.2, -10773], [-1.15, -8610], [-1.1, 4684], [-1.05, 11911], [-1.0, 3820], [-0.95, -9109], [-0.9, -10274], [-0.85, 1762], [-0.8, 11503], [-0.75, 6429], [-0.7, -6927], [-0.65, -11385], [-0.6, -1174], [-0.55, 10608], [-0.5, 8775], [-0.45, -4407], [-0.4, -11970], [-0.35, -4113], [-0.3, 8942], [-0.25, 10441], [-0.2, -1468], [-0.15, -11444], [-0.1, -6678], [-0.05, 6678], [0.0, 11444], [0.05, 1468], [0.1, -10441], [0.15, -8942], [0.2, 4113], [0.25, 11970], [0.3, 4407], [0.35, -8775], [0.4, -10608], [0.45, 1174], [0.5, 11385], [0.55, 6927], [0.6, -6429], [0.65, -11503], [0.7, -1762], [0.75, 10274], [0.8, 9109], [0.85, -3820], [0.9, -11911], [0.95, -4684], [1.0, 8610], [1.05, 10773], [1.1, -880], [1.15, -11326], [1.2, -7177], [1.25, 6180], [1.3, 11560], [1.35, 2056], [1.4, -10107], [1.45, -9276], [1.5, 3526], [1.55, 11853], [1.6, 4934], [1.65, -8422], [1.7, -10940], [1.75, 586], [1.8, 11269], [1.85, 7425], [1.9, -5930], [1.95, -11619], [2.0, -2350], [2.05, 9942], [2.1, 9441], [2.15, -3232], [2.2, -11794], [2.25, -5184], [2.3, 8173], [2.35, 11094], [2.4, -292], [2.45, -11210], [2.5, -7675], [2.55, 5682], [2.6, 11678], [2.65, 2644], [2.7, -9775], [2.75, -9608], [2.8, 2938], [2.85, 11736], [2.9, 5432], [2.95, -7923], [3.0, -11151], [3.05, 0], [3.1, 11151], [3.15, 7923]]}], 'source': 'lib/mu.soil gallery-function; 128 samples; journals-mu image', 'title': 'Sampled sine', 'x-label': 'x', 'y-label': 'y'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '780482bf8dd94e96953f300375b37e2f', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu function: Sampled sine"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "e22cdd58ba7a64e79c33a18ec4aec8c25b7b22f1aca4ac4c6654aa9f6b129b28",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "e22cdd58ba7a64e79c33a18ec4aec8c25b7b22f1aca4ac4c6654aa9f6b129b28",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      },
+      "display_name": "Soil Mu gallery \u00b7 canonical Present",
+      "finished_at": "2026-12-11T08:49:59+00:00",
+      "journal_meta": {
+        "image": "journals-mu",
+        "interaction": [
+          "hover-crosshair",
+          "click-selection",
+          "wheel-zoom",
+          "drag-pan",
+          "keyboard",
+          "chart-table-toggle",
+          "csv-json-export",
+          "svg-png-export"
+        ],
+        "kinds": [
+          "line",
+          "scatter",
+          "bars",
+          "function"
+        ],
+        "library": "lib/mu.soil",
+        "mode": "mu-gallery",
+        "name": "MuGallery",
+        "renderer": "MuPresent 0.3.0",
+        "renderer_contract": "SVG first paint; WebGPU not used",
+        "setup_collapsed": true,
+        "themes": [
+          "light",
+          "dark"
+        ]
+      },
+      "kernel": "soil-mu-gallery",
+      "kernel_start_s": 0.609,
+      "path": "workbench/MuGallery.ipynb",
+      "sha256": "6aa5c037ccd185364217526bf080d518b28d2902cd30f1581b1557c4d0dc2010",
+      "size": 3516,
+      "started_at": "2026-12-11T08:49:58+00:00",
+      "status": "passed"
+    },
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "mu-function",
+          "duration_s": 0.078,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'function', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'signal', 'points': [{'x': 0, 'y': 0}, {'x': 1, 'y': 52}, {'x': 2, 'y': 108}, {'x': 3, 'y': 162}, {'x': 4, 'y': 218}, {'x': 5, 'y': 272}, {'x': 6, 'y': 328}, {'x': 7, 'y': 384}, {'x': 8, 'y': 438}, {'x': 9, 'y': 494}, {'x': 10, 'y': 548}, {'x': 11, 'y': 604}, {'x': 12, 'y': 660}, {'x': 13, 'y': 714}, {'x': 14, 'y': 770}, {'x': 15, 'y': 824}, {'x': 16, 'y': 880}, {'x': 17, 'y': 936}, {'x': 18, 'y': 990}, {'x': 19, 'y': 1046}, {'x': 20, 'y': 1100}, {'x': 21, 'y': 1156}, {'x': 22, 'y': 1212}, {'x': 23, 'y': 1266}, {'x': 24, 'y': 1322}, {'x': 25, 'y': 1376}, {'x': 26, 'y': 1432}, {'x': 27, 'y': 1484}, {'x': 28, 'y': 1540}, {'x': 29, 'y': 1596}, {'x': 30, 'y': 1650}, {'x': 31, 'y': 1706}]}], 'table': [{'label': 'sample 0', 'x': 0, 'y': 0}, {'label': 'sample 1', 'x': 1, 'y': 52}, {'label': 'sample 2', 'x': 2, 'y': 108}, {'label': 'sample 3', 'x': 3, 'y': 162}, {'label': 'sample 4', 'x': 4, 'y': 218}, {'label': 'sample 5', 'x': 5, 'y': 272}, {'label': 'sample 6', 'x': 6, 'y': 328}, {'label': 'sample 7', 'x': 7, 'y': 384}], 'title': 'Function / sine', 'x-label': 'sample', 'y-label': 'amplitude'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'f59ca22adffa44b2a038d59c9e5ac7c2', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu function: Function / sine"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "d7d07a4e848b4a56dea983269bc28a1e2c35e31a0a29eeda45c142384e8d41b6",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "d7d07a4e848b4a56dea983269bc28a1e2c35e31a0a29eeda45c142384e8d41b6",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-series",
+          "duration_s": 0.098,
+          "error": null,
+          "index": 2,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'series', 'legend': True, 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'sine', 'points': [{'x': 0, 'y': 0}, {'x': 1, 'y': 52}, {'x': 2, 'y': 108}, {'x': 3, 'y': 162}, {'x': 4, 'y': 218}, {'x': 5, 'y': 272}, {'x': 6, 'y': 328}, {'x': 7, 'y': 384}, {'x': 8, 'y': 438}, {'x': 9, 'y': 494}, {'x': 10, 'y': 548}, {'x': 11, 'y': 604}, {'x': 12, 'y': 660}, {'x': 13, 'y': 714}, {'x': 14, 'y': 770}, {'x': 15, 'y': 824}]}, {'name': 'square', 'points': [{'x': 0, 'y': 1}, {'x': 1, 'y': 1}, {'x': 2, 'y': 1}, {'x': 3, 'y': 1}, {'x': 4, 'y': 1}, {'x': 5, 'y': 1}, {'x': 6, 'y': 1}, {'x': 7, 'y': 1}, {'x': 8, 'y': 1}, {'x': 9, 'y': 1}, {'x': 10, 'y': 1}, {'x': 11, 'y': 1}, {'x': 12, 'y': 1}, {'x': 13, 'y': 1}, {'x': 14, 'y': 1}, {'x': 15, 'y': 1}]}], 'title': 'Two series', 'x-label': 'sample', 'y-label': 'value'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'dbb39aea4d5f4acd8a9715fe93706913', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu series: Two series"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "c6edccf749ca88ee484d427d31ba8064c794151923963bcffb0624e3b382939c",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "c6edccf749ca88ee484d427d31ba8064c794151923963bcffb0624e3b382939c",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-scatter",
+          "duration_s": 0.098,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'scatter', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'points', 'points': [{'group': 'A', 'label': 'alpha', 'x': 1, 'y': 2}, {'group': 'A', 'label': 'beta', 'x': 2, 'y': 4}, {'group': 'B', 'label': 'gamma', 'x': 3, 'y': 3}, {'group': 'B', 'label': 'delta', 'x': 5, 'y': 7}, {'group': 'C', 'label': 'epsilon', 'x': 7, 'y': 5}]}], 'table': [{'group': 'A', 'label': 'alpha', 'x': 1, 'y': 2}, {'group': 'A', 'label': 'beta', 'x': 2, 'y': 4}, {'group': 'B', 'label': 'gamma', 'x': 3, 'y': 3}, {'group': 'B', 'label': 'delta', 'x': 5, 'y': 7}, {'group': 'C', 'label': 'epsilon', 'x': 7, 'y': 5}], 'title': 'Linked scatter', 'x-label': 'x', 'y-label': 'y'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '1483d516e4264f5baa54dfffc8f03a9a', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu scatter: Linked scatter"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "ee1ed756945bc6c31aef03b7b880a3fea82698f81764e925c80a7d3e6dc8c955",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "ee1ed756945bc6c31aef03b7b880a3fea82698f81764e925c80a7d3e6dc8c955",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "mu-bars",
+          "duration_s": 0.098,
+          "error": null,
+          "index": 4,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'kind': 'bars', 'schema': 'soil.mu.plot.v1', 'series': [{'name': 'counts', 'points': [{'label': 'open', 'x': 0, 'y': 3}, {'label': 'review', 'x': 1, 'y': 5}, {'label': 'closed', 'x': 2, 'y': 2}]}], 'title': 'Bars', 'x-label': 'category', 'y-label': 'count'}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'fad1a32f938e4b268ad6121461fd9614', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: Bars"
+                },
+                "metadata": {
+                  "mu": {
+                    "renderer": "present-comm",
+                    "source_sha256": "34266f2d7c174f24852151a9f8fc69e6e631ba2169804aa1f7da8590b1dc0fb9",
+                    "version": "0.3.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "34266f2d7c174f24852151a9f8fc69e6e631ba2169804aa1f7da8590b1dc0fb9",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 4,
+        "skipped": 0
+      },
+      "display_name": "Soil Mu gallery \u00b7 canonical Present",
+      "finished_at": "2026-12-11T08:50:00+00:00",
+      "journal_meta": {
+        "image": "journals-mu",
+        "interaction": [
+          "hover",
+          "click-selection",
+          "zoom",
+          "pan",
+          "reset",
+          "export"
+        ],
+        "library": "lib/mu.soil",
+        "mode": "mu-gallery",
+        "name": "journals/mu-preview",
+        "renderer": "MuPresent 0.3.0",
+        "setup_collapsed": true,
+        "unsupported": [
+          "heatmap",
+          "contour",
+          "native-mu-wit"
+        ]
+      },
+      "kernel": "soil-mu-gallery",
+      "kernel_start_s": 0.595,
+      "path": "workbench/MuPreview.ipynb",
+      "sha256": "27f10d1cbb1bde7557088103c14cc3b13e5862f87ddc06117a18aec4ec09fbd2",
+      "size": 2948,
+      "started_at": "2026-12-11T08:49:59+00:00",
+      "status": "passed"
+    }
+  ],
+  "root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+  "runtime": {
+    "jupyter_client": "8.10.0",
+    "kernelspecs": [
+      "loam-dev",
+      "loam-staging",
+      "python3",
+      "soil",
+      "soil-dev-binding",
+      "soil-fallback",
+      "soil-live-dev",
+      "soil-live-image",
+      "soil-mu-gallery",
+      "soil-mu-gallery-v2",
+      "soil-mu-preview",
+      "soil-named",
+      "soil-records-readonly",
+      "soil-scrum-readonly",
+      "soil-twenty-pipeline",
+      "soil-wt-binding"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "schema": "soil.journals.qualification.v1",
+  "started_at": "2026-12-11T08:49:58+00:00",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "invalid": 0,
+    "passed": 2
+  }
+}

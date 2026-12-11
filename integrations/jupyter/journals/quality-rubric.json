@@ -1,0 +1,35 @@
+{
+  "schema": "soil.journals.quality-rubric.v1",
+  "version": "1.0.0",
+  "statuses": ["pass", "pass_with_gap", "blocked", "unavailable", "template"],
+  "tiers": ["P0-first-cut", "P1-remaining", "P2-publication"],
+  "required_notebook_fields": [
+    "id",
+    "source",
+    "executed",
+    "url",
+    "quality"
+  ],
+  "required_quality_fields": [
+    "tier",
+    "status",
+    "purpose",
+    "prerequisites",
+    "data",
+    "outputs",
+    "run_policy",
+    "evidence"
+  ],
+  "criteria": [
+    {"id": "purpose", "label": "Concise purpose and prerequisites", "gate": "quality.purpose and quality.prerequisites are present"},
+    {"id": "soil", "label": "Idiomatic minimal Soil", "gate": "source has stable cell IDs; no inline Python renderer"},
+    {"id": "data", "label": "Meaningful real or labelled deterministic data", "gate": "quality.data names the source or deterministic fixture"},
+    {"id": "presentation", "label": "Title, Markdown, math and typed outputs are consistent", "gate": "no duplicate H1; rich outputs are typed MIME, not inert controls"},
+    {"id": "chrome", "label": "No duplicate headings or debug chrome", "gate": "renderer menu is the only hidden action surface; no technical hashes in visible chrome"},
+    {"id": "plots", "label": "Visible plots and substantial samples", "gate": "SVG marks are the default first paint; WebGPU is not claimed without a visible-mark pixel test"},
+    {"id": "accessibility", "label": "Light/dark, narrow and keyboard/touch access", "gate": "renderer has theme tokens, responsive layout, focus and keyboard controls"},
+    {"id": "provenance", "label": "Source and freshness on demand", "gate": "quality.evidence and renderer source action are available"},
+    {"id": "safe_run", "label": "Safe isolated clean run", "gate": "run_policy is safe or explicit; mutation/background execution is blocked or fixture-bound"},
+    {"id": "evidence", "label": "Actual screenshot/interaction and clean-run evidence", "gate": "quality.evidence lists a real report, screenshot or test receipt"}
+  ]
+}

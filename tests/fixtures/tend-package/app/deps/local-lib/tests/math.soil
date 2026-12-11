@@ -1,0 +1,3 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+(defun test/double () (= (math-lib:double 21) 42))
+(defun test/mean () (= (math-lib:mean (list 2 4 6)) 4))

@@ -1,6 +1,6 @@
 (tend
   (version 1)
-  (members "core/*" "std/*" "tools/*" "tests/*")
+  (members "core/*" "std/*" "tools/*" "lib/*" "tests/*")
   (test "core"
     (include "tests/*.soil")
     (prelude "core/prelude.soil"))

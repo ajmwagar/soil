@@ -58,12 +58,22 @@
         (image/request-or request :name fallback))
       (else fallback))))
 
+(defun image/condition-message (condition)
+  (let ((message (field condition :message)))
+    (if (nil? message) (str condition) message)))
+
 (defun image/eval-response (request session)
   (let ((source (image/request-or request :source "")))
-    (image/response-ok
-      (list
-        (list :session session)
-        (list :result (image/result-text (load source)))))))
+    ;; try-load keeps an evaluation error inside the live image. Without it an
+    ;; unknown form propagates to the runner and exits the whole image child.
+    (let ((outcome (try-load source)))
+      (if (ok? outcome)
+          (image/response-ok
+            (list
+              (list :session session)
+              (list :result (image/result-text (value outcome)))))
+          (image/response-err
+            (image/condition-message (value outcome)))))))
 
 (defun image/loaded-paths (loaded)
   (if (nil? loaded) nil (map (lambda (entry) (first entry)) loaded)))
@@ -110,12 +120,15 @@
         (let ((path (image/request-or request :path "")))
           (let ((result (fs/read path)))
             (if (ok? result)
-                (let ((value (load (value result))))
-                  (image/response-ok
-                    (list
-                      (list :session session)
-                      (list :loaded path)
-                      (list :result (image/result-text value)))))
+                (let ((outcome (try-load (value result))))
+                  (if (ok? outcome)
+                      (image/response-ok
+                        (list
+                          (list :session session)
+                          (list :loaded path)
+                          (list :result (image/result-text (value outcome)))))
+                      (image/response-err
+                        (image/condition-message (value outcome)))))
                 (image/response-err (str result))))))
       ((= op "flush")
         (let ((path (image/request-or request :path nil))

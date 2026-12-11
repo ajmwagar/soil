@@ -1,0 +1,12 @@
+schema = 1
+[command]
+name = "symbolic"
+version = "0.1.0"
+summary = "bounded SymEngine symbolic math through the installed fpl:symbolic/math provider"
+module = "module.wasm"
+requires = ["fpl:symbolic/math@0.1.0"]
+[limits]
+timeout_ms = 10000
+max_stdout_bytes = 1048576
+max_stderr_bytes = 65536
+max_memory_bytes = 268435456

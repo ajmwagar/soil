@@ -1,0 +1,112 @@
+{
+  "schema": "soil.journals.isolated_image_fixture.v1",
+  "generated_at": "2026-12-11T07:37:48Z",
+  "root": "/home/ajmwagar/work/journals-qual-fixture-1210",
+  "image_id": "journals-qual-fresh-1210",
+  "spore": "/tmp/image-picker-tests/marbles-live",
+  "start": {
+    "data": {
+      "id": "journals-qual-fresh-1210",
+      "response": {
+        "ok": true,
+        "result": {
+          "existing": false,
+          "image": "journals-qual-fresh-1210",
+          "session": "journals-qual-fresh-1210"
+        }
+      },
+      "view": {
+        "context": "live-dev",
+        "generation": null,
+        "handler": null,
+        "id": "journals-qual-fresh-1210",
+        "imports": [],
+        "mode": "external",
+        "module_sha256": null,
+        "pid": 4087852,
+        "principal_actor": "avery@fpl.dev",
+        "principal_kind": "person",
+        "records_book": null,
+        "records_root": null,
+        "refused": [],
+        "spore": "/tmp/image-picker-tests/marbles-live",
+        "started_ms": 1796974628328,
+        "vfs_root": null
+      }
+    },
+    "ok": true
+  },
+  "eval_1_plus_2": {
+    "data": {
+      "ok": true,
+      "result": {
+        "result": "3",
+        "session": "journals-qual-fresh-1210"
+      }
+    },
+    "ok": true
+  },
+  "defun": {
+    "data": {
+      "ok": true,
+      "result": {
+        "result": "nil",
+        "session": "journals-qual-fresh-1210"
+      }
+    },
+    "ok": true
+  },
+  "eval_definition_plus_1": {
+    "data": {
+      "ok": true,
+      "result": {
+        "result": "42",
+        "session": "journals-qual-fresh-1210"
+      }
+    },
+    "ok": true
+  },
+  "status": {
+    "data": {
+      "runtime": {
+        "ok": true,
+        "result": {
+          "attached": true,
+          "dirty": null,
+          "loaded": null,
+          "session": "journals-qual-fresh-1210",
+          "unattached": null
+        }
+      },
+      "view": {
+        "context": "live-dev",
+        "generation": null,
+        "handler": null,
+        "id": "journals-qual-fresh-1210",
+        "imports": [],
+        "mode": "external",
+        "module_sha256": null,
+        "pid": 4087852,
+        "principal_actor": "avery@fpl.dev",
+        "principal_kind": "person",
+        "records_book": null,
+        "records_root": null,
+        "refused": [],
+        "spore": "/tmp/image-picker-tests/marbles-live",
+        "started_ms": 1796974628328,
+        "vfs_root": null
+      }
+    },
+    "ok": true
+  },
+  "stop": {
+    "data": {
+      "id": "journals-qual-fresh-1210",
+      "response": {
+        "error": "unknown op stop",
+        "ok": false
+      }
+    },
+    "ok": true
+  }
+}
