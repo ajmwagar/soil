@@ -76,6 +76,16 @@ def body(entry):
         return {}
 
 
+def is_clear_control(source):
+    """Accept the documented clear cell, including its explanatory comment lines."""
+    lines = []
+    for line in source.splitlines():
+        code = line.split(";", 1)[0].strip()
+        if code:
+            lines.append(code)
+    return "\n".join(lines).strip() == "(scrum/clear)"
+
+
 def parse_config(source):
     match = REPORT.match(source)
     if not match:
@@ -244,7 +254,7 @@ class ScrumKernel(Kernel):
     def do_execute(self, code, silent, store_history=True, user_expressions=None,
                    allow_stdin=False, **_):
         source = code.strip()
-        if source == "(scrum/clear)":
+        if is_clear_control(source):
             self.send_response(self.iopub_socket, "clear_output", {"wait": False})
             return {"status": "ok", "execution_count": self.execution_count,
                     "payload": [], "user_expressions": {}}
