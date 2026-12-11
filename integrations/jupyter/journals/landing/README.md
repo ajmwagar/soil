@@ -11,7 +11,7 @@ notebooks, and older experiments. Start with the plot-first
 | [Workbench](workbench/Workbench.ipynb) | rendered curated navigation for every workbench notebook |
 | [Getting Started](Getting%20Started/README.md) | first runnable examples and kernel basics |
 | [Analysis](Analysis/README.md) | read-only records, scrum and CRM journals |
-| [Libraries and Development](Libraries%20and%20Development/README.md) | Present, Mu and Loam image development |
+| [Libraries and Development](Libraries%20and%20Development/README.md) | Present, Mu, SignalLab, MathLab and Loam image development |
 | [Experiments](Experiments/README.md) | dated prototypes, not stable examples |
 | [Archive](Archive/README.md) | superseded receipts kept for provenance |
 
