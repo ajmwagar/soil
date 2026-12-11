@@ -1110,7 +1110,7 @@
     "live_preview": "artifacts/journals-reactive-hard-timeout-1211/live-preview-startup.json"
   },
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "2bcdc2d2dd02006a0c2717d22ae88e3b4c937fc6",
+  "source_revision": "49f86a634a82b5b3b95bf454791e3e72b608708f",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
   "version": "1.2.5"
