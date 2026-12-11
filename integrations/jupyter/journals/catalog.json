@@ -957,6 +957,8 @@
       "book": "fpl/avery/marbles",
       "cell_ids": [
         "intro",
+        "tree",
+        "desktop-intro",
         "desktop-projects",
         "detail-intro",
         "social-1",
@@ -966,25 +968,41 @@
       ],
       "desktop": "fpl",
       "executed": "workbench/HysteresisLive.ipynb",
-      "executed_sha256": "f26175f6174c6865977ec6c254158cf8ef6c43518a31d2e628a83183b48ea7dc",
+      "executed_sha256": "2a559a9b434b3801b686ab5abff3fa978965da9a115677997f2a00a93227e08b",
       "id": "HysteresisLive",
       "kind": "records-readonly-desktop-project",
       "library": "integrations/jupyter/hysteresis_kernel.py",
+      "project_record": {
+        "catalog": [
+          "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json",
+          "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json"
+        ],
+        "fixture": true,
+        "live": false,
+        "source": "Mycelium model project preset"
+      },
+      "project_tree": {
+        "child": "verk-social-1",
+        "parent": "verk",
+        "requested_alias": "Social-1",
+        "root": "fpl"
+      },
       "quality": {
-        "data": "live marbles.project@1, marbles.issue@1 and marbles.marbles_event@1 records; paginated soil:records/scan",
+        "data": "live marbles.issue@1 and marbles.marbles_event@1 from fpl/avery/marbles; existing Mycelium project preset read-only for hierarchy/linkage",
         "evidence": [
           "evidence/hysteresis-live-1211.json",
           "evidence/hysteresis-live-qualification-1211.json",
           "evidence/hysteresis-live-1211-light.png",
-          "evidence/hysteresis-live-1211-light-table.png",
-          "evidence/hysteresis-live-1211-dark.png",
-          "evidence/hysteresis-live-1211-detail.png",
+          "evidence/hysteresis-live-1211-tree-table.png",
           "evidence/hysteresis-live-1211-detail-table.png",
+          "evidence/hysteresis-live-1211-dark.png",
           "evidence/hysteresis-live-1211-activity.png",
           "evidence/hysteresis-live-1211-narrow.png",
-          "integrations/jupyter/tests/test_hysteresis_kernel.py"
+          "evidence/hysteresis-live-1211-child-export.csv",
+          "integrations/jupyter/tests/test_hysteresis_kernel.py",
+          "integrations/jupyter/tests/test_mu_present.py"
         ],
-        "last_qualified": "2026-12-11T16:53:51Z",
+        "last_qualified": "2026-12-11T22:58:00Z",
         "outputs": [
           "soil.mu.plot.v1 widget",
           "application/json",
@@ -996,7 +1014,7 @@
           "read-only soil:records binding",
           "soil-hysteresis-readonly kernel"
         ],
-        "purpose": "Live read-only FPL Desktop/Project projection joining canonical Marbles project IDs to issue counts, with explicit Social-1 unavailable state and real activity.",
+        "purpose": "Live read-only FPL Desktop/Project projection with FPL \u2192 Verk \u2192 Social-1 hierarchy, exact child identity `verk-social-1`, parent rollup separated from child-specific Marbles IDs, and explicit project-record fixture status.",
         "requested_projects": [
           "Social-1"
         ],
@@ -1004,12 +1022,13 @@
         "status": "pass",
         "tier": "P0-first-cut",
         "unavailable": [
-          "Social-1: no canonical marbles.project@1 record; related project IDs and issue matches shown"
+          "live Social-1 project record: current catalog entry is fixture-only (live:false)",
+          "live dataset materialization and typed run metrics remain unavailable"
         ]
       },
       "renderer": "MuPresent 0.4.0",
       "source": "integrations/jupyter/journals/HysteresisLive.ipynb",
-      "source_sha256": "51c1cfaba2c10262c04725548bdc249a9c945cad6af5b2899a8be8d72a61da55",
+      "source_sha256": "9fc90561d58b39b15ac95a41359261955531e7bcadeabf7eb43c1c6c94db4f86",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/HysteresisLive.ipynb"
     }
   ],
@@ -1048,5 +1067,5 @@
   "source_revision": "0315742a9005c0df9102c7290ee006afdeeb1ec2",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.3.2"
+  "version": "1.3.4"
 }

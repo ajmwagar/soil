@@ -37,6 +37,17 @@ SOIL_REPL = os.environ.get("HYSTERESIS_SOIL_REPL", "/home/ajmwagar/work/soil-cas
 SOIL_PRELUDE = os.environ.get("HYSTERESIS_SOIL_PRELUDE", "/home/ajmwagar/src/fungOS/soil/crates/soil-lang/stdlib/prelude.soil")
 SOIL_RECORDS_BINDING = os.environ.get("HYSTERESIS_SOIL_RECORDS_BINDING", "/home/ajmwagar/src/fungOS/soil/crates/soil-lang/bindings/soil-records.soil")
 AUTHORIZED_DESKTOPS = {"fpl"}
+PROJECT_CATALOG_PATHS = [
+    Path(item).expanduser() for item in os.environ.get(
+        "HYSTERESIS_PROJECT_CATALOGS",
+        os.pathsep.join([
+            "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json",
+            "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json",
+        ]),
+    ).split(os.pathsep) if item
+]
+PROJECT_ALIASES = {"social-1": "verk-social-1"}
+PROJECT_PARENTS = {"verk-social-1": "verk"}
 CACHE_TTL_MS = int(os.environ.get("HYSTERESIS_CACHE_TTL_MS", "15000"))
 PAGE_LIMIT = int(os.environ.get("HYSTERESIS_PAGE_LIMIT", "4096"))
 MAX_PAGES = int(os.environ.get("HYSTERESIS_MAX_PAGES", "20"))
@@ -44,6 +55,7 @@ STATUS_ORDER = ("open", "review", "blocked", "in_progress", "deferred", "closed"
 
 DESKTOP = re.compile(r'^\s*\(hysteresis/desktop\s+"([^"]+)"\)\s*$')
 PROJECT = re.compile(r'^\s*\(hysteresis/project\s+"([^"]+)"\)\s*$')
+TREE = re.compile(r'^\s*\(hysteresis/tree\s+"([^"]+)"\)\s*$')
 ACTIVITY = re.compile(r'^\s*\(hysteresis/activity\s+"([^"]+)"\s+(\d+)\)\s*$')
 REFRESH = re.compile(r'^\s*\(hysteresis/refresh\)\s*$')
 PROJECT_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._/@-]{0,127}$')
@@ -103,6 +115,50 @@ def iso_ms(value):
     if isinstance(value, (int, float)) and value > 0:
         return dt.datetime.fromtimestamp(value / 1000, tz=dt.timezone.utc).isoformat(timespec="seconds")
     return None
+
+
+def load_project_catalog():
+    """Read the canonical Mycelium project projection if present.
+
+    The existing Social-1 preset is a project/workspace record, not a
+    ``marbles.project@1`` row. It is read from the explicit project catalog
+    paths and stays marked ``live: false`` until an owner publishes a live
+    project record. Nothing is inferred from issue title text.
+    """
+    records = {}
+    sources = []
+    errors = []
+    for path in PROJECT_CATALOG_PATHS:
+        if not path.exists():
+            errors.append({"path": str(path), "error": "missing"})
+            continue
+        try:
+            data = json.loads(path.read_text())
+        except Exception as error:
+            errors.append({"path": str(path), "error": str(error)})
+            continue
+        sources.append(str(path))
+        if isinstance(data.get("projects"), list):
+            for item in data["projects"]:
+                if not isinstance(item, dict) or not item.get("id"):
+                    continue
+                pid = str(item["id"])
+                record = records.setdefault(pid, {"id": pid, "live": False, "sources": []})
+                record.update({k: v for k, v in item.items() if k not in ("id", "resources")})
+                record["resources"] = item.get("resources") or record.get("resources") or []
+                record["sources"].append(str(path))
+        if data.get("project_id"):
+            pid = str(data["project_id"])
+            record = records.setdefault(pid, {"id": pid, "live": False, "sources": []})
+            record.update({k: v for k, v in data.items() if k != "project_id"})
+            record["sources"].append(str(path))
+    for pid, parent in PROJECT_PARENTS.items():
+        if pid in records:
+            records[pid]["parent"] = parent
+    for record in records.values():
+        record.setdefault("parent", None)
+        record.setdefault("live", False)
+    return {"projects": records, "sources": sources, "errors": errors}
 
 
 def scan_snapshot():
@@ -183,6 +239,7 @@ def scan_snapshot():
             "note": "explicit manual reread after the cache TTL; no background polling in this kernel",
         },
         "projects": by_project,
+        "project_catalog": load_project_catalog(),
         "project_ids": project_ids,
         "issues": issues,
         "events": events,
@@ -240,54 +297,139 @@ def desktop_spec(snap):
     }
 
 
-def project_detail_spec(snap, requested):
-    needle = requested.lower()
-    matches = [row for row in snap["issues"]
-               if needle in (str(row.get("title") or "") + " " + str(row.get("description") or "")).lower()]
-    record = next((snap["projects"][pid] for pid in snap["project_ids"]
-                   if pid.lower() == needle or str((snap["projects"][pid].get("record") or {}).get("slug") or "").lower() == needle), None)
-    related_ids = sorted({str(row.get("project")) for row in matches if row.get("project")})
-    nearest = next((pid for pid in ("verk", "mycelium", "mycelium-program") if pid in snap["projects"]), None)
-    detail = snap["projects"].get(nearest) if nearest else None
-    points = []
-    if detail:
-        for i, status in enumerate(STATUS_ORDER):
-            points.append({"x": i, "y": detail["counts"].get(status, 0), "id": status, "label": status})
-    table = [{
-        "id": "requested:" + requested, "label": requested, "series": "requested project",
-        "x": "available" if record else "unavailable",
-        "y": "canonical marbles.project@1" if record else "no marbles.project@1 record",
-    }]
-    if nearest:
-        table.append({
-            "id": "nearest:" + nearest, "label": nearest, "series": "nearest canonical project",
-            "x": detail["total"], "y": "open %d · blocked %d" % (
-                detail["counts"].get("open", 0), detail["counts"].get("blocked", 0)),
-        })
-    table.append({
-        "id": "matches", "label": "title/description matches", "series": requested,
-        "x": len(matches), "y": "related project IDs: " + (", ".join(related_ids) if related_ids else "none"),
-    })
-    if detail:
+def resolve_project(snap, requested):
+    key = requested.strip().lower()
+    exact = PROJECT_ALIASES.get(key, requested.strip())
+    catalog = (snap.get("project_catalog") or {}).get("projects") or {}
+    record = catalog.get(exact)
+    if record is None:
+        for pid, item in catalog.items():
+            if pid.lower() == key or str(item.get("name") or "").lower() == key:
+                exact, record = pid, item
+                break
+    if record is None and exact in snap.get("projects", {}):
+        record = {"id": exact, "live": True, "parent": PROJECT_PARENTS.get(exact), "sources": ["marbles.project@1"]}
+    return {"requested": requested, "id": exact, "record": record, "parent": (record or {}).get("parent") if record else PROJECT_PARENTS.get(exact)}
+
+
+def child_issue_ids(record):
+    tasks = (record or {}).get("marble_tasks") or {}
+    values = []
+    if isinstance(tasks, dict):
+        values = [str(v) for v in tasks.values() if v]
+    elif isinstance(tasks, list):
+        values = [str(v) for v in tasks if v]
+    return sorted(set(values))
+
+
+def tree_spec(snap):
+    catalog = (snap.get("project_catalog") or {}).get("projects") or {}
+    child = resolve_project(snap, "Social-1")
+    parent_id = child.get("parent") or "verk"
+    parent = snap.get("projects", {}).get(parent_id)
+    child_ids = child_issue_ids(child.get("record"))
+    child_issues = [row for row in snap["issues"] if str(row.get("id")) in set(child_ids)]
+    child_counts = {status: 0 for status in STATUS_ORDER}
+    for row in child_issues:
+        status = str(row.get("status") or "(none)")
+        child_counts[status] = child_counts.get(status, 0) + 1
+    points = [
+        {"x": 0, "y": parent["total"] if parent else 0, "id": parent_id, "label": parent_id + " rollup"},
+        {"x": 1, "y": len(child_issues), "id": child["id"], "label": child["id"] + " exact tasks"},
+    ]
+    table = [
+        {"id": "root:fpl", "label": "FPL Desktop", "series": "tree", "x": snap["desktop"], "y": "root"},
+        {"id": "parent:" + parent_id, "label": "  Verk", "series": "parent", "x": parent["total"] if parent else 0,
+         "y": "rollup · %d issues" % (parent["total"] if parent else 0)},
+        {"id": "child:" + child["id"], "label": "    Social-1", "series": "child", "x": len(child_issues),
+         "y": "exact id %s · project record %s" % (child["id"], "available" if child["record"] else "unavailable")},
+    ]
+    if child["record"]:
+        table.append({"id": "child-record", "label": "    project preset", "series": "provenance",
+                      "x": "live" if child["record"].get("live") else "fixture-only",
+                      "y": ", ".join(child["record"].get("sources") or [])})
+        if child_ids:
+            found = sorted({str(row.get("id")) for row in child_issues})
+            missing = sorted(set(child_ids) - set(found))
+            table.append({"id": "child-tasks", "label": "    exact Marbles IDs", "series": "linkage",
+                          "x": "%d/%d found" % (len(found), len(child_ids)),
+                          "y": "missing: " + (", ".join(missing) if missing else "none")})
         for status in STATUS_ORDER:
-            table.append({
-                "id": "status:" + status, "label": status, "series": nearest,
-                "x": detail["counts"].get(status, 0), "y": "issues",
-            })
-    table.append({
-        "id": "meta:read", "label": "source read", "series": "freshness",
-        "x": snap["freshness"]["read_at"], "y": "revision %s" % snap["revision"],
-    })
-    title = "%s · project record %s" % (requested, "available" if record else "unavailable")
+            table.append({"id": "child-status:" + status, "label": "      " + status, "series": "child",
+                          "x": child_counts.get(status, 0), "y": "child-specific"})
+        if parent:
+            for status in STATUS_ORDER:
+                table.append({"id": "parent-status:" + status, "label": "    verk " + status,
+                              "series": "parent", "x": parent["counts"].get(status, 0), "y": "parent rollup"})
+    else:
+        table.append({"id": "gap", "label": "    exact gap", "series": "unavailable",
+                      "x": "no project catalog entry", "y": "requested Social-1 / " + child["id"]})
+    return {
+        "schema": "soil.mu.plot.v1",
+        "kind": "bars",
+        "title": "FPL → Verk → Social-1",
+        "source": source_text(snap, "project tree; parent verk rollup vs exact child identity %s; project catalog %s; no keyword ownership" % (child["id"], ", ".join((snap.get("project_catalog") or {}).get("sources") or ["unavailable"]))),
+        "x-label": "scope",
+        "y-label": "issues",
+        "legend": True,
+        "series": [{"name": "parent vs exact child tasks", "color": "#2f6fed", "points": points}],
+        "table": table,
+    }
+
+
+def project_detail_spec(snap, requested):
+    resolved = resolve_project(snap, requested)
+    child_id = resolved["id"]
+    record = resolved["record"]
+    parent_id = resolved["parent"]
+    parent = snap.get("projects", {}).get(parent_id)
+    child_ids = child_issue_ids(record)
+    child_issues = [row for row in snap["issues"] if str(row.get("id")) in set(child_ids)]
+    child_counts = {status: 0 for status in STATUS_ORDER}
+    for row in child_issues:
+        status = str(row.get("status") or "(none)")
+        child_counts[status] = child_counts.get(status, 0) + 1
+    points = []
+    for i, status in enumerate(STATUS_ORDER):
+        points.append({"x": i, "y": child_counts.get(status, 0), "id": status, "label": status})
+    table = [
+        {"id": "requested:" + requested, "label": "Social-1 → " + child_id,
+         "series": "requested child", "x": "available" if record else "unavailable",
+         "y": "exact project identity" if record else "no project catalog entry"},
+        {"id": "child-record", "label": child_id, "series": "project record",
+         "x": "live" if record and record.get("live") else "fixture-only",
+         "y": ", ".join(record.get("sources") or []) if record else "none"},
+        {"id": "parent:" + (parent_id or "?"), "label": parent_id or "parent unavailable",
+         "series": "parent rollup", "x": parent["total"] if parent else 0,
+         "y": "all issues in parent" if parent else "no parent project"},
+        {"id": "child-tasks", "label": "exact Marbles IDs", "series": "child-specific",
+         "x": "%d/%d found" % (len({str(r.get("id")) for r in child_issues}), len(child_ids)),
+         "y": "missing: " + (", ".join(sorted(set(child_ids) - {str(r.get("id")) for r in child_issues})) or "none")},
+    ]
+    if record and record.get("dataset"):
+        dataset = record["dataset"]
+        table.append({"id": "dataset", "label": "dataset", "series": "provenance",
+                      "x": dataset.get("revision") or "?",
+                      "y": dataset.get("manifest") or "not materialized"})
+    for status in STATUS_ORDER:
+        table.append({"id": "child-status:" + status, "label": status, "series": child_id + " exact",
+                      "x": child_counts.get(status, 0), "y": "child-specific"})
+    if parent:
+        for status in STATUS_ORDER:
+            table.append({"id": "parent-status:" + status, "label": status, "series": parent_id + " rollup",
+                          "x": parent["counts"].get(status, 0), "y": "parent, not child ownership"})
+    table.append({"id": "meta:read", "label": "source read", "series": "freshness",
+                  "x": snap["freshness"]["read_at"], "y": "revision %s" % snap["revision"]})
+    title = "%s · %s" % (requested, "selected child dashboard" if record else "exact project identity unavailable")
     return {
         "schema": "soil.mu.plot.v1",
         "kind": "bars",
         "title": title,
-        "source": source_text(snap, "requested %s; no canonical project record -> unavailable; related context joins Marbles issues" % requested),
-        "x-label": "status" if detail else "requested",
+        "source": source_text(snap, "requested %s -> exact child %s; project record %s; parent %s; child-specific IDs only; no keyword ownership" % (requested, child_id, "fixture-only" if record and not record.get("live") else ("live" if record else "missing"), parent_id or "unavailable")),
+        "x-label": "child status",
         "y-label": "issues",
         "legend": True,
-        "series": [{"name": (nearest + " related issues") if nearest else "no project record", "color": "#d97706", "points": points}],
+        "series": [{"name": child_id + " exact task status", "color": "#d97706", "points": points}],
         "table": table,
     }
 
@@ -377,35 +519,43 @@ class HysteresisKernel(Kernel):
                 if not silent:
                     self._display(spec, {"source_sha256": hashlib.sha256(source.encode()).hexdigest()})
                 return {"status": "ok", "execution_count": self.execution_count, "payload": [], "user_expressions": {}}
-            match = DESKTOP.match(source)
+            match = TREE.match(source)
             if match:
                 desktop = match.group(1)
                 if desktop not in AUTHORIZED_DESKTOPS:
                     return self._fail("HysteresisScopeDenied", "desktop %r is not authorized" % desktop, silent)
                 snap = snapshot()
-                spec = desktop_spec(snap)
+                spec = tree_spec(snap)
             else:
-                match = PROJECT.match(source)
+                match = DESKTOP.match(source)
                 if match:
-                    requested = match.group(1)
-                    if not PROJECT_NAME.match(requested):
-                        return self._fail("HysteresisProjectDenied", "invalid project name", silent)
-                    snap = snapshot()
-                    spec = project_detail_spec(snap, requested)
-                else:
-                    match = ACTIVITY.match(source)
-                    if not match:
-                        return self._fail("HysteresisFormDenied",
-                                          "use (hysteresis/desktop \"fpl\"), (hysteresis/project \"Social-1\"), (hysteresis/activity \"fpl\" 14), or (hysteresis/refresh)",
-                                          silent)
-                    desktop, days_text = match.group(1), match.group(2)
+                    desktop = match.group(1)
                     if desktop not in AUTHORIZED_DESKTOPS:
                         return self._fail("HysteresisScopeDenied", "desktop %r is not authorized" % desktop, silent)
-                    days = int(days_text)
-                    if days < 1 or days > 90:
-                        return self._fail("HysteresisQueryDenied", "activity days must be 1..90", silent)
                     snap = snapshot()
-                    spec = activity_spec(snap, days)
+                    spec = desktop_spec(snap)
+                else:
+                    match = PROJECT.match(source)
+                    if match:
+                        requested = match.group(1)
+                        if not PROJECT_NAME.match(requested):
+                            return self._fail("HysteresisProjectDenied", "invalid project name", silent)
+                        snap = snapshot()
+                        spec = project_detail_spec(snap, requested)
+                    else:
+                        match = ACTIVITY.match(source)
+                        if not match:
+                            return self._fail("HysteresisFormDenied",
+                                              "use (hysteresis/tree \"fpl\"), (hysteresis/desktop \"fpl\"), (hysteresis/project \"verk-social-1\"), (hysteresis/activity \"fpl\" 14), or (hysteresis/refresh)",
+                                              silent)
+                        desktop, days_text = match.group(1), match.group(2)
+                        if desktop not in AUTHORIZED_DESKTOPS:
+                            return self._fail("HysteresisScopeDenied", "desktop %r is not authorized" % desktop, silent)
+                        days = int(days_text)
+                        if days < 1 or days > 90:
+                            return self._fail("HysteresisQueryDenied", "activity days must be 1..90", silent)
+                        snap = snapshot()
+                        spec = activity_spec(snap, days)
             if not silent:
                 self._display(spec, {
                     "source_sha256": hashlib.sha256(source.encode()).hexdigest(),

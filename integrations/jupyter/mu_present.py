@@ -269,7 +269,9 @@ class MuPresent(anywidget.AnyWidget):
             const hx = sx(hover.row.x), hy = sy(hover.row.y);
             transient = `<line x1="${hx.toFixed(2)}" y1="${T}" x2="${hx.toFixed(2)}" y2="${H - B}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".5"/><line x1="${L}" y1="${hy.toFixed(2)}" x2="${W - R}" y2="${hy.toFixed(2)}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".5"/><circle cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="5" fill="none" stroke="var(--mu-ink)" stroke-width="1.5"/>`;
           }
-          const selectedMark = selected?.row ? `<circle cx="${sx(selected.row.x).toFixed(2)}" cy="${sy(selected.row.y).toFixed(2)}" r="7" fill="none" stroke="var(--mu-accent)" stroke-width="2"/>` : '';
+          const selectedX = selected?.row ? Number(selected.row.x) : NaN;
+          const selectedY = selected?.row ? Number(selected.row.y) : NaN;
+          const selectedMark = Number.isFinite(selectedX) && Number.isFinite(selectedY) ? `<circle cx="${sx(selectedX).toFixed(2)}" cy="${sy(selectedY).toFixed(2)}" r="7" fill="none" stroke="var(--mu-accent)" stroke-width="2"/>` : '';
           svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
           svg.setAttribute('width', String(W));
           svg.setAttribute('height', String(H));
