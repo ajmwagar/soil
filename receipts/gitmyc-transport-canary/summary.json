@@ -1,0 +1,34 @@
+{
+  "schema": "fpl.gitmyc.transport-canary@1",
+  "ok": true,
+  "upstream_repo": "ajmwagar/factory-demo",
+  "service": {
+    "mode": "disposable",
+    "port_loopback": true
+  },
+  "checks": {
+    "full_push": true,
+    "shallow_clone_push": true,
+    "unauthorized_ref_denied": true,
+    "noop_negotiation": true,
+    "malformed_packet_denied": true,
+    "deletion": true
+  },
+  "refs": {
+    "full": {
+      "branch": "feat/gitmyc-transport-full-1797029603-3981754",
+      "tip": "2bd93835862d9f8c499108d22bc226ad604c2741",
+      "deleted": true
+    },
+    "shallow": {
+      "branch": "feat/gitmyc-transport-shallow-1797029603-3981754",
+      "tip": "1b743d46408cc03cae0ef1e7c6101e29e1db9765",
+      "deleted": true
+    }
+  },
+  "statuses": {
+    "unauthorized_exit": 1,
+    "noop_http": 200,
+    "malformed_http": 400
+  }
+}

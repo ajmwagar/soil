@@ -1,0 +1,7 @@
+remote: 
+remote: Create a pull request for 'feat/gitmyc-transport-shallow-1797029603-3981754' on GitHub by visiting:        
+remote:      https://github.com/ajmwagar/factory-demo/pull/new/feat/gitmyc-transport-shallow-1797029603-3981754        
+remote: 
+To http://127.0.0.1:18311/git/ajmwagar/factory-demo
+*	HEAD:refs/heads/feat/gitmyc-transport-shallow-1797029603-3981754	[new branch]
+Done
