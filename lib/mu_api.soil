@@ -115,6 +115,34 @@
           (list (list :name (mu/api-opt opts :name "samples"))
                 (list :points (mu/api-histogram-points (field histogram :rows) 0 nil))))))))
 
+;;; Compose typed (label value) rows into the canonical Mu bar plot. This is the
+;;; reusable widget seam for fleet/service/resource counts and other small
+;;; categorical summaries; callers supply numbers, not prebuilt JSON.
+(defun mu/api-bar-points (rows index out)
+  (if (nil? rows)
+      (reverse out)
+      (let ((row (first rows)))
+        (mu/api-bar-points (rest rows) (+ index 1)
+          (cons (list (list :x index)
+                      (list :y (nth 1 row))
+                      (list :label (first row)))
+                out)))))
+
+(defun mu/bars (title rows opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title (mu/api-opt opts :title title))
+      (list :source (mu/api-opt opts :source "typed Soil rows → soil:mu/api@1.0.0"))
+      (list :x-label (mu/api-opt opts :x-label "category"))
+      (list :y-label (mu/api-opt opts :y-label "count"))
+      (list :legend #f)
+      (list :series
+        (list
+          (list (list :name (mu/api-opt opts :name "count"))
+                (list :points (mu/api-bar-points rows 0 nil))))))))
+
 ;;; One reactive Signal Lab bundle from typed signals and typed Mu controls.
 ;;; The notebook keeps only parameter definitions and this composition call.
 (defun mu/signal-lab (title signals controls source)

@@ -1,0 +1,7 @@
+(tend
+  (version 1)
+  (members "../../lib/mycelium.soil")
+  (test "mycelium"
+    (include "../../lib/tests/mycelium.soil")
+    (prelude "../../core/prelude.soil")
+    (bindings)))

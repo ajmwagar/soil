@@ -1,0 +1,101 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil client helpers for Mycelium fleet/resource/service snapshots.
+;;;
+;;; Pure, host-free composition over already-authorized JSON values captured
+;;; from the existing Mycelium CLI. This library does not shell out, fetch,
+;;; grant access, or own a second inventory. Notebooks keep the source command
+;;; and path; this file owns the reusable shaping and Mu widget composition.
+
+(defun mycelium/version () "1.0.0")
+(defun mycelium/provider () "soil:mycelium@1.0.0")
+
+(defun mycelium/lookup (key record fallback)
+  (if (nil? record)
+      fallback
+      (if (= (first (first record)) key)
+          (nth 1 (first record))
+          (mycelium/lookup key (rest record) fallback))))
+
+(defun mycelium/bump (key record)
+  (assoc key (+ 1 (mycelium/lookup key record 0)) record))
+
+(defun mycelium/count-kinds (observations record)
+  (if (nil? observations)
+      record
+      (let ((value (field (first observations) :value)))
+        (mycelium/count-kinds (rest observations)
+          (mycelium/bump (field value :kind) record)))))
+
+(defun mycelium/count-observations (snapshot)
+  (mycelium/count-kinds (field snapshot :observations) nil))
+
+(defun mycelium/count-rows (record out)
+  (if (nil? record)
+      (reverse out)
+      (mycelium/count-rows (rest record)
+        (cons (list (first (first record)) (nth 1 (first record))) out))))
+
+(defun mycelium/rows (snapshot)
+  (mycelium/count-rows (mycelium/count-observations snapshot) nil))
+
+(defun mycelium/kind-count (record kind)
+  (mycelium/lookup kind record 0))
+
+(defun mycelium/total (snapshot)
+  (length (field snapshot :observations)))
+
+(defun mycelium/frontdoor-value (snapshot path fallback)
+  (let ((value snapshot))
+    (if (nil? path)
+        (if (nil? value) fallback value)
+        (let ((next (field value (first path))))
+          (mycelium/frontdoor-value next (rest path) fallback)))))
+
+(defun mycelium/frontdoor-rows (frontdoor)
+  (list
+    (list "frontdoor listening" (str (field frontdoor :frontdoor_listening)))
+    (list "TLS verified" (str (field frontdoor :tls_verified)))
+    (list "routes valid" (str (field frontdoor :routes_valid)))
+    (list "health" (str (mycelium/frontdoor-value frontdoor (list :health :body :ok) #f)))
+    (list "routes" (str (mycelium/frontdoor-value frontdoor (list :health :body :routes) 0)))
+    (list "derived routes" (str (mycelium/frontdoor-value frontdoor (list :health :body :derived_routes) 0)))
+    (list "service endpoints" (str (mycelium/frontdoor-value frontdoor (list :health :body :service_endpoints) 0)))))
+
+(defun mycelium/kpi-rows (resources services frontdoor)
+  (let ((resource-counts (mycelium/count-observations resources))
+        (service-counts (mycelium/count-observations services)))
+    (append
+      (list
+        (list "resources" (str (mycelium/total resources)))
+        (list "GPUs" (str (mycelium/kind-count resource-counts "gpu")))
+        (list "storage volumes" (str (mycelium/kind-count resource-counts "storage")))
+        (list "services" (str (mycelium/total services)))
+        (list "service kinds" (str (length service-counts))))
+      (mycelium/frontdoor-rows frontdoor))))
+
+;;; One reusable integrated fleet dashboard. Inputs are decoded JSON values
+;;; from the existing Mycelium CLI; the notebook has no shaping code.
+(defun mycelium/overview-bundle (resources services frontdoor source)
+  (let ((resource-rows (mycelium/rows resources))
+        (service-rows (mycelium/rows services)))
+    (mu/reactive
+      "Mycelium fleet overview"
+      (list)
+      (list
+        (mu/table-output "summary" (list "metric" "value")
+          (mycelium/kpi-rows resources services frontdoor))
+        (mu/table-output "resource-kinds" (list "resource kind" "count")
+          (mycelium/rows resources))
+        (mu/table-output "service-kinds" (list "service kind" "count")
+          (mycelium/rows services))
+        (mu/plot-output "resources"
+          (mu/bars "Resources by kind" resource-rows
+            (list :title "Resources by kind"
+                  :name "observed resources"
+                  :source source)))
+        (mu/plot-output "services"
+          (mu/bars "Services by kind" service-rows
+            (list :title "Services by kind"
+                  :name "observed services"
+                  :source source))))
+      source)))

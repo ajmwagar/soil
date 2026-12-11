@@ -84,6 +84,19 @@ class MuPresentTest(unittest.TestCase):
         ):
             self.assertIn(marker, api)
 
+    def test_versioned_mycelium_client_and_bars_widget(self):
+        client = (ROOT / "lib" / "mycelium.soil").read_text()
+        api = (ROOT / "lib" / "mu_api.soil").read_text()
+        for marker in (
+            '(defun mycelium/version () "1.0.0")',
+            "(defun mycelium/count-observations (snapshot)",
+            "(defun mycelium/overview-bundle (resources services frontdoor source)",
+            "soil:mycelium@1.0.0",
+        ):
+            self.assertIn(marker, client)
+        for marker in ("(defun mu/bars (title rows opts)", "mu/api-bar-points"):
+            self.assertIn(marker, api)
+
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm
         for banned in ("renderer</b>", "points</b>", "mu-fallback-note", "mu-webgpu-style"):
