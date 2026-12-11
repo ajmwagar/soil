@@ -150,6 +150,59 @@ test("projection gives Pi/OpenCode config with env references and no secret valu
   }
 });
 
+test("Codex projects only an authorized Responses connection into config", () => {
+  const responsesConnection = {
+    ...connection,
+    id: "conn_responses",
+    provider: "bifrost",
+    protocol: "openai-responses",
+    auth: { mode: "api-key", env: "FPL_CODEX_RESPONSES_KEY", credential_handle: "oph_responses" },
+  };
+  const responsesCatalog = {
+    schema: "fpl.loki.catalog.v1",
+    connection_id: responsesConnection.id,
+    models: normalizeOpenAiCatalog(openaiPayload, {
+      connection_id: responsesConnection.id,
+      desktop_id: "alpha",
+      provider: responsesConnection.provider,
+      protocol: "openai-responses",
+      health: "healthy",
+    }),
+  };
+  const projectable = buildHarnessProjection({
+    harness: "codex",
+    profile: codex,
+    connections: [responsesConnection],
+    catalogs: [responsesCatalog],
+    now: "2026-12-11T00:00:00.000Z",
+  });
+  assert.equal(projectable.mode, "config");
+  assert.equal(projectable.subscription_widened, false);
+  assert.equal(projectable.models.length, 1);
+  assert.equal(projectable.models[0].protocol, "openai-responses");
+  assert.equal(projectable.config.models.providers.bifrost.apiKey, "$FPL_CODEX_RESPONSES_KEY");
+
+  const chatOnly = buildHarnessProjection({
+    harness: "codex",
+    profile: codex,
+    connections: [connection],
+    catalogs: [{
+      schema: "fpl.loki.catalog.v1",
+      connection_id: connection.id,
+      models: normalizeOpenAiCatalog(openaiPayload, {
+        connection_id: connection.id,
+        desktop_id: "alpha",
+        provider: connection.provider,
+        protocol: "openai-chat",
+        health: "healthy",
+      }),
+    }],
+  });
+  assert.equal(chatOnly.mode, "catalog-only");
+  assert.equal(chatOnly.config, null);
+  assert.equal(chatOnly.models.length, 0);
+});
+
 test("subscription harnesses are catalog-only and never widened", () => {
   const catalog = {
     schema: "fpl.loki.catalog.v1",

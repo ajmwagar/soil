@@ -210,12 +210,12 @@ export function mergeCatalogs(catalogs) {
 const HARNESS_PROTOCOLS = {
   pi: ["openai-chat", "openai-responses"],
   opencode: ["openai-chat", "openai-responses"],
-  codex: ["openai-chat", "openai-responses"],
+  codex: ["openai-responses"],
   "claude-code": ["anthropic-messages"],
   theseus: ["umie-systemone", "yggdrasil-openai"],
 };
 
-const METADATA_ONLY = new Set(["codex", "claude-code", "theseus"]);
+const METADATA_ONLY = new Set(["claude-code", "theseus"]);
 
 export function modelsForHarness(catalog, harness, profile = null) {
   const protocols = HARNESS_PROTOCOLS[harness] || [];
@@ -258,10 +258,17 @@ export function buildHarnessProjection({
   const catalog = { schema: CATALOG_SCHEMA, models: mergeCatalogs(catalogs) };
   const selection = modelsForHarness(catalog, harness, profile);
   const activeConnections = connections.filter((connection) => connection.status === "active");
+  const eligibleConnections = activeConnections.filter((connection) => {
+    if (harness !== "codex") return true;
+    // Codex's official adapter speaks Responses. Only an explicitly authorized
+    // API-key/Bifrost connection is eligible; official subscription sessions are
+    // catalog-only and must never be widened into a provider config.
+    return connection.protocol === "openai-responses" && connection.auth?.mode === "api-key";
+  });
   const providers = {};
   const projectedModels = [];
 
-  for (const connection of activeConnections) {
+  for (const connection of eligibleConnections) {
     const models = selection.models.filter((model) => model.connection_id === connection.id);
     if (models.length === 0) continue;
     const envName = connection.auth?.mode === "api-key" ? keyEnv(connection) : null;
@@ -284,7 +291,8 @@ export function buildHarnessProjection({
     projectedModels.push(...models);
   }
 
-  const config = selection.projectable
+  const projectable = selection.projectable && projectedModels.length > 0;
+  const config = projectable
     ? {
         models: {
           $schema: "https://pi.dev/schemas/models.schema.json",
@@ -325,10 +333,14 @@ export function buildHarnessProjection({
     desktop_id: connections[0]?.desktop_id || null,
     harness,
     generated_at: now,
-    mode: selection.mode,
-    reason: selection.reason,
+    mode: projectable ? "config" : "catalog-only",
+    reason: projectable
+      ? selection.reason
+      : harness === "codex" && selection.models.length === 0
+        ? "catalog-only: no authorized Responses-capable Codex connection"
+        : selection.reason,
     models: projectedModels,
-    connections: activeConnections
+    connections: eligibleConnections
       .filter((connection) => projectedModels.some((model) => model.connection_id === connection.id))
       .map((connection) => ({
         id: connection.id,
@@ -340,7 +352,7 @@ export function buildHarnessProjection({
           : { kind: "none", value_in_manifest: false },
         subscription_widened: false,
       })),
-    secret_refs: activeConnections
+    secret_refs: eligibleConnections
       .filter((connection) => connection.auth?.mode === "api-key")
       .map((connection) => keyEnv(connection)),
     config,
