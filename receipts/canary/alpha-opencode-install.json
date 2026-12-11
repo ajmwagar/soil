@@ -140,9 +140,9 @@
       "scope": "current Desktop XDG_CONFIG_HOME/XDG_DATA_HOME only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:13:00.680Z",
+    "installed_at": "2026-12-11T15:14:48.922Z",
     "mock": true,
-    "home_dir": "/tmp/fpl-consent-canary.KRZk7X/alpha/home/opencode",
+    "home_dir": "/tmp/fpl-consent-canary.k127fr/alpha/home/opencode",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

@@ -39,28 +39,28 @@
         "route": "official-cli",
         "source": "official-codex-app-server-or-cli"
       },
-      "checked_at": "2026-12-11T15:13:04.445Z"
+      "checked_at": "2026-12-11T15:14:54.142Z"
     },
     "consent": {
-      "request_id": "consent-059885fe-d6fc-47de-9d9d-4941d116e64e",
+      "request_id": "consent-c5119567-1046-46ef-8b5b-6ad33eec5925",
       "action": "codex.device-code.official-cli",
       "scope": "session",
-      "granted_at": "2026-12-11T15:13:03.271Z",
-      "expires_at_ms": 1797030783271,
-      "expires_at": "2026-12-11T23:13:03.271Z",
+      "granted_at": "2026-12-11T15:14:52.082Z",
+      "expires_at_ms": 1797030892082,
+      "expires_at": "2026-12-11T23:14:52.082Z",
       "granted_by": "canary:user",
       "payload_digest": "sha256:8015c8df9e60052db75786d0d4ec74b6a1952289b7c1098e50b737a58d685db5",
       "status": "revoked"
     },
     "credential": null,
-    "created_at": "2026-12-11T15:13:03.271Z",
-    "updated_at": "2026-12-11T15:13:04.593Z",
-    "revoked_at": "2026-12-11T15:13:04.593Z",
+    "created_at": "2026-12-11T15:14:52.082Z",
+    "updated_at": "2026-12-11T15:14:54.391Z",
+    "revoked_at": "2026-12-11T15:14:54.391Z",
     "revoke_reason": "canary revoke",
     "revoked_by": "desktop-user"
   },
   "credential": null,
   "remaining_ms": 0,
   "provider_token_present": false,
-  "at": "2026-12-11T15:13:04.739Z"
+  "at": "2026-12-11T15:14:54.632Z"
 }

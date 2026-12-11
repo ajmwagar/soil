@@ -3,6 +3,7 @@
 Marker: `FPL-MANAGED-HARNESS-CONSENT-1209`
 
 Branch: `feat/consent-entitlement-usage`
+Code commit: `11985fe`
 Base: `fe8e54f` (snapshot of the main managed-harness mock lane; then updated
 with the main worker's OpenCode/Theseus profile and normalizer handoff)
 Worktree: `/home/ajmwagar/work/fpl-managed-harnesses-consent-1209`

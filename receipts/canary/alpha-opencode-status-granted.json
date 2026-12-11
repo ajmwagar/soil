@@ -39,47 +39,47 @@
         "route": "bifrost",
         "source": "official-opencode-acp"
       },
-      "checked_at": "2026-12-11T15:13:03.745Z"
+      "checked_at": "2026-12-11T15:14:52.894Z"
     },
     "consent": {
-      "request_id": "consent-10268a07-2335-479f-9dec-db45e3cfb252",
+      "request_id": "consent-48fdde64-b7c4-47a5-9d3c-01c57795dabc",
       "action": "opencode.bifrost-openai-compatible.bifrost",
       "scope": "session",
-      "granted_at": "2026-12-11T15:13:03.745Z",
-      "expires_at_ms": 1797030783745,
-      "expires_at": "2026-12-11T23:13:03.745Z",
+      "granted_at": "2026-12-11T15:14:52.894Z",
+      "expires_at_ms": 1797030892894,
+      "expires_at": "2026-12-11T23:14:52.894Z",
       "granted_by": "canary:user",
       "payload_digest": "sha256:ae898905b66833d6457ed5ab54aeaaa48408be8fefdf74ac36d2bb824ed92e5d",
       "status": "granted"
     },
     "credential": {
-      "handle": "oph_XQ-ocNn3WU3Nscgjr0MMy1ziAKLKODuUkiFA8HWgsBA",
+      "handle": "oph__1PD1VZGr0PG2sykMbZcUyM8aN6BHaYuo0YXIVUWI50",
       "kind": "host-mediated",
       "purpose": "opencode:bifrost-openai-compatible:bifrost",
       "scope": "session",
-      "expires_at_ms": 1797030783745,
-      "expires_at": "2026-12-11T23:13:03.745Z",
+      "expires_at_ms": 1797030892894,
+      "expires_at": "2026-12-11T23:14:52.894Z",
       "exportable": false,
       "replayable": false,
       "provider_token": false,
       "handle_is_secret": false
     },
-    "created_at": "2026-12-11T15:13:03.745Z",
-    "updated_at": "2026-12-11T15:13:03.745Z"
+    "created_at": "2026-12-11T15:14:52.894Z",
+    "updated_at": "2026-12-11T15:14:52.894Z"
   },
   "credential": {
-    "handle": "oph_XQ-ocNn3WU3Nscgjr0MMy1ziAKLKODuUkiFA8HWgsBA",
+    "handle": "oph__1PD1VZGr0PG2sykMbZcUyM8aN6BHaYuo0YXIVUWI50",
     "kind": "host-mediated",
     "purpose": "opencode:bifrost-openai-compatible:bifrost",
     "scope": "session",
-    "expires_at_ms": 1797030783745,
-    "expires_at": "2026-12-11T23:13:03.745Z",
+    "expires_at_ms": 1797030892894,
+    "expires_at": "2026-12-11T23:14:52.894Z",
     "exportable": false,
     "replayable": false,
     "provider_token": false,
     "handle_is_secret": false
   },
-  "remaining_ms": 28799586,
+  "remaining_ms": 28799274,
   "provider_token_present": false,
-  "at": "2026-12-11T15:13:04.159Z"
+  "at": "2026-12-11T15:14:53.620Z"
 }

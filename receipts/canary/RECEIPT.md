@@ -1,11 +1,11 @@
 # Disposable managed-harness canary
 
-- started: 2026-12-11T15:12:59Z
+- started: 2026-12-11T15:14:48Z
 - host: agora-one
-- git: fe8e54f6b72d7ab9c005a2690a53c0c90d768d22
-- disposable root: /tmp/fpl-consent-canary.KRZk7X
+- git: 11985fef712a51e43e51d5a0862ca550f4c5549d
+- disposable root: /tmp/fpl-consent-canary.k127fr
 - VFS: /home/ajmwagar/.local/bin/fungos-vfs
-- global HOME redirected to: /tmp/fpl-consent-canary.KRZk7X/fake-home
+- global HOME redirected to: /tmp/fpl-consent-canary.k127fr/fake-home
 
 ## Result
 

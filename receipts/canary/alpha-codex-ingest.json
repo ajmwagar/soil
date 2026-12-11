@@ -1,6 +1,6 @@
 {
   "schema": "fpl.provider.usage.ingest@1",
-  "batch_id": "df89a2b911677a9ec1bfe51968485ee3b4219ff55bb220379c559689f36cebf2",
+  "batch_id": "fe989d7c7ad1cbc515aa088b5f51487769bd49a9de1420d1a814e08ee17e3009",
   "desktop_id": "alpha",
   "harness": "codex",
   "provider": "openai",

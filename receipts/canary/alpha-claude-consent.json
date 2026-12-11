@@ -1,6 +1,6 @@
 {
   "schema": "fpl.provider.consent-request.v1",
-  "request_id": "consent-322181fa-cc1f-4414-b1bb-6bed852466ba",
+  "request_id": "consent-fddbc3c3-4e6f-4581-b26f-47646f929281",
   "desktop_id": "alpha",
   "harness": "claude-code",
   "provider": "anthropic",
@@ -89,9 +89,9 @@
   },
   "decision": "pending",
   "status": "pending",
-  "created_at": "2026-12-11T15:13:03.101Z",
-  "expires_at_ms": 1797002883101,
-  "expires_at": "2026-12-11T15:28:03.101Z",
+  "created_at": "2026-12-11T15:14:51.776Z",
+  "expires_at_ms": 1797002991776,
+  "expires_at": "2026-12-11T15:29:51.776Z",
   "executed": false,
   "login_executed": false,
   "provider_command": [

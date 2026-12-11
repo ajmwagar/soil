@@ -108,9 +108,9 @@
       "scope": "current Desktop CLAUDE_CONFIG_DIR only"
     },
     "desktop_id": "alpha",
-    "installed_at": "2026-12-11T15:13:00.465Z",
+    "installed_at": "2026-12-11T15:14:48.674Z",
     "mock": true,
-    "home_dir": "/tmp/fpl-consent-canary.KRZk7X/alpha/home/claude",
+    "home_dir": "/tmp/fpl-consent-canary.k127fr/alpha/home/claude",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }

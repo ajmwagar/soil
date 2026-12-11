@@ -39,47 +39,47 @@
         "route": "official-cli",
         "source": "official-claude-code-otel"
       },
-      "checked_at": "2026-12-11T15:13:03.427Z"
+      "checked_at": "2026-12-11T15:14:52.342Z"
     },
     "consent": {
-      "request_id": "consent-322181fa-cc1f-4414-b1bb-6bed852466ba",
+      "request_id": "consent-fddbc3c3-4e6f-4581-b26f-47646f929281",
       "action": "claude-code.official-login.official-cli",
       "scope": "once",
-      "granted_at": "2026-12-11T15:13:03.427Z",
-      "expires_at_ms": 1797002883427,
-      "expires_at": "2026-12-11T15:28:03.427Z",
+      "granted_at": "2026-12-11T15:14:52.342Z",
+      "expires_at_ms": 1797002992342,
+      "expires_at": "2026-12-11T15:29:52.342Z",
       "granted_by": "canary:user",
       "payload_digest": "sha256:3e7b973a7281c71a38f16454cd0ddcb800a300ef023992a784c751e928735e7e",
       "status": "granted"
     },
     "credential": {
-      "handle": "oph_NhLrS7SsWYaD1Pjc5R0I4FeyXojsXNZZvNaigmOaYlo",
+      "handle": "oph_qPAP3SJiiozOg7B7vGsuOOCTVBCCdhEfidsUP9hn_vY",
       "kind": "official-cli-owned",
       "purpose": "claude-code:official-login:official-cli",
       "scope": "once",
-      "expires_at_ms": 1797002883427,
-      "expires_at": "2026-12-11T15:28:03.427Z",
+      "expires_at_ms": 1797002992342,
+      "expires_at": "2026-12-11T15:29:52.342Z",
       "exportable": false,
       "replayable": false,
       "provider_token": false,
       "handle_is_secret": false
     },
-    "created_at": "2026-12-11T15:13:03.427Z",
-    "updated_at": "2026-12-11T15:13:03.427Z"
+    "created_at": "2026-12-11T15:14:52.342Z",
+    "updated_at": "2026-12-11T15:14:52.342Z"
   },
   "credential": {
-    "handle": "oph_NhLrS7SsWYaD1Pjc5R0I4FeyXojsXNZZvNaigmOaYlo",
+    "handle": "oph_qPAP3SJiiozOg7B7vGsuOOCTVBCCdhEfidsUP9hn_vY",
     "kind": "official-cli-owned",
     "purpose": "claude-code:official-login:official-cli",
     "scope": "once",
-    "expires_at_ms": 1797002883427,
-    "expires_at": "2026-12-11T15:28:03.427Z",
+    "expires_at_ms": 1797002992342,
+    "expires_at": "2026-12-11T15:29:52.342Z",
     "exportable": false,
     "replayable": false,
     "provider_token": false,
     "handle_is_secret": false
   },
-  "remaining_ms": 898550,
+  "remaining_ms": 897481,
   "provider_token_present": false,
-  "at": "2026-12-11T15:13:04.877Z"
+  "at": "2026-12-11T15:14:54.861Z"
 }

@@ -125,9 +125,9 @@
       "scope": "current Desktop CODEX_HOME only"
     },
     "desktop_id": "beta",
-    "installed_at": "2026-12-11T15:13:00.889Z",
+    "installed_at": "2026-12-11T15:14:49.147Z",
     "mock": true,
-    "home_dir": "/tmp/fpl-consent-canary.KRZk7X/beta/home/codex",
+    "home_dir": "/tmp/fpl-consent-canary.k127fr/beta/home/codex",
     "actual_login_executed": false,
     "source": "Desktop VFS profile; no global registry"
   }
