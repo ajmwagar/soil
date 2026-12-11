@@ -301,7 +301,7 @@
         "signallab-limits"
       ],
       "executed": "workbench/SignalLab.ipynb",
-      "executed_sha256": "d35c4c0e20a3e1b9db0bb2bf5143f6676d5971cfdec4321ab70ad165d0474ee6",
+      "executed_sha256": "33b1c347d4f2e5d67d781feb8c836c85c78b0b482e79aabaec64023cf9a8fd30",
       "id": "SignalLab",
       "kind": "mu-signal-lab",
       "quality": {
@@ -986,7 +986,7 @@
       ],
       "engine": "SymEngine 76304e269d789d45e0cfcf51f954198586ef3058 (MIT)",
       "executed": "workbench/MathLab.ipynb",
-      "executed_sha256": "cc485f9e0a8ad05fc33c3def659323fdbed14dc46c7409e022eda824888467b3",
+      "executed_sha256": "f0ada3331fc641afe1bde30b8ddd3d063570b309f6b0f1e8fe011cad2b8e073b",
       "id": "MathLab",
       "kind": "symbolic-native-plugin",
       "provider": "fpl:symbolic/math@0.1.0",
