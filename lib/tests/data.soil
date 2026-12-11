@@ -1,0 +1,57 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Executable contract tests for lib/data.soil. These are ordinary Soil
+;;; definitions; the REPL/package test can call them directly.
+
+(defun test/data-sum ()
+  (and (= (data/sum (list 1 2 3) 0) 6)
+       (= (data/count (list 1 2 3)) 3)))
+
+(defun test/data-center ()
+  (and (= (data/mean (list 2 4 6)) 4)
+       (= (data/median (list 9 1 5)) 5)
+       (= (data/median (list 1 2 9 10)) 5.5)
+       (= (data/min (list 9 1 5)) 1)
+       (= (data/max (list 9 1 5)) 9)
+       (= (data/range (list 9 1 5)) 8)))
+
+(defun test/data-dispersion ()
+  (and (> (data/variance (list 2 4 6)) 2.66)
+       (< (data/variance (list 2 4 6)) 2.67)
+       (= (data/rms (list 1 -1)) 1)
+       (> (data/stddev (list 2 4 6)) 1)))
+
+(defun test/data-typed-summary ()
+  (let ((summary (data/summary (list 1 2 3 4))))
+    (and (= (field summary :schema) "soil.data.summary.v1")
+         (= (field summary :provider) "soil:data@1.0.0")
+         (= (field summary :count) 4)
+         (= (field summary :sum) 10)
+         (= (field summary :min) 1)
+         (= (field summary :max) 4)
+         (= (field summary :median) 2.5))))
+
+(defun test/data-histogram-preserves-max ()
+  (let ((histogram (data/histogram (list 0 1 2 3 4) 2)))
+    (let ((rows (field histogram :rows)))
+      (and (= (field histogram :schema) "soil.data.histogram.v1")
+           (= (length rows) 2)
+           (= (field (first rows) :count) 2)
+           (= (field (nth 1 rows) :count) 3)))))
+
+(defun test/data-histogram-empty-bins ()
+  (let ((histogram (data/histogram (list 0 1 2 3 4) 6)))
+    (let ((rows (field histogram :rows)))
+      (and (= (length rows) 6)
+           (= (field (first rows) :count) 1)
+           (= (field (nth 1 rows) :count) 1)
+           (= (field (nth 5 rows) :count) 1)))))
+
+(defun test/data-public-contract ()
+  (and (= (data/version) "1.0.0")
+       (= (data/provider) "soil:data@1.0.0")
+       (test/data-sum)
+       (test/data-center)
+       (test/data-dispersion)
+       (test/data-typed-summary)
+       (test/data-histogram-preserves-max)
+       (test/data-histogram-empty-bins)))

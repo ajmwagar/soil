@@ -65,6 +65,25 @@ class MuPresentTest(unittest.TestCase):
         self.assertIn('(defun mu/version () "2.0.0")', library)
         self.assertIn('(defun mu/capabilities ()', library)
 
+    def test_versioned_data_and_mu_api_libraries(self):
+        data = (ROOT / "lib" / "data.soil").read_text()
+        api = (ROOT / "lib" / "mu_api.soil").read_text()
+        for marker in (
+            '(defun data/version () "1.0.0")',
+            "(defun data/summary (xs)",
+            "(defun data/histogram (xs bins)",
+            "soil.data.summary.v1",
+            "soil.data.histogram.v1",
+            "data/bin-count",
+        ):
+            self.assertIn(marker, data)
+        for marker in (
+            "(defun mu/histogram (histogram opts)",
+            "(defun mu/api-histogram-points (rows index out)",
+            "soil:data@1.0.0",
+        ):
+            self.assertIn(marker, api)
+
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm
         for banned in ("renderer</b>", "points</b>", "mu-fallback-note", "mu-webgpu-style"):
