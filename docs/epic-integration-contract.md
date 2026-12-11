@@ -99,7 +99,7 @@ repositories are not force-merged.
    existing Mac Studio Qwen decision model were used; DGX-specific hardware
    remains unavailable.
 3. Real task used the existing authorized Pi/opencode-go credential; no new
-   account consent was requested. Cost was `$0.000324792`.
+   account consent was requested. Cost was `$0.000235662`.
 4. UMIE/Yggdrasil owner coordination is durable in Marbles; no live owner
    response was observed.
 5. No canonical git remote/PR target for the scratch integration branch.

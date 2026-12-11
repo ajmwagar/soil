@@ -49,7 +49,7 @@ canary key, credential key, bearer value, or private key.
    unavailable on this host; local Bifrost replica used instead.
 2. No healthy DGX Spark text model; local fixture and Mac Studio Qwen used.
 3. Real task used the existing authorized Pi/opencode-go credential; cost
-   `$0.000324792`, no new account consent.
+   `$0.000235662`, no new account consent.
 4. No live UMIE/Yggdrasil owner response; durable Marbles tasks exist.
 5. No canonical remote/PR target for this scratch branch; local bundle/patch.
 
