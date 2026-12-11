@@ -225,3 +225,47 @@
           (list (list :name "signal") (list :color "#be123c")
                 (list :points
                   (mu/gallery-xy-points-from 0 128 20 64 250))))))))
+
+;;; Reusable signal plots. The caller supplies already-sampled, already-computed
+;;; values; these helpers only attach honest axes and typed source text. Time is
+;;; in seconds and spectrum frequency is in Hz so zoom/readout do not imply
+;;; sample indices or normalized bins.
+(defun mu/time-series-points-from (i samples rate)
+  (if (nil? samples)
+      nil
+      (cons (list (/ i rate) (first samples))
+            (mu/time-series-points-from (+ i 1) (rest samples) rate))))
+
+(defun mu/time-series-spec (title samples rate source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title title)
+      (list :source source)
+      (list :x-label "time (s)")
+      (list :y-label "amplitude (PCM)")
+      (list :legend #t)
+      (list :series
+        (list (list (list :name "mixed signal") (list :color "#2f6fed")
+                    (list :points (mu/time-series-points-from 0 samples rate))))))))
+
+(defun mu/spectrum-points-from (i magnitudes rate bins)
+  (if (nil? magnitudes)
+      nil
+      (cons (list (/ (* i rate) bins) (/ (first magnitudes) 100))
+            (mu/spectrum-points-from (+ i 1) (rest magnitudes) rate bins))))
+
+(defun mu/spectrum-spec (title magnitudes rate bins source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title title)
+      (list :source source)
+      (list :x-label "frequency (Hz)")
+      (list :y-label "normalized magnitude (%)")
+      (list :legend #t)
+      (list :series
+        (list (list (list :name "FFT magnitude") (list :color "#be123c")
+                    (list :points (mu/spectrum-points-from 0 magnitudes rate bins))))))))

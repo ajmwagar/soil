@@ -53,6 +53,12 @@ class MuPresentTest(unittest.TestCase):
         self.assertIn("mu/gallery-xy-points-from 0 128 20 64 250", library)
         self.assertIn("audio/mod", library)
         self.assertNotRegex(library, r"\(mod ")
+        # Signal Lab uses honest seconds/Hz axes through the same Mu spec.
+        self.assertIn("mu/time-series-spec", library)
+        self.assertIn("mu/spectrum-spec", library)
+        self.assertIn('"time (s)"', library)
+        self.assertIn('"frequency (Hz)"', library)
+        self.assertIn("mu/spectrum-points-from 0 magnitudes rate bins", library)
 
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm

@@ -10,6 +10,11 @@ from mu_present import MU_RENDERER_VERSION, MuPresent
 from loam_image_kernel import execute_image
 
 try:
+    from canonical_kernel import Execution, field, parse_sexp, rich_data
+except ImportError:  # pragma: no cover
+    Execution = field = parse_sexp = rich_data = None
+
+try:
     from ipykernel.kernelbase import Kernel
 except ImportError:  # pragma: no cover
     raise
@@ -51,6 +56,25 @@ class MuGalleryKernel(Kernel):
         if not result.ok:
             raise MuImageFailure(result)
 
+    @staticmethod
+    def _rich_data(raw):
+        """Render a typed non-plot soil result through the canonical Present MIME map."""
+        if not (rich_data and isinstance(raw, dict)):
+            return None
+        result = raw.get("result")
+        if not isinstance(result, dict) or not isinstance(result.get("result"), str):
+            return None
+        text = result["result"]
+        try:
+            value = parse_sexp(text)
+            if field(value, ":type") != "repl-result":
+                return None
+            descriptor = field(value, ":presentation")
+            execution = Execution(True, text=field(value, ":text"), presentation=descriptor)
+            return rich_data(execution)
+        except Exception:
+            return None
+
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False, **_):
         source = code.strip()
         try:
@@ -61,23 +85,43 @@ class MuGalleryKernel(Kernel):
                 raise MuImageFailure(result)
             raw = result.data
             spec_text = raw.get("result", {}).get("result") if isinstance(raw, dict) else None
-            if not isinstance(spec_text, str):
-                raise RuntimeError("Soil did not return a typed plot spec")
-            spec = json.loads(spec_text)
-            widget = MuPresent(spec=spec)
-            self._mu_widget = widget
-            if not silent:
-                self.send_response(self.iopub_socket, "display_data", {
-                    "data": {
-                        "application/vnd.jupyter.widget-view+json": {
-                            "model_id": widget.model_id, "version_major": 2, "version_minor": 0,
+            spec = None
+            if isinstance(spec_text, str):
+                try:
+                    candidate = json.loads(spec_text)
+                    if isinstance(candidate, dict) and candidate.get("schema") == "soil.mu.plot.v1":
+                        spec = candidate
+                except ValueError:
+                    spec = None
+            source_sha256 = hashlib.sha256(source.encode()).hexdigest()
+            if spec is not None:
+                widget = MuPresent(spec=spec)
+                self._mu_widget = widget
+                if not silent:
+                    self.send_response(self.iopub_socket, "display_data", {
+                        "data": {
+                            "application/vnd.jupyter.widget-view+json": {
+                                "model_id": widget.model_id, "version_major": 2, "version_minor": 0,
+                            },
+                            "application/json": spec,
+                            "text/plain": f"Mu {spec.get('kind','plot')}: {spec.get('title','')}",
                         },
-                        "application/json": spec,
-                        "text/plain": f"Mu {spec.get('kind','plot')}: {spec.get('title','')}",
-                    },
-                    "metadata": {"mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
-                                        "source_sha256": hashlib.sha256(source.encode()).hexdigest()}},
-                })
+                        "metadata": {"mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
+                                            "source_sha256": source_sha256}},
+                    })
+            else:
+                rich = self._rich_data(raw)
+                if rich is None:
+                    text = spec_text if isinstance(spec_text, str) else json.dumps(raw, sort_keys=True)
+                    rich = {"text/plain": text, "application/json": raw}
+                if not silent:
+                    self.send_response(self.iopub_socket, "execute_result", {
+                        "execution_count": self.execution_count,
+                        "data": rich,
+                        "metadata": {"mu": {"renderer": "present-comm",
+                                            "version": MU_RENDERER_VERSION,
+                                            "source_sha256": source_sha256}},
+                    })
             return {"status": "ok", "execution_count": self.execution_count,
                     "payload": [], "user_expressions": {}}
         except MuImageFailure as error:
