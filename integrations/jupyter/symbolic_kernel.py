@@ -203,11 +203,12 @@ class SymbolicKernel(SoilCanonicalKernel):
                 "missing Tend package context; run `tend lock` in the "
                 "Journals workspace, then restart the kernel. %s" % error)
         loaded = self.repl.execute(context_source)
-        if not loaded.ok:
+        loaded_text = str(loaded.text or "")
+        if not loaded.ok or loaded_text.lstrip().startswith("(err"):
             raise ValueError(
-                "missing or stale Tend package context; run `tend lock` in the "
+                "Tend package context failed closed; run `tend lock` in the "
                 "Journals workspace, then restart the kernel. " +
-                str(loaded.message or loaded.text or "")[:500])
+                str(loaded.message or loaded_text or "")[:800])
         result = self.repl.execute("(list (math/version) (journals-runtime:version))")
         text = result.text or "" if result.ok else (result.message or "")
         if not result.ok or "1.0.0" not in text:

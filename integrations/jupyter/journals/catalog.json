@@ -299,22 +299,23 @@
         "signallab-limits"
       ],
       "executed": "workbench/SignalLab.ipynb",
-      "executed_sha256": "21109208af5644ecc0f4be7c7b92199a263244ff25c90911f2795a0c212b62d0",
+      "executed_sha256": "4a0e8e7eb1415cff5c2639325408770475a713c2865ec70557dc4271e850aa7e",
       "id": "SignalLab",
       "kind": "mu-signal-lab-reactive",
       "quality": {
         "data": "native Soil sine/square mix, bounded 64-point FFT, typed frequency/amplitude events; stable Mu package 2.0.0 import and explicit stale-session restart guidance",
         "evidence": [
-          "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-lock-native.json",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context-native.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/journals-runtime.tend.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-native-live-signallab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/tend-lock.json",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context.soil",
           "artifacts/journals-reactive-hard-timeout-1211/tend-live-signallab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-light.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-event-750.png",
-          "artifacts/journals-reactive-hard-timeout-1211/p0-regression-summary.json",
-          "integrations/jupyter/canonical_kernel.py",
-          "integrations/jupyter/mu_gallery_kernel.py"
+          "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png"
         ],
         "outputs": [
           "typed reactive controls",
@@ -371,7 +372,9 @@
         "stable_library": "dist/mu.soil",
         "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0, lib/math.soil, mu@0.3.0",
         "tend_live_run": "0 errors, 2 widgets",
-        "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table"
+        "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table",
+        "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
+        "tend_native_digest": true
       },
       "renderer": "MuPresent 0.4.1 + typed controls"
     },
@@ -1012,23 +1015,24 @@
       ],
       "engine": "SymEngine 76304e269d789d45e0cfcf51f954198586ef3058 (MIT)",
       "executed": "workbench/MathLab.ipynb",
-      "executed_sha256": "a668e4c31a9f13e1e0263283ca41af210015366da02b6c2b0381fc03ecfef0c5",
+      "executed_sha256": "e15dc5ca7c471618fabe82cdb861d2f6e0712387e81aa5870312e90bc04119dd",
       "id": "MathLab",
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
         "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
-          "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-lock-native.json",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context-native.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/journals-runtime.tend.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-native-live-mathlab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/tend-lock.json",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context.soil",
           "artifacts/journals-reactive-hard-timeout-1211/tend-live-mathlab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-light.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-dark.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-plot-dark.png",
-          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-browser.json",
-          "lib/math.soil",
-          "spores/symengine-math/README.md"
+          "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-dark.png"
         ],
         "gap": "SymEngine is not a full CAS and not Mathematica-equivalent; local dev seal is not publisher trust",
         "outputs": [
@@ -1075,7 +1079,9 @@
         "live_kernel_status": "pass",
         "browser_light_dark": true,
         "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0 and lib/math.soil before notebook cells",
-        "tend_live_run": "0 errors, 1 widget"
+        "tend_live_run": "0 errors, 1 widget",
+        "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
+        "tend_native_digest": true
       }
     }
   ],

@@ -25,6 +25,9 @@ MODULES = [
     "tools/devex/audio.soil",
     "tools/devex/presentation.soil",
     "lib/presentation.soil",
+    "tools/tend/digest.soil",
+    "tools/tend/context.soil",
+    "tend.context.soil",
     "core/image.soil",
     "tools/image/main.soil",
 ]
@@ -55,7 +58,7 @@ def control_request(source, session):
 
 def child():
     return subprocess.Popen(
-        [WASMTIME, "run", "--dir", ROOT, WASM, "--prelude", os.path.join(ROOT, "core/prelude.soil"),
+        [WASMTIME, "run", "--dir", ".", "--dir", ROOT, WASM, "--prelude", os.path.join(ROOT, "core/prelude.soil"),
          "--call", "main"] + [os.path.join(ROOT, name) for name in MODULES],
         cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=sys.stderr,
         text=True, bufsize=1,

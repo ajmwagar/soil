@@ -62,6 +62,8 @@ MODULES = (
     "tools/devex/inspector.soil",
     "tools/devex/protocol.soil",
     "tools/devex/main.soil",
+    "tools/tend/digest.soil",
+    "tools/tend/context.soil",
 )
 
 

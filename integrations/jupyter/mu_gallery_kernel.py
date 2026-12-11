@@ -42,7 +42,6 @@ TEND_CONTEXT_HOST = os.environ.get("TEND_CONTEXT_HOST", "").strip()
 TEND_WORKSPACE_HOST = os.environ.get("TEND_WORKSPACE_HOST", "").strip()
 TEND_CONTEXT_VERSION = os.environ.get("TEND_CONTEXT_VERSION", "1.0.0")
 LIBRARY_VERSION = os.environ.get("MU_LIBRARY_VERSION", "2.0.0")
-CONTEXT_LOAD_RE = re.compile(r'\(fs/read\s+"([^"]+)"\)')
 
 REACTIVE_SCHEMA = "soil.mu.reactive.v1"
 MAX_PARAMETERS = 12
@@ -157,52 +156,25 @@ class MuGalleryKernel(Kernel):
         ensure_comm(self)
         self._reactive_cells = {}
 
-    def _context_path(self):
+    def _ensure(self):
+        if getattr(self, "_library_ready", False):
+            return
         if not TEND_CONTEXT:
             raise MuImageFailure(ImageResult(
                 False, kind="package-context",
                 error=("this kernel has no Tend package context. Set TEND_CONTEXT "
                        "to the resolved tend.context.soil for the Journals "
                        "workspace. No notebook helper or absolute library load is used.")))
-        if TEND_CONTEXT_HOST:
-            return TEND_CONTEXT_HOST
-        if os.path.isabs(TEND_CONTEXT):
-            return TEND_CONTEXT
-        if TEND_WORKSPACE_HOST:
-            return os.path.join(TEND_WORKSPACE_HOST, TEND_CONTEXT)
-        return TEND_CONTEXT
-
-    def _ensure(self):
-        if getattr(self, "_library_ready", False):
-            return
-        path = self._context_path()
-        try:
-            with open(path, "r", encoding="utf-8") as stream:
-                context = stream.read()
-        except OSError as error:
+        result = execute_image('(load (value (fs/read "%s")))' % TEND_CONTEXT.replace('"', '\"'),
+                               image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
+                               loamd=LOAMD, allow_mutation=False, timeout=90)
+        if not result.ok:
+            raise MuImageFailure(result)
+        context_text = _result_text(result.data) or ""
+        if context_text.lstrip().startswith("(err"):
             raise MuImageFailure(ImageResult(
                 False, kind="package-context",
-                error=(f"cannot read Tend context {path!r}: {error}. Run `tend lock` "
-                       "in the Journals workspace, then restart the kernel.")))
-        paths = CONTEXT_LOAD_RE.findall(context)
-        if not paths:
-            raise MuImageFailure(ImageResult(
-                False, kind="package-context",
-                error=f"Tend context {path!r} has no package sources; run `tend lock`."))
-        for source in paths:
-            if not source or os.path.isabs(source) or ".." in source.split("/"):
-                raise MuImageFailure(ImageResult(
-                    False, kind="package-context",
-                    error=f"Tend context contains unsafe source path {source!r}"))
-            # The image loader resolves relative paths against the loamd root, so
-            # hand it the workspace-qualified source from the resolved context.
-            # The path still comes from tend.context.soil; it is not hand-written.
-            absolute = os.path.join(TEND_WORKSPACE_HOST, source) if TEND_WORKSPACE_HOST else source
-            loaded = execute_image(f'(loam/image load "{absolute}")',
-                                   image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
-                                   loamd=LOAMD, allow_mutation=True, timeout=90)
-            if not loaded.ok:
-                raise MuImageFailure(loaded)
+                error="Tend package context failed closed: " + context_text[:800]))
         version = execute_image("(list (mu/version) (journals-runtime:version))",
                                 image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
                                 loamd=LOAMD, allow_mutation=False, timeout=30)
