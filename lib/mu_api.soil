@@ -89,6 +89,32 @@
                   (list :color "#be123c")
                   (list :points (mu/spectrum-points-from 0 mags rate bins)))))))))
 
+;;; Compose a typed equal-width histogram into the canonical Mu bar plot.
+(defun mu/api-histogram-points (rows index out)
+  (if (nil? rows)
+      (reverse out)
+      (let ((row (first rows)))
+        (mu/api-histogram-points (rest rows) (+ index 1)
+          (cons (list (list :x (field row :bin))
+                      (list :y (field row :count))
+                      (list :label (str (field row :lo) " – " (field row :hi))))
+                out)))))
+
+(defun mu/histogram (histogram opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title (mu/api-opt opts :title "Distribution"))
+      (list :source (mu/api-opt opts :source "soil:data@1.0.0 → soil:mu/api@1.0.0; typed histogram"))
+      (list :x-label (mu/api-opt opts :x-label "bin"))
+      (list :y-label (mu/api-opt opts :y-label "count"))
+      (list :legend #f)
+      (list :series
+        (list
+          (list (list :name (mu/api-opt opts :name "samples"))
+                (list :points (mu/api-histogram-points (field histogram :rows) 0 nil))))))))
+
 ;;; One reactive Signal Lab bundle from typed signals and typed Mu controls.
 ;;; The notebook keeps only parameter definitions and this composition call.
 (defun mu/signal-lab (title signals controls source)

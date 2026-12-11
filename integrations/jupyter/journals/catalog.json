@@ -1040,7 +1040,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1139,11 +1139,15 @@
     "live_preview": "artifacts/journals-reactive-hard-timeout-1211/live-preview-startup.json",
     "tend_package_context": "artifacts/journals-reactive-hard-timeout-1211/TEND-JUPYTER-RECEIPT.md",
     "tend_clean_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
-    "tend_native_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt"
+    "tend_native_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+    "hover_pixel_sweep": "integrations/jupyter/tests/test_mu_zoom_browser.py",
+    "data_library": "docs/libraries/data.md",
+    "final_receipt": "artifacts/journals-final-evidence-1211/RECEIPT.md",
+    "final_transcript": "artifacts/transcripts/journals-final-evidence-1211/attachments.json"
   },
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "5e23d80fa7f3aa941a658261d99a5bcf2cb2bd67",
+  "source_revision": "2c68c54c9060d52c2d9f24f434ac1e0b6ba5b48d",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.2.5"
+  "version": "1.2.6"
 }

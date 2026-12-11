@@ -1,0 +1,55 @@
+# Mu presentation API (`lib/mu.soil` 2.0.0, `lib/mu_api.soil` 1.0.0)
+
+`lib/mu.soil` owns the canonical typed specs consumed by the Mu Present Jupyter
+renderer. `lib/mu_api.soil` is the concise facade over typed signals and
+spectra; callers should prefer it for ordinary Journals.
+
+## Identity and contracts
+
+```soil
+(mu/version)       ; "2.0.0"
+(mu/provider)      ; "soil:mu/present@2.0.0"
+(mu/api-version)   ; "1.0.0"
+(mu/api-provider)  ; "soil:mu/api@1.0.0"
+```
+
+```text
+soil.mu.plot.v1       ; schema, kind, title, source, axes, legend, series, optional table
+soil.mu.reactive.v1   ; schema, title, parameters, outputs, source
+```
+
+## High-level facade
+
+```soil
+(mu/line signal-or-list opts)
+(mu/spectrum typed-spectrum opts)
+(mu/histogram typed-histogram opts)
+(mu/signal-lab title signals controls source)
+(mu/control id definition label kind min max step value unit)
+(mu/plot-output id spec)
+(mu/table-output id columns rows)
+(mu/audio-output id data rate channels bits)
+(mu/reactive title parameters outputs source)
+```
+
+`opts` accepts `:title`, `:x-label`, `:y-label`, `:source`, `:legend`. The
+facade infers series names, title, units, domain, and default colors from the
+typed values. `(mu/histogram typed-histogram opts)` accepts the
+`soil.data.histogram.v1` record from `lib/data.soil` and emits a bar plot with
+inclusive-bin labels. A reactive cell returns a pure `soil.mu.reactive.v1`
+bundle; the kernel updates only declared definitions and never replays a
+mutating cell.
+
+The low-level `mu/*-spec` helpers remain public for advanced plots. The renderer
+is `MuPresent 0.5.0` (SVG-first Present Comm); there is no second renderer and no
+WebGPU claim.
+
+## Hover contract
+
+Line/spectrum/bar hover uses continuous nearest-visible-x selection over the
+plot interior, midpoint Voronoi boundaries, a shared multi-series anchor,
+stable first-source duplicate-x selection, preserved missing-y gaps, and
+scatter-only screen-distance hysteresis. The Chromium pixel sweep in
+`integrations/jupyter/tests/test_mu_zoom_browser.py` proves the snapped
+crosshair is actually painted at every sampled interior x after real widget CSS
+is injected.

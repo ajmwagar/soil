@@ -1,0 +1,142 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil data/statistics library.
+;;;
+;;; Small, host-free descriptive statistics over ordinary Soil lists. It does
+;;; not fetch data, own a table store, or replace the records/VFS contracts.
+;;; Notebooks compose typed rows and Mu plots from the functions here.
+
+(defun data/version () "1.0.0")
+(defun data/provider () "soil:data@1.0.0")
+
+(defun data/idiv (n d) (int (/ n d)))
+(defun data/mod (n d)
+  (if (or (nil? d) (= d 0)) 0 (- n (* d (data/idiv n d)))))
+
+(defun data/sum (xs acc)
+  (if (nil? xs) acc (data/sum (rest xs) (+ acc (first xs)))))
+
+(defun data/count (xs) (length xs))
+
+(defun data/mean (xs)
+  (if (nil? xs) 0 (/ (data/sum xs 0) (length xs))))
+
+(defun data/variance (xs)
+  (if (nil? xs) 0
+      (let ((m (data/mean xs)))
+        (/ (data/sum (map (lambda (x) (* (- x m) (- x m))) xs) 0)
+           (length xs)))))
+
+(defun data/sqrt-iter (x guess n)
+  (if (>= n 32) guess
+      (data/sqrt-iter x (/ (+ guess (/ x guess)) 2) (+ n 1))))
+
+(defun data/sqrt (x)
+  (if (<= x 0) 0 (data/sqrt-iter x 1 0)))
+
+(defun data/stddev (xs) (data/sqrt (data/variance xs)))
+
+(defun data/rms (xs)
+  (if (nil? xs) 0
+      (data/sqrt (data/mean (map (lambda (x) (* x x)) xs)))))
+
+(defun data/min (xs)
+  (if (nil? xs) nil
+      (data/min-from (rest xs) (first xs))))
+
+(defun data/min-from (xs best)
+  (if (nil? xs) best
+      (data/min-from (rest xs) (if (< (first xs) best) (first xs) best))))
+
+(defun data/max (xs)
+  (if (nil? xs) nil
+      (data/max-from (rest xs) (first xs))))
+
+(defun data/max-from (xs best)
+  (if (nil? xs) best
+      (data/max-from (rest xs) (if (> (first xs) best) (first xs) best))))
+
+(defun data/range (xs) (- (data/max xs) (data/min xs)))
+
+(defun data/insert (x xs)
+  (if (nil? xs) (list x)
+      (if (<= x (first xs))
+          (cons x xs)
+          (cons (first xs) (data/insert x (rest xs))))))
+
+(defun data/sort (xs)
+  (if (nil? xs) nil
+      (data/insert (first xs) (data/sort (rest xs)))))
+
+(defun data/median (xs)
+  (let ((sorted (data/sort xs)))
+    (if (nil? sorted) nil
+        (let ((n (length sorted)))
+          (if (= (data/mod n 2) 0)
+              (/ (+ (nth (- (data/idiv n 2) 1) sorted)
+                    (nth (data/idiv n 2) sorted)) 2)
+              (nth (data/idiv (- n 1) 2) sorted))))))
+
+;;; One typed summary. Every field is computed from XS; no sampled or cached
+;;; substitute is embedded.
+(defun data/summary (xs)
+  (list (list :schema "soil.data.summary.v1")
+        (list :provider (data/provider))
+        (list :count (data/count xs))
+        (list :sum (data/sum xs 0))
+        (list :mean (data/mean xs))
+        (list :variance (data/variance xs))
+        (list :stddev (data/stddev xs))
+        (list :rms (data/rms xs))
+        (list :min (data/min xs))
+        (list :max (data/max xs))
+        (list :range (data/range xs))
+        (list :median (data/median xs))))
+
+;;; Stable table rows for Present/Mu typed-table output.
+(defun data/rows (xs)
+  (list (list "count" (str (data/count xs)))
+        (list "sum" (str (data/sum xs 0)))
+        (list "mean" (str (data/mean xs)))
+        (list "variance" (str (data/variance xs)))
+        (list "stddev" (str (data/stddev xs)))
+        (list "rms" (str (data/rms xs)))
+        (list "min" (str (data/min xs)))
+        (list "max" (str (data/max xs)))
+        (list "range" (str (data/range xs)))
+        (list "median" (str (data/median xs)))))
+
+(defun data/bin-count (xs lo hi last)
+  (if (nil? xs) 0
+      (+ (if (if last
+                 (and (>= (first xs) lo) (<= (first xs) hi))
+                 (and (>= (first xs) lo) (< (first xs) hi)))
+             1 0)
+         (data/bin-count (rest xs) lo hi last))))
+
+(defun data/histogram-rows (xs bins lo width end index out)
+  (if (>= index bins) (reverse out)
+      (let ((hi (if (= index (- bins 1)) end (+ lo width))))
+        (data/histogram-rows xs bins (+ lo width) width end (+ index 1)
+          (cons (list (list :bin index)
+                      (list :lo lo)
+                      (list :hi hi)
+                      (list :count (data/bin-count xs lo hi (= index (- bins 1)))))
+                out)))))
+
+;;; Equal-width histogram over the observed min/max. The last bin uses the
+;;; exact observed maximum (not a rounded lo+width) so floating error cannot
+;;; drop it. BINS is bounded by the caller.
+(defun data/histogram (xs bins)
+  (if (or (nil? xs) (<= bins 0))
+      (list (list :schema "soil.data.histogram.v1")
+            (list :provider (data/provider))
+            (list :bins bins) (list :rows nil))
+      (let ((lo (data/min xs)) (hi (data/max xs)))
+        (let ((width (if (= hi lo) 1 (/ (- hi lo) bins))))
+          (list (list :schema "soil.data.histogram.v1")
+                (list :provider (data/provider))
+                (list :bins bins)
+                (list :min lo)
+                (list :max hi)
+                (list :width width)
+                (list :rows (data/histogram-rows xs bins lo width hi 0 nil)))))))

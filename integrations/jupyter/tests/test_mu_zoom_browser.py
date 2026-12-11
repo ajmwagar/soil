@@ -7,6 +7,7 @@ for Journals qualification has both.
 """
 from __future__ import annotations
 
+import base64
 import functools
 import http.server
 import json
@@ -65,7 +66,11 @@ class MuZoomBrowserTest(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory(prefix="mu-zoom-browser-")
         root = pathlib.Path(cls.tmp.name)
         (root / "mu_present.mjs").write_text(MuPresent._esm)
-        (root / "index.html").write_text(HTML)
+        # The real widget injects anywidget CSS. The standalone harness must do
+        # the same so SVG custom properties (grid, axes, crosshair) resolve and
+        # a pixel test observes what Chromium actually paints in Jupyter.
+        page = HTML.replace("</style>", MuPresent._css + "</style>", 1)
+        (root / "index.html").write_text(page)
         cls.server = http.server.ThreadingHTTPServer(
             ("127.0.0.1", 0),
             functools.partial(http.server.SimpleHTTPRequestHandler, directory=cls.tmp.name),
@@ -107,6 +112,11 @@ class MuZoomBrowserTest(unittest.TestCase):
         return self.page.evaluate("window.muEl._muGeometry")
 
     def hover_at_fraction(self, fraction, y_fraction=0.5):
+        # CSS sizing scales the SVG below its 720x330 viewBox. Keep the pointer
+        # a sub-pixel inside the plot so browser rounding at the exact axis edge
+        # cannot turn a boundary probe into an outside-plot pointer.
+        fraction = max(0.001, min(0.999, fraction))
+        y_fraction = max(0.001, min(0.999, y_fraction))
         geom = self.geometry()
         box = self.page.locator("svg").bounding_box()
         x = box["x"] + (geom["L"] + fraction * (geom["W"] - geom["L"] - geom["R"])) * box["width"] / geom["W"]
@@ -125,6 +135,30 @@ class MuZoomBrowserTest(unittest.TestCase):
         x_fraction = (x - view["x0"]) / (view["x1"] - view["x0"])
         y_fraction = 1 - (y - view["y0"]) / (view["y1"] - view["y0"])
         return self.hover_at_fraction(x_fraction, y_fraction)
+
+    def pixels(self, clip):
+        shot = self.page.screenshot(clip=clip)
+        return self.page.evaluate(
+            """async ({b64}) => {
+              const img = new Image();
+              img.src = 'data:image/png;base64,' + b64;
+              await img.decode();
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width; canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              return Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data);
+            }""",
+            {"b64": base64.b64encode(shot).decode("ascii")},
+        )
+
+    @staticmethod
+    def pixel_delta(left, right, threshold=4):
+        changed = 0
+        for index in range(0, min(len(left), len(right)), 4):
+            if max(abs(left[index + channel] - right[index + channel]) for channel in range(3)) > threshold:
+                changed += 1
+        return changed
 
     @staticmethod
     def nearest(xs, x):
@@ -197,6 +231,48 @@ class MuZoomBrowserTest(unittest.TestCase):
         self.assertAlmostEqual(zoomed["x0"], auto["x0"], places=12)
         self.assertAlmostEqual(zoomed["x1"], auto["x1"], places=12)
         self.assertNotAlmostEqual(before["y0"], auto["y0"], places=6)
+
+    def test_line_hover_pixel_sweep_draws_crosshair_at_every_interior_x(self):
+        """Sweep actual Chromium pixels, not only DOM state.
+
+        The canonical renderer draws the snapped crosshair as a dashed transient
+        line. For each sampled pointer position this test captures a narrow
+        vertical strip at the expected snapped x, clears hover, captures the same
+        strip, and requires real changed pixels. A DOM/gap regression that leaves
+        ``_muHover`` populated but paints nothing fails here.
+        """
+        self.page.evaluate("window.mount('irregular')")
+        geom = self.geometry()
+        box = self.page.locator("svg").bounding_box()
+        view = self.view()
+        plot_width = geom["W"] - geom["L"] - geom["R"]
+        plot_height = geom["H"] - geom["T"] - geom["B"]
+        strip_width = 7.0
+        for index in range(0, 101, 4):
+            fraction = max(0.001, min(0.999, index / 100.0))
+            hover = self.hover_at_fraction(fraction)
+            self.assertIsNotNone(hover, f"blank hover at fraction {fraction}")
+            anchor = hover["anchorX"]
+            anchor_x = box["x"] + (
+                geom["L"] + (anchor - view["x0"]) / (view["x1"] - view["x0"]) * plot_width
+            ) * box["width"] / geom["W"]
+            clip_x = max(box["x"], min(box["x"] + box["width"] - strip_width, anchor_x - strip_width / 2))
+            clip = {
+                "x": clip_x,
+                "y": box["y"] + geom["T"] * box["height"] / geom["H"],
+                "width": strip_width,
+                "height": plot_height * box["height"] / geom["H"],
+            }
+            active = self.pixels(clip)
+            self.page.mouse.move(box["x"] - 8, box["y"] + box["height"] / 2)
+            self.page.wait_for_timeout(35)
+            self.assertIsNone(self.page.evaluate("window.muEl._muHover"))
+            baseline = self.pixels(clip)
+            changed = self.pixel_delta(active, baseline)
+            self.assertGreaterEqual(
+                changed, 2,
+                f"crosshair did not paint at fraction {fraction} (anchor {anchor}, changed pixels {changed})",
+            )
 
     def test_line_hover_sweep_is_continuous_and_clamped(self):
         self.page.evaluate("window.mount('irregular')")

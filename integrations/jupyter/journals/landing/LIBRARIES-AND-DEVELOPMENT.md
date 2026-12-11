@@ -35,3 +35,11 @@ For a plain plot, `(mu/line signal-or-signals opts)`; for a spectrum,
 ignored. The low-level `lib/mu.soil` `mu/*-spec` functions remain available for
 advanced plots. SignalLab now has two executable cells (parameter definitions +
 one composition call) instead of an inline DSP definition cell.
+
+## Data/statistics API (Tend-resolved)
+
+`lib/data.soil` 1.0.0 provides `data/sum`, `data/mean`, `data/variance`,
+`data/stddev`, `data/rms`, `data/min`, `data/max`, `data/range`, `data/median`,
+`data/summary`, `data/rows` and a bounded equal-width `data/histogram`. The
+summary is a typed `soil.data.summary.v1` record; histogram rows preserve the
+maximum in the last inclusive bin. Full reference: `docs/libraries/data.md`.
