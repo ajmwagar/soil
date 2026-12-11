@@ -11,6 +11,7 @@ or copies a package body.
 | `lib/mu_api.soil` | 1.0.0 | root member | concise typed-signal/spectrum composition over Mu |
 | `lib/math.soil` | 1.0.0 | root member | typed symbolic wrapper, engine-derived LaTeX safety |
 | `lib/data.soil` | 1.0.0 | `packages/data/tend.soil` | descriptive statistics, summary rows, histograms |
+| `lib/mycelium.soil` | 1.0.0 | `packages/mycelium/tend.soil` | reusable Mycelium fleet/resource/service client and Mu widgets |
 
 The deployed manifest is `journals-runtime.tend.soil`; `tend lock` writes
 `tend.lock.json` and a data-only `tend.context.soil`. Both the canonical Loam
@@ -22,4 +23,5 @@ docs/libraries/signal.md
 docs/libraries/mu.md
 docs/libraries/math.md
 docs/libraries/data.md
+docs/libraries/mycelium.md
 ```

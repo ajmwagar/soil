@@ -7,6 +7,7 @@ manifest grammar and point at canonical source; no package body is copied.
 packages/mu/      Mu -> canonical lib/mu.soil + presentation package
 packages/math/    high-level statistics/signal wrapper, doctests in tests/
 packages/data/    descriptive statistics -> canonical lib/data.soil
+packages/mycelium/ Mycelium CLI snapshot client -> canonical lib/mycelium.soil
 ```
 
 `packages/mu` depends on `lib/tend.soil` (package `presentation`), which depends
