@@ -7,6 +7,26 @@
   "journals": [
     {
       "cell_ids": [
+        "intro",
+        "first-form",
+        "first-definition",
+        "first-presentation",
+        "boundaries"
+      ],
+      "executed": "workbench/GettingStarted.ipynb",
+      "executed_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
+      "id": "GettingStarted",
+      "kind": "live-soil-entry-point",
+      "source": "integrations/jupyter/journals/GettingStarted.ipynb",
+      "source_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
+      "url": "https://jupyter.fpl.dev/lab/tree/Getting%20Started/Start%20Here.ipynb",
+      "verified": {
+        "code_cells": 3,
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
         "core-intro",
         "core-square-def",
         "core-square-call",
@@ -74,6 +94,7 @@
     {
       "cell_ids": [
         "loam-setup",
+        "loam-status",
         "loam-cell-1",
         "loam-cell-2",
         "loam-cell-3",
@@ -82,7 +103,7 @@
         "loam-proof"
       ],
       "executed": "workbench/LoamSession.ipynb",
-      "executed_sha256": "b208cf1f1148a05383791857e31f5d0f3bd7579ff75f6ba1e2f58abb4abcc308",
+      "executed_sha256": "e5b7e9d610b185493fe1edb766e22f16b6d40178ce9a5575fd9cb0a577894745",
       "gitmyc": {
         "automatic_promotion": false,
         "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
@@ -148,7 +169,7 @@
         "wt-proof"
       ],
       "executed": "workbench/WorktreeImage.ipynb",
-      "executed_sha256": "734832c24765f4ce670dd7c2b91d90c7cbd4c07342904f8efa573b122e51261e",
+      "executed_sha256": "bf353aded973720f22c9e7272f434ac7f11198b7aad97cb998fa5dfaf2e76fc4",
       "gitmyc": {
         "automatic_promotion": false,
         "capability_sha256": "2e3be4f7c075fa783329cf117bbd99a8698ef0523f4419a411cb654b9cb59541",
@@ -218,7 +239,7 @@
         "live-proof"
       ],
       "executed": "workbench/LiveImage.ipynb",
-      "executed_sha256": "4f477dee78c22d6405b27b40551b699c6340b2f9abc882a2732f90ce3114f741",
+      "executed_sha256": "73f6269d9fc8e2beffd6654aa9cf3d8fa055df517f9532c87318629bdd4ec3d5",
       "id": "LiveImage",
       "image": {
         "actor": "avery@fpl.dev",
@@ -297,7 +318,7 @@
         "scrum-proof"
       ],
       "executed": "workbench/FplScrum.ipynb",
-      "executed_sha256": "9a5dd8fc9d471953030dd87c7960d708a762ba9d9c734333a6063b5eee8d2f6e",
+      "executed_sha256": "126a5ddd11cced564f57fa2c7c359a378ad5022186cb40d31c6b4aa074a6be67",
       "id": "FplScrum",
       "image": {
         "context": "journals-scrum",
@@ -339,6 +360,12 @@
       "wit": "soil:records/scan(collection,cursor,limit)"
     },
     {
+      "cell_ids": [
+        "contacts-setup",
+        "contacts-params",
+        "contacts-read",
+        "contacts-proof"
+      ],
       "executed": null,
       "id": "ContactGraph",
       "kind": "private-records-template",
@@ -350,6 +377,39 @@
       "source_sha256": "547c5d97041c18d64edaf49dd4dd9ebb2cdccd59dca31d4585c2b401ec2d573f",
       "state": "template-missing-authorized-execution",
       "url": null
+    },
+    {
+      "cell_ids": [
+        "intro",
+        "line-md",
+        "line",
+        "scatter-md",
+        "scatter",
+        "bars-md",
+        "bars",
+        "function-md",
+        "function",
+        "proof"
+      ],
+      "executed": "workbench/MuGallery.ipynb",
+      "executed_sha256": "25111d2ff02cf731ac4c80d2ef296da48d12a4304d61b7928c52860adf03b856",
+      "id": "MuGallery",
+      "kind": "mu-gallery",
+      "library": "lib/mu.soil",
+      "renderer": "MuWebGpuPresent 0.2.0",
+      "source": null,
+      "source_status": "Mu gallery worker worktree (uncommitted; not duplicated in this branch)",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
+      "verified": {
+        "cards": 4,
+        "kinds": [
+          "line",
+          "scatter",
+          "bars",
+          "function"
+        ],
+        "status": "ok"
+      }
     },
     {
       "cell_ids": [
@@ -368,7 +428,7 @@
         "date-range"
       ],
       "executed": "workbench/MuPreview.ipynb",
-      "executed_sha256": "56cca9531fafac19bd422a489063acf77e26c78aa79446f636a7fdc0cfba8ef2",
+      "executed_sha256": "2875e0c132ef8a5c54d1f71d391d99184f625d3859af1577fbe76ec7409af437",
       "id": "MuPreview",
       "image": {
         "context": "live-dev",
@@ -460,5 +520,5 @@
   "source_revision": "354d2978368b",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.0.0"
+  "version": "1.1.0"
 }
