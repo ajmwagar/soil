@@ -292,14 +292,13 @@
     {
       "cell_ids": [
         "signallab-intro",
-        "signallab-dsp",
         "signallab-mix-intro",
         "signallab-params",
         "signallab-reactive",
         "signallab-limits"
       ],
       "executed": "workbench/SignalLab.ipynb",
-      "executed_sha256": "4a0e8e7eb1415cff5c2639325408770475a713c2865ec70557dc4271e850aa7e",
+      "executed_sha256": "f752c07711de53e20c0eecca7fca7d24344351e66a8098061710e575856e99bd",
       "id": "SignalLab",
       "kind": "mu-signal-lab-reactive",
       "quality": {
@@ -322,7 +321,9 @@
           "artifacts/journals-reactive-hard-timeout-1211/hover-signallab-right.png",
           "artifacts/journals-reactive-hard-timeout-1211/hover-mugallery-mid.png",
           "artifacts/journals-reactive-hard-timeout-1211/hover-sweep.webm",
-          "artifacts/journals-reactive-hard-timeout-1211/HOVER-RECEIPT.md"
+          "artifacts/journals-reactive-hard-timeout-1211/HOVER-RECEIPT.md",
+          "artifacts/journals-reactive-hard-timeout-1211/mu-api-repl.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/mu-api-live-signallab-runall.json"
         ],
         "outputs": [
           "typed reactive controls",
@@ -334,21 +335,21 @@
         "prerequisites": [
           "soil-mu-gallery kernel with Tend context",
           "journals-runtime.tend.soil + tend.lock.v1",
-          "journals-runtime@1.0.0",
-          "mu@0.3.0",
-          "journals-mu-p0 image",
-          "MuPresent 0.4.1 + kernel Comm manager"
+          "lib/signal.soil 1.0.0",
+          "lib/mu_api.soil 1.0.0",
+          "lib/mu.soil 2.0.0",
+          "journals-mu-tend image"
         ],
-        "purpose": "Reactive native Soil signal lab with typed Mu Comm controls, canonical time/FFT/table/audio outputs, stable package import and no mutating replay.",
+        "purpose": "Reactive Soil signal lab with typed versioned signal/Mu libraries, inferred axes/defaults, typed controls and canonical outputs.",
         "run_policy": "safe opt-in pure reactive cell; parameter events only; mutation commands refused; failed update marked stale, never replayed",
         "status": "pass",
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/SignalLab.ipynb",
-      "source_sha256": "787c306b3ed4676100caf82536decd20ca1cbddfb32b77470340b4175555c5ef",
+      "source_sha256": "eef109e3a7d0d4c863cbade9eaeac88eadf1f15457957bc9a2fec9ddd851f1e3",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
       "verified": {
-        "code_cells": 3,
+        "code_cells": 2,
         "controls": 4,
         "events_qualified": 2,
         "mu_cards": 2,
@@ -382,7 +383,10 @@
         "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table",
         "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
         "tend_native_digest": true,
-        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands"
+        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands",
+        "dsp_library": "lib/signal.soil 1.0.0",
+        "mu_api": "lib/mu_api.soil 1.0.0",
+        "inline_dsp_defuns": false
       },
       "renderer": "MuPresent 0.5.0 canonical hover snapping"
     },

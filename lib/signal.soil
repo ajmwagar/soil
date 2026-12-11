@@ -1,0 +1,181 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil signal/DSP library.
+;;;
+;;; Typed signal and spectrum values, deterministic sampling, bounded FFT and
+;;; WAV composition. This is ordinary Soil; no Python kernel special form and no
+;;; notebook-local DSP definition is required. The low-level Mu plot specs stay
+;;; available in lib/mu.soil.
+
+(defun signal/version () "1.0.0")
+(defun signal/provider () "soil:signal@1.0.0")
+
+(defun signal/opt (opts key fallback)
+  (if (nil? opts)
+      fallback
+      (let ((value (field opts key)))
+        (if (nil? value) fallback value))))
+
+(defun signal/idiv (n d) (int (/ n d)))
+(defun signal/mod (n d)
+  (if (or (nil? d) (= d 0)) 0 (- n (* d (signal/idiv n d)))))
+
+(defun signal/table-cos (index table) (audio/table-at (+ index 4) table))
+(defun signal/trig (num den)
+  (let ((table (audio/sine-table)))
+    (let ((scaled (signal/idiv (* num 16000) den)))
+      (let ((whole (signal/idiv scaled 1000))
+            (fraction (signal/mod scaled 1000)))
+        (let ((s0 (audio/table-at whole table))
+              (s1 (audio/table-at (+ whole 1) table))
+              (c0 (signal/table-cos whole table))
+              (c1 (signal/table-cos (+ whole 1) table)))
+          (list (signal/idiv (+ (* c0 (- 1000 fraction)) (* c1 fraction)) 1000)
+                (signal/idiv (+ (* s0 (- 1000 fraction)) (* s1 fraction)) 1000)))))))
+
+(defun signal/twiddle (k den)
+  (let ((v (signal/trig k den)))
+    (list (first v) (- 0 (nth 1 v)))))
+(defun signal/cadd (a b)
+  (list (+ (first a) (first b)) (+ (nth 1 a) (nth 1 b))))
+(defun signal/csub (a b)
+  (list (- (first a) (first b)) (- (nth 1 a) (nth 1 b))))
+(defun signal/cmul (a b)
+  (list (signal/idiv (- (* (first a) (first b)) (* (nth 1 a) (nth 1 b))) 10000)
+        (signal/idiv (+ (* (first a) (nth 1 b)) (* (nth 1 a) (first b))) 10000)))
+(defun signal/bitrev (x bits acc)
+  (if (= bits 0) acc
+      (signal/bitrev (signal/idiv x 2) (- bits 1) (+ (* acc 2) (signal/mod x 2)))))
+(defun signal/reorder (samples n bits i out)
+  (if (= i n) (reverse out)
+      (signal/reorder samples n bits (+ i 1)
+        (cons (list (nth (signal/bitrev i bits 0) samples) 0) out))))
+(defun signal/butterfly (a n step start k)
+  (if (>= k step) a
+      (let ((j (+ start k)) (i (+ start k step)))
+        (let ((u (nth j a)) (t (signal/cmul (signal/twiddle k (* 2 step)) (nth i a))))
+          (signal/butterfly
+            (list-set i (signal/csub u t) (list-set j (signal/cadd u t) a))
+            n step start (+ k 1))))))
+(defun signal/stage (a n step start)
+  (if (>= start n) a
+      (signal/stage (signal/butterfly a n step start 0) n step (+ start (* 2 step)))))
+(defun signal/stages (a n step)
+  (if (>= step n) a
+      (signal/stages (signal/stage a n step 0) n (* step 2))))
+(defun signal/fft64 (samples)
+  (signal/stages (signal/reorder samples 64 6 0 nil) 64 1))
+
+(defun signal/mag2 (c) (+ (* (first c) (first c)) (* (nth 1 c) (nth 1 c))))
+(defun signal/mags (a limit i out)
+  (if (>= i limit) (reverse out)
+      (signal/mags a limit (+ i 1) (cons (signal/mag2 (nth i a)) out))))
+(defun signal/max-bin (mags i best bi)
+  (if (nil? mags) (list bi best)
+      (if (> (first mags) best)
+          (signal/max-bin (rest mags) (+ i 1) (first mags) i)
+          (signal/max-bin (rest mags) (+ i 1) best bi))))
+(defun signal/normalize (mags peak out)
+  (if (nil? mags) (reverse out)
+      (signal/normalize (rest mags) peak
+        (cons (if (= peak 0) 0 (signal/idiv (* (first mags) 10000) peak)) out))))
+
+(defun signal/record (name rate milliseconds samples opts)
+  (list (list :type "soil.signal.v1")
+        (list :name name)
+        (list :rate rate)
+        (list :milliseconds milliseconds)
+        (list :unit (signal/opt opts :unit "PCM"))
+        (list :frequency (signal/opt opts :frequency nil))
+        (list :amplitude (signal/opt opts :amplitude nil))
+        (list :samples samples)))
+
+(defun signal/sine (frequency amplitude opts)
+  (let ((rate (signal/opt opts :rate 8000))
+        (ms (signal/opt opts :ms 8))
+        (name (signal/opt opts :name "sine")))
+    (signal/record name rate ms
+      (audio/sine-samples rate frequency ms amplitude)
+      (assoc :frequency frequency (assoc :amplitude amplitude opts)))))
+
+(defun signal/square-into (index count rate frequency amplitude out)
+  (if (>= index count) (reverse out)
+      (let ((value (audio/sine-sample index rate frequency 10000)))
+        (signal/square-into (+ index 1) count rate frequency amplitude
+          (cons (if (> value 0) amplitude (- 0 amplitude)) out)))))
+(defun signal/square (frequency amplitude opts)
+  (let ((rate (signal/opt opts :rate 8000))
+        (ms (signal/opt opts :ms 8))
+        (name (signal/opt opts :name "square")))
+    (signal/record name rate ms
+      (signal/square-into 0 (signal/idiv (* rate ms) 1000)
+                          rate frequency amplitude nil)
+      (assoc :frequency frequency (assoc :amplitude amplitude opts)))))
+
+(defun signal/add-samples (a b out)
+  (if (nil? a) (reverse out)
+      (signal/add-samples (rest a) (rest b) (cons (+ (first a) (first b)) out))))
+
+(defun signal/mix (signals opts)
+  (let ((first-signal (first signals)))
+    (let ((samples
+            (reduce (lambda (acc signal)
+                      (signal/add-samples acc (field signal :samples) nil))
+                    (field first-signal :samples)
+                    (rest signals))))
+      (signal/record
+        (signal/opt opts :name "mix")
+        (field first-signal :rate)
+        (field first-signal :milliseconds)
+        samples
+        (list :unit (signal/opt opts :unit (field first-signal :unit)))))))
+
+(defun signal/peak (samples best)
+  (if (nil? samples) best
+      (signal/peak (rest samples)
+        (let ((value (audio/abs (first samples))))
+          (if (> value best) value best)))))
+
+(defun signal/spectrum (signal opts)
+  (let ((samples (field signal :samples))
+        (rate (field signal :rate)))
+    (if (not (= (length samples) 64))
+        (list :type "soil.signal.error.v1" :error "bounded FFT requires exactly 64 samples")
+        (let ((mags (signal/mags (signal/fft64 samples) 32 0 nil)))
+          (let ((best (signal/max-bin mags 0 -1 0)))
+            (list (list :type "soil.spectrum.v1")
+                  (list :name (signal/opt opts :name "spectrum"))
+                  (list :source-name (field signal :name))
+                  (list :rate rate)
+                  (list :bins 64)
+                  (list :bin-width (signal/idiv rate 64))
+                  (list :magnitudes (signal/normalize mags (nth 1 best) nil))
+                  (list :peak (nth 1 best))
+                  (list :dominant-bin (first best))
+                  (list :dominant-hz (signal/idiv (* (first best) rate) 64))
+                  (list :unit "%")))))))
+
+(defun signal/component-rows (signals out)
+  (if (nil? signals)
+      (reverse out)
+      (let ((signal (first signals)))
+        (signal/component-rows (rest signals)
+          (cons (list (field signal :name)
+                      (str (field signal :frequency) " Hz · amplitude "
+                           (field signal :amplitude) " " (field signal :unit)))
+                out)))))
+
+(defun signal/analysis-rows-from (signal spectrum)
+  (let ((samples (field signal :samples)))
+    (list
+      (list "sample rate" (str (field signal :rate) " Hz"))
+      (list "samples" (str (length samples)))
+      (list "duration" (str (/ (field signal :milliseconds) 1000) " s"))
+      (list "peak sample" (str (signal/peak samples 0)))
+      (list "dominant bin" (str (field spectrum :dominant-bin)))
+      (list "measured Hz" (str (field spectrum :dominant-hz))))))
+
+(defun signal/analysis-rows (signal)
+  (signal/analysis-rows-from signal (signal/spectrum signal nil)))
+
+(defun signal/wav-base64 (signal)
+  (audio/base64-bytes (audio/wav-bytes (field signal :samples) (field signal :rate))))
