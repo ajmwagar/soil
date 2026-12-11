@@ -2,21 +2,35 @@
   "schema": "fpl.epic.lane-review@1",
   "epic": "mcp-ec200d692faf15ba",
   "lane": "managed-codex",
-  "reviewed_commit": "bbf7b4b",
-  "alignment_commit": "acbb540",
-  "alignment_branch": "integration/mcp-ec200d692faf15ba-codex",
-  "alignment_worktree": "/home/ajmwagar/work/fpl-codex-catalog-align-1211",
+  "reviewed_commit": "7333898",
+  "alignment_commit": "d3698ba",
+  "alignment_branch": "integration/codex-shared-44431aa",
+  "alignment_worktree": "/home/ajmwagar/work/fpl-codex-shared-44431aa",
   "canonical_projection": "fpl.loki.harness-projection.v1",
   "canonical_projection_commit": "7ff76bd5759132b162b247f085b28d63271064b8",
   "shared_contract_lock_updated": true,
-  "tests": { "codex": "6/6 pass", "catalog_compatibility": "29/29 pass" },
+  "tests": {
+    "codex": "6/6 pass",
+    "catalog_compatibility": "29/29 pass"
+  },
   "admission": "openai-responses only on authorized API-key/Bifrost route",
-  "fail_closed": ["missing projection", "expired projection", "revoked projection", "non-Responses model", "subscription widening"],
+  "fail_closed": [
+    "missing projection",
+    "expired projection",
+    "revoked projection",
+    "non-Responses model",
+    "subscription widening"
+  ],
   "blockers": [
     "no local Responses-capable model; Bifrost exposed fpl/llm chat only",
     "one 16-token probe fell back to OpenRouter/Reka, cost about $0.00003068; no further paid call",
     "actual Codex device/SIWC login requires explicit user consent"
   ],
   "secrets_in_receipts": false,
-  "second_catalog_registry": false
+  "second_catalog_registry": false,
+  "merged_into_active_branch": true,
+  "active_branch": "pi/codex-spore-1209",
+  "shared_commit": "44431aa96d4be04d3c26010f9ff3a92e6a38773b",
+  "shared_files_byte_identical_to": "7ff76bd5759132b162b247f085b28d63271064b8",
+  "schema_field_changes": []
 }

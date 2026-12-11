@@ -61,7 +61,7 @@ Desktop install
 | Shared consent/entitlement/usage (`mcp-126c...`, `bifrost-d4ay`) | 42 tests pass; real-VFS canary | **merged into this branch** |
 | Main managed-harness profiles/normalizer (`e64c1a2a`) | mock-qualified; OpenCode/Theseus profiles and normalizer | **imported/merged** |
 | Managed Pi (`mcp-dd6a...`) | install/upgrade/rollback/attach qualified to boundary; new-session and steer gaps | receipt referenced; not re-merged |
-| Managed Codex (`mcp-e6fd...`) | commit `bbf7b4b` mock-qualified; 6/6 tests; canonical lock aligned at `acbb540` in `/home/ajmwagar/work/fpl-codex-catalog-align-1211` | reviewed and aligned; integration branch ready; active worker branch not rewritten |
+| Managed Codex (`mcp-e6fd...`) | commit `7333898` mock-qualified; shared consumption accepted; alignment `d3698ba` fast-forwarded into active `pi/codex-spore-1209`; 6/6 tests | **merged** into Codex active branch; canonical lock pins `44431aa` |
 | Managed Claude (`mcp-6c3e...`) | mock-qualified; live CLI absent | reviewed; not merged |
 | Managed OpenCode (`mcp-b516...`) | official ACP mock-qualified; 9/9 tests; worktree uncommitted | reviewed; not merged until committed/qualified |
 | Catalog compatibility (`a976f96`) | 29/29 tests; real Bifrost discovery; `fpl.provider.projection.v1` compatibility view | reviewed; not merged as a second registry |
