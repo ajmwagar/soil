@@ -310,6 +310,9 @@ class MuZoomBrowserTest(unittest.TestCase):
         self.assertEqual(anchors, sorted(anchors))
         self.assertTrue(all(view["x0"] <= x <= view["x1"] for x in anchors))
         self.page.set_viewport_size({"width": 680, "height": 620})
+        # Chromium may still be relaying out the responsive SVG when the next
+        # pointer move arrives; wait for the resize to settle before probing.
+        self.page.wait_for_timeout(200)
         hover = self.hover_at_fraction(0.5)
         self.assertIsNotNone(hover)
         self.assertTrue(self.page.locator(".mu-tip").is_visible())
