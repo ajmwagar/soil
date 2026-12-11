@@ -2,7 +2,7 @@
   "schema": "fpl.loki.mcp-projection-batch.v1",
   "desktop_id": "fpl",
   "server_id": "mcp-vfs",
-  "generated_at": "2026-12-11T16:05:24.301Z",
+  "generated_at": "2026-12-11T16:06:19.795Z",
   "target": "mcp/projections/fpl/mcp-vfs.json",
   "harnesses": {
     "pi": {

@@ -2,7 +2,7 @@
   "schema": "fpl.loki.mcp-call@1",
   "tool": "mcp.tool_call",
   "status": "ok",
-  "latency_ms": 110.838,
+  "latency_ms": 102.201,
   "content_types": [
     "image"
   ],

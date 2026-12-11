@@ -1,8 +1,8 @@
 mcp canary
-started: 2026-12-11T16:05:23Z
+started: 2026-12-11T16:06:18Z
 host: agora-one
-git: 45c1d400db6a8650fde0ec12c3cb0348ec36477c
+git: 44906b23114b756d0f3d412f57e71e92b8f3b53d
 mcp_url: http://127.0.0.1:18768/
 denied_url: http://127.0.0.1:18771/
 context_file: /home/ajmwagar/work/mcp-http-candidate-1211/contexts/mcp-vfs.toml
-desktop_root: /tmp/mcp-projection-canary.35AxVR/fpl-desktop
+desktop_root: /tmp/mcp-projection-canary.GjctRX/fpl-desktop
