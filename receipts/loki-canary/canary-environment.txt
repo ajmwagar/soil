@@ -1,0 +1,8 @@
+canary root: /tmp/loki-connections-canary.gI8HOb
+vfs: /home/ajmwagar/.local/bin/fungos-vfs
+mock fixture: explicit OpenAI/UMIE/Yggdrasil fixture (no DGX Spark discovered)
+started: 2026-12-11T15:33:27Z
+host: agora-one
+git: 44431aa96d4be04d3c26010f9ff3a92e6a38773b
+global HOME redirected to: /tmp/loki-connections-canary.gI8HOb/fake-home
+mock_base: http://127.0.0.1:42139/v1

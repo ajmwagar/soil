@@ -60,3 +60,22 @@ code.
 - No global config was overwritten.
 - No production promotion or account consent was performed.
 - The canary used a disposable `/tmp` root with real `fungos-vfs`.
+
+## Expanded scope: Loki unified inference connection manager
+
+Marker: `FPL-LOKI-INFERENCE-CONNECTIONS-1211`
+
+- Bounded Marbles task: `bifrost-d4ay` (project `bifrost`)
+- UMIE owner coordination task: `FuturePresentLabs/umie-k99j`
+- Yggdrasil owner coordination task: `yggdrasil-mrcu`
+- Main managed-harness worker `e64c1a2a` confirmed the shared account/entitlement
+  paths belong to the previous lane; this lane reuses them and does not create a
+  second harness or consent registry.
+- The connection manager reuses the existing UMIE `/v1/models` +
+  `/v1/umie/capabilities` discovery, Yggdrasil `/node/status` + `/v1/models`,
+  and Bifrost/Geode boundaries.
+
+No active UMIE/Yggdrasil owner session was present during qualification, so the
+coordination is durable in the Marbles tasks above. The canary records the
+absence of a healthy DGX Spark text model rather than substituting an
+unverified device.

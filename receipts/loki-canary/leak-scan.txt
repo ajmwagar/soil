@@ -1,0 +1,3 @@
+files_checked 107
+findings 0
+PASS no fixture key, credential key, bearer value, or private key in receipts or VFS

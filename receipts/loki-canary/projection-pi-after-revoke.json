@@ -1,0 +1,26 @@
+{
+  "schema": "fpl.loki.harness-projection.v1",
+  "desktop_id": "alpha",
+  "harness": "pi",
+  "generated_at": "2026-12-11T15:33:37.024Z",
+  "mode": "config",
+  "reason": "compatible non-subscription harness",
+  "models": [],
+  "connections": [],
+  "secret_refs": [
+    "FPL_FIXTURE_KEY",
+    "FPL_FIXTURE_KEY",
+    "FPL_FIXTURE_KEY"
+  ],
+  "config": {
+    "models": {
+      "$schema": "https://pi.dev/schemas/models.schema.json",
+      "providers": {}
+    },
+    "opencode": {
+      "$schema": "https://opencode.ai/config.json",
+      "provider": {}
+    }
+  },
+  "subscription_widened": false
+}

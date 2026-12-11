@@ -1,0 +1,31 @@
+{
+  "error": "endpoint trust validation failed",
+  "detail": {
+    "reasons": [
+      "external_endpoint_resolves_private"
+    ],
+    "trust": {
+      "schema": "fpl.loki.endpoint-trust.v1",
+      "url": "https://127.0.0.1/v1",
+      "kind": "external-api",
+      "scheme": "https",
+      "host": "127.0.0.1",
+      "port": 443,
+      "path": "/v1",
+      "trust": "loopback",
+      "known_host": false,
+      "custom_authorized": true,
+      "allowed": false,
+      "reasons": [
+        "external_endpoint_resolves_private"
+      ],
+      "addresses": [
+        {
+          "address": "127.0.0.1",
+          "family": 4,
+          "class": "loopback"
+        }
+      ]
+    }
+  }
+}

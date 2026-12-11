@@ -1,0 +1,331 @@
+{
+  "schema": "fpl.loki.inference-connections.v1",
+  "desktop_id": "alpha",
+  "connections": [
+    {
+      "schema": "fpl.loki.inference-connection.v1",
+      "id": "conn_d5aefab796240029ce21",
+      "desktop_id": "alpha",
+      "name": "mock-primary",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "base_url": "http://127.0.0.1:9/v1",
+      "kind": "self-hosted",
+      "auth": {
+        "mode": "api-key",
+        "harness": null,
+        "provider_mode": null,
+        "consent_request_id": null,
+        "env": "FPL_FIXTURE_KEY",
+        "credential_handle": "oph_GT1TQA7l9tM_hbAry576rqhwwpO_FlLT-b2jg9YIhh8",
+        "credential_handle_is_secret": false,
+        "provider_token_replayed": false,
+        "value_in_manifest": false
+      },
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:9/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 9,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "declared_models": [
+        "mock/echo"
+      ],
+      "declared_capabilities": [
+        "chat"
+      ],
+      "priority": 1,
+      "fallback_to": "conn_e3d285d90fbd0e19c89a",
+      "status": "active",
+      "catalog": null,
+      "created_at": "2026-12-11T15:33:28.847Z",
+      "updated_at": "2026-12-11T15:33:28.847Z",
+      "last_test": null
+    },
+    {
+      "schema": "fpl.loki.inference-connection.v1",
+      "id": "conn_a721cbf50dde316c39f1",
+      "desktop_id": "alpha",
+      "name": "codex-official",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "base_url": null,
+      "kind": "self-hosted",
+      "auth": {
+        "mode": "official-account",
+        "harness": "codex",
+        "provider_mode": "device-code",
+        "consent_request_id": "consent-21d63ccf-8fd0-4302-bf49-1e8f3fd312bf",
+        "env": null,
+        "credential_handle": null,
+        "credential_handle_is_secret": false,
+        "provider_token_replayed": false,
+        "value_in_manifest": false
+      },
+      "endpoint_trust": null,
+      "declared_models": [
+        "gpt-6-sol"
+      ],
+      "declared_capabilities": [
+        "chat"
+      ],
+      "priority": 100,
+      "fallback_to": null,
+      "status": "active",
+      "catalog": {
+        "tested_at": "2026-12-11T15:33:30.729Z",
+        "health": "consent-granted",
+        "models": 1,
+        "latency_ms": null
+      },
+      "created_at": "2026-12-11T15:33:30.092Z",
+      "updated_at": "2026-12-11T15:33:30.729Z",
+      "last_test": {
+        "schema": "fpl.loki.catalog.v1",
+        "connection_id": "conn_a721cbf50dde316c39f1",
+        "source": "official-account",
+        "tested_at": "2026-12-11T15:33:30.729Z",
+        "health": "consent-granted",
+        "models": [
+          {
+            "schema": "fpl.loki.model.v1",
+            "id": "gpt-6-sol",
+            "connection_id": "conn_a721cbf50dde316c39f1",
+            "provider": "openai-compatible",
+            "protocol": "official-cli",
+            "capabilities": [
+              "chat"
+            ],
+            "health": "healthy",
+            "context_tokens": null,
+            "max_output_tokens": null,
+            "hardware": null,
+            "placement": null,
+            "capacity": null
+          }
+        ],
+        "authorization_present": false,
+        "provider_token_replayed": false
+      }
+    },
+    {
+      "schema": "fpl.loki.inference-connection.v1",
+      "id": "conn_e3d285d90fbd0e19c89a",
+      "desktop_id": "alpha",
+      "name": "mock-healthy",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "base_url": "http://127.0.0.1:42139/v1",
+      "kind": "self-hosted",
+      "auth": {
+        "mode": "api-key",
+        "harness": null,
+        "provider_mode": null,
+        "consent_request_id": null,
+        "env": "FPL_FIXTURE_KEY",
+        "credential_handle": "oph_e__woGyJDJMJLVr4VLAz-1I-sC4ib9DNRF0Uj0yRNJ8",
+        "credential_handle_is_secret": false,
+        "provider_token_replayed": false,
+        "value_in_manifest": false
+      },
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "declared_models": [
+        "mock/echo"
+      ],
+      "declared_capabilities": [
+        "chat"
+      ],
+      "priority": 100,
+      "fallback_to": null,
+      "status": "active",
+      "catalog": {
+        "tested_at": "2026-12-11T15:33:30.934Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 14.247,
+        "source": "openai-compatible"
+      },
+      "created_at": "2026-12-11T15:33:28.621Z",
+      "updated_at": "2026-12-11T15:33:30.934Z",
+      "last_test": {
+        "schema": "fpl.loki.inference-test.v1",
+        "status": "healthy",
+        "at": "2026-12-11T15:33:30.934Z",
+        "latency_ms": 14.247,
+        "models": 1,
+        "authorization_present": true
+      }
+    },
+    {
+      "schema": "fpl.loki.inference-connection.v1",
+      "id": "conn_09f00686c91e3c70d263",
+      "desktop_id": "alpha",
+      "name": "umie-fixture",
+      "provider": "umie",
+      "protocol": "umie-systemone",
+      "base_url": "http://127.0.0.1:42139/v1",
+      "kind": "self-hosted",
+      "auth": {
+        "mode": "api-key",
+        "harness": null,
+        "provider_mode": null,
+        "consent_request_id": null,
+        "env": "FPL_FIXTURE_KEY",
+        "credential_handle": "oph_Wc18aXCFJWXWOp_RUZidrTJZoy9s14U19eGxmPsMCjw",
+        "credential_handle_is_secret": false,
+        "provider_token_replayed": false,
+        "value_in_manifest": false
+      },
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "declared_models": [
+        "mock/echo"
+      ],
+      "declared_capabilities": [
+        "decision"
+      ],
+      "priority": 100,
+      "fallback_to": null,
+      "status": "active",
+      "catalog": {
+        "tested_at": "2026-12-11T15:33:31.158Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 10.963,
+        "source": "umie-serve"
+      },
+      "created_at": "2026-12-11T15:33:29.076Z",
+      "updated_at": "2026-12-11T15:33:31.158Z",
+      "last_test": {
+        "schema": "fpl.loki.inference-test.v1",
+        "status": "healthy",
+        "at": "2026-12-11T15:33:31.158Z",
+        "latency_ms": 10.963,
+        "models": 1,
+        "authorization_present": true
+      }
+    },
+    {
+      "schema": "fpl.loki.inference-connection.v1",
+      "id": "conn_8e83ce8413dcf711e3a0",
+      "desktop_id": "alpha",
+      "name": "yggdrasil-fixture",
+      "provider": "yggdrasil",
+      "protocol": "yggdrasil-openai",
+      "base_url": "http://127.0.0.1:42139/v1",
+      "kind": "self-hosted",
+      "auth": {
+        "mode": "api-key",
+        "harness": null,
+        "provider_mode": null,
+        "consent_request_id": null,
+        "env": "FPL_FIXTURE_KEY",
+        "credential_handle": "oph_-yDRXvkVl1zuQO86sNr9z2AZ4r6fuDpYy-mgAt2hIjc",
+        "credential_handle_is_secret": false,
+        "provider_token_replayed": false,
+        "value_in_manifest": false
+      },
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "declared_models": [
+        "mock/echo"
+      ],
+      "declared_capabilities": [
+        "chat"
+      ],
+      "priority": 100,
+      "fallback_to": null,
+      "status": "active",
+      "catalog": {
+        "tested_at": "2026-12-11T15:33:31.381Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 1.271,
+        "source": "yggdrasil"
+      },
+      "created_at": "2026-12-11T15:33:29.304Z",
+      "updated_at": "2026-12-11T15:33:31.381Z",
+      "last_test": {
+        "schema": "fpl.loki.inference-test.v1",
+        "status": "healthy",
+        "at": "2026-12-11T15:33:31.381Z",
+        "latency_ms": 1.271,
+        "models": 1,
+        "authorization_present": true
+      }
+    }
+  ]
+}

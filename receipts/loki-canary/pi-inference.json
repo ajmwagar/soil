@@ -1,0 +1,14 @@
+{
+  "schema": "fpl.loki.harness-inference@1",
+  "harness": "pi",
+  "status": "ok",
+  "response_sha256": "079964da981f2e66db8d00473c846a41a04a6c9f6d98d875cc35bef341f2847f",
+  "response_chars": 7,
+  "usage": {
+    "input": 12,
+    "output": 3,
+    "totalTokens": 15
+  },
+  "prompt_logged": false,
+  "credential_logged": false
+}

@@ -1,0 +1,133 @@
+{
+  "schema": "fpl.loki.inference-refresh.v1",
+  "refreshed_at": "2026-12-11T15:33:32.037Z",
+  "results": [
+    {
+      "schema": "fpl.loki.inference-test.v1",
+      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "status": "healthy",
+      "healthy": true,
+      "catalog_summary": {
+        "tested_at": "2026-12-11T15:33:32.037Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 10.474,
+        "source": "openai-compatible"
+      },
+      "authorization_present": true,
+      "credential_value_logged": false,
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "at": "2026-12-11T15:33:32.037Z"
+    },
+    {
+      "schema": "fpl.loki.inference-test.v1",
+      "connection_id": "conn_09f00686c91e3c70d263",
+      "status": "healthy",
+      "healthy": true,
+      "catalog_summary": {
+        "tested_at": "2026-12-11T15:33:32.037Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 2.251,
+        "source": "umie-serve"
+      },
+      "authorization_present": true,
+      "credential_value_logged": false,
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "at": "2026-12-11T15:33:32.037Z"
+    },
+    {
+      "schema": "fpl.loki.inference-test.v1",
+      "connection_id": "conn_8e83ce8413dcf711e3a0",
+      "status": "healthy",
+      "healthy": true,
+      "catalog_summary": {
+        "tested_at": "2026-12-11T15:33:32.037Z",
+        "health": "healthy",
+        "models": 1,
+        "latency_ms": 0.937,
+        "source": "yggdrasil"
+      },
+      "authorization_present": true,
+      "credential_value_logged": false,
+      "endpoint_trust": {
+        "schema": "fpl.loki.endpoint-trust.v1",
+        "url": "http://127.0.0.1:42139/v1",
+        "kind": "self-hosted",
+        "scheme": "http",
+        "host": "127.0.0.1",
+        "port": 42139,
+        "path": "/v1",
+        "trust": "loopback",
+        "known_host": false,
+        "custom_authorized": true,
+        "allowed": true,
+        "reasons": [],
+        "addresses": [
+          {
+            "address": "127.0.0.1",
+            "family": 4,
+            "class": "loopback"
+          }
+        ]
+      },
+      "at": "2026-12-11T15:33:32.037Z"
+    },
+    {
+      "schema": "fpl.loki.inference-test.v1",
+      "connection_id": "conn_a721cbf50dde316c39f1",
+      "status": "consent-granted",
+      "healthy": true,
+      "catalog_summary": {
+        "tested_at": "2026-12-11T15:33:32.037Z",
+        "health": "consent-granted",
+        "models": 1,
+        "latency_ms": null
+      },
+      "authorization_present": false,
+      "provider_token_replayed": false,
+      "note": "official-account test checks local consent only; no provider credential is read or replayed",
+      "at": "2026-12-11T15:33:32.037Z"
+    }
+  ]
+}

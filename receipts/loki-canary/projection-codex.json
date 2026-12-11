@@ -1,0 +1,57 @@
+{
+  "schema": "fpl.loki.harness-projection.v1",
+  "desktop_id": "alpha",
+  "harness": "codex",
+  "generated_at": "2026-12-11T15:33:32.327Z",
+  "mode": "catalog-only",
+  "reason": "harness is catalog-only in this lane",
+  "models": [
+    {
+      "schema": "fpl.loki.model.v1",
+      "id": "mock/echo",
+      "object": "model",
+      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "desktop_id": "alpha",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "source": "openai-compatible",
+      "owned_by": "fpl-fixture",
+      "health": "healthy",
+      "context_tokens": 8192,
+      "max_output_tokens": 512,
+      "capabilities": [
+        "chat"
+      ],
+      "hardware": null,
+      "placement": null,
+      "capacity": null,
+      "family": null,
+      "base_model": null,
+      "deployment_state": null,
+      "upstream_id": null,
+      "raw_source": "openai-compatible"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_e3d285d90fbd0e19c89a",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "base_url": "http://127.0.0.1:42139/v1",
+      "credential": {
+        "kind": "env",
+        "env": "FPL_FIXTURE_KEY",
+        "value_in_manifest": false
+      },
+      "subscription_widened": false
+    }
+  ],
+  "secret_refs": [
+    "FPL_FIXTURE_KEY",
+    "FPL_FIXTURE_KEY",
+    "FPL_FIXTURE_KEY",
+    "FPL_FIXTURE_KEY"
+  ],
+  "config": null,
+  "subscription_widened": false
+}

@@ -1,0 +1,49 @@
+{
+  "schema": "fpl.managed-harness.install@1",
+  "desktop_id": "alpha",
+  "harness": "pi",
+  "profile": {
+    "schema": "fpl.managed-harness-profile@1",
+    "harness": "pi",
+    "display_name": "Pi",
+    "provider": "opencode-go",
+    "install_id": "pi",
+    "package": {
+      "kind": "spore",
+      "name": "fpl.pi",
+      "version": "0.1.0",
+      "package_digest": "5abcf5469c5380d4e0394b180ed304a2fa90bff9d0c1b8c5328f27b9bac5688b",
+      "source": "canonical ACP adapter + existing pi-fleetd"
+    },
+    "desktop_scope": {
+      "config_dir": "home/pi",
+      "principal": "current Desktop principal only",
+      "cross_desktop": "deny"
+    },
+    "auth": {
+      "default": "pi-fleetd-session",
+      "modes": {
+        "pi-fleetd-session": {
+          "supported": true,
+          "status": "qualified",
+          "token_material": "official Pi fleet-owned; not read by FPL"
+        }
+      }
+    },
+    "usage": {
+      "source": "Pi fleet transcript usage",
+      "normalizer": "fpl.provider.usage.v1",
+      "content": "no prompts or credentials"
+    },
+    "director": {
+      "adapter": "pi",
+      "selection": "in_progress"
+    },
+    "desktop_id": "alpha",
+    "installed_at": "2026-12-11T15:33:27.708Z",
+    "mock": true,
+    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/pi",
+    "actual_login_executed": false,
+    "source": "Desktop VFS profile; no global registry"
+  }
+}

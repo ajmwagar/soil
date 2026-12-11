@@ -85,5 +85,21 @@
       "exportable": false,
       "replayable": false
     }
+  },
+  "inference_connections": {
+    "schema": "fpl.loki.inference-connection.v1",
+    "tool": "tools/loki-connections.mjs",
+    "catalog_schema": "fpl.loki.catalog.v1",
+    "projection_schema": "fpl.loki.harness-projection.v1",
+    "desktop_scoped": true,
+    "credential_delivery": "opaque handle + env variable name; no value in manifests",
+    "subscription_widened": false,
+    "endpoint_trust": "tools/endpoint-trust.mjs",
+    "self_hosted_sources": [
+      "umie /v1/models + /v1/umie/capabilities",
+      "yggdrasil /node/status + /v1/models"
+    ],
+    "fallback": "bounded network/429/5xx fallback only",
+    "marbles_task": "bifrost-d4ay"
   }
 }

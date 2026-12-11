@@ -1,0 +1,27 @@
+{
+  "error": "endpoint trust validation failed",
+  "detail": {
+    "reasons": [
+      "dns_resolution_failed",
+      "no_addresses"
+    ],
+    "trust": {
+      "schema": "fpl.loki.endpoint-trust.v1",
+      "url": "https://api.example.com/v1",
+      "kind": "external-api",
+      "scheme": "https",
+      "host": "api.example.com",
+      "port": 443,
+      "path": "/v1",
+      "trust": "public",
+      "known_host": false,
+      "custom_authorized": true,
+      "allowed": false,
+      "reasons": [
+        "dns_resolution_failed",
+        "no_addresses"
+      ],
+      "addresses": []
+    }
+  }
+}

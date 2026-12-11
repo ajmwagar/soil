@@ -1,0 +1,16 @@
+{
+  "schema": "fpl.loki.inference-test.v1",
+  "connection_id": "conn_a721cbf50dde316c39f1",
+  "status": "consent-required",
+  "healthy": false,
+  "catalog_summary": {
+    "tested_at": "2026-12-11T15:33:30.367Z",
+    "health": "consent-required",
+    "models": 1,
+    "latency_ms": null
+  },
+  "authorization_present": false,
+  "provider_token_replayed": false,
+  "note": "official-account test checks local consent only; no provider credential is read or replayed",
+  "at": "2026-12-11T15:33:30.367Z"
+}

@@ -1,0 +1,56 @@
+{
+  "schema": "fpl.loki.connections-canary@1",
+  "status": "pass",
+  "fixture_used": true,
+  "dgx_spark": "not-found",
+  "actual_harness_inference": {
+    "pi": "ok",
+    "opencode": "ok"
+  },
+  "connections": {
+    "healthy": "healthy",
+    "umie": "healthy",
+    "yggdrasil": "healthy"
+  },
+  "official_account": {
+    "pending": "consent-required",
+    "granted": "consent-granted"
+  },
+  "fallback": {
+    "used": true,
+    "attempts": 2,
+    "usage": {
+      "schema": "fpl.loki.inference.usage.v1",
+      "desktop_id": "alpha",
+      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "provider": "openai-compatible",
+      "protocol": "openai-chat",
+      "model": "mock/echo",
+      "route": "direct",
+      "input_tokens": 12,
+      "output_tokens": 3,
+      "cost_usd": 0,
+      "latency_ms": 5.402,
+      "fallback_from": "conn_d5aefab796240029ce21",
+      "at": "2026-12-11T15:33:32.657Z",
+      "content": "omitted",
+      "ingest_id": "a74e638c85472c6b17fc91ce4b0655b9a06779754afc7de3d8d2e896b8f924e6"
+    }
+  },
+  "projection": {
+    "pi": "config",
+    "opencode": "config",
+    "codex": "catalog-only",
+    "claude": "catalog-only",
+    "theseus": "catalog-only"
+  },
+  "revoke": {
+    "projection_models_after_revoke": 0
+  },
+  "ssrf": {
+    "metadata": "denied",
+    "external_private": "denied",
+    "custom_without_authorization": "denied"
+  },
+  "leak_scan": "pass"
+}

@@ -1,0 +1,31 @@
+{
+  "error": "endpoint trust validation failed",
+  "detail": {
+    "reasons": [
+      "metadata_address"
+    ],
+    "trust": {
+      "schema": "fpl.loki.endpoint-trust.v1",
+      "url": "http://169.254.169.254/latest/meta-data",
+      "kind": "self-hosted",
+      "scheme": "http",
+      "host": "169.254.169.254",
+      "port": 80,
+      "path": "/latest/meta-data",
+      "trust": "private",
+      "known_host": false,
+      "custom_authorized": true,
+      "allowed": false,
+      "reasons": [
+        "metadata_address"
+      ],
+      "addresses": [
+        {
+          "address": "169.254.169.254",
+          "family": 4,
+          "class": "link-local"
+        }
+      ]
+    }
+  }
+}

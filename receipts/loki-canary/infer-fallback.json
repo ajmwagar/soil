@@ -1,0 +1,41 @@
+{
+  "schema": "fpl.loki.inference.result.v1",
+  "connection_id": "conn_e3d285d90fbd0e19c89a",
+  "model": "mock/echo",
+  "status": "ok",
+  "response_sha256": "079964da981f2e66db8d00473c846a41a04a6c9f6d98d875cc35bef341f2847f",
+  "response_chars": 7,
+  "usage": {
+    "schema": "fpl.loki.inference.usage.v1",
+    "desktop_id": "alpha",
+    "connection_id": "conn_e3d285d90fbd0e19c89a",
+    "provider": "openai-compatible",
+    "protocol": "openai-chat",
+    "model": "mock/echo",
+    "route": "direct",
+    "input_tokens": 12,
+    "output_tokens": 3,
+    "cost_usd": 0,
+    "latency_ms": 5.402,
+    "fallback_from": "conn_d5aefab796240029ce21",
+    "at": "2026-12-11T15:33:32.657Z",
+    "content": "omitted",
+    "ingest_id": "a74e638c85472c6b17fc91ce4b0655b9a06779754afc7de3d8d2e896b8f924e6"
+  },
+  "attempts": [
+    {
+      "connection_id": "conn_d5aefab796240029ce21",
+      "status": "error",
+      "error": "connect ECONNREFUSED 127.0.0.1:9",
+      "retryable": true
+    },
+    {
+      "connection_id": "conn_e3d285d90fbd0e19c89a",
+      "status": 200,
+      "latency_ms": 5.402
+    }
+  ],
+  "fallback_used": true,
+  "content": "omitted",
+  "at": "2026-12-11T15:33:32.657Z"
+}

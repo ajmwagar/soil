@@ -1,0 +1,61 @@
+{
+  "schema": "fpl.managed-harness.install@1",
+  "desktop_id": "alpha",
+  "harness": "theseus",
+  "profile": {
+    "schema": "fpl.managed-harness-profile@1",
+    "harness": "theseus",
+    "display_name": "Theseus",
+    "provider": "theseus",
+    "install_id": "theseus",
+    "package": {
+      "kind": "native-soil-harness",
+      "name": "theseus",
+      "source": "existing native Theseus harness"
+    },
+    "desktop_scope": {
+      "config_dir": "home/theseus",
+      "principal": "current Desktop principal only",
+      "cross_desktop": "deny",
+      "cross_user_pooling": "deny"
+    },
+    "auth": {
+      "default": "theseus-session",
+      "modes": {
+        "theseus-session": {
+          "supported": true,
+          "status": "existing",
+          "token_material": "Theseus/Records-owned; not read by FPL"
+        }
+      }
+    },
+    "inference": {
+      "bifrost": "existing Theseus inference policy",
+      "loki": "existing Loki/Geode boundaries only",
+      "prohibited": [
+        "private token reuse",
+        "cross-user pooling",
+        "quota evasion",
+        "unsupported proxy"
+      ]
+    },
+    "usage": {
+      "source": "canonical Theseus records",
+      "normalizer": "fpl.provider.usage.v1"
+    },
+    "director": {
+      "adapter": "native Theseus",
+      "selection": "existing; owner coordination pending"
+    },
+    "worktree": {
+      "mode": "per-task-git",
+      "gitmyc": "existing"
+    },
+    "desktop_id": "alpha",
+    "installed_at": "2026-12-11T15:33:28.135Z",
+    "mock": true,
+    "home_dir": "/tmp/loki-connections-canary.gI8HOb/alpha/home/theseus",
+    "actual_login_executed": false,
+    "source": "Desktop VFS profile; no global registry"
+  }
+}
