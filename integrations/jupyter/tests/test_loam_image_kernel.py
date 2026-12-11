@@ -174,6 +174,13 @@ class LoamImageKernelTest(unittest.TestCase):
             self.assertFalse(result.ok)
             self.assertEqual(result.kind, "runtime-error")
 
+    def test_reattach_control_grammar(self):
+        self.assertTrue(kernel.REATTACH_RE.match("(loam/image reattach)"))
+        self.assertTrue(kernel.REATTACH_RE.match("(loam/image reattach :accept-state-loss)"))
+        self.assertTrue(kernel.REATTACH_RE.match("(loam/image reattach :confirm-state-loss)"))
+        self.assertFalse(kernel.REATTACH_RE.match("(loam/image reattach :other)"))
+        self.assertFalse(kernel.REATTACH_RE.match("(loam/image reattach) (+ 1 2)"))
+
     def test_mutation_can_be_explicitly_enabled(self):
         with tempfile.TemporaryDirectory() as tmp:
             loamd = fake_loamd(tmp)

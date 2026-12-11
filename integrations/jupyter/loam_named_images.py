@@ -46,6 +46,15 @@ class UnsupportedImageControl(NamedImageError):
     """The canonical runtime does not implement the requested control."""
 
 
+class ImageStateLoss(NamedImageError):
+    """An explicit reattach found a different image epoch.
+
+    The old definitions are gone because the shared image restarted. Nothing is
+    replayed automatically; the caller must accept the loss and re-run or
+    restore a checkpoint explicitly.
+    """
+
+
 def _slug(value: str, fallback: str = "default") -> str:
     value = re.sub(r"[^A-Za-z0-9_.-]+", "-", value.strip()).strip("-.")
     return value or fallback
@@ -144,6 +153,10 @@ class ImageHandle:
     def status(self) -> dict[str, Any]:
         self._open()
         data = self.manager.status(self.image_id)
+        if data is None:
+            raise StaleImageHandle(
+                f"image {self.image_id!r} is gone; reacquire explicitly"
+            )
         self.manager.assert_compatible(self, data)
         current = self.manager.epoch(data)
         if current != self.epoch:
@@ -506,6 +519,89 @@ class NamedImageManager:
                 "grants_access": link.get("grants_access"),
             })
         return handle
+
+    def reattach(
+        self,
+        handle: ImageHandle,
+        *,
+        accept_state_loss: bool = False,
+    ) -> tuple[ImageHandle, dict[str, Any]]:
+        """Explicitly re-establish one local handle against the named image.
+
+        This is a local attachment operation, never a cell replay. It first
+        checks the existing handle. If that handle is still valid at the same
+        epoch, nothing is restarted and no state is lost. If the image is gone
+        or its epoch changed, the canonical acquire path re-verifies actor,
+        context, plan/imports, and the current generation before returning a
+        new handle. A changed epoch is destructive state loss: it is reported,
+        and refused unless the caller explicitly accepts it.
+
+        The caller remains responsible for re-running source definitions or
+        restoring a checkpoint; this method never sends an image eval.
+        """
+        previous_epoch = handle.epoch
+        previous_generation = handle.generation
+        try:
+            status = handle.status()
+        except ImageMismatch:
+            raise
+        except NamedImageError:
+            status = None
+        if status is not None:
+            info = {
+                "reattached": True,
+                "same_epoch": True,
+                "state_loss": False,
+                "previous_epoch": previous_epoch,
+                "epoch": handle.epoch,
+                "previous_generation": previous_generation,
+                "generation": handle.generation,
+                "replayed": False,
+                "notice": (
+                    f"same image epoch {handle.epoch}; shared definitions are still "
+                    "present and no cell was replayed"
+                ),
+            }
+            return handle, info
+
+        fresh = self.acquire(
+            handle.name,
+            handle.spore,
+            policy=handle.policy,
+            create=True,
+        )
+        same_epoch = fresh.epoch == previous_epoch
+        info = {
+            "reattached": True,
+            "same_epoch": same_epoch,
+            "state_loss": not same_epoch,
+            "previous_epoch": previous_epoch,
+            "epoch": fresh.epoch,
+            "previous_generation": previous_generation,
+            "generation": fresh.generation,
+            "replayed": False,
+        }
+        if not same_epoch and not accept_state_loss:
+            fresh.close()
+            raise ImageStateLoss(
+                f"image {handle.name!r} restarted: epoch changed from "
+                f"{previous_epoch} to {fresh.epoch}. Previous definitions were not "
+                "replayed. Re-run them explicitly, restore a checkpoint, or repeat "
+                "(loam/image reattach :accept-state-loss) to attach anyway."
+            )
+        if same_epoch:
+            info["notice"] = (
+                f"reconnected to the same image epoch {fresh.epoch}; shared "
+                "definitions are still present and no cell was replayed"
+            )
+        else:
+            info["notice"] = (
+                f"image epoch changed from {previous_epoch} to {fresh.epoch}; "
+                "previous definitions were not replayed. Re-run definitions or "
+                "restore a checkpoint explicitly."
+            )
+        handle.close()
+        return fresh, info
 
     def _start_and_handle(
         self,

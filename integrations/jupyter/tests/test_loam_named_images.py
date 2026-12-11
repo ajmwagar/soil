@@ -72,6 +72,8 @@ def fake_loamd(tmp):
                 emit({"ok": False, "error": "unknown image %r" % image_id})
             if actor != "avery@fpl.dev":
                 emit({"ok": False, "error": 'image repl is not authorized for actor "%s"' % actor})
+            state.setdefault("evals", []).append({"image": image_id, "source": source})
+            state_path.write_text(json.dumps(state))
             expect = None
             if "--expect" in args:
                 expect = int(args[args.index("--expect") + 1])
@@ -165,6 +167,48 @@ class NamedImageTest(unittest.TestCase):
             h.status()
         with self.assertRaises(named.StaleImageHandle):
             new.reset(old, grant="owner-proof", confirm=True)
+
+    def test_reattach_same_epoch_is_local_and_never_replays(self):
+        h = self.manager().acquire("proof/state", str(self.spore))
+        self.assertTrue(h.evaluate("(defun live/value () 41)").ok)
+        before = json.loads(self.state.read_text())
+        same, info = self.manager().reattach(h)
+        after = json.loads(self.state.read_text())
+        self.assertIs(same, h)
+        self.assertTrue(info["same_epoch"])
+        self.assertFalse(info["state_loss"])
+        self.assertFalse(info["replayed"])
+        self.assertEqual(info["previous_epoch"], info["epoch"])
+        self.assertIn("no cell was replayed", info["notice"])
+        # Reattach is attachment only: no eval and no new image start.
+        self.assertEqual(before.get("evals"), after.get("evals"))
+        self.assertEqual(before["images"], after["images"])
+
+    def test_reattach_changed_epoch_requires_explicit_state_loss(self):
+        h = self.manager().acquire("proof/state", str(self.spore))
+        self.assertTrue(h.evaluate("(defun lost/value () 9)").ok)
+        before = json.loads(self.state.read_text())["evals"]
+        old_epoch = h.epoch
+        self.manager().stop(h.image_id)
+        with self.assertRaises(named.ImageStateLoss) as refused:
+            self.manager().reattach(h)
+        self.assertIn(old_epoch, str(refused.exception))
+        self.assertIn("not replayed", str(refused.exception))
+        # The refusal started a fresh image but did not replay the old source.
+        self.assertEqual(json.loads(self.state.read_text())["evals"], before)
+        fresh, info = self.manager().reattach(h, accept_state_loss=True)
+        self.assertNotEqual(fresh.epoch, old_epoch)
+        self.assertFalse(info["same_epoch"])
+        self.assertTrue(info["state_loss"])
+        self.assertFalse(info["replayed"])
+        self.assertIn("not replayed", info["notice"])
+        self.assertEqual(json.loads(self.state.read_text())["evals"], before)
+        with self.assertRaises(named.StaleImageHandle):
+            h.status()
+
+    def test_reattach_initial_attach_does_not_claim_state_loss(self):
+        h = self.manager().acquire("proof/state", str(self.spore))
+        self.assertFalse(h.evaluate("(defun kept/value () 5)").ok is False)
 
     def test_negative_acl_is_typed(self):
         self.manager().acquire("proof/state", str(self.spore))

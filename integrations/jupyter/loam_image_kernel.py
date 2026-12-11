@@ -64,6 +64,9 @@ METRICS_FILE = os.environ.get("LOAM_IMAGE_METRICS_FILE", "")
 MUTATION_RE = re.compile(
     r"^\s*\((patch|clear|activate|rollback|rollback-artifact|replace)\b"
     r"|^\s*\(loam/image\s+(load|restore|reset)\b")
+REATTACH_RE = re.compile(
+    r"^\s*\(loam/image\s+reattach(?:\s+(:accept-state-loss|:confirm-state-loss))?\s*\)\s*$"
+)
 
 
 @dataclass
@@ -262,6 +265,51 @@ def _record_metric(result, image_id, source, started):
         pass
 
 
+def reattach_named_image(accept_state_loss=False):
+    """Explicitly reattach the configured named image without replaying a cell.
+
+    Returns ``(handle, info)``. When there is no previous handle in this kernel
+    this is a first attach, not a state-loss claim. The canonical manager
+    re-checks actor/context/imports/generation; the old source definitions are
+    never sent again.
+    """
+    global NAMED_HANDLE, NAMED_MANAGER
+    previous = NAMED_HANDLE
+    if previous is None:
+        handle = ensure_named_image()
+        if handle is None:
+            raise NamedImageError("this kernel is not configured for a named image")
+        info = {
+            "reattached": True,
+            "same_epoch": None,
+            "state_loss": False,
+            "previous_epoch": None,
+            "epoch": handle.epoch,
+            "previous_generation": None,
+            "generation": handle.generation,
+            "replayed": False,
+            "notice": (
+                f"attached to image epoch {handle.epoch}; there was no previous "
+                "handle in this kernel, so no state-loss claim is made and no "
+                "cell was replayed"
+            ),
+        }
+    else:
+        handle, info = previous.manager.reattach(
+            previous, accept_state_loss=accept_state_loss
+        )
+    NAMED_HANDLE = handle
+    NAMED_MANAGER = handle.manager
+    status = handle.status()
+    data = dict(info)
+    data.update({
+        "image": handle.image_id,
+        "name": handle.name,
+        "status": status,
+    })
+    return handle, data
+
+
 def execute_image(source, image_id=None, actor=None, socket=None, loamd=None,
                   allow_mutation=None, timeout=20, expected_generation=None):
     """Run one closed image-REPL cell through the existing loamd runtime.
@@ -382,15 +430,14 @@ class LoamImageKernel(Kernel):
             global NAMED_HANDLE
             control = code.strip()
             active_handle = NAMED_HANDLE
+            reattach = REATTACH_RE.match(control)
             if control == "(loam/image detach)" and NAMED_HANDLE is not None:
                 result = ImageResult(True, data=NAMED_HANDLE.detach())
                 NAMED_HANDLE = None
-            elif control == "(loam/image reattach)":
-                if NAMED_HANDLE is not None:
-                    NAMED_HANDLE.close()
-                NAMED_HANDLE = None
-                active_handle = ensure_named_image()
-                result = ImageResult(True, data=active_handle.status())
+            elif reattach:
+                accept = reattach.group(1) in (":accept-state-loss", ":confirm-state-loss")
+                active_handle, data = reattach_named_image(accept_state_loss=accept)
+                result = ImageResult(True, data=data)
             else:
                 active_handle = ensure_named_image()
                 if active_handle is not None:
@@ -408,7 +455,13 @@ class LoamImageKernel(Kernel):
                 else:
                     result = execute_image(code)
         except Exception as error:
-            name = "LoamImageStale" if "stale" in type(error).__name__.lower() else "LoamImageError"
+            kind = type(error).__name__.lower()
+            if "stateloss" in kind:
+                name = "LoamImageStateLoss"
+            elif "stale" in kind:
+                name = "LoamImageStale"
+            else:
+                name = "LoamImageError"
             return self._fail(name, str(error), silent)
         if not result.ok:
             if result.kind in {"runtime-lost", "runtime-exit"} and NAMED_HANDLE is not None:

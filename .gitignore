@@ -3,3 +3,6 @@ site/examples-code.soil
 dist/
 .DS_Store
 site/lisp-code.soil
+.scratch/
+__pycache__/
+*.pyc
