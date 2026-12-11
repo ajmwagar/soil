@@ -63,7 +63,7 @@ checks passed (`MU-ZOOM-1211.md`).
 
 ## Visual pass
 
-Fresh before/after screenshots for every actual notebook, blocked/unavailable/template labels, and the Mu waveform/theme checks are in `JOURNALS-VISUAL-1211.md` and the VFS manifest `artifacts/transcripts/journals-visual-1211/v2/attachments.json`.
+Fresh before/after screenshots for every actual notebook, blocked/unavailable/template labels, and the Mu waveform/theme checks are in `JOURNALS-VISUAL-1211.md` and the VFS manifest `artifacts/transcripts/journals-visual-1211/v3/attachments.json`.
 
 ## Static gate
 

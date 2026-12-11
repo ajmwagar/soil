@@ -11,7 +11,7 @@
       "id": "after_MuGallery_light",
       "kind": "image",
       "media_type": "image/png",
-      "path": "artifacts/transcripts/journals-visual-1211/v2/after-MuGallery-light.png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuGallery-light.png",
       "provenance": "authenticated JupyterLab light theme",
       "sha256": "19b7bebbbc3c78cb682633c145668a8e80fd358d4de8a4b50c619332fe794ef8",
       "size": 143217
@@ -26,7 +26,7 @@
       "id": "after_MuZoomStandalone_dark",
       "kind": "image",
       "media_type": "image/png",
-      "path": "artifacts/transcripts/journals-visual-1211/v2/after-MuZoomStandalone-dark.png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuZoomStandalone-dark.png",
       "provenance": "standalone Jupyter /files page, dark color scheme",
       "sha256": "40a73240290201744e354a80e0868e9ed9caf1e3d3433b186a57be93e7cfebe8",
       "size": 67084
@@ -41,15 +41,15 @@
       "id": "after_MuZoomStandalone_light",
       "kind": "image",
       "media_type": "image/png",
-      "path": "artifacts/transcripts/journals-visual-1211/v2/after-MuZoomStandalone-light.png",
+      "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuZoomStandalone-light.png",
       "provenance": "standalone Jupyter /files page, light color scheme",
       "sha256": "c6add4ce5af6966f71e69df249673b67ee5c9f96a205668d9211da239915f121",
       "size": 65299
     }
   ],
   "manifest": {
-    "content_id": "blake3:021490187df997ac1391cdee40413361b29e2fdda883e55f6fd986f38cac730f",
-    "path": "artifacts/transcripts/journals-visual-1211/v2/attachments.json"
+    "content_id": "blake3:af1e653689ed434c0988bf27d10ff64482e20ffe8b7a7cc57d7e07885319a2a5",
+    "path": "artifacts/transcripts/journals-visual-1211/v3/attachments.json"
   },
   "notebooks": [
     {
@@ -63,7 +63,7 @@
         "id": "after_GettingStarted",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-GettingStarted.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-GettingStarted.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "969002fa4279a01ac5835695d4fd0bda92f1ade03908af1ef6f8dc0af05382ea",
         "size": 161584
@@ -78,7 +78,7 @@
         "id": "before_GettingStarted",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-GettingStarted.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-GettingStarted.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "8f6cbad5666d6b7381878a026d5668cab78903c6359b939d1c3929e8775ec985",
         "size": 173368
@@ -98,7 +98,7 @@
         "id": "after_Core",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-Core.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-Core.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "cbcaa8c8f35c0fefde6ae2b4e78c5c1af54093a203ab969ffdbe9187c3682db8",
         "size": 97643
@@ -113,7 +113,7 @@
         "id": "before_Core",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-Core.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-Core.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "6194e0230575d1e4dc60ab83d2beb78451658f308d875eb3921a76cc8930badd",
         "size": 92847
@@ -133,7 +133,7 @@
         "id": "after_Present",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-Present.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-Present.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "bd4903d6897beba5767ace6141c075aa2b8698ff597fe30b414028f1b86b8f0a",
         "size": 175687
@@ -148,7 +148,7 @@
         "id": "before_Present",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-Present.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-Present.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "c4e77316899096f3c66b76a7fc0eab809f8f81f6acde66cbc307195b57fbbfe5",
         "size": 191623
@@ -168,7 +168,7 @@
         "id": "after_Signal",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-Signal.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-Signal.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "38249e0f59d1b52efbc30e3179d02e870a3851f5e265db4fd7e9d30549b00166",
         "size": 137859
@@ -183,7 +183,7 @@
         "id": "before_Signal",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-Signal.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-Signal.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "390eb4e3c5f03e7d7bc276887c28deaae81faa6241329cc28bdc81c05169881d",
         "size": 132868
@@ -195,7 +195,7 @@
     {
       "after": {
         "caption": "After: FplScrum deployed view",
-        "content_id": "blake3:1d2a8fd5a19a291a3043fa7b6099d90debbba1068910aa65999d6d041a49c144",
+        "content_id": "blake3:adda44b8d7135bd85f780ff32a38c0f7feb02e6088ce210965cbc2a4e0b55ade",
         "dimensions": {
           "height": 1100,
           "width": 1440
@@ -203,10 +203,10 @@
         "id": "after_FplScrum",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-FplScrum.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-FplScrum.png",
         "provenance": "authenticated JupyterLab after visual pass",
-        "sha256": "09ab3a68db3ebd0c21a7dc15b4832826b7fca106b0c34f5e030b1b7ea437cfae",
-        "size": 154073
+        "sha256": "49850f0df8a4431ea5b907be53387137bcd246e66a330c23007d9f772b8371e9",
+        "size": 146727
       },
       "before": {
         "caption": "Before: FplScrum deployed view",
@@ -218,7 +218,7 @@
         "id": "before_FplScrum",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-FplScrum.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-FplScrum.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "af364fdd5401ca8e444743eeef4100bd44f8179939fafbeb4cce911826fc81a4",
         "size": 175790
@@ -238,7 +238,7 @@
         "id": "after_RecordsReadonly",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-RecordsReadonly.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-RecordsReadonly.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "09b3b0a280a821c1488b7cf0e7ee3d0eb9128d427b6a9d01d2e3733eac5db08b",
         "size": 149930
@@ -253,7 +253,7 @@
         "id": "before_RecordsReadonly",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-RecordsReadonly.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-RecordsReadonly.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "96e8411f1f1669e33fcf77f88e5c2c40cb0fda3d085aa09a33b4467df751155d",
         "size": 170891
@@ -265,7 +265,7 @@
     {
       "after": {
         "caption": "After: LiveImage deployed view",
-        "content_id": "blake3:5b2842fc0d5bde5b3c0754d2bdabfa1bd58ea96f282bcf88cb2b0756d846ea69",
+        "content_id": "blake3:57a58988dba8e4f127c7c783b45202410a4a072cfe15dffdf73779ec9f748723",
         "dimensions": {
           "height": 1100,
           "width": 1440
@@ -273,10 +273,10 @@
         "id": "after_LiveImage",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-LiveImage.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-LiveImage.png",
         "provenance": "authenticated JupyterLab after visual pass",
-        "sha256": "4eca772e22d02e143967576f05f62a2ca8b9dbf8d70cfd0b60ccef45f61fe13b",
-        "size": 129365
+        "sha256": "444e98e4c256a742245e71cd75d9dd3c843b525075f01b751addbc1949baec7c",
+        "size": 130764
       },
       "before": {
         "caption": "Before: LiveImage deployed view",
@@ -288,7 +288,7 @@
         "id": "before_LiveImage",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-LiveImage.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-LiveImage.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "7f65c2e606bf0d4ae3d6aad85626801ea1ac67865ed99270dedae0f83882a45d",
         "size": 167000
@@ -308,7 +308,7 @@
         "id": "after_LoamSession",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-LoamSession.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-LoamSession.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "d0efe8e882b37b05f42d91caf091afe5e11614b7a89554246534c4a16992849a",
         "size": 181579
@@ -323,7 +323,7 @@
         "id": "before_LoamSession",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-LoamSession.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-LoamSession.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "411ef11d54eb580c76117144160b0f240de1f2f2386bdd7ff71e12d53a5cb9b9",
         "size": 191919
@@ -343,7 +343,7 @@
         "id": "after_MuPreview",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-MuPreview.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuPreview.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "a91e8c0385c0b0c0e37a23a4d903d2e32e6cae23d641b2d4e795fd68e6d61fef",
         "size": 117267
@@ -358,7 +358,7 @@
         "id": "before_MuPreview",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-MuPreview.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-MuPreview.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "3ded20f316fc27e662c15ed495bb6a40cb8cdfc7f7814caabe346406413dc584",
         "size": 167867
@@ -378,7 +378,7 @@
         "id": "after_MuGallery",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-MuGallery.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-MuGallery.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "123d571ae1de6940416347fdc64349eb74f9e5a6e2f6cc909d27707e4d8c1a21",
         "size": 155712
@@ -393,7 +393,7 @@
         "id": "before_MuGallery",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-MuGallery.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-MuGallery.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "77b02ccff366a645409a876ac0aa09faec4289292082b30c41582c92ef13f3b5",
         "size": 152646
@@ -405,7 +405,7 @@
     {
       "after": {
         "caption": "After: Showcase deployed view",
-        "content_id": "blake3:60ea8646f41f4126cd46ee4c3c9116fe09422fdba4dea861c5c6490fec3c81d1",
+        "content_id": "blake3:f20e26205dcdd1c6219c81ab5671c4c517ca6f74c15d6f25b5c184593298d3dd",
         "dimensions": {
           "height": 1100,
           "width": 1440
@@ -413,10 +413,10 @@
         "id": "after_Showcase",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-Showcase.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-Showcase.png",
         "provenance": "authenticated JupyterLab after visual pass",
-        "sha256": "9269b8eed7fd426d3699da383c1d0e7ecced6b33d1754b96d1e7a97cc79648fd",
-        "size": 210509
+        "sha256": "f3ee4f59827bf05acf6f5ac45c34384701eb1ded0461b0ff8ac461b9f65a71b8",
+        "size": 205890
       },
       "before": {
         "caption": "Before: Showcase deployed view",
@@ -428,7 +428,7 @@
         "id": "before_Showcase",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-Showcase.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-Showcase.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "a8843d4056838234ff9b6778c15935772f5a20784f8892f619fff6433f0e4cf6",
         "size": 179957
@@ -448,7 +448,7 @@
         "id": "after_SalesPipeline",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-SalesPipeline.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-SalesPipeline.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "8c27f7403aedef37a3535e5e7ec471d7d2fc5d12c7a1b8ca1766e9478afdae2f",
         "size": 174195
@@ -463,7 +463,7 @@
         "id": "before_SalesPipeline",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-SalesPipeline.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-SalesPipeline.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "8702a24a7bf5e914df6dcb29495a0964af0bbbb055b09527e7930f20cad9193d",
         "size": 193748
@@ -483,7 +483,7 @@
         "id": "after_WorktreeImage",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-WorktreeImage.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-WorktreeImage.png",
         "provenance": "authenticated JupyterLab after visual pass",
         "sha256": "75b421f501d81f8a5049bcae1140cfbb1a1bfbc2fcb361091d3bd45362b01458",
         "size": 124857
@@ -498,7 +498,7 @@
         "id": "before_WorktreeImage",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-WorktreeImage.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-WorktreeImage.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "00455c6340bf29ebb6faf8c0f337905fe5f19c200b2caeec0be5b1a076e4849a",
         "size": 182168
@@ -510,7 +510,7 @@
     {
       "after": {
         "caption": "After: Workbench deployed view",
-        "content_id": "blake3:3c42ec3ab6aea011540d1471fb2ee3af0a4b88cdbdceabaa9c48cd2ea0619571",
+        "content_id": "blake3:d0888cc25065f98d62e2363dadf9c1f0508060d3d9e48eb09d2fcdc6aca57d26",
         "dimensions": {
           "height": 1100,
           "width": 1440
@@ -518,10 +518,10 @@
         "id": "after_Workbench",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-Workbench.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-Workbench.png",
         "provenance": "authenticated JupyterLab after visual pass",
-        "sha256": "5bc96ace5c804a996f2e64c444529f2129bb22e02c263931ccd1b62a11eb0073",
-        "size": 164638
+        "sha256": "ce88441758468c9c9b7c078bafad534561fedbe56e159010d34c650f1f69682b",
+        "size": 171772
       },
       "before": {
         "caption": "Before: Workbench deployed view",
@@ -533,7 +533,7 @@
         "id": "before_Workbench",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/before-Workbench.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/before-Workbench.png",
         "provenance": "authenticated JupyterLab before visual pass",
         "sha256": "749ea13b6b4231c4ae951718112673edb839ad3bef1e20fc6453fe49139be1b0",
         "size": 211734
@@ -553,7 +553,7 @@
         "id": "after_ContactGraph_template",
         "kind": "image",
         "media_type": "image/png",
-        "path": "artifacts/transcripts/journals-visual-1211/v2/after-ContactGraph-template.png",
+        "path": "artifacts/transcripts/journals-visual-1211/v3/after-ContactGraph-template.png",
         "provenance": "temporary authenticated JupyterLab file preview",
         "sha256": "e03e0b121fc08c061de11d6dc03e149f63af25c2822ab03cf4ed78d820584d9f",
         "size": 185983

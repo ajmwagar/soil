@@ -190,7 +190,12 @@ def build_report(config, result):
             close = row["closed_ts"]
             if not isinstance(close, (int, float)) or close > cutoff:
                 open_count += 1
-        days.append({"date": current.isoformat(), "open": open_count, "created": created})
+        closed_today = 0
+        for row in rows:
+            close = row["closed_ts"]
+            if isinstance(close, (int, float)) and dt.datetime.fromtimestamp(close, config["tz"]).date() == current:
+                closed_today += 1
+        days.append({"date": current.isoformat(), "open": open_count, "created": created, "completed": closed_today})
         current += dt.timedelta(days=1)
     scope = [row["id"] for row in rows if isinstance(row["created_ts"], (int, float))
              and config["start"] <= dt.datetime.fromtimestamp(row["created_ts"], config["tz"]).date() <= config["as_of"]]
@@ -270,14 +275,56 @@ def render(report):
                left, top - 4, left + plot_w, height - 24,
                html.escape(report["as_of"]),
            )
-    png_b64 = ""
-    try:
-        rendered = subprocess.run(["rsvg-convert", "-f", "png"], input=svg.encode("utf-8"),
-                                  capture_output=True, timeout=12)
-        if rendered.returncode == 0 and rendered.stdout:
-            png_b64 = base64.b64encode(rendered.stdout).decode("ascii")
-    except Exception:
-        png_b64 = ""
+    max_completed = max((d.get("completed", 0) for d in days), default=1) or 1
+    tp_top = max_completed * 1.08
+    tp_points = []
+    for i, day in enumerate(days):
+        x = left + plot_w * (i / max(1, len(days) - 1))
+        y = top + plot_h * (1 - day.get("completed", 0) / tp_top)
+        tp_points.append((x, y))
+    tp_poly = " ".join("%.1f,%.1f" % point for point in tp_points)
+    tp_area = ""
+    if tp_points:
+        tp_area = "%.1f,%.1f %s %.1f,%.1f" % (left, top + plot_h, tp_poly, left + plot_w, top + plot_h)
+    tp_grid = []
+    for step in range(5):
+        value = tp_top * step / 4
+        y = top + plot_h * (1 - value / tp_top)
+        tp_grid.append('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" stroke="#e7e7ec" stroke-dasharray="2 5"/>' % (left, y, left + plot_w, y))
+        tp_grid.append('<text x="%d" y="%.1f" text-anchor="end" font-size="10.5" fill="#6b7280">%d</text>' % (left - 8, y + 3.5, round(value)))
+    tp_ticks = []
+    if days:
+        for idx in sorted({0, len(days)//5, 2*len(days)//5, 3*len(days)//5, 4*len(days)//5, len(days)-1}):
+            day = days[idx]
+            x = left + plot_w * (idx / max(1, len(days) - 1))
+            label = day["date"][5:]
+            tp_ticks.append('<line x1="%.1f" y1="%d" x2="%.1f" y2="%d" stroke="#c9c9d1"/>' % (x, top + plot_h, x, top + plot_h + 4))
+            tp_ticks.append('<text x="%.1f" y="%d" text-anchor="middle" font-size="10.5" fill="#6b7280">%s</text>' % (x, height - 10, html.escape(label)))
+    svg_tp = ('<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="%s daily completed issues" viewBox="0 0 %d %d" width="%d" height="%d">'
+           '<rect width="%d" height="%d" fill="#ffffff"/>'
+           '<g>%s%s</g><polygon points="%s" fill="#059669" opacity=".10"/>'
+           '<polyline points="%s" fill="none" stroke="#059669" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'
+           '<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#c9c9d1"/>'
+           '<line x1="%d" y1="%d" x2="%d" y2="%d" stroke="#c9c9d1"/>'
+           '<text x="%d" y="%d" font-size="10.5" fill="#6b7280">completed / day</text>'
+           '<text x="%d" y="%d" text-anchor="end" font-size="10.5" fill="#6b7280">%s</text>'
+           '</svg>') % (
+               html.escape(report["project"]), width, height, width, height, width, height,
+               "".join(tp_grid), "".join(tp_ticks), tp_area, tp_poly,
+               left, top + plot_h, left + plot_w, top + plot_h,
+               left, top, left, top + plot_h,
+               left, top - 4, left + plot_w, height - 24,
+               html.escape(report["as_of"]),
+           )
+    pngs = []
+    for svg_text in (svg, svg_tp):
+        try:
+            rendered = subprocess.run(["rsvg-convert", "-f", "png"], input=svg_text.encode("utf-8"),
+                                      capture_output=True, timeout=12)
+            if rendered.returncode == 0 and rendered.stdout:
+                pngs.append(base64.b64encode(rendered.stdout).decode("ascii"))
+        except Exception:
+            pass
     grouped = report.get("grouped") or {}
     group_rows = "".join('<tr><td>%s</td><td style="text-align:right">%d</td></tr>' % (html.escape(str(k)), v) for k, v in sorted(grouped.items(), key=lambda item: (-item[1], str(item[0]))))
     config_rows = "".join('<tr><td>%s</td><td><code>%s</code></td></tr>' % (html.escape(k), html.escape(str(v))) for k, v in (
@@ -315,7 +362,7 @@ def render(report):
         report["project"], counts["issues"], counts["open_at_as_of"], counts["scope_added_in_window"],
         counts["completed_in_window"], counts["reopened_current_state"], counts["missing_created_event"],
         report["as_of"], report["run_id"])
-    return html_text, summary, png_b64
+    return html_text, summary, pngs
 
 
 class ScrumKernel(Kernel):
@@ -340,7 +387,7 @@ class ScrumKernel(Kernel):
             report = build_report(config, raw)
             report["source_sha256"] = hashlib.sha256(source.encode()).hexdigest()
             report["source_revision"] = report["run_id"]
-            html_report, summary, png_b64 = render(report)
+            html_report, summary, pngs = render(report)
             metadata = {"scrum": {"run_id": report["run_id"],
                                   "source_sha256": report["source_sha256"],
                                   "input_revision": report["input_revision"]}}
@@ -348,7 +395,7 @@ class ScrumKernel(Kernel):
                 self.send_response(self.iopub_socket, "display_data", {
                     "data": {"text/html": html_report}, "metadata": metadata,
                 })
-                if png_b64:
+                for png_b64 in pngs:
                     self.send_response(self.iopub_socket, "display_data", {
                         "data": {"image/png": png_b64}, "metadata": metadata,
                     })

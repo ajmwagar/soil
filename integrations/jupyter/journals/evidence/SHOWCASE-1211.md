@@ -61,7 +61,7 @@ zoom, preserved page scroll, hover snapping and visible-window exports.
 
 ## Visual pass
 
-Every actual workbench notebook has fresh before/after screenshots in `JOURNALS-VISUAL-1211.md`; the Mu numerical waveform and host-theme checks are in `mu-waveform-1211.json`. The VFS manifest is `artifacts/transcripts/journals-visual-1211/v2/attachments.json`.
+Every actual workbench notebook has fresh before/after screenshots in `JOURNALS-VISUAL-1211.md`; the Mu numerical waveform and host-theme checks are in `mu-waveform-1211.json`. The VFS manifest is `artifacts/transcripts/journals-visual-1211/v3/attachments.json`.
 
 ## Qualification
 

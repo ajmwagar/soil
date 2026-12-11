@@ -18,6 +18,7 @@
       "workbench/SalesPipeline.ipynb",
       "workbench/Showcase.ipynb",
       "workbench/Signal.ipynb",
+      "workbench/SignalLab.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
@@ -31,6 +32,7 @@
       "Getting Started/LiveImage.ipynb": "workbench/LiveImage.ipynb",
       "Getting Started/Present.ipynb": "workbench/Present.ipynb",
       "Getting Started/Showcase.ipynb": "workbench/Showcase.ipynb",
+      "Getting Started/SignalLab.ipynb": "workbench/SignalLab.ipynb",
       "Getting Started/Start Here.ipynb": "workbench/GettingStarted.ipynb",
       "Getting Started/Workbench.ipynb": "workbench/Workbench.ipynb",
       "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
@@ -86,7 +88,7 @@
         "workbench-index"
       ],
       "executed": "workbench/Workbench.ipynb",
-      "executed_sha256": "1dba6af8b195f1a1d3d5cdea2cab4abec3d034512273aa06f672a65691916fff",
+      "executed_sha256": "38bdfcb7e782dfc4d77cbb23f2083af40caafe9593542f9e1c83a868b2a6d62d",
       "id": "Workbench",
       "kind": "landing-index",
       "quality": {
@@ -104,7 +106,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Workbench.ipynb",
-      "source_sha256": "1dba6af8b195f1a1d3d5cdea2cab4abec3d034512273aa06f672a65691916fff",
+      "source_sha256": "66bcf05eed743416a2f5bb7353c4884282cdd5d66ffe57ba71716e4243190406",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Workbench.ipynb",
       "verified": {
         "code_cells": 0,
@@ -125,7 +127,7 @@
         "showcase-boundaries"
       ],
       "executed": "workbench/Showcase.ipynb",
-      "executed_sha256": "11df62f3739992f55b4f1de67b9369ef77ed561453b32a376b509b4cc251eb6e",
+      "executed_sha256": "0210e56386ca5aca24c27a05590269b0a03df462102212f346d13a12e36e3378",
       "id": "Showcase",
       "kind": "live-soil-showcase-index",
       "quality": {
@@ -151,7 +153,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/Showcase.ipynb",
-      "source_sha256": "9973e4e450e9e850f3e42248c13b8354ccf7e9fa0e8b727fb32ae037c7f88a42",
+      "source_sha256": "0dd3cd0c5edce6f57b4e26253d466397402a8469c3ab7b66b0f7858ff3b7f66f",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb",
       "verified": {
         "code_cells": 4,
@@ -283,6 +285,53 @@
         "distinct_outputs": true,
         "scale_1_svg_sha256": "833031d26346511c506b073db764b31a7559e886b0df1632b6a931455d8ab6f5",
         "scale_2_svg_sha256": "c409f98ddf2e82617a1bbaa843758bca62ae7bb19f65dd31e6dcb2a6d33c1b20",
+        "status": "ok"
+      }
+    },
+    {
+      "cell_ids": [
+        "signallab-intro",
+        "signallab-dsp",
+        "signallab-mix-intro",
+        "signallab-table",
+        "signallab-scope",
+        "signallab-spectrum",
+        "signallab-audio",
+        "signallab-limits"
+      ],
+      "executed": "workbench/SignalLab.ipynb",
+      "executed_sha256": "0ec6ab8b269b81226fe651fdce2e36ddc36067ca3632dc542f9ae842a0355758",
+      "id": "SignalLab",
+      "kind": "native-signal-lab",
+      "quality": {
+        "data": "native Soil 500 Hz sine + 1 kHz square mix; bounded 64-point FFT; generated 8 kHz WAV",
+        "evidence": [
+          "evidence/journals-visual-1211.json",
+          "evidence/mu-waveform-1211.json",
+          "evidence/DEMOS-1211.md",
+          "evidence/journals-demos-1211-attachments.json",
+          "evidence/journals-qualification-demos-1211.json"
+        ],
+        "outputs": [
+          "text/html table",
+          "image/svg+xml scope",
+          "image/svg+xml spectrum",
+          "audio/wav"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel",
+          "existing audio/presentation helpers"
+        ],
+        "purpose": "Native Soil signal lab with mixing, bounded FFT spectrum and playable generated audio.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "flagship-demo"
+      },
+      "source": "integrations/jupyter/journals/SignalLab.ipynb",
+      "source_sha256": "6d33b18c39c8bd62c4b180a3e1911e36864dd3928585cb58513333faadece18d",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
+      "verified": {
+        "code_cells": 5,
         "status": "ok"
       }
     },
@@ -474,7 +523,7 @@
         "live-proof"
       ],
       "executed": "workbench/LiveImage.ipynb",
-      "executed_sha256": "61260e14d8ceb6e0f4b72e58964ab7e837e5b43ddf0e17375d6966ea5cd0afa6",
+      "executed_sha256": "ed9a60e2368b5481c73bc30f31cce5a698eb80ee3c1472ee3f79094eaf2d91d1",
       "id": "LiveImage",
       "image": {
         "actor": "avery@fpl.dev",
@@ -592,7 +641,7 @@
         "scrum-clear"
       ],
       "executed": "workbench/FplScrum.ipynb",
-      "executed_sha256": "48ed2340a8ed82aa958298d338ac1ad1bbf68a4148e062412f11077a108278a7",
+      "executed_sha256": "816b8c573a53e3ddc7606e0b0b09607f9a6dd37ebd19b9a1b4bbdebd25eb2fdc",
       "id": "FplScrum",
       "image": {
         "context": "journals-scrum",
@@ -617,10 +666,15 @@
         "evidence": [
           "evidence/journals-qualification-1210.json",
           "evidence/fpl-scrum.png",
-          "evidence/journals-visual-1211.json"
+          "evidence/journals-visual-1211.json",
+          "evidence/DEMOS-1211.md",
+          "evidence/journals-demos-1211-attachments.json",
+          "evidence/journals-qualification-demos-1211.json"
         ],
         "outputs": [
-          "text/html KPI cards + daily chart",
+          "text/html KPI cards + grouped table",
+          "image/png daily open issues",
+          "image/png daily completed throughput",
           "collapsed config/provenance/raw JSON",
           "text/plain summary"
         ],
@@ -635,7 +689,7 @@
       },
       "receipt": "/home/ajmwagar/artifacts/soil-scrum-1209-receipt.json",
       "source": "integrations/jupyter/journals/FplScrum.ipynb",
-      "source_sha256": "42a8bb291f80730259677c31d91bf8d6823403379c3679801336196eb8779d36",
+      "source_sha256": "50fceb9b0e6a9b1f7389b8adb80001f31d1845efbb87e489d736af821f1d38dc",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/FplScrum.ipynb",
       "verified": {
         "clear_control": true,

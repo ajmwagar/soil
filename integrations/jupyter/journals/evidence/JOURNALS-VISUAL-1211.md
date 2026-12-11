@@ -2,8 +2,8 @@
 
 Every actual Getting Started/Workbench notebook was captured before and after the quality pass on the authenticated JupyterLab surface. Blocked, unavailable and source-only cases are labeled; they are not claimed as passes.
 
-VFS manifest: `artifacts/transcripts/journals-visual-1211/v2/attachments.json`  
-Manifest CID: `blake3:021490187df997ac1391cdee40413361b29e2fdda883e55f6fd986f38cac730f`
+VFS manifest: `artifacts/transcripts/journals-visual-1211/v3/attachments.json`  
+Manifest CID: `blake3:af1e653689ed434c0988bf27d10ff64482e20ffe8b7a7cc57d7e07885319a2a5`
 
 | Notebook | Before | After | Status | Visual note |
 |---|---|---|---|---|
@@ -61,7 +61,9 @@ Source: `evidence/mu-waveform-1211.json` (actual spec from the executed MuGaller
 ## Verification
 
 - Every listed `vfs_get` returned an MCP image block with matching content id, byte count and dimensions (32/32).
+- Full deployed-root qualification: **36 passed, 0 failed, 3 blocked, 0 invalid**.
 - Unit/browser suite: **87 tests pass, 12 environment skips**, using an alternate `TMPDIR` because `/tmp` was full.
+- LiveImage isolated named-image recovery completed after a broken-pipe child; no other image was mutated.
 - Full deployed-root static/live hash verification: **OK — 15 journals, 14 inventory notebooks, 11 landing files**.
 - Targeted kernel qualification: **7 notebooks passed, 0 failed, 0 blocked** — GettingStarted 3/3, FplScrum 2/2, RecordsReadonly 3/3, MuGallery 4/4, MuPreview 4/4, Showcase 4/4, Workbench 0 code cells.
 
