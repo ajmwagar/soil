@@ -54,7 +54,10 @@ dependency-first order. The same context is consumed by an ordinary REPL/image
 and by the Journals kernel.
 
 Git dependencies resolve only from `$TEND_CACHE/git/<sha256(url)>/<rev>`; Tend
-does not spawn a process or use the network. Missing dependencies, stale locks
-and source digest mismatches are typed errors. See
+does not spawn a process or use the network. Missing dependencies, stale locks,
+missing root digests, git provenance mismatches and source digest mismatches are
+typed errors. The lock records every transitive package and every root member,
+and source digests use the host-free `sha256-bytes` builtin with a portable
+pure-Soil fallback. See
 [`docs/tend-package-context.md`](../../docs/tend-package-context.md) for the
-schema, ownership boundary and current pure-Soil digest performance limit.
+schema and ownership boundary.

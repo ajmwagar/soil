@@ -1,4 +1,4 @@
-# presentation Tend package — v0.2.0
+# presentation Tend package — v0.3.0
 
 `lib/presentation.soil` is a reusable, host-free Soil library over the existing
 `tools/devex/presentation.soil` typed `repl-result` protocol. It is ordinary
@@ -13,10 +13,10 @@ Soil source, not a Spore and not a parallel package registry.
   (version 1)
   (members "presentation.soil")
   (dependency presentation-lower
-    (path "../../tools/devex"))
+    (path "../tools/devex"))
   (test "presentation"
     (include "tests/presentation.soil")
-    (prelude "../../core/prelude.soil")
+    (prelude "../core/prelude.soil")
     (bindings)))
 ```
 
@@ -32,7 +32,7 @@ substitution or notebook-only wrappers. `in-package "p"` also resolves to the
 canonical `presentation` package. This is the only alias syntax used; no
 `:only` or invented import grammar exists.
 
-Package version is recorded in `lib/VERSION` (`0.2.0`). Machine-readable API
+Package version is recorded in `lib/VERSION` (`0.3.0`). Machine-readable API
 docs and schema are `lib/presentation.api.json` and
 `lib/presentation.api.schema.json`; both are source-adjacent and discoverable by
 an authorized `soil:index`/package reader. There is no Tend `docs` field in the

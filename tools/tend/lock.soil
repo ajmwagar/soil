@@ -10,12 +10,58 @@
 (defun tend/lock-ok (value) (list 'ok value))
 (defun tend/lock-err (message) (list 'err message))
 
-(defun tend/lock-join (left right)
+(defun tend/lock-split (text)
+  (tend/lock-split-chars (string-chars text) "" nil))
+
+(defun tend/lock-split-chars (chars current out)
   (cond
-    ((or (nil? left) (= left "")) right)
-    ((or (nil? right) (= right "")) left)
-    ((= left ".") right)
-    (else (str left "/" right))))
+    ((nil? chars)
+      (reverse (if (= current "") out (cons current out))))
+    ((= (first chars) "/")
+      (tend/lock-split-chars (rest chars) ""
+        (if (= current "") out (cons current out))))
+    (else
+      (tend/lock-split-chars (rest chars) (str current (first chars)) out))))
+
+(defun tend/lock-normalize-segments (segments stack)
+  (cond
+    ((nil? segments) stack)
+    ((= (first segments) ".")
+      (tend/lock-normalize-segments (rest segments) stack))
+    ((= (first segments) "..")
+      (cond
+        ((nil? stack)
+          (tend/lock-normalize-segments (rest segments) (list "..")))
+        ((= (first stack) "..")
+          (tend/lock-normalize-segments (rest segments) (cons ".." stack)))
+        (else
+          (tend/lock-normalize-segments (rest segments) (rest stack)))))
+    (else
+      (tend/lock-normalize-segments (rest segments)
+        (cons (first segments) stack)))))
+
+(defun tend/lock-normalize (path)
+  (if (nil? path)
+      path
+      (let ((chars (string-chars path)))
+        (let ((absolute (and (not (nil? chars)) (= (first chars) "/"))))
+          (let ((segments (reverse
+                            (tend/lock-normalize-segments
+                              (tend/lock-split path) nil))))
+            (let ((text (string-join segments "/")))
+              (cond
+                ((and absolute (= text "")) "/")
+                (absolute (str "/" text))
+                ((= text "") ".")
+                (else text))))))))
+
+(defun tend/lock-join (left right)
+  (tend/lock-normalize
+    (cond
+      ((or (nil? left) (= left "")) right)
+      ((or (nil? right) (= right "")) left)
+      ((= left ".") right)
+      (else (str left "/" right)))))
 
 (defun tend/lock-index-of (chars wanted index)
   (cond
@@ -224,28 +270,38 @@
           (list 'ok (list pattern))
           (tend/lock-glob pattern)))))
 
+(defun tend/lock-path-files (paths)
+  (if (nil? paths)
+      (list 'ok nil)
+      (let ((path (first paths)))
+        (let ((source (fs/read path)))
+          (if (not (ok? source))
+              (tend/lock-err (str "missing package source " path))
+              (let ((rest (tend/lock-path-files (rest paths))))
+                (if (not (ok? rest))
+                    rest
+                    (tend/lock-ok
+                      (cons
+                        (list
+                          (list :path path)
+                          (list :digest (sha256-id (value source)))
+                          (list :bytes (length (string->bytes (value source)))))
+                        (value rest))))))))))
+
 (defun tend/lock-files (directory sources)
   (if (nil? sources)
       (list 'ok nil)
       (let ((paths (tend/lock-source-paths directory (first sources))))
         (if (not (ok? paths))
             paths
-            (let ((path (first (value paths))))
-              (let ((source (fs/read path)))
-                (if (not (ok? source))
-                    (tend/lock-err (str "missing package source " path
-                                        " (directory " directory
-                                        " source " (first sources) ")"))
-                    (let ((rest (tend/lock-files directory (rest sources))))
-                      (if (not (ok? rest))
-                          rest
-                          (tend/lock-ok
-                            (cons
-                              (list
-                                (list :path path)
-                                (list :digest (sha256-id (value source)))
-                                (list :bytes (length (string->bytes (value source)))))
-                              (value rest))))))))))))
+            (let ((files (tend/lock-path-files (value paths))))
+              (if (not (ok? files))
+                  files
+                  (let ((rest (tend/lock-files directory (rest sources))))
+                    (if (not (ok? rest))
+                        rest
+                        (tend/lock-ok
+                          (append (value files) (value rest)))))))))))
 
 (defun tend/lock-git-root (dependency)
   (let ((cache (getenv "TEND_CACHE")))
@@ -297,6 +353,10 @@
                                           (list :manifest (tend/lock-file directory))
                                           (list :digest (sha256-id (value (tend/lock-read (tend/lock-file directory)))))
                                           (list :files (value files))
+                                          (list :url (if (= (field dependency :kind) "git")
+                                                         (field dependency :url) nil))
+                                          (list :rev (if (= (field dependency :kind) "git")
+                                                         (field dependency :rev) nil))
                                           (list :dependencies (map (lambda (child) (field child :name)) (value children)))
                                           (list :_children (value children)))))))))))))))))
 
@@ -328,6 +388,8 @@
     (list :manifest (field package :manifest))
     (list :digest (field package :digest))
     (list :files (field package :files))
+    (list :url (field package :url))
+    (list :rev (field package :rev))
     (list :dependencies (field package :dependencies))))
 
 (defun tend/lock-context-package (package)
@@ -365,17 +427,20 @@
                     (let ((root (tend/lock-root-sources manifest-path (value manifest))))
                       (if (not (ok? root))
                           root
-                          (tend/lock-ok
-                            (list
-                              (list :schema "tend.lock.v1")
-                              (list :manifest
-                                (list (list :path manifest-path)
-                                      (list :digest (sha256-id (value manifest-source)))))
-                              (list :packages
-                                (tend/lock-sort-packages (map (lambda (package) (tend/lock-public-package package)) (value packages))))
-                              (list :context
-                                (append (tend/lock-context-files (value packages) nil)
-                                        (map (lambda (file) (field file :path)) (value root)))))))))))))))
+                          (let ((flat (tend/lock-flat-packages (value packages) nil)))
+                            (tend/lock-ok
+                              (list
+                                (list :schema "tend.lock.v1")
+                                (list :manifest
+                                  (list (list :path manifest-path)
+                                        (list :digest (sha256-id (value manifest-source)))))
+                                (list :packages
+                                  (tend/lock-sort-packages
+                                    (map (lambda (package) (tend/lock-public-package package)) flat)))
+                                (list :root (value root))
+                                (list :context
+                                  (append (tend/lock-context-files (value packages) nil)
+                                          (map (lambda (file) (field file :path)) (value root))))))))))))))))
 
 (defun tend/lock-json (resolved manifest-path)
   (json-encode resolved))
@@ -409,8 +474,9 @@
                         (list
                           (list :schema "tend.lock.v1")
                           (list :manifest manifest-path)
-                          (list :packages (length (field lock :packages)))
-                          (list :sources (length (field lock :context)))
+                          (list :packages (length (or-empty (field lock :packages))))
+                          (list :root-sources (length (or-empty (field lock :root))))
+                          (list :sources (length (or-empty (field lock :context))))
                           (list :lock "tend.lock.json")
                           (list :context "tend.context.soil")
                           (list :write-lock write-lock)))))))))))
@@ -435,14 +501,60 @@
               checked
               (tend/lock-check-files (rest files)))))))
 
+(defun tend/lock-check-provenance (package)
+  (if (= (field package :kind) "git")
+      (let ((url (field package :url))
+            (rev (field package :rev)))
+        (if (or (nil? url) (nil? rev))
+            (tend/lock-err
+              (str "stale tend.lock.json: git package " (field package :name)
+                   " is missing pinned url/rev; run `tend lock`"))
+            (let ((expected (tend/lock-git-root
+                              (list (list :url url) (list :rev rev)))))
+              (if (= expected (field package :path))
+                  (tend/lock-ok nil)
+                  (tend/lock-err
+                    (str "git provenance mismatch: " (field package :name)
+                         " expected " expected " got " (field package :path)))))))
+      (tend/lock-ok nil)))
+
 (defun tend/lock-check-packages (packages)
   (if (nil? packages)
       (tend/lock-ok nil)
       (let ((package (first packages)))
-        (let ((checked (tend/lock-check-files (field package :files))))
+        (let ((provenance (tend/lock-check-provenance package)))
+          (if (not (ok? provenance))
+              provenance
+              (let ((checked (tend/lock-check-files (field package :files))))
+                (if (not (ok? checked))
+                    checked
+                    (tend/lock-check-packages (rest packages)))))))))
+
+(defun tend/lock-root-file-digest (path expected)
+  (let ((source (fs/read path)))
+    (if (not (ok? source))
+        (tend/lock-err (str "missing locked root source " path))
+        (let ((actual (sha256-id (value source))))
+          (if (= actual expected)
+              (tend/lock-ok actual)
+              (tend/lock-err
+                (str "root source digest mismatch: " path
+                     " expected " expected " got " actual)))))))
+
+(defun tend/lock-check-root-files (files)
+  (if (nil? files)
+      (tend/lock-ok nil)
+      (let ((file (first files)))
+        (let ((checked (tend/lock-root-file-digest (field file :path) (field file :digest))))
           (if (not (ok? checked))
               checked
-              (tend/lock-check-packages (rest packages)))))))
+              (tend/lock-check-root-files (rest files)))))))
+
+(defun tend/lock-check-root (root)
+  (if (nil? root)
+      (tend/lock-err
+        "stale tend.lock.json: missing root source digests; run `tend lock`")
+      (tend/lock-check-root-files root)))
 
 (defun tend/lock-check-context (context)
   (if (nil? context)
@@ -469,10 +581,13 @@
                       (let ((packages (tend/lock-check-packages (field lock :packages))))
                         (if (not (ok? packages))
                             packages
-                            (let ((context (tend/lock-check-context (field lock :context))))
-                              (if (not (ok? context))
-                                  context
-                                  (tend/lock-ok lock)))))))))))))
+                            (let ((root (tend/lock-check-root (field lock :root))))
+                              (if (not (ok? root))
+                                  root
+                                  (let ((context (tend/lock-check-context (field lock :context))))
+                                    (if (not (ok? context))
+                                        context
+                                        (tend/lock-ok lock)))))))))))))))
 
 (defun tend/lock (args)
   (let ((manifest-path (tend/manifest-path)))

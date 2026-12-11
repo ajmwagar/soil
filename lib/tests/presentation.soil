@@ -79,7 +79,7 @@
 (defun test/package-tend-manifest ()
   (let ((result
           (tend/parse
-            "(tend\n  (version 1)\n  (members \"presentation.soil\")\n  (dependency presentation-lower (path \"../../tools/devex\"))\n  (test \"presentation\"\n    (include \"tests/presentation.soil\")\n    (prelude \"../../core/prelude.soil\")\n    (bindings)))")))
+            "(tend\n  (version 1)\n  (members \"presentation.soil\")\n  (dependency presentation-lower (path \"../tools/devex\"))\n  (test \"presentation\"\n    (include \"tests/presentation.soil\")\n    (prelude \"../core/prelude.soil\")\n    (bindings)))")))
     (and (ok? result)
          (= (field (value result) :version) 1)
          (= (field (value result) :members) (list "presentation.soil"))

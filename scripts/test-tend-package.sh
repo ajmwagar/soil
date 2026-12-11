@@ -112,13 +112,25 @@ grep -q '^(load (value (fs/read ' "$APP/tend.context.soil"
 if grep -Eq '^\s*\((load|fs/read) "/' "$APP/tend.context.soil"; then
   echo "FAIL: context contains an absolute load" >&2; exit 1
 fi
-python3 - "$APP/tend.lock.json" <<'PY'
-import json,sys
+python3 - "$APP/tend.lock.json" "$APP" <<'PY'
+import hashlib,json,pathlib,sys
 lock=json.load(open(sys.argv[1]))
+base=pathlib.Path(sys.argv[2])
 assert lock["schema"]=="tend.lock.v1", lock["schema"]
 assert len(lock["packages"])==2, lock["packages"]
+assert len(lock["root"])==2, lock["root"]
 assert all(p["digest"].startswith("sha256:") for p in lock["packages"])
-assert all(f["digest"].startswith("sha256:") for p in lock["packages"] for f in p["files"])
+files=[f for p in lock["packages"] for f in p["files"]] + lock["root"]
+assert len(files)==4, files
+for f in files:
+    assert f["digest"].startswith("sha256:"), f
+    data=(base/f["path"]).read_bytes()
+    assert f["bytes"]==len(data), (f["path"], f["bytes"], len(data))
+    assert f["digest"]=="sha256:"+hashlib.sha256(data).hexdigest(), f["path"]
+git=[p for p in lock["packages"] if p["kind"]=="git"]
+assert len(git)==1, git
+assert git[0]["url"] and git[0]["rev"], git[0]
+assert git[0]["path"].endswith("/"+git[0]["rev"]), git[0]
 PY
 
 echo "[2/8] same context imports and computes"
@@ -149,12 +161,32 @@ if (cd "$MISS" && "$WASMTIME" run --dir . --dir "$ROOT" --env TEND_MANIFEST=tend
 fi
 grep -q 'missing dependency math-lib@1.0.0' "$TMP/missing.out"
 
-echo "[5/8] digest mismatch is typed"
-printf '\n; changed without relocking\n' >> "$APP/deps/local-lib/lib/math.soil"
-if run_tend --arg context --arg --check >"$TMP/digest.out" 2>&1; then
-  echo "FAIL: digest mismatch was accepted" >&2; exit 1
+echo "[5/8] digest mismatch is typed for every locked source"
+mapfile -t LOCKED < <(python3 - "$APP/tend.lock.json" <<'PY'
+import json,sys
+lock=json.load(open(sys.argv[1]))
+for f in [f for p in lock["packages"] for f in p["files"]] + lock["root"]:
+    print(f["path"])
+PY
+)
+for path in "${LOCKED[@]}"; do
+  cp "$APP/$path" "$TMP/tamper.bak"
+  printf '\n; changed without relocking\n' >> "$APP/$path"
+  if run_tend --arg context --arg --check >"$TMP/digest.out" 2>&1; then
+    echo "FAIL: digest mismatch was accepted for $path" >&2; exit 1
+  fi
+  grep -Eq 'package source digest mismatch|root source digest mismatch' "$TMP/digest.out" \
+    || { echo "FAIL: no typed digest error for $path" >&2; cat "$TMP/digest.out" >&2; exit 1; }
+  cp "$TMP/tamper.bak" "$APP/$path"
+done
+cp "$APP/tend.soil" "$TMP/manifest.bak"
+printf '\n; manifest changed without relocking\n' >> "$APP/tend.soil"
+if run_tend --arg context --arg --check >"$TMP/manifest.out" 2>&1; then
+  echo "FAIL: manifest digest mismatch was accepted" >&2; exit 1
 fi
-grep -q 'package source digest mismatch' "$TMP/digest.out"
+grep -q 'stale tend.lock.json: manifest digest' "$TMP/manifest.out"
+cp "$TMP/manifest.bak" "$APP/tend.soil"
+run_tend --arg context --arg --check >/dev/null
 
 echo "[6/8] version/source update changes computation"
 python3 - "$APP/deps/local-lib/lib/math.soil" "$APP/tend.soil" <<'PY'
