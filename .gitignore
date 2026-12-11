@@ -32,3 +32,6 @@ target/
 # Checked-in cpal threaded process fixture.
 !crates/soil-process/fixtures/cpal-tone.wasm
 
+
+# The soil:agents WASI HTTP integration fixture (produced by its documented build).
+!crates/soil/tests/fixtures/agents-http.wasm

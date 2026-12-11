@@ -124,44 +124,59 @@ M.soil.agents.control.types.Response = { type = "response" }
 --- be sent another message afterwards.
 -- WIT: interrupt -> result<_, error>
 function M.soil.agents.control.interrupt(args)
-  return dispatch("soil:agents@0.1.0/control", "interrupt", args)
+  return dispatch("soil:agents@0.2.0/control", "interrupt", args)
 end
 --- Answer one prompt. The prompt id makes this idempotent: answering a prompt
 --- the agent already resolved is `stale`, not a second action.
 -- WIT: respond -> result<_, error>
 function M.soil.agents.control.respond(args)
-  return dispatch("soil:agents@0.1.0/control", "respond", args)
+  return dispatch("soil:agents@0.2.0/control", "respond", args)
 end
 --- Say something to the agent as the user. Refused with `invalid` while a
 --- prompt is open: an answer is not a message, and treating it as one is how
 --- two people answer the same question twice.
 -- WIT: send -> result<_, error>
 function M.soil.agents.control.send(args)
-  return dispatch("soil:agents@0.1.0/control", "send", args)
+  return dispatch("soil:agents@0.2.0/control", "send", args)
+end
+M.soil.agents.dispatch = M.soil.agents.dispatch or {}
+--- Spawning work. Deliberately separate from `control`: answering a prompt is
+--- not authority to start a process or a billable session.
+M.soil.agents.dispatch.types = M.soil.agents.dispatch.types or {}
+M.soil.agents.dispatch.types.Error = { type = "error" }
+M.soil.agents.dispatch.types.Started = { fields = { { name = "agent-id", type = "string" }, { name = "conversation", type = "string" }, { name = "parent", type = "option<string>" } } }
+M.soil.agents.dispatch.types.Task = { fields = { { name = "text", type = "string" }, { name = "harness", type = "string" }, { name = "environment", type = "string" }, { name = "title", type = "option<string>" }, { name = "model", type = "option<string>" }, { name = "parent", type = "option<string>" } } }
+-- WIT: dispatch -> result<started, error>
+function M.soil.agents.dispatch.dispatch(args)
+  return dispatch("soil:agents@0.2.0/dispatch", "dispatch", args)
+end
+M.soil.agents.metrics = M.soil.agents.metrics or {}
+--- Read-only aggregate over the agents an adapter sees.
+M.soil.agents.metrics.types = M.soil.agents.metrics.types or {}
+M.soil.agents.metrics.types.Error = { type = "error" }
+M.soil.agents.metrics.types.HarnessMetrics = { fields = { { name = "harness", type = "string" }, { name = "agents", type = "u32" }, { name = "input-tokens", type = "u64" }, { name = "output-tokens", type = "u64" }, { name = "tool-calls", type = "u64" }, { name = "tool-errors", type = "u64" }, { name = "tokens-per-second-milli", type = "u64" }, { name = "measured-agents", type = "u32" } } }
+M.soil.agents.metrics.types.Report = { fields = { { name = "since-ms", type = "u64" }, { name = "until-ms", type = "u64" }, { name = "agents", type = "u32" }, { name = "active", type = "u32" }, { name = "needs-you", type = "u32" }, { name = "input-tokens", type = "u64" }, { name = "output-tokens", type = "u64" }, { name = "turns", type = "u32" }, { name = "tool-calls", type = "u64" }, { name = "tool-errors", type = "u64" }, { name = "tokens-per-second-milli", type = "u64" }, { name = "measured-agents", type = "u32" }, { name = "by-harness", type = "list<harness-metrics>" } } }
+-- WIT: stats -> result<report, error>
+function M.soil.agents.metrics.stats(args)
+  return dispatch("soil:agents@0.2.0/metrics", "stats", args)
 end
 M.soil.agents.observe = M.soil.agents.observe or {}
 --- Read-only: what the agents are doing.
 M.soil.agents.observe.types = M.soil.agents.observe.types or {}
 M.soil.agents.observe.types.Agent = { type = "agent" }
 M.soil.agents.observe.types.Binding = { type = "binding" }
-M.soil.agents.observe.types.Change = { UPSERTED = "upserted", REMOVED = "removed" }
 M.soil.agents.observe.types.Device = { type = "device" }
 M.soil.agents.observe.types.Error = { type = "error" }
+M.soil.agents.observe.types.Escalation = { type = "escalation" }
 M.soil.agents.observe.types.Page = { fields = { { name = "turns", type = "list<turn>" }, { name = "before", type = "option<u64>" } } }
 M.soil.agents.observe.types.Scope = { type = "scope" }
-M.soil.agents.observe.types.Subscription = { resource = true }
 M.soil.agents.observe.types.Turn = { type = "turn" }
-M.soil.agents.observe.Subscription = M.soil.agents.observe.Subscription or {}
--- WIT: [method]subscription.next -> result<option<change>, error>
-function M.soil.agents.observe.Subscription:next(args)
-  return dispatch("soil:agents@0.1.0/observe", "subscription.next", args, self)
-end
 --- The agents this host can see, in the host's own order: agents that need a
 --- person first, then most recently active. A view may reorder; a surface
 --- that only has room for one row should not have to.
 -- WIT: agents -> result<list<agent>, error>
 function M.soil.agents.observe.agents(args)
-  return dispatch("soil:agents@0.1.0/observe", "agents", args)
+  return dispatch("soil:agents@0.2.0/observe", "agents", args)
 end
 --- What this surface is allowed to see. A wall over a shared desktop names
 --- the desktop; a session window names the principal it was opened for.
@@ -169,7 +184,7 @@ end
 --- one interface apart by name, and the record is the useful half to keep.)
 -- WIT: current-scope -> scope
 function M.soil.agents.observe.current_scope(args)
-  return dispatch("soil:agents@0.1.0/observe", "current-scope", args)
+  return dispatch("soil:agents@0.2.0/observe", "current-scope", args)
 end
 --- The devices this surface may place work on, in the host's own order.
 ---
@@ -178,16 +193,22 @@ end
 --- with no devices leaves its picker out; it does not invent a name.
 -- WIT: devices -> list<device>
 function M.soil.agents.observe.devices(args)
-  return dispatch("soil:agents@0.1.0/observe", "devices", args)
+  return dispatch("soil:agents@0.2.0/observe", "devices", args)
+end
+--- Every open prompt, flattened with the agent that owns it. This is a view
+--- over `agents()`; it is not a second queue.
+-- WIT: escalations -> result<list<escalation>, error>
+function M.soil.agents.observe.escalations(args)
+  return dispatch("soil:agents@0.2.0/observe", "escalations", args)
 end
 -- WIT: get -> result<agent, error>
 function M.soil.agents.observe.get(args)
-  return dispatch("soil:agents@0.1.0/observe", "get", args)
+  return dispatch("soil:agents@0.2.0/observe", "get", args)
 end
 --- The launch intent the host chose for this surface.
 -- WIT: intent -> binding
 function M.soil.agents.observe.intent(args)
-  return dispatch("soil:agents@0.1.0/observe", "intent", args)
+  return dispatch("soil:agents@0.2.0/observe", "intent", args)
 end
 --- The models the harnesses will accept, in the host's order.
 ---
@@ -196,29 +217,26 @@ end
 --- harness named any, and then the picker is left out.
 -- WIT: models -> list<string>
 function M.soil.agents.observe.models(args)
-  return dispatch("soil:agents@0.1.0/observe", "models", args)
-end
---- One subscription per surface. Changes that happened before it opened are
---- not replayed: `agents` is the snapshot, the subscription is the delta.
--- WIT: subscribe -> result<own<subscription>, error>
-function M.soil.agents.observe.subscribe(args)
-  return dispatch("soil:agents@0.1.0/observe", "subscribe", args)
+  return dispatch("soil:agents@0.2.0/observe", "models", args)
 end
 --- Conversation text, newest page first. `limit` is bounded by the host; a
 --- Spore asks again with `before` while the person scrolls back.
 -- WIT: transcript -> result<page, error>
 function M.soil.agents.observe.transcript(args)
-  return dispatch("soil:agents@0.1.0/observe", "transcript", args)
+  return dispatch("soil:agents@0.2.0/observe", "transcript", args)
 end
 M.soil.agents.types = M.soil.agents.types or {}
 M.soil.agents.types.types = M.soil.agents.types.types or {}
 M.soil.agents.types.types.Activity = { fields = { { name = "kind", type = "activity-kind" }, { name = "label", type = "string" }, { name = "detail", type = "option<string>" }, { name = "status", type = "status" }, { name = "started-at-ms", type = "u64" }, { name = "finished-at-ms", type = "option<u64>" } } }
 M.soil.agents.types.types.ActivityKind = { YOU = "you", MODEL = "model", MEMORY = "memory", FILES = "files", SHELL = "shell", NETWORK = "network", BROWSER = "browser", AGENT = "agent", SKILL = "skill", HOOK = "hook", OTHER = "other" }
-M.soil.agents.types.types.Agent = { fields = { { name = "id", type = "string" }, { name = "harness", type = "string" }, { name = "title", type = "string" }, { name = "workspace", type = "option<string>" }, { name = "model", type = "option<string>" }, { name = "device", type = "option<string>" }, { name = "phase", type = "phase" }, { name = "goal", type = "option<goal>" }, { name = "owner", type = "option<owner>" }, { name = "activity", type = "list<activity>" }, { name = "prompts", type = "list<prompt>" }, { name = "usage", type = "usage" }, { name = "revision", type = "u64" }, { name = "started-at-ms", type = "u64" }, { name = "updated-at-ms", type = "u64" } } }
+M.soil.agents.types.types.Agent = { fields = { { name = "id", type = "string" }, { name = "harness", type = "string" }, { name = "title", type = "string" }, { name = "workspace", type = "option<string>" }, { name = "model", type = "option<string>" }, { name = "device", type = "option<string>" }, { name = "avatar", type = "option<avatar>" }, { name = "phase", type = "phase" }, { name = "goal", type = "option<goal>" }, { name = "owner", type = "option<owner>" }, { name = "parent", type = "option<string>" }, { name = "activity", type = "list<activity>" }, { name = "prompts", type = "list<prompt>" }, { name = "usage", type = "usage" }, { name = "revision", type = "u64" }, { name = "started-at-ms", type = "u64" }, { name = "updated-at-ms", type = "u64" } } }
+M.soil.agents.types.types.Avatar = { fields = { { name = "kind", type = "avatar-kind" }, { name = "asset", type = "option<string>" }, { name = "mime", type = "option<string>" }, { name = "glyph", type = "option<string>" }, { name = "alt", type = "string" }, { name = "animated", type = "bool" } } }
+M.soil.agents.types.types.AvatarKind = { IMAGE = "image", ANIMATION = "animation", GLYPH = "glyph" }
 M.soil.agents.types.types.Binding = { fields = { { name = "agent", type = "option<string>" }, { name = "view", type = "option<string>" } } }
 M.soil.agents.types.types.Choice = { fields = { { name = "id", type = "string" }, { name = "label", type = "string" }, { name = "detail", type = "option<string>" }, { name = "danger", type = "bool" } } }
 M.soil.agents.types.types.Device = { fields = { { name = "id", type = "string" }, { name = "label", type = "string" }, { name = "current", type = "bool" }, { name = "attached", type = "bool" }, { name = "detail", type = "option<string>" } } }
 M.soil.agents.types.types.Error = { DENIED = "denied", NOT_FOUND = "not-found", NOT_READY = "not-ready", INVALID = "invalid", OVER_BUDGET = "over-budget", STALE = "stale", UNSUPPORTED = "unsupported", IO = "io" }
+M.soil.agents.types.types.Escalation = { fields = { { name = "agent-id", type = "string" }, { name = "agent-title", type = "string" }, { name = "prompt", type = "prompt" } } }
 M.soil.agents.types.types.Goal = { fields = { { name = "text", type = "string" }, { name = "set-at-ms", type = "u64" } } }
 M.soil.agents.types.types.Owner = { fields = { { name = "actor", type = "string" }, { name = "display-name", type = "option<string>" } } }
 M.soil.agents.types.types.Phase = { CONNECTING = "connecting", IDLE = "idle", THINKING = "thinking", WORKING = "working", NEEDS_YOU = "needs-you", FINISHED = "finished", FAILED = "failed", PAUSED = "paused" }
@@ -230,7 +248,7 @@ M.soil.agents.types.types.Scope = { fields = { { name = "kind", type = "scope-ki
 M.soil.agents.types.types.ScopeKind = { DEVICE = "device", DESKTOP = "desktop", PRINCIPAL = "principal" }
 M.soil.agents.types.types.Status = { RUNNING = "running", OK = "ok", FAILED = "failed", BLOCKED = "blocked" }
 M.soil.agents.types.types.Turn = { fields = { { name = "role", type = "role" }, { name = "text", type = "string" }, { name = "at-ms", type = "u64" } } }
-M.soil.agents.types.types.Usage = { fields = { { name = "context-tokens", type = "u64" }, { name = "context-window", type = "u64" }, { name = "input-tokens", type = "u64" }, { name = "output-tokens", type = "u64" }, { name = "turns", type = "u32" } } }
+M.soil.agents.types.types.Usage = { fields = { { name = "context-tokens", type = "u64" }, { name = "context-window", type = "u64" }, { name = "input-tokens", type = "u64" }, { name = "output-tokens", type = "u64" }, { name = "turns", type = "u32" }, { name = "tool-calls", type = "u64" }, { name = "tool-errors", type = "u64" }, { name = "model-time-ms", type = "u64" } } }
 M.soil.appdata = M.soil.appdata or {}
 M.soil.appdata.appdata = M.soil.appdata.appdata or {}
 M.soil.appdata.appdata.types = M.soil.appdata.appdata.types or {}
@@ -1113,6 +1131,33 @@ function M.soil.principal.principal.signing_key(args)
   return dispatch("soil:principal@0.1.0/principal", "signing-key", args)
 end
 M.soil.principal = M.soil.principal.principal
+M.soil.process = M.soil.process or {}
+M.soil.process.process = M.soil.process.process or {}
+M.soil.process.process.types = M.soil.process.process.types or {}
+M.soil.process.process.types.Child = { resource = true }
+M.soil.process.process.types.Error = { DENIED = "denied", NOT_FOUND = "not-found", INVALID = "invalid", IO = "io" }
+M.soil.process.process.Child = M.soil.process.process.Child or {}
+-- WIT: [method]child.close -> result<s32, error>
+function M.soil.process.process.Child:close(args)
+  return dispatch("soil:process@0.1.0/process", "child.close", args, self)
+end
+-- WIT: [method]child.read -> result<option<list<u8>>, error>
+function M.soil.process.process.Child:read(args)
+  return dispatch("soil:process@0.1.0/process", "child.read", args, self)
+end
+-- WIT: [method]child.read-stderr -> result<option<list<u8>>, error>
+function M.soil.process.process.Child:read_stderr(args)
+  return dispatch("soil:process@0.1.0/process", "child.read-stderr", args, self)
+end
+-- WIT: [method]child.write -> result<u64, error>
+function M.soil.process.process.Child:write(args)
+  return dispatch("soil:process@0.1.0/process", "child.write", args, self)
+end
+-- WIT: spawn -> result<own<child>, error>
+function M.soil.process.process.spawn(args)
+  return dispatch("soil:process@0.1.0/process", "spawn", args)
+end
+M.soil.process = M.soil.process.process
 M.soil.records = M.soil.records or {}
 M.soil.records.records = M.soil.records.records or {}
 M.soil.records.records.types = M.soil.records.records.types or {}

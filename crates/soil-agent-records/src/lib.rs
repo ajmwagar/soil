@@ -193,6 +193,7 @@ impl RecordsAgents {
                 set_at_ms: event.at_ms(),
             }),
             owner,
+            parent: parent(session),
             activity,
             prompts,
             usage: Usage {
@@ -392,6 +393,18 @@ impl AgentBackend for RecordedSessions {
     }
 }
 
+/// The hierarchy relation a producer recorded on any event. One book is one
+/// session, so the newest attested parent wins; absence stays absent rather
+/// than being inferred from a workspace or a process tree.
+fn parent(session: &Session) -> Option<String> {
+    session
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| event.stage("parent").map(str::to_string))
+        .filter(|parent| !parent.trim().is_empty())
+}
+
 fn title(session: &Session, first_user: Option<&Event>) -> String {    let Some(event) = first_user else {
         return session.id.clone();
     };
@@ -549,6 +562,7 @@ mod tests {
             json!({
                 "event": "message", "role": "user", "text": "Improve the reader",
                 "at_ms": 100, "harness": "delta",
+                "parent": "director-1",
                 "author": {"actor": "a1", "name": "ajmwagar"},
             }),
         );
@@ -603,6 +617,7 @@ mod tests {
         assert_eq!(agent.harness, "delta");
         assert_eq!(agent.title, "Improve the reader");
         assert_eq!(agent.phase, Phase::Working, "the last turn state");
+        assert_eq!(agent.parent.as_deref(), Some("director-1"));
         assert_eq!(agent.usage.turns, 1, "one assistant message");
         assert_eq!(agent.revision, 6);
         assert_eq!(agent.started_at_ms, 100);

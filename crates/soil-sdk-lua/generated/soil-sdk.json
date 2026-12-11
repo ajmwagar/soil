@@ -699,8 +699,8 @@
       "version": "0.1.0"
     },
     {
-      "docs": "Observe and answer software agents, whatever harness runs them.\n\nThe subject is the set: every agent this surface may see, for one principal\nor for a shared desktop. One control plane, one record per agent -- what it\nis doing, what it needs from a person, and the few things a person may do.\n\nAn adapter is a host concern (Operator, Pi, another harness): it translates\nnative session events into these records and answers back. A Spore sees\nfacts, never a harness protocol, a credential, a process handle or a path.\n\nThe contract carries facts, not moods. Anything a view derives from them\n(a creature's energy, a wall's ordering, a pulse's colour) belongs to the\nview, so two views of the same agent cannot disagree about a fact the way two\ncopies of a derived field would.",
-      "id": "soil:agents@0.1.0",
+      "docs": "Observe and answer software agents, whatever harness runs them.\n\nThe subject is the set: every agent this surface may see, for one principal\nor for a shared desktop. One control plane, one record per agent -- what it\nis doing, what it needs from a person, and the few things a person may do.\n\nAn adapter is a Spore that exports its own WIT (Theseus, ACP, another\nharness): it translates native session events into these records and answers\nback. A view sees facts, never a harness protocol, a credential, a process\nhandle or a path.\n\nThe contract carries facts, not moods. Anything a view derives from them\n(a creature's energy, a wall's ordering, a pulse's colour) belongs to the\nview, so two views of the same agent cannot disagree about a fact the way two\ncopies of a derived field would.",
+      "id": "soil:agents@0.2.0",
       "interfaces": [
         {
           "docs": "Control: the three things a person may do to an agent.\n\nDeliberately not a general RPC to the harness. Starting sessions, editing\nconfiguration, and choosing models are separate authorities with separate\ngrants; a surface that answers questions cannot also spawn processes.",
@@ -763,7 +763,7 @@
               "result": "result<_, error>"
             }
           ],
-          "id": "soil:agents@0.1.0/control",
+          "id": "soil:agents@0.2.0/control",
           "name": "control",
           "types": [
             {
@@ -783,27 +783,226 @@
           ]
         },
         {
-          "docs": "Read-only: what the agents are doing.",
+          "docs": "Spawning work. Deliberately separate from `control`: answering a prompt is\nnot authority to start a process or a billable session.",
           "functions": [
             {
               "docs": null,
-              "kind": "method",
-              "lua": "next",
-              "member": "next",
-              "name": "[method]subscription.next",
+              "kind": "freestanding",
+              "lua": "dispatch",
+              "member": "dispatch",
+              "name": "dispatch",
               "params": [
                 {
-                  "name": "self",
-                  "type": "borrow<subscription>"
+                  "name": "task",
+                  "type": "task"
+                }
+              ],
+              "resource": null,
+              "result": "result<started, error>"
+            }
+          ],
+          "id": "soil:agents@0.2.0/dispatch",
+          "name": "dispatch",
+          "types": [
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Error",
+              "name": "error",
+              "type": "error"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "agent-id",
+                  "type": "string"
                 },
                 {
-                  "name": "timeout-ms",
+                  "name": "conversation",
+                  "type": "string"
+                },
+                {
+                  "name": "parent",
+                  "type": "option<string>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Started",
+              "name": "started"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "text",
+                  "type": "string"
+                },
+                {
+                  "name": "harness",
+                  "type": "string"
+                },
+                {
+                  "name": "environment",
+                  "type": "string"
+                },
+                {
+                  "name": "title",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "model",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "parent",
+                  "type": "option<string>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Task",
+              "name": "task"
+            }
+          ]
+        },
+        {
+          "docs": "Read-only aggregate over the agents an adapter sees.",
+          "functions": [
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "stats",
+              "member": "stats",
+              "name": "stats",
+              "params": [
+                {
+                  "name": "since-ms",
+                  "type": "option<u64>"
+                },
+                {
+                  "name": "until-ms",
+                  "type": "option<u64>"
+                }
+              ],
+              "resource": null,
+              "result": "result<report, error>"
+            }
+          ],
+          "id": "soil:agents@0.2.0/metrics",
+          "name": "metrics",
+          "types": [
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Error",
+              "name": "error",
+              "type": "error"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "harness",
+                  "type": "string"
+                },
+                {
+                  "name": "agents",
+                  "type": "u32"
+                },
+                {
+                  "name": "input-tokens",
+                  "type": "u64"
+                },
+                {
+                  "name": "output-tokens",
+                  "type": "u64"
+                },
+                {
+                  "name": "tool-calls",
+                  "type": "u64"
+                },
+                {
+                  "name": "tool-errors",
+                  "type": "u64"
+                },
+                {
+                  "name": "tokens-per-second-milli",
+                  "type": "u64"
+                },
+                {
+                  "name": "measured-agents",
                   "type": "u32"
                 }
               ],
-              "resource": "subscription",
-              "result": "result<option<change>, error>"
+              "kind": "record",
+              "lua": "HarnessMetrics",
+              "name": "harness-metrics"
             },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "since-ms",
+                  "type": "u64"
+                },
+                {
+                  "name": "until-ms",
+                  "type": "u64"
+                },
+                {
+                  "name": "agents",
+                  "type": "u32"
+                },
+                {
+                  "name": "active",
+                  "type": "u32"
+                },
+                {
+                  "name": "needs-you",
+                  "type": "u32"
+                },
+                {
+                  "name": "input-tokens",
+                  "type": "u64"
+                },
+                {
+                  "name": "output-tokens",
+                  "type": "u64"
+                },
+                {
+                  "name": "turns",
+                  "type": "u32"
+                },
+                {
+                  "name": "tool-calls",
+                  "type": "u64"
+                },
+                {
+                  "name": "tool-errors",
+                  "type": "u64"
+                },
+                {
+                  "name": "tokens-per-second-milli",
+                  "type": "u64"
+                },
+                {
+                  "name": "measured-agents",
+                  "type": "u32"
+                },
+                {
+                  "name": "by-harness",
+                  "type": "list<harness-metrics>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Report",
+              "name": "report"
+            }
+          ]
+        },
+        {
+          "docs": "Read-only: what the agents are doing.",
+          "functions": [
             {
               "docs": "The agents this host can see, in the host's own order: agents that need a\nperson first, then most recently active. A view may reorder; a surface\nthat only has room for one row should not have to.",
               "kind": "freestanding",
@@ -833,6 +1032,16 @@
               "params": [],
               "resource": null,
               "result": "list<device>"
+            },
+            {
+              "docs": "Every open prompt, flattened with the agent that owns it. This is a view\nover `agents()`; it is not a second queue.",
+              "kind": "freestanding",
+              "lua": "escalations",
+              "member": "escalations",
+              "name": "escalations",
+              "params": [],
+              "resource": null,
+              "result": "result<list<escalation>, error>"
             },
             {
               "docs": null,
@@ -870,16 +1079,6 @@
               "result": "list<string>"
             },
             {
-              "docs": "One subscription per surface. Changes that happened before it opened are\nnot replayed: `agents` is the snapshot, the subscription is the delta.",
-              "kind": "freestanding",
-              "lua": "subscribe",
-              "member": "subscribe",
-              "name": "subscribe",
-              "params": [],
-              "resource": null,
-              "result": "result<own<subscription>, error>"
-            },
-            {
               "docs": "Conversation text, newest page first. `limit` is bounded by the host; a\nSpore asks again with `before` while the person scrolls back.",
               "kind": "freestanding",
               "lua": "transcript",
@@ -903,7 +1102,7 @@
               "result": "result<page, error>"
             }
           ],
-          "id": "soil:agents@0.1.0/observe",
+          "id": "soil:agents@0.2.0/observe",
           "name": "observe",
           "types": [
             {
@@ -921,22 +1120,6 @@
               "type": "binding"
             },
             {
-              "cases": [
-                {
-                  "name": "upserted",
-                  "type": "agent"
-                },
-                {
-                  "name": "removed",
-                  "type": "string"
-                }
-              ],
-              "docs": null,
-              "kind": "variant",
-              "lua": "Change",
-              "name": "change"
-            },
-            {
               "docs": null,
               "kind": "type",
               "lua": "Device",
@@ -949,6 +1132,13 @@
               "lua": "Error",
               "name": "error",
               "type": "error"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Escalation",
+              "name": "escalation",
+              "type": "escalation"
             },
             {
               "docs": null,
@@ -975,12 +1165,6 @@
             },
             {
               "docs": null,
-              "kind": "resource",
-              "lua": "Subscription",
-              "name": "subscription"
-            },
-            {
-              "docs": null,
               "kind": "type",
               "lua": "Turn",
               "name": "turn",
@@ -991,7 +1175,7 @@
         {
           "docs": null,
           "functions": [],
-          "id": "soil:agents@0.1.0/types",
+          "id": "soil:agents@0.2.0/types",
           "name": "types",
           "types": [
             {
@@ -1073,6 +1257,10 @@
                   "type": "option<string>"
                 },
                 {
+                  "name": "avatar",
+                  "type": "option<avatar>"
+                },
+                {
                   "name": "phase",
                   "type": "phase"
                 },
@@ -1083,6 +1271,10 @@
                 {
                   "name": "owner",
                   "type": "option<owner>"
+                },
+                {
+                  "name": "parent",
+                  "type": "option<string>"
                 },
                 {
                   "name": "activity",
@@ -1112,6 +1304,49 @@
               "kind": "record",
               "lua": "Agent",
               "name": "agent"
+            },
+            {
+              "docs": "A view-resolvable icon. Never inline bytes and never a tracking URL.",
+              "fields": [
+                {
+                  "name": "kind",
+                  "type": "avatar-kind"
+                },
+                {
+                  "name": "asset",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "mime",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "glyph",
+                  "type": "option<string>"
+                },
+                {
+                  "name": "alt",
+                  "type": "string"
+                },
+                {
+                  "name": "animated",
+                  "type": "bool"
+                }
+              ],
+              "kind": "record",
+              "lua": "Avatar",
+              "name": "avatar"
+            },
+            {
+              "cases": [
+                "image",
+                "animation",
+                "glyph"
+              ],
+              "docs": null,
+              "kind": "enum",
+              "lua": "AvatarKind",
+              "name": "avatar-kind"
             },
             {
               "docs": "What the host opened this surface for.\n\nA window dedicated to one agent gets its id; a wall that shows everything\ngets none. `view` is a hint the Spore may ignore: views are the Spore's\nvocabulary, not the contract's.",
@@ -1196,6 +1431,26 @@
               "kind": "enum",
               "lua": "Error",
               "name": "error"
+            },
+            {
+              "docs": "A flat view over the prompts in `agents()`, for a dashboard that does not\nwant to re-derive the queue. It is not a second store.",
+              "fields": [
+                {
+                  "name": "agent-id",
+                  "type": "string"
+                },
+                {
+                  "name": "agent-title",
+                  "type": "string"
+                },
+                {
+                  "name": "prompt",
+                  "type": "prompt"
+                }
+              ],
+              "kind": "record",
+              "lua": "Escalation",
+              "name": "escalation"
             },
             {
               "docs": null,
@@ -1420,6 +1675,18 @@
                 {
                   "name": "turns",
                   "type": "u32"
+                },
+                {
+                  "name": "tool-calls",
+                  "type": "u64"
+                },
+                {
+                  "name": "tool-errors",
+                  "type": "u64"
+                },
+                {
+                  "name": "model-time-ms",
+                  "type": "u64"
                 }
               ],
               "kind": "record",
@@ -1431,7 +1698,7 @@
       ],
       "name": "agents",
       "namespace": "soil",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     {
       "docs": "Private app storage.\n\nAppData is scoped to the signed Spore's app identity and the current user.\nThe Spore sees opaque keys and bytes, never a host path, table, app id, or\nanother app's namespace.\n\n`local` is device-only. `synced` is a per-app, per-user private book that\nreplicates through the native records engine. Synced AppData is not indexed\nor shareable; structured/shareable data belongs in `soil:records`.",
@@ -7161,6 +7428,137 @@
         }
       ],
       "name": "principal",
+      "namespace": "soil",
+      "version": "0.1.0"
+    },
+    {
+      "docs": "Process spawning with bidirectional pipes.\n\nThe host owns child processes and their stdio pipes. Soil gets opaque\nhandles. This is the native adapter behind `soil:process`; it is\ndeliberately opt-in (`--allow-process`) like `session.exec`.",
+      "id": "soil:process@0.1.0",
+      "interfaces": [
+        {
+          "docs": null,
+          "functions": [
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "close",
+              "member": "close",
+              "name": "[method]child.close",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                }
+              ],
+              "resource": "child",
+              "result": "result<s32, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "read",
+              "member": "read",
+              "name": "[method]child.read",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "resource": "child",
+              "result": "result<option<list<u8>>, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "read_stderr",
+              "member": "read-stderr",
+              "name": "[method]child.read-stderr",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "resource": "child",
+              "result": "result<option<list<u8>>, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "write",
+              "member": "write",
+              "name": "[method]child.write",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "data",
+                  "type": "list<u8>"
+                }
+              ],
+              "resource": "child",
+              "result": "result<u64, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "spawn",
+              "member": "spawn",
+              "name": "spawn",
+              "params": [
+                {
+                  "name": "command",
+                  "type": "string"
+                },
+                {
+                  "name": "args",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "cwd",
+                  "type": "option<string>"
+                }
+              ],
+              "resource": null,
+              "result": "result<own<child>, error>"
+            }
+          ],
+          "id": "soil:process@0.1.0/process",
+          "name": "process",
+          "types": [
+            {
+              "docs": null,
+              "kind": "resource",
+              "lua": "Child",
+              "name": "child"
+            },
+            {
+              "cases": [
+                "denied",
+                "not-found",
+                "invalid",
+                "io"
+              ],
+              "docs": null,
+              "kind": "enum",
+              "lua": "Error",
+              "name": "error"
+            }
+          ]
+        }
+      ],
+      "name": "process",
       "namespace": "soil",
       "version": "0.1.0"
     },

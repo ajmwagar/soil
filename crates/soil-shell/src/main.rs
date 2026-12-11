@@ -31,7 +31,7 @@ fn main() {
 fn usage() -> &'static str {
     "usage: soil --root ROOT <command>\n\
      commands:\n\
-       spore run <dir|package.spore> [--mode command|http|ui|web|bridge] [--listen ADDR]...\n\
+       spore run <dir|package.spore> [--mode command|http|ui|web|bridge] [--agents acp|recorded --acp-url URL] [--listen ADDR]...\n\
                                     [--bridge ADDR] [--bridge-wait SECS] [--allow-origin URL]...\n\
                                     [--credential-env NAME] [--appdata-root DIR] [--hue-bridge URL] [--surface window|web|frame|fb]...\n\
                                     [--announce-endpoint URI]... [--announce-unsigned-dev]\n\

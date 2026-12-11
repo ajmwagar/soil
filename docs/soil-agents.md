@@ -18,6 +18,12 @@ goal, activity, prompts, usage — plus the three things a person may do to it
 (answer, send, interrupt). An **adapter** translates one harness into it. Views
 are written against the contract and never learn which harness is underneath.
 
+The agent record carries one hierarchy relation: `parent`. A Director or PM
+row is the parent of the children it dispatched; a root has no parent. The field
+is an observation recorded by the host or adapter, not process authority and not
+a dashboard-local org chart. Absence stays absent: a view must not infer a
+parent from a workspace path, a process tree, or a PM state directory.
+
 Two interfaces, so the authority splits with the grant:
 
 | Interface | Needs | Functions |
@@ -132,3 +138,27 @@ knows nothing about Operator or Pi beyond the `harness` string it prints.
   surfaces. Leases are one-per-Spore today, so this is a host question.
 - Whether `usage` should carry cost. It is provider- and plan-dependent, and a
   wrong cost is worse than no cost.
+
+## WASI HTTP host
+
+The same `WasiHostBuilder` that serves a command now serves `soil:agents` to a
+`wasi:http/incoming-handler` Spore. The binding is a host concern; the guest
+never learns which harness produced a row.
+
+```sh
+soil spore run ./colony-http \
+  --surface http --listen 127.0.0.1:8800 \
+  --agents acp --acp-url http://127.0.0.1:47821
+```
+
+The package must declare a grant. `soil:agents` and `soil:agents.observe` link
+**observe only** (the read-only Colony wall). `soil:agents.control`,
+`soil:agents.metrics` and `soil:agents.dispatch` link only when their exact
+grants are present. An omitted grant is an unlinked import, not a runtime
+permission that can be guessed.
+
+`--agents recorded --agent-session ID --records ROOT` binds a recorded
+`fungos/agents/<session>` book to the same contract. The gateway owns
+`/healthz`; the Spore owns its roster route (for example `/roster`).
+
+Tests: `cargo test -p soil --features acp --test agents_http`.
