@@ -19,14 +19,14 @@ except ImportError as exc:  # pragma: no cover - optional integration deps
 class MuPresentTest(unittest.TestCase):
     @unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
     def test_version_and_typed_contract(self):
-        self.assertEqual(MU_RENDERER_VERSION, "0.4.0")
+        self.assertEqual(MU_RENDERER_VERSION, "0.4.1")
         widget = MuPresent(spec={"schema": "soil.mu.plot.v1", "kind": "line", "series": []})
         self.assertEqual(widget.spec["schema"], "soil.mu.plot.v1")
-        self.assertEqual(widget.renderer_version, "0.4.0")
+        self.assertEqual(widget.renderer_version, "0.4.1")
 
     def test_esm_is_svg_first_with_quiet_menu(self):
         esm = MuPresent._esm
-        for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "Auto-scale Y", "Enable XY zoom (scatter)", "mu-legend"):
+        for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "Auto-scale Y", "Enable XY zoom (scatter)", "mu-legend", "mu-controls", "parameter", "syncControls"):
             self.assertIn(marker, esm)
         self.assertIn("color-scheme:light dark", MuPresent._css)
         self.assertIn("var(--jp-layout-color0", MuPresent._css)
@@ -59,6 +59,9 @@ class MuPresentTest(unittest.TestCase):
         self.assertIn('"time (s)"', library)
         self.assertIn('"frequency (Hz)"', library)
         self.assertIn("mu/spectrum-points-from 0 magnitudes rate bins", library)
+        self.assertIn("mu/reactive", library)
+        self.assertIn("soil.mu.reactive.v1", library)
+        self.assertIn("mu/control", library)
 
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm

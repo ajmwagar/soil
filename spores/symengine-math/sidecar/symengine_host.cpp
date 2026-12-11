@@ -18,15 +18,25 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cerrno>
 #include <chrono>
 #include <cmath>
+#include <csignal>
 #include <cstdint>
+#include <cstdlib>
+#include <cstring>
 #include <iostream>
 #include <limits>
 #include <map>
 #include <sstream>
 #include <string>
 #include <vector>
+
+#include <fcntl.h>
+#include <poll.h>
+#include <sys/resource.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 using nlohmann::json;
 using SymEngine::Basic;
@@ -281,6 +291,213 @@ json sample(const json &payload, const Limits &limits,
 
 }  // namespace
 
+namespace {
+
+constexpr std::uint32_t kDefaultTimeoutMs = 5000;
+constexpr std::uint32_t kTimeoutGraceMs = 250;
+constexpr std::size_t kWorkerResponseBytes = 4u * 1024u * 1024u;
+constexpr std::uint64_t kDefaultWorkerMemoryBytes = 512ull * 1024ull * 1024ull;
+
+json timeout_envelope() {
+    // Loam's plugin IPC maps unknown error strings to `unavailable`. A typed
+    // timeout is therefore carried in a successful payload and converted by the
+    // Wasm adapter into the WIT `timeout` error. No other error uses this shape.
+    return json{{"ok", true}, {"payload", {{"typed_error", "timeout"}}}};
+}
+
+std::uint32_t requested_timeout(const std::string &line) {
+    try {
+        auto request = json::parse(line);
+        auto payload = request.contains("payload") ? request["payload"]
+                       : request.contains("params") ? request["params"] : json::object();
+        if (payload.is_object()) {
+            Limits limits = limits_from(payload);
+            return std::min(kHardTimeoutMs, std::max(1u, limits.timeout_ms));
+        }
+    } catch (const std::exception &) {
+    }
+    return kDefaultTimeoutMs;
+}
+
+bool write_all(int fd, const std::string &text) {
+    std::size_t offset = 0;
+    while (offset < text.size()) {
+        ssize_t written = ::write(fd, text.data() + offset, text.size() - offset);
+        if (written < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            return false;
+        }
+        offset += static_cast<std::size_t>(written);
+    }
+    return true;
+}
+
+void set_limit(int resource, rlim_t soft, rlim_t hard) {
+    struct rlimit limit {soft, hard};
+    ::setrlimit(resource, &limit);
+}
+
+void apply_worker_limits(std::uint32_t timeout_ms) {
+    // The worker is disposable: one request, one response. CPU is a backstop in
+    // addition to the parent's wall-clock deadline. Address space, file size and
+    // descriptor limits bound accidental resource growth.
+    rlim_t cpu = static_cast<rlim_t>((timeout_ms + 999) / 1000 + 1);
+    set_limit(RLIMIT_CPU, cpu, cpu + 1);
+    std::uint64_t memory = kDefaultWorkerMemoryBytes;
+    if (const char *configured = std::getenv("SYMENGINE_MAX_MEMORY_BYTES")) {
+        try {
+            memory = std::stoull(configured);
+        } catch (const std::exception &) {
+        }
+    }
+    memory = std::max<std::uint64_t>(64ull * 1024ull * 1024ull,
+              std::min<std::uint64_t>(2ull * 1024ull * 1024ull * 1024ull, memory));
+    set_limit(RLIMIT_AS, static_cast<rlim_t>(memory), static_cast<rlim_t>(memory));
+    set_limit(RLIMIT_FSIZE, 4u * 1024u * 1024u, 4u * 1024u * 1024u);
+    set_limit(RLIMIT_NOFILE, 64, 64);
+}
+
+json process_line(const std::string &line) {
+    auto started = std::chrono::steady_clock::now();
+    try {
+        json request = json::parse(line);
+        if (!request.is_object() || !request.contains("method")
+            || !request["method"].is_string()) {
+            throw Failure{"invalid"};
+        }
+        std::string method = request["method"].get<std::string>();
+        json payload = request.contains("payload") ? request["payload"]
+                      : request.contains("params") ? request["params"]
+                      : json::object();
+        if (!payload.is_object()) {
+            payload = json::object();
+        }
+        Limits limits = limits_from(payload);
+        if (method == "stall" && std::getenv("SYMENGINE_TEST_ALLOW_STALL")) {
+            // Test-only fault injection, disabled unless the caller explicitly
+            // opts in. It exercises the preemptive worker timeout.
+            std::uint32_t ms = payload.value("ms", 10000u);
+            ::usleep(static_cast<useconds_t>(std::min(ms, 60000u)) * 1000u);
+            return json{{"ok", true}, {"payload", {{"stalled_ms", ms}}}};
+        }
+        json result;
+        if (method == "derivative") {
+            result = derivative(payload, limits, started);
+        } else if (method == "simplify") {
+            result = simplify(payload, limits, started);
+        } else if (method == "substitute") {
+            result = substitute(payload, limits, started);
+        } else if (method == "evaluate") {
+            result = evaluate(payload, limits, started);
+        } else if (method == "sample") {
+            result = sample(payload, limits, started);
+        } else {
+            throw Failure{"invalid"};
+        }
+        return json{{"ok", true}, {"payload", result}};
+    } catch (const Failure &error) {
+        return failure(error.error);
+    } catch (const std::exception &) {
+        return failure("invalid");
+    } catch (...) {
+        return failure("unavailable");
+    }
+}
+
+std::string run_isolated(const std::string &line) {
+    const std::uint32_t timeout_ms = requested_timeout(line);
+    int fds[2];
+    if (::pipe(fds) != 0) {
+        return failure("io").dump();
+    }
+    pid_t child = ::fork();
+    if (child < 0) {
+        ::close(fds[0]);
+        ::close(fds[1]);
+        return failure("unavailable").dump();
+    }
+    if (child == 0) {
+        ::close(fds[0]);
+        apply_worker_limits(timeout_ms);
+        std::string response = process_line(line).dump() + "\n";
+        if (!write_all(fds[1], response)) {
+            _exit(3);
+        }
+        ::close(fds[1]);
+        _exit(0);
+    }
+
+    ::close(fds[1]);
+    const auto deadline = std::chrono::steady_clock::now()
+                        + std::chrono::milliseconds(timeout_ms);
+    std::string response;
+    bool timed_out = false;
+    bool overflow = false;
+    struct pollfd descriptor {fds[0], POLLIN, 0};
+    while (true) {
+        auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+            deadline - std::chrono::steady_clock::now()).count();
+        if (remaining <= 0) {
+            timed_out = true;
+            break;
+        }
+        int ready = ::poll(&descriptor, 1, static_cast<int>(std::min<long long>(remaining, 250)));
+        if (ready < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            break;
+        }
+        if (ready == 0) {
+            continue;
+        }
+        char buffer[65536];
+        ssize_t count = ::read(fds[0], buffer, sizeof(buffer));
+        if (count < 0) {
+            if (errno == EINTR) {
+                continue;
+            }
+            break;
+        }
+        if (count == 0) {
+            break;
+        }
+        if (response.size() + static_cast<std::size_t>(count) > kWorkerResponseBytes) {
+            overflow = true;
+            break;
+        }
+        response.append(buffer, static_cast<std::size_t>(count));
+    }
+    ::close(fds[0]);
+    if (timed_out || overflow) {
+        ::kill(child, SIGKILL);
+    }
+    int status = 0;
+    while (::waitpid(child, &status, 0) < 0 && errno == EINTR) {
+    }
+    if (timed_out) {
+        return timeout_envelope().dump();
+    }
+    if (overflow) {
+        return failure("limits-exceeded").dump();
+    }
+    if (WIFSIGNALED(status)) {
+        // RLIMIT_AS/CPU failures arrive here rather than as a JSON response.
+        return failure("limits-exceeded").dump();
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0 || response.empty()) {
+        return failure("unavailable").dump();
+    }
+    while (!response.empty() && (response.back() == '\n' || response.back() == '\r')) {
+        response.pop_back();
+    }
+    return response;
+}
+
+}  // namespace
+
 int main() {
     std::ios::sync_with_stdio(false);
     std::string line;
@@ -292,43 +509,7 @@ int main() {
             std::cout << failure("invalid").dump() << '\n' << std::flush;
             continue;
         }
-        auto started = std::chrono::steady_clock::now();
-        try {
-            json request = json::parse(line);
-            if (!request.is_object() || !request.contains("method")
-                || !request["method"].is_string()) {
-                throw Failure{"invalid"};
-            }
-            std::string method = request["method"].get<std::string>();
-            json payload = request.contains("payload") ? request["payload"]
-                          : request.contains("params") ? request["params"]
-                          : json::object();
-            if (!payload.is_object()) {
-                payload = json::object();
-            }
-            Limits limits = limits_from(payload);
-            json result;
-            if (method == "derivative") {
-                result = derivative(payload, limits, started);
-            } else if (method == "simplify") {
-                result = simplify(payload, limits, started);
-            } else if (method == "substitute") {
-                result = substitute(payload, limits, started);
-            } else if (method == "evaluate") {
-                result = evaluate(payload, limits, started);
-            } else if (method == "sample") {
-                result = sample(payload, limits, started);
-            } else {
-                throw Failure{"invalid"};
-            }
-            std::cout << json{{"ok", true}, {"payload", result}}.dump() << '\n' << std::flush;
-        } catch (const Failure &error) {
-            std::cout << failure(error.error).dump() << '\n' << std::flush;
-        } catch (const std::exception &) {
-            std::cout << failure("invalid").dump() << '\n' << std::flush;
-        } catch (...) {
-            std::cout << failure("unavailable").dump() << '\n' << std::flush;
-        }
+        std::cout << run_isolated(line) << '\n' << std::flush;
     }
     return 0;
 }

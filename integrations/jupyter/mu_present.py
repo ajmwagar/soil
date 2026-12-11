@@ -11,7 +11,7 @@ canonical Present renderer remains the default for Journals.
 import anywidget
 import traitlets
 
-MU_RENDERER_VERSION = "0.4.0"
+MU_RENDERER_VERSION = "0.4.1"
 
 
 class MuPresent(anywidget.AnyWidget):
@@ -103,6 +103,7 @@ class MuPresent(anywidget.AnyWidget):
               <button role="menuitem" data-act="reset" type="button">Reset view</button>
             </div>
           </div>
+          <div class="mu-controls" role="group" aria-label="Plot parameters" hidden></div>
           <div class="mu-plot"><svg role="img" tabindex="0"></svg><div class="mu-tip" role="status"></div></div>
           <div class="mu-legend" aria-label="Legend"></div>
           <div class="mu-table-wrap" hidden><div class="mu-table"></div></div>
@@ -118,10 +119,12 @@ class MuPresent(anywidget.AnyWidget):
         const tableWrap = el.querySelector('.mu-table-wrap');
         const tableEl = el.querySelector('.mu-table');
         const sourceEl = el.querySelector('.mu-source');
+        const controlsEl = el.querySelector('.mu-controls');
         const statusEl = el.querySelector('.mu-status');
         const autoYBtn = menu.querySelector('[data-act="autoy"]');
         const xyBtn = menu.querySelector('[data-act="xy"]');
         let selected = null, hover = null, drag = null;
+        const controlNodes = new Map();
         let data = normalize(model.get('spec') || {});
         let full = {...data.bounds};
         let view = {...full};
@@ -216,6 +219,78 @@ class MuPresent(anywidget.AnyWidget):
           };
           model.set('last_event', event);
           model.save_changes();
+        }
+
+        function coerceControl(control, raw) {
+          if (control.kind === 'number' || control.kind === 'range') {
+            const value = Number(raw);
+            return Number.isFinite(value) ? value : control.value;
+          }
+          return String(raw ?? '');
+        }
+
+        function controlText(control, value) {
+          const unit = control.unit ? ` ${control.unit}` : '';
+          if (typeof value === 'number') {
+            return `${Number.isInteger(value) ? value : fmt(value)}${unit}`;
+          }
+          return String(value ?? '') + unit;
+        }
+
+        function syncControls(controls) {
+          const wanted = Array.isArray(controls) ? controls.filter((c) => c && c.id) : [];
+          controlsEl.hidden = wanted.length === 0;
+          const ids = new Set(wanted.map((c) => String(c.id)));
+          for (const [id, node] of controlNodes) {
+            if (!ids.has(id)) { node.remove(); controlNodes.delete(id); }
+          }
+          wanted.forEach((control, index) => {
+            const id = String(control.id);
+            let node = controlNodes.get(id);
+            if (!node) {
+              node = document.createElement('div');
+              node.className = 'mu-control';
+              node.dataset.param = id;
+              const label = document.createElement('label');
+              const name = document.createElement('span');
+              name.className = 'mu-control-name';
+              const output = document.createElement('output');
+              output.className = 'mu-control-value';
+              label.append(name, output);
+              const input = document.createElement('input');
+              input.type = control.kind === 'text' ? 'text' : control.kind === 'number' ? 'number' : 'range';
+              const changed = () => {
+                const active = node._muControl || control;
+                const value = coerceControl(active, input.value);
+                if (active._last === value) return;
+                active._last = value;
+                output.textContent = controlText(active, value);
+                emit('parameter', null, {parameter: id, value, previous: active.value});
+              };
+              input.addEventListener('input', changed);
+              input.addEventListener('change', changed);
+              node.append(label, input);
+              node._muInput = input;
+              node._muName = name;
+              node._muOutput = output;
+              controlNodes.set(id, node);
+            }
+            const input = node._muInput;
+            const value = control.value;
+            node._muControl = control;
+            node._muName.textContent = control.label || id;
+            node._muOutput.textContent = controlText(control, value);
+            input.setAttribute('aria-label', control.label || id);
+            input.setAttribute('min', control.min ?? '');
+            input.setAttribute('max', control.max ?? '');
+            input.setAttribute('step', control.step ?? (control.kind === 'number' ? 'any' : '1'));
+            if (document.activeElement !== input) input.value = String(value ?? '');
+            control._last = value;
+            const parent = controlsEl;
+            const at = parent.children[index] || null;
+            if (node.parentElement !== parent) parent.insertBefore(node, at);
+            else if (node !== at) parent.insertBefore(node, at);
+          });
         }
 
         function markParts() {
@@ -540,11 +615,13 @@ class MuPresent(anywidget.AnyWidget):
           view = {...full};
           autoY = false; xyZoom = false;
           selected = null; hover = null;
+          syncControls((model.get('spec') || {}).controls || []);
           syncModeChrome();
           draw();
         });
         model.set('status', 'ready');
         model.save_changes();
+        syncControls((model.get('spec') || {}).controls || []);
         draw();
       }
     }
@@ -559,6 +636,12 @@ class MuPresent(anywidget.AnyWidget):
     .mu-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--mu-ink);border-radius:5px;padding:6px 8px;font:12px/1.2 ui-sans-serif,system-ui;cursor:pointer}
     .mu-menu button[hidden]{display:none}
     .mu-menu button:hover{background:var(--mu-bg)}
+    .mu-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 14px;padding:9px 12px;border-bottom:1px solid var(--mu-line);background:var(--mu-bg)}
+    .mu-controls[hidden]{display:none}
+    .mu-control{min-width:0}.mu-control label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px;color:var(--mu-muted);font-size:10.5px}
+    .mu-control-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mu-control-value{color:var(--mu-ink);font:10.5px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:nowrap}
+    .mu-control input[type=range]{width:100%;accent-color:var(--mu-accent);margin:2px 0}
+    .mu-control input[type=number],.mu-control input[type=text]{width:100%;box-sizing:border-box;border:1px solid var(--mu-line);border-radius:5px;background:var(--mu-panel);color:var(--mu-ink);padding:4px 6px;font:11px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace}
     .mu-plot{position:relative;background:var(--mu-bg);padding:6px 6px 0;min-height:160px}
     .mu-plot svg{display:block;width:100%;height:auto;max-width:100%;touch-action:pan-y;outline:none}
     .mu-plot svg:focus-visible{box-shadow:inset 0 0 0 2px var(--mu-accent);border-radius:4px}
@@ -570,7 +653,7 @@ class MuPresent(anywidget.AnyWidget):
     .mu-table table{border-collapse:collapse;width:100%;font-size:11px}.mu-table caption{caption-side:top;text-align:left;color:var(--mu-muted);font-size:10.5px;padding-bottom:4px}.mu-table th,.mu-table td{border-bottom:1px solid var(--mu-grid);padding:3px 5px;text-align:left;white-space:nowrap}.mu-table tr{cursor:pointer}.mu-table tr.sel{background:color-mix(in srgb,var(--mu-accent) 14%,transparent)}
     .mu-source{border-top:1px solid var(--mu-line);padding:7px 12px;color:var(--mu-muted);font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
     .mu-status{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-    @media(max-width:520px){.mu-head{padding:7px 9px}.mu-title{font-size:12.5px}.mu-plot{padding:4px 2px 0}.mu-legend{gap:4px 10px;font-size:10px;padding:0 8px 8px}.mu-menu{right:4px}.mu-table-wrap{padding:6px 8px}}
+    @media(max-width:520px){.mu-head{padding:7px 9px}.mu-title{font-size:12.5px}.mu-controls{grid-template-columns:1fr;gap:6px;padding:7px 9px}.mu-plot{padding:4px 2px 0}.mu-legend{gap:4px 10px;font-size:10px;padding:0 8px 8px}.mu-menu{right:4px}.mu-table-wrap{padding:6px 8px}}
     @media(max-width:340px){.mu-title{font-size:12px}.mu-menu-btn{padding:2px 5px}.mu-legend{font-size:9.5px}}
     """
     spec = traitlets.Dict(default_value={}).tag(sync=True)

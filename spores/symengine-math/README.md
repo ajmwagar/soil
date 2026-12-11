@@ -60,9 +60,11 @@ Rust `wasm32-wasip2` components using `wit-bindgen`.
 - `sample(expression, variable, start, end, count, limits)` → approximate points
 
 The sidecar enforces expression/result byte caps, a term cap, a bounded sample
-count, finite numeric results, and a soft wall-clock check around operations.
-A single in-progress SymEngine call cannot be preempted by that check; that is a
-known limitation, not hidden.
+count, finite numeric results, and a hard preemptive timeout. Each request runs
+in a disposable forked worker with RLIMIT_CPU/AS/FSIZE bounds; the supervisor
+kills a stalled worker at the request deadline, returns a typed timeout, and
+serves the next request normally. The Journal kernel does not die with the
+worker and never replays the failed call. The WIT error enum carries `timeout`.
 
 ## Provenance
 

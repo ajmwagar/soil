@@ -89,7 +89,14 @@ fn limits_json(limits: &Limits) -> Value {
 fn request(method: &str, payload: Value) -> Result<Value, Error> {
     let payload = serde_json::to_vec(&payload).map_err(|_| Error::Invalid)?;
     let bytes = ipc::request(method, &payload).map_err(map_error)?;
-    serde_json::from_slice(&bytes).map_err(|_| Error::Invalid)
+    let value: Value = serde_json::from_slice(&bytes).map_err(|_| Error::Invalid)?;
+    // The sidecar's supervisor carries a preemptive timeout in a successful
+    // payload because Loam's generic plugin IPC maps unknown error strings to
+    // unavailable. This is the only sidecar error with a typed envelope.
+    if value.get("typed_error").and_then(Value::as_str) == Some("timeout") {
+        return Err(Error::Timeout);
+    }
+    Ok(value)
 }
 
 fn outcome(value: Value) -> Result<Outcome, Error> {

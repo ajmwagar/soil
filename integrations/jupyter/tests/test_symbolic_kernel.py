@@ -39,10 +39,28 @@ class SymbolicKernelTest(unittest.TestCase):
         self.assertEqual(spec["series"][1]["points"], [[-1.0, 1.0], [1.0, 1.0]])
         self.assertEqual([call[0] for call in calls], ["derivative", "sample", "sample"])
 
+    def test_reactive_plot_declares_typed_mu_controls(self):
+        with mock.patch.object(symbolic, "plot_spec", return_value={
+                "schema": "soil.mu.plot.v1", "kind": "line", "title": "t", "series": []}):
+            spec = symbolic.reactive_plot_spec("x^2", "x", -1.0, 1.0, 41)
+        self.assertEqual([item["id"] for item in spec["controls"]],
+                         ["expression", "start", "end", "count"])
+        self.assertEqual(spec["controls"][0]["kind"], "text")
+        self.assertEqual(spec["controls"][3]["kind"], "range")
+        self.assertEqual(spec["controls"][3]["value"], 41)
+
+    def test_timeout_is_typed_and_marks_recovery(self):
+        completed = mock.Mock(returncode=2, stdout='{"ok": false, "error": "Timeout"}\n', stderr="")
+        with mock.patch.object(symbolic.subprocess, "run", return_value=completed):
+            value = symbolic.command("derivative", "x^2", "x")
+        self.assertFalse(value["ok"])
+        self.assertEqual(value["error"], "timeout")
+        self.assertEqual(value["typed"], "timeout")
+
     def test_wit_keeps_exact_approximate_and_limits_typed(self):
         text = (ROOT / "spores/symengine-math/wit/symbolic.wit").read_text()
         for marker in ("enum precision", "exact", "approximate", "record limits",
-                       "derivative: func", "simplify: func", "substitute: func",
+                       "timeout", "derivative: func", "simplify: func", "substitute: func",
                        "evaluate: func", "sample: func"):
             self.assertIn(marker, text)
         self.assertIn("limits-exceeded", text)
@@ -52,7 +70,8 @@ class SymbolicKernelTest(unittest.TestCase):
         nb = json.loads((ROOT / "integrations/jupyter/journals/MathLab.ipynb").read_text())
         sources = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
         self.assertIn('(math/derivative "x^3 - 3*x + 1" "x")', sources)
-        self.assertIn('(math/plot "x^3 - 3*x + 1" "x" -2.5 2.5 121)', sources)
+        self.assertIn('(math/reactive-plot "x^3 - 3*x + 1" "x" -2.5 2.5 121)', sources)
+        self.assertIn("hard, preemptive per-operation timeout", sources)
         self.assertIn("not Mathematica equivalence", sources)
         self.assertNotIn("numpy", sources.lower())
 

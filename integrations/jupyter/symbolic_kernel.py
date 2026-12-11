@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import time
 from pathlib import Path
 
 from canonical_kernel import SoilCanonicalKernel, parse_sexp
+from kernel_comm import ensure_comm
 
 try:
     from mu_present import MU_RENDERER_VERSION, MuPresent
@@ -32,6 +35,7 @@ SPORE_ROOT = os.environ.get(
 )
 TIMEOUT = float(os.environ.get("SYMBOLIC_TIMEOUT", "20"))
 HEADERS = {
+    "math/reactive-plot": "reactive-plot",
     "math/derivative": "derivative",
     "math/simplify": "simplify",
     "math/substitute": "substitute",
@@ -39,6 +43,9 @@ HEADERS = {
     "math/sample": "sample",
     "math/plot": "plot",
 }
+REACTIVE_SCHEMA = "soil.mu.reactive.v1"
+VARIABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
+MAX_EXPRESSION = 512
 
 
 def command(operation: str, *args: object) -> dict:
@@ -59,6 +66,9 @@ def command(operation: str, *args: object) -> dict:
         return {"ok": False, "error": detail or "no JSON from symbolic command"}
     if not isinstance(value, dict):
         return {"ok": False, "error": "symbolic command returned a non-object"}
+    if not value.get("ok") and str(value.get("error", "")).strip().lower() == "timeout":
+        value["error"] = "timeout"
+        value["typed"] = "timeout"
     return value
 
 
@@ -96,10 +106,37 @@ def plot_spec(expression: str, variable: str, start: float, end: float, count: i
     }
 
 
+def reactive_plot_spec(expression: str, variable: str, start: float, end: float,
+                       count: int) -> dict:
+    if not expression or len(expression) > MAX_EXPRESSION:
+        raise ValueError("expression must be 1..%d bytes" % MAX_EXPRESSION)
+    if not VARIABLE_RE.match(variable):
+        raise ValueError("variable must be a simple identifier")
+    if not (-1e6 <= start <= 1e6 and -1e6 <= end <= 1e6) or start == end:
+        raise ValueError("sampling window must be finite, bounded and non-empty")
+    if not (2 <= count <= 4096):
+        raise ValueError("sample count must be 2..4096")
+    spec = plot_spec(expression, variable, start, end, count)
+    spec["controls"] = [
+        {"id": "expression", "label": "expression", "kind": "text", "value": expression},
+        {"id": "start", "label": "start", "kind": "number", "value": start, "step": 0.1},
+        {"id": "end", "label": "end", "kind": "number", "value": end, "step": 0.1},
+        {"id": "count", "label": "samples", "kind": "range", "min": 21, "max": 1001,
+         "step": 20, "value": count},
+    ]
+    return spec
+
+
 class SymbolicKernel(SoilCanonicalKernel):
     implementation = "soil-symbolic"
-    implementation_version = "0.1.0"
+    implementation_version = "0.2.0"
     banner = "Soil symbolic Journal · canonical Soil + bounded SymEngine plugin"
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        ensure_comm(self)
+        self._symbolic_reactive = {}
+
 
     @staticmethod
     def _control(source: str):
@@ -113,6 +150,67 @@ class SymbolicKernel(SoilCanonicalKernel):
         if head not in HEADERS:
             return None
         return HEADERS[head], [str(item) for item in tree[1:]]
+
+    def _send_reactive_plot(self, spec, args):
+        if MuPresent is None:
+            raise ValueError("MuPresent renderer is unavailable")
+        widget = MuPresent(spec=spec)
+        key = "symbolic-%s" % widget.model_id
+        context = {"widget": widget, "args": list(args)}
+        self._symbolic_reactive[key] = context
+        widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                       names="last_event")
+        self.send_response(self.iopub_socket, "display_data", {
+            "data": {
+                "application/vnd.jupyter.widget-view+json": {
+                    "model_id": widget.model_id, "version_major": 2, "version_minor": 0,
+                },
+                "application/json": spec,
+                "text/plain": f"Mu line: {spec['title']}",
+            },
+            "metadata": {"mu": {"renderer": "present-comm",
+                                "version": MU_RENDERER_VERSION,
+                                "schema": REACTIVE_SCHEMA}},
+            "transient": {"display_id": key},
+        })
+
+    def _reactive_event(self, context, event):
+        if not isinstance(event, dict) or event.get("kind") != "parameter":
+            return
+        parameter = str(event.get("parameter", ""))
+        arguments = list(context["args"])
+        try:
+            value = event.get("value")
+            if parameter == "expression":
+                expression = str(value)
+                if not expression or len(expression) > MAX_EXPRESSION:
+                    raise ValueError("expression must be 1..%d bytes" % MAX_EXPRESSION)
+                arguments[0] = expression
+            elif parameter == "start":
+                arguments[2] = float(value)
+            elif parameter == "end":
+                arguments[3] = float(value)
+            elif parameter == "count":
+                arguments[4] = int(float(value))
+            else:
+                return
+            spec = reactive_plot_spec(arguments[0], arguments[1], float(arguments[2]),
+                                      float(arguments[3]), int(arguments[4]))
+        except (TypeError, ValueError, subprocess.SubprocessError) as error:
+            widget = context["widget"]
+            widget.spec = {
+                "schema": "soil.mu.plot.v1", "kind": "line",
+                "title": "Symbolic update failed", "series": [],
+                "source": str(error)[:1000], "controls": widget.spec.get("controls", []),
+            }
+            widget.status = "stale: " + str(error)[:300]
+            widget.send_state()
+            return
+        context["args"] = arguments
+        widget = context["widget"]
+        widget.spec = spec
+        widget.status = "ready"
+        widget.send_state()
 
     def _send_json(self, value: dict, silent: bool):
         if silent:
@@ -135,6 +233,15 @@ class SymbolicKernel(SoilCanonicalKernel):
                                       allow_stdin, **kwargs)
         operation, args = control
         try:
+            if operation == "reactive-plot":
+                if len(args) < 5:
+                    raise ValueError("usage: (math/reactive-plot \"expr\" \"x\" start end count)")
+                spec = reactive_plot_spec(args[0], args[1], float(args[2]),
+                                          float(args[3]), int(args[4]))
+                if not silent:
+                    self._send_reactive_plot(spec, args)
+                return {"status": "ok", "execution_count": self.execution_count,
+                        "payload": [], "user_expressions": {}}
             if operation == "plot":
                 if len(args) < 5:
                     raise ValueError("usage: (math/plot \"expr\" \"x\" start end count)")

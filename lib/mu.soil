@@ -269,3 +269,40 @@
       (list :series
         (list (list (list :name "FFT magnitude") (list :color "#be123c")
                     (list :points (mu/spectrum-points-from 0 magnitudes rate bins))))))))
+
+;;; Opt-in reactive bundle. A cell that returns this schema is a pure,
+;;; parameterized view: the Jupyter Mu bridge may re-execute the same source
+;;; with the declared definition values changed. It never replays a mutating
+;;; cell. The renderer owns the typed controls and emits
+;;; mu.present.event.v1 parameter events; Soil owns all computation.
+(defun mu/control (id definition label kind min max step value unit)
+  (list (list :id id)
+        (list :definition definition)
+        (list :label label)
+        (list :kind kind)
+        (list :min min)
+        (list :max max)
+        (list :step step)
+        (list :value value)
+        (list :unit unit)))
+
+(defun mu/plot-output (id spec)
+  (list (list :id id) (list :kind "plot") (list :spec spec)))
+
+(defun mu/table-output (id columns rows)
+  (list (list :id id) (list :kind "table")
+        (list :columns columns) (list :rows rows)))
+
+(defun mu/audio-output (id data rate channels bits)
+  (list (list :id id) (list :kind "audio")
+        (list :media-type "audio/wav") (list :data data)
+        (list :rate rate) (list :channels channels) (list :bits bits)))
+
+(defun mu/reactive (title parameters outputs source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.reactive.v1")
+      (list :title title)
+      (list :parameters parameters)
+      (list :outputs outputs)
+      (list :source source))))

@@ -1,18 +1,32 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
-"""Mu gallery kernel: Soil spec -> versioned Mu/Present Comm renderer."""
+"""Mu gallery kernel: Soil spec -> versioned Mu/Present Comm renderer.
+
+Besides single ``soil.mu.plot.v1`` cells, this kernel understands one opt-in
+pure reactive contract: a cell returning ``soil.mu.reactive.v1`` declares typed
+parameters and typed outputs. A renderer parameter event re-executes only that
+cell's recorded source after applying the declared ``definition`` values. The
+bridge refuses mutating source and never replays a failed or mutating cell.
+"""
+import base64
 import hashlib
+import html
 import json
 import os
+import re
 import sys
+import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
-from loam_image_kernel import execute_image
+from loam_image_kernel import execute_image, mutation_command
+from kernel_comm import ensure_comm
 
 try:
-    from canonical_kernel import Execution, field, parse_sexp, rich_data
+    from canonical_kernel import (
+        Execution, field, parse_sexp, rich_data, soil_string_literal, _wav_data,
+    )
 except ImportError:  # pragma: no cover
-    Execution = field = parse_sexp = rich_data = None
+    Execution = field = parse_sexp = rich_data = soil_string_literal = _wav_data = None
 
 try:
     from ipykernel.kernelbase import Kernel
@@ -25,12 +39,20 @@ LOAMD = os.environ.get("LOAMD_BIN", "/tmp/loamd-live")
 ACTOR = os.environ.get("MU_IMAGE_ACTOR", "avery@fpl.dev")
 LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e2/lib/mu.soil")
 
+REACTIVE_SCHEMA = "soil.mu.reactive.v1"
+MAX_PARAMETERS = 12
+MAX_OUTPUTS = 12
+MAX_TEXT_VALUE = 512
+PARAM_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_/.-]*$")
+PARAM_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,64}$")
+
 ERROR_NAMES = {
     "timeout": "MuGalleryTimeout",
     "output-limit": "MuGalleryOutputLimit",
     "runtime-lost": "MuGalleryLost",
     "runtime-exit": "MuGalleryLost",
     "protocol": "MuGalleryProtocolError",
+    "mutation-denied": "MuGalleryDenied",
 }
 
 
@@ -40,14 +62,93 @@ class MuImageFailure(RuntimeError):
         self.kind = result.kind
 
 
+def _result_text(raw):
+    if not isinstance(raw, dict):
+        return None
+    result = raw.get("result")
+    if not isinstance(result, dict):
+        return None
+    value = result.get("result")
+    return value if isinstance(value, str) else None
+
+
+def _html_table(columns, rows):
+    head = "".join("<th>%s</th>" % html.escape(str(column)) for column in columns)
+    body = []
+    for row in rows[:300]:
+        body.append("<tr>%s</tr>" % "".join(
+            "<td>%s</td>" % html.escape("" if value is None else str(value))
+            for value in row
+        ))
+    return ("<table><caption>%d typed rows%s</caption><thead><tr>%s</tr></thead><tbody>%s</tbody></table>"
+            % (len(rows), " (first 300 shown)" if len(rows) > 300 else "", head, "".join(body)))
+
+
+def _audio_mime(output):
+    encoded = output.get("data")
+    if not isinstance(encoded, str) or len(encoded) > 12 * 1024 * 1024:
+        raise ValueError("audio payload is missing or too large")
+    raw = base64.b64decode(encoded, validate=True)
+    data = {}
+    if _wav_data is not None:
+        _wav_data(raw, data, output.get("rate"), output.get("channels"), output.get("bits"))
+    else:  # pragma: no cover - canonical kernel is the normal import path
+        data["audio/wav"] = encoded
+    return data
+
+
+def _number(control, value):
+    if isinstance(value, bool):
+        raise ValueError("boolean is not a numeric parameter")
+    number = float(value)
+    if number != number or number in (float("inf"), float("-inf")):
+        raise ValueError("parameter must be finite")
+    minimum, maximum = control.get("min"), control.get("max")
+    if isinstance(minimum, (int, float)) and number < minimum:
+        raise ValueError("parameter is below its declared minimum")
+    if isinstance(maximum, (int, float)) and number > maximum:
+        raise ValueError("parameter is above its declared maximum")
+    original = control.get("value")
+    if isinstance(original, int) and number.is_integer():
+        return int(number)
+    return number
+
+
+def _coerce(control, value):
+    kind = control.get("kind", "number")
+    if kind in ("number", "range"):
+        return _number(control, value)
+    if kind == "text":
+        text = str(value)
+        if len(text) > MAX_TEXT_VALUE:
+            raise ValueError("text parameter is too long")
+        return text
+    raise ValueError("unsupported control kind %r" % kind)
+
+
+def _soil_literal(value):
+    if isinstance(value, bool):
+        return "#t" if value else "#f"
+    if isinstance(value, (int, float)):
+        return repr(value)
+    if soil_string_literal is not None:
+        return soil_string_literal(str(value))
+    return json.dumps(str(value))
+
+
 class MuGalleryKernel(Kernel):
     implementation = "soil-mu-gallery"
-    implementation_version = "0.4.0"
+    implementation_version = "0.4.1"
     language = "soil"
     language_version = "0.1"
     language_info = {"name": "soil", "mimetype": "text/x-soil", "file_extension": ".soil",
                      "codemirror_mode": {"name": "Common Lisp", "mime": "text/x-common-lisp"}}
-    banner = "Soil Mu gallery · typed Soil spec + Present Comm renderer"
+    banner = "Soil Mu gallery · typed Present Comm renderer + opt-in pure reactive cells"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        ensure_comm(self)
+        self._reactive_cells = {}
 
     def _ensure(self):
         result = execute_image(f'(loam/image load "{LIBRARY}")', image_id=IMAGE_ID,
@@ -61,10 +162,9 @@ class MuGalleryKernel(Kernel):
         """Render a typed non-plot soil result through the canonical Present MIME map."""
         if not (rich_data and isinstance(raw, dict)):
             return None
-        result = raw.get("result")
-        if not isinstance(result, dict) or not isinstance(result.get("result"), str):
+        text = _result_text(raw)
+        if text is None:
             return None
-        text = result["result"]
         try:
             value = parse_sexp(text)
             if field(value, ":type") != "repl-result":
@@ -75,6 +175,195 @@ class MuGalleryKernel(Kernel):
         except Exception:
             return None
 
+    def _display(self, display_id, data, metadata, update=False):
+        self.send_response(self.iopub_socket, "update_display_data" if update else "display_data", {
+            "data": data,
+            "metadata": metadata,
+            "transient": {"display_id": display_id},
+        })
+
+    def _plot_data(self, spec):
+        return {
+            "application/vnd.jupyter.widget-view+json": {
+                "model_id": spec.pop("_model_id"), "version_major": 2, "version_minor": 0,
+            },
+            "application/json": spec,
+            "text/plain": f"Mu {spec.get('kind', 'plot')}: {spec.get('title', '')}",
+        }
+
+    @staticmethod
+    def _valid_reactive(bundle):
+        if not isinstance(bundle, dict) or bundle.get("schema") != REACTIVE_SCHEMA:
+            return False
+        parameters = bundle.get("parameters")
+        outputs = bundle.get("outputs")
+        if not isinstance(parameters, list) or len(parameters) > MAX_PARAMETERS:
+            return False
+        if not isinstance(outputs, list) or not outputs or len(outputs) > MAX_OUTPUTS:
+            return False
+        seen = set()
+        for control in parameters:
+            if not isinstance(control, dict) or not PARAM_ID_RE.match(str(control.get("id", ""))):
+                return False
+            if str(control["id"]) in seen:
+                return False
+            seen.add(str(control["id"]))
+            definition = control.get("definition")
+            if definition is not None and not PARAM_NAME_RE.match(str(definition)):
+                return False
+            if control.get("kind", "number") not in ("number", "range", "text"):
+                return False
+        for output in outputs:
+            if not isinstance(output, dict) or not PARAM_ID_RE.match(str(output.get("id", ""))):
+                return False
+        return True
+
+    def _render_reactive(self, source, bundle, silent):
+        if not self._valid_reactive(bundle):
+            raise ValueError("invalid soil.mu.reactive.v1 bundle")
+        key = hashlib.sha256(source.encode()).hexdigest()[:16]
+        context = {
+            "source": source, "key": key, "parameters": bundle["parameters"],
+            "outputs": bundle["outputs"], "widgets": {}, "display_ids": {},
+            "started": time.monotonic(), "runs": 0,
+        }
+        self._reactive_cells[key] = context
+        if not silent:
+            self._apply_bundle(context, bundle, initial=True)
+
+    def _output_display_id(self, context, output_id):
+        return "mu-reactive-%s-%s" % (context["key"], output_id)
+
+    def _apply_bundle(self, context, bundle, initial=False):
+        parameters = bundle["parameters"]
+        outputs = bundle["outputs"]
+        context["parameters"] = parameters
+        context["outputs"] = outputs
+        controls = [dict(parameter) for parameter in parameters]
+        first_plot = True
+        for output in outputs:
+            output_id = str(output["id"])
+            kind = output.get("kind")
+            display_id = context["display_ids"].setdefault(
+                output_id, self._output_display_id(context, output_id))
+            metadata = {
+                "mu": {
+                    "renderer": "present-comm", "version": MU_RENDERER_VERSION,
+                    "schema": REACTIVE_SCHEMA, "output": output_id,
+                    "source_sha256": hashlib.sha256(context["source"].encode()).hexdigest(),
+                    "reactive": True,
+                }
+            }
+            if kind == "plot":
+                spec = output.get("spec")
+                if isinstance(spec, str):
+                    spec = json.loads(spec)
+                if not isinstance(spec, dict) or spec.get("schema") != "soil.mu.plot.v1":
+                    raise ValueError("plot output %s has no soil.mu.plot.v1 spec" % output_id)
+                spec = dict(spec)
+                if first_plot:
+                    spec["controls"] = controls
+                    first_plot = False
+                widget = context["widgets"].get(output_id)
+                if widget is None:
+                    widget = MuPresent(spec=spec)
+                    context["widgets"][output_id] = widget
+                    widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                                   names="last_event")
+                    model_id = widget.model_id
+                else:
+                    widget.spec = spec
+                    model_id = widget.model_id
+                if initial:
+                    spec = dict(spec)
+                    spec["_model_id"] = model_id
+                    self._display(display_id, self._plot_data(spec), metadata)
+            elif kind == "table":
+                columns = output.get("columns") or []
+                rows = output.get("rows") or []
+                if not isinstance(columns, list) or not isinstance(rows, list):
+                    raise ValueError("table output %s is not typed rows" % output_id)
+                data = {
+                    "text/html": _html_table(columns, rows),
+                    "text/plain": "%d typed rows" % len(rows),
+                }
+                self._display(display_id, data, metadata, update=not initial)
+            elif kind == "audio":
+                data = _audio_mime(output)
+                self._display(display_id, data, metadata, update=not initial)
+            else:
+                raise ValueError("unsupported reactive output kind %r" % kind)
+        for output_id, widget in context["widgets"].items():
+            widget.status = "ready"
+            widget.send_state()
+
+    def _mark_reactive_error(self, context, message):
+        detail = str(message)[:1000]
+        controls = [dict(parameter) for parameter in context["parameters"]]
+        for output_id, widget in context["widgets"].items():
+            widget.spec = {
+                "schema": "soil.mu.plot.v1", "kind": "line",
+                "title": "Reactive update failed", "series": [],
+                "source": detail, "controls": controls,
+            }
+            widget.status = "stale: " + detail
+            widget.send_state()
+        for output_id, display_id in context["display_ids"].items():
+            if output_id in context["widgets"]:
+                continue
+            self._display(display_id, {
+                "text/plain": "Reactive update failed: " + detail,
+                "text/html": "<pre>%s</pre>" % html.escape("Reactive update failed: " + detail),
+            }, {"mu": {"reactive": True, "stale": True}}, update=True)
+
+    def _reactive_event(self, context, event):
+        if not isinstance(event, dict) or event.get("kind") != "parameter":
+            return
+        parameter_id = str(event.get("parameter", ""))
+        control = next((item for item in context["parameters"]
+                        if str(item.get("id")) == parameter_id), None)
+        if control is None:
+            return
+        try:
+            value = _coerce(control, event.get("value"))
+        except (TypeError, ValueError) as error:
+            self._mark_reactive_error(context, "invalid parameter %s: %s" % (parameter_id, error))
+            return
+        if control.get("value") == value:
+            return
+        for item in context["parameters"]:
+            if str(item.get("id")) == parameter_id:
+                item["value"] = value
+        source = context["source"]
+        if mutation_command(source):
+            self._mark_reactive_error(
+                context, "reactive source is mutating; it will not be replayed")
+            return
+        definitions = []
+        for item in context["parameters"]:
+            definition = item.get("definition")
+            if definition:
+                if not PARAM_NAME_RE.match(str(definition)):
+                    self._mark_reactive_error(context, "invalid parameter definition")
+                    return
+                definitions.append("(defun %s () %s)" % (definition, _soil_literal(item.get("value"))))
+        program = "\n".join(definitions + [source])
+        context["runs"] += 1
+        result = execute_image(program, image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
+                               loamd=LOAMD, allow_mutation=False, timeout=30)
+        if not result.ok:
+            self._mark_reactive_error(context, result.error or result.kind or "execution failed")
+            return
+        text = _result_text(result.data)
+        try:
+            bundle = json.loads(text) if isinstance(text, str) else None
+        except ValueError:
+            bundle = None
+        if not self._valid_reactive(bundle):
+            self._mark_reactive_error(context, "reactive cell did not return its bundle")
+            return
+        self._apply_bundle(context, bundle, initial=False)
+
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False, **_):
         source = code.strip()
         try:
@@ -84,36 +373,31 @@ class MuGalleryKernel(Kernel):
             if not result.ok:
                 raise MuImageFailure(result)
             raw = result.data
-            spec_text = raw.get("result", {}).get("result") if isinstance(raw, dict) else None
-            spec = None
-            if isinstance(spec_text, str):
+            text = _result_text(raw)
+            candidate = None
+            if isinstance(text, str):
                 try:
-                    candidate = json.loads(spec_text)
-                    if isinstance(candidate, dict) and candidate.get("schema") == "soil.mu.plot.v1":
-                        spec = candidate
+                    candidate = json.loads(text)
                 except ValueError:
-                    spec = None
+                    candidate = None
             source_sha256 = hashlib.sha256(source.encode()).hexdigest()
-            if spec is not None:
-                widget = MuPresent(spec=spec)
+            if isinstance(candidate, dict) and candidate.get("schema") == REACTIVE_SCHEMA:
+                self._render_reactive(source, candidate, silent)
+            elif isinstance(candidate, dict) and candidate.get("schema") == "soil.mu.plot.v1":
+                widget = MuPresent(spec=candidate)
                 self._mu_widget = widget
                 if not silent:
-                    self.send_response(self.iopub_socket, "display_data", {
-                        "data": {
-                            "application/vnd.jupyter.widget-view+json": {
-                                "model_id": widget.model_id, "version_major": 2, "version_minor": 0,
-                            },
-                            "application/json": spec,
-                            "text/plain": f"Mu {spec.get('kind','plot')}: {spec.get('title','')}",
-                        },
-                        "metadata": {"mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
-                                            "source_sha256": source_sha256}},
+                    spec = dict(candidate)
+                    spec["_model_id"] = widget.model_id
+                    self._display("mu-plot-" + source_sha256[:16], self._plot_data(spec), {
+                        "mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
+                               "source_sha256": source_sha256},
                     })
             else:
                 rich = self._rich_data(raw)
                 if rich is None:
-                    text = spec_text if isinstance(spec_text, str) else json.dumps(raw, sort_keys=True)
-                    rich = {"text/plain": text, "application/json": raw}
+                    plain = text if isinstance(text, str) else json.dumps(raw, sort_keys=True)
+                    rich = {"text/plain": plain, "application/json": raw}
                 if not silent:
                     self.send_response(self.iopub_socket, "execute_result", {
                         "execution_count": self.execution_count,
