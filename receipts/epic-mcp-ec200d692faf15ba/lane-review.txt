@@ -1,0 +1,18 @@
+Epic mcp-ec200d692faf15ba lane review
+
+Main worker e64c1a2a: profiles/opencode.json, profiles/theseus.json, normalizeOpenCode, connectors/docs imported into the integration branch.
+
+Pi lane /home/ajmwagar/work/fpl-pi-spore-1209: no git; receipt says install/upgrade/rollback/attach qualified to boundary; new-session and steer/resume gaps.
+
+Codex lane /home/ajmwagar/work/fpl-codex-spore-1209:
+bbf7b4b codex-agents: pin official ACP adapter with consent-gated login
+tests: 6/6 pass (node --test tests/codex-spore/*.test.mjs)
+decision: reviewed; separate mycelium repo branch; not force-merged into scratch integration branch.
+
+Claude lane /home/ajmwagar/work/fpl-claude-spore-1211: uncommitted packages/worktree; receipt says mock-qualified only; no live Claude CLI.
+decision: reviewed; not merge-ready.
+
+OpenCode lane /home/ajmwagar/work/fpl-opencode-spore-1211:
+fb17d57 baseline: managed Pi Spore from main worker (read-only copy)
+worktree status: uncommitted (see git status); tests: 9/9 pass (node --test tests/*.test.mjs)
+decision: reviewed; tests pass but changes are uncommitted; not merged until committed and owner-qualified.
