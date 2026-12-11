@@ -1,0 +1,117 @@
+{
+  "schema": "fpl.managed-harness.install@1",
+  "desktop_id": "alpha",
+  "harness": "claude-code",
+  "profile": {
+    "schema": "fpl.managed-harness-profile@1",
+    "harness": "claude-code",
+    "display_name": "Claude Code",
+    "provider": "anthropic",
+    "install_id": "claude",
+    "package": {
+      "kind": "official-cli",
+      "name": "claude",
+      "version_policy": "official Claude Code; pin at installation",
+      "source": "Anthropic official Claude Code",
+      "token_store": "official Claude Code credential storage"
+    },
+    "desktop_scope": {
+      "config_dir_env": "CLAUDE_CONFIG_DIR",
+      "config_dir": "home/claude",
+      "principal": "current Desktop principal only",
+      "cross_desktop": "deny",
+      "cross_user_pooling": "deny"
+    },
+    "auth": {
+      "default": "official-login",
+      "modes": {
+        "official-login": {
+          "supported": true,
+          "status": "official-documented",
+          "command": [
+            "claude",
+            "auth",
+            "login"
+          ],
+          "consent": [
+            "Use the official Claude Code browser login with the user's own claude.ai, Claude for Teams/Enterprise, or Console account.",
+            "Subscription inference remains exclusively through unmodified official Claude Code.",
+            "Do not extract subscription tokens, impersonate the user, intercept TLS, or add an unsupported proxy."
+          ],
+          "token_material": "owned by official Claude Code; never read, copied, logged, or replayed by FPL"
+        },
+        "console-oauth": {
+          "supported": true,
+          "separate_billing": true,
+          "documented": "Claude Code Console sign-in may keep an Anthropic profile OAuth login or create a Console API key, as the official CLI chooses.",
+          "token_material": "official Claude Code managed",
+          "consent": [
+            "User completes the official Claude Console sign-in; billing follows the Console/API route, not subscription inference."
+          ]
+        },
+        "api-key": {
+          "supported": true,
+          "separate_billing": true,
+          "credential_env": "ANTHROPIC_API_KEY",
+          "token_material": "host-mediated; not a subscription token",
+          "consent": [
+            "Use only an explicitly authorized Anthropic API key and billing route; not a subscription token."
+          ]
+        }
+      }
+    },
+    "inference": {
+      "subscription": "official Claude Code only; no Loki/Bifrost proxy for subscription inference",
+      "custom_base_url": "not set by FPL for subscription mode",
+      "prohibited": [
+        "token extraction",
+        "impersonation",
+        "TLS interception",
+        "unsupported proxy",
+        "shared account pooling",
+        "quota evasion"
+      ]
+    },
+    "usage": {
+      "source": "official Claude Code OpenTelemetry",
+      "metrics": [
+        "claude_code.token.usage",
+        "claude_code.cost.usage",
+        "claude_code.session.count",
+        "claude_code.active_time.total"
+      ],
+      "events": [
+        "claude_code.api_request",
+        "claude_code.api_error",
+        "claude_code.tool_decision"
+      ],
+      "content_flags": {
+        "OTEL_LOG_USER_PROMPTS": "0",
+        "OTEL_LOG_ASSISTANT_RESPONSES": "0",
+        "OTEL_LOG_TOOL_DETAILS": "0",
+        "OTEL_LOG_TOOL_CONTENT": "0",
+        "OTEL_LOG_RAW_API_BODIES": "0"
+      },
+      "normalizer": "fpl.provider.usage.v1",
+      "direct_ingest": "Bifrost accepts normalized direct-connection usage"
+    },
+    "director": {
+      "adapter": "official harness adapter",
+      "selection": "blocked until owner coordination"
+    },
+    "logout": {
+      "command": [
+        "claude",
+        "auth",
+        "logout"
+      ],
+      "scope": "current Desktop CLAUDE_CONFIG_DIR only"
+    },
+    "desktop_id": "alpha",
+    "installed_at": "2026-12-11T15:43:39.822Z",
+    "mock": true,
+    "home_dir": "/tmp/fpl-epic-vertical.EYgDsH/alpha/home/claude",
+    "actual_login_executed": false,
+    "source": "Desktop VFS profile; no global registry"
+  }
+}

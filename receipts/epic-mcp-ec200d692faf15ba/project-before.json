@@ -1,0 +1,60 @@
+{
+  "schema": "fpl.loki.projection-batch.v1",
+  "desktop_id": "alpha",
+  "generated_at": "2026-12-11T15:43:41.212Z",
+  "harnesses": {
+    "pi": {
+      "mode": "config",
+      "reason": "compatible non-subscription harness",
+      "models": 1,
+      "projectable": true,
+      "subscription_widened": false,
+      "secret_refs": [
+        "BIFROST_USER_KEY"
+      ]
+    },
+    "opencode": {
+      "mode": "config",
+      "reason": "compatible non-subscription harness",
+      "models": 1,
+      "projectable": true,
+      "subscription_widened": false,
+      "secret_refs": [
+        "BIFROST_USER_KEY"
+      ]
+    },
+    "codex": {
+      "mode": "catalog-only",
+      "reason": "harness is catalog-only in this lane",
+      "models": 1,
+      "projectable": false,
+      "subscription_widened": false,
+      "secret_refs": [
+        "BIFROST_USER_KEY"
+      ]
+    },
+    "claude-code": {
+      "mode": "catalog-only",
+      "reason": "subscription harness is catalog-only; no entitlement widening",
+      "models": 0,
+      "projectable": false,
+      "subscription_widened": false,
+      "secret_refs": [
+        "BIFROST_USER_KEY"
+      ]
+    },
+    "theseus": {
+      "mode": "catalog-only",
+      "reason": "harness is catalog-only in this lane",
+      "models": 1,
+      "projectable": false,
+      "subscription_widened": false,
+      "secret_refs": [
+        "BIFROST_USER_KEY"
+      ]
+    }
+  },
+  "secret_refs": [
+    "BIFROST_USER_KEY"
+  ]
+}

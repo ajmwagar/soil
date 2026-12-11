@@ -1,0 +1,93 @@
+{
+  "schema": "fpl.loki.harness-projection.v1",
+  "desktop_id": "alpha",
+  "harness": "theseus",
+  "generated_at": "2026-12-11T15:43:41.212Z",
+  "mode": "catalog-only",
+  "reason": "harness is catalog-only in this lane",
+  "models": [
+    {
+      "schema": "fpl.loki.model.v1",
+      "id": "qwen/qwen2.5-1.5b-instruct-rlcd",
+      "object": "model",
+      "connection_id": "conn_420edccc73b67ae6e686",
+      "desktop_id": "alpha",
+      "provider": "yggdrasil",
+      "protocol": "yggdrasil-openai",
+      "source": "yggdrasil",
+      "owned_by": "averys-mac-studio",
+      "health": "healthy",
+      "context_tokens": null,
+      "max_output_tokens": null,
+      "capabilities": [
+        "decision",
+        "chat"
+      ],
+      "hardware": {
+        "node": "averys-mac-studio",
+        "os": "macos",
+        "arch": "aarch64",
+        "accelerators": [
+          {
+            "name": "Apple M1 Max 24-Core GPU",
+            "vendor": "apple",
+            "memory_bytes": 34359738368,
+            "memory_kind": "unified",
+            "utilization_pct": 0
+          }
+        ],
+        "placement_node": "averys-mac-studio"
+      },
+      "placement": {
+        "node": "averys-mac-studio",
+        "runtime": "qwen25-rlcd",
+        "runtime_kind": "mlx",
+        "desired": "running",
+        "served_model": {
+          "adapter_format": null,
+          "adapter_id": null,
+          "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+          "deployment_state": "active",
+          "family": "qwen",
+          "id": "qwen/qwen2.5-1.5b-instruct-rlcd",
+          "kind": "decision",
+          "owned_by": "averys-mac-studio",
+          "runtime": "qwen25-rlcd",
+          "upstream_id": "qwen/qwen2.5-1.5b-instruct-rlcd",
+          "vram_overhead_mb": null
+        },
+        "base_url": null
+      },
+      "capacity": {
+        "active_requests": 0,
+        "kv_cache_capacity_tokens": 0,
+        "kv_cache_usage_ratio": 0,
+        "cached_sessions": 0,
+        "observed_latency_ms": 6
+      },
+      "family": null,
+      "base_model": null,
+      "deployment_state": null,
+      "upstream_id": null,
+      "raw_source": "yggdrasil"
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_420edccc73b67ae6e686",
+      "provider": "yggdrasil",
+      "protocol": "yggdrasil-openai",
+      "base_url": "http://100.108.9.93:8717/v1",
+      "credential": {
+        "kind": "none",
+        "value_in_manifest": false
+      },
+      "subscription_widened": false
+    }
+  ],
+  "secret_refs": [
+    "BIFROST_USER_KEY"
+  ],
+  "config": null,
+  "subscription_widened": false
+}

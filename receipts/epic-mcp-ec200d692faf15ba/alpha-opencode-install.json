@@ -1,0 +1,149 @@
+{
+  "schema": "fpl.managed-harness.install@1",
+  "desktop_id": "alpha",
+  "harness": "opencode",
+  "profile": {
+    "schema": "fpl.managed-harness-profile@1",
+    "harness": "opencode",
+    "display_name": "OpenCode",
+    "provider": "opencode",
+    "install_id": "opencode",
+    "package": {
+      "kind": "official-cli",
+      "name": "opencode",
+      "version_policy": "official OpenCode; pin at installation",
+      "observed_version": "1.18.29",
+      "source": "https://opencode.ai"
+    },
+    "desktop_scope": {
+      "config_dir": "home/opencode",
+      "config_env": [
+        "XDG_CONFIG_HOME",
+        "XDG_DATA_HOME"
+      ],
+      "principal": "current Desktop principal only",
+      "cross_desktop": "deny",
+      "cross_user_pooling": "deny"
+    },
+    "auth": {
+      "default": "opencode-login",
+      "modes": {
+        "opencode-login": {
+          "supported": true,
+          "status": "official-documented",
+          "command": [
+            "opencode",
+            "auth",
+            "login"
+          ],
+          "consent": [
+            "Use the official OpenCode login for the user's own provider account.",
+            "OpenCode owns credential storage; FPL must not read, copy, or replay it.",
+            "OpenCode Go requires an entitled OpenCode Console subscription; connect the user's OpenCode account through the official flow."
+          ],
+          "token_material": "owned by official OpenCode; never read or copied by FPL"
+        },
+        "bifrost-openai-compatible": {
+          "supported": true,
+          "official_provider": "@opencode/ai/providers/openai-compatible",
+          "base_url": "http://100.70.187.127:4040/v1",
+          "model": "fpl/coder",
+          "geode_profile": "bifrost-client",
+          "geode_reference": "geode://fungos/bifrost/local-key",
+          "env": "BIFROST_CLIENT_KEY",
+          "consent": [
+            "Bifrost owner authorizes the logical model and provider policy for this Desktop principal.",
+            "Geode leases an opaque scoped handle at launch; no key is written into the OpenCode profile.",
+            "General inference is used only under the authorized scope/entitlement."
+          ],
+          "token_material": "host-mediated Geode handle; no token in profile"
+        },
+        "opencode-go": {
+          "supported": true,
+          "official_endpoint": "https://opencode.ai/inference/go/v1",
+          "session_header": "x-opencode-session",
+          "consent": [
+            "User has an entitled OpenCode Go plan and completes the official OpenCode login.",
+            "OpenCode sends its own stable session header; FPL does not replay a private token.",
+            "Respect Go usage limits and workspace privacy settings; no quota evasion or cross-user pooling."
+          ],
+          "token_material": "official OpenCode-owned credential"
+        },
+        "api-key": {
+          "supported": true,
+          "separate_billing": true,
+          "env": "OPENCODE_API_KEY",
+          "consent": [
+            "Use only an explicitly authorized provider/API-key route and billing authority."
+          ],
+          "token_material": "host-mediated; not a subscription token"
+        }
+      }
+    },
+    "inference": {
+      "bifrost": "authorized logical endpoint; provider policy and usage accounting",
+      "opencode_go": "official OpenCode Go where entitled",
+      "loki": "not used to replay OpenCode subscription or private CLI tokens",
+      "prohibited": [
+        "private token reuse",
+        "cross-user pooling",
+        "quota evasion",
+        "unsupported proxy",
+        "global config overwrite"
+      ]
+    },
+    "worktree": {
+      "mode": "per-task-git",
+      "gitmyc": "required when a task is dispatched",
+      "cwd": "absolute path; OpenCode rejects relative cwd"
+    },
+    "acp": {
+      "command": [
+        "opencode",
+        "acp"
+      ],
+      "transport": "stdio newline-delimited JSON-RPC, ACP v1",
+      "session_capabilities": [
+        "load",
+        "resume",
+        "fork",
+        "list",
+        "close",
+        "delete"
+      ],
+      "streaming": "session/update agent_message_chunk",
+      "followup": "session/prompt after completion",
+      "steer": "unsupported by the documented OpenCode ACP surface; one prompt at a time",
+      "usage": "prompt response usage and usage_update",
+      "mcp": "stdio/HTTP MCP servers passed on session/new; no MCP-over-ACP"
+    },
+    "usage": {
+      "sources": [
+        "ACP prompt response usage",
+        "ACP usage_update",
+        "OpenCode stats/export"
+      ],
+      "normalizer": "fpl.provider.usage.v1",
+      "content": "no prompts, responses, tool content, or credentials",
+      "direct_ingest": "Bifrost accepts normalized direct-connection usage"
+    },
+    "director": {
+      "adapter": "official OpenCode ACP/server adapter",
+      "selection": "blocked until owner coordination"
+    },
+    "logout": {
+      "command": [
+        "opencode",
+        "auth",
+        "logout"
+      ],
+      "scope": "current Desktop XDG_CONFIG_HOME/XDG_DATA_HOME only"
+    },
+    "desktop_id": "alpha",
+    "installed_at": "2026-12-11T15:43:39.400Z",
+    "mock": true,
+    "home_dir": "/tmp/fpl-epic-vertical.EYgDsH/alpha/home/opencode",
+    "actual_login_executed": false,
+    "source": "Desktop VFS profile; no global registry"
+  }
+}

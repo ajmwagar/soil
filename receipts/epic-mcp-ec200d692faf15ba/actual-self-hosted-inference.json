@@ -1,0 +1,26 @@
+{
+  "schema": "fpl.loki.self-hosted-inference@1",
+  "node": "averys-mac-studio",
+  "model": "qwen/qwen2.5-1.5b-instruct-rlcd",
+  "capability": "decision",
+  "http_status": 200,
+  "answer": {
+    "lighting": {
+      "type": "choice",
+      "choice": "on",
+      "probabilities": {
+        "none": 0.0,
+        "on": 0.9999,
+        "off": 0.0001
+      },
+      "confidence": 0.9999
+    }
+  },
+  "usage": {
+    "input_tokens": 64,
+    "output_tokens": 0
+  },
+  "paid_call": false,
+  "download": false,
+  "prompt_logged": false
+}

@@ -57,6 +57,13 @@ const PROVIDER_PRESETS = {
     kind: "external-api",
     allowed_hosts: ["openrouter.ai"],
   },
+  bifrost: {
+    provider: "bifrost",
+    protocol: "openai-chat",
+    base_url: null,
+    kind: "self-hosted",
+    custom: true,
+  },
   "openai-compatible": {
     provider: "openai-compatible",
     protocol: "openai-chat",
@@ -526,13 +533,29 @@ export async function testConnection({
             source: connection.provider,
             health: healthStatus,
           });
+      const models = normalized.length > 0
+        ? normalized
+        : connection.declared_models.map((id) => ({
+            schema: "fpl.loki.model.v1",
+            id,
+            connection_id: connection.id,
+            provider: connection.provider,
+            protocol: connection.protocol,
+            capabilities: connection.declared_capabilities,
+            health: healthStatus,
+            context_tokens: null,
+            max_output_tokens: null,
+            hardware: null,
+            placement: null,
+            capacity: null,
+          }));
       catalog = {
         schema: CATALOG_SCHEMA,
         connection_id: connection.id,
         source: connection.provider,
         tested_at: iso(at),
         health: healthStatus,
-        models: normalized,
+        models,
         authorization_present: Boolean(secret),
       };
     }

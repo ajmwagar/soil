@@ -1,0 +1,10 @@
+{"at":"2026-12-11T15:43:39.024Z","method":"GET","path":"/v1/models","authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:39.024Z","method":"GET","path":"/v1/models","status":200,"authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:41.828Z","method":"POST","path":"/v1/chat/completions","authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:41.829Z","method":"POST","path":"/v1/chat/completions","status":200,"authorization_present":true,"model":"mock/echo","streaming":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:43.929Z","method":"POST","path":"/v1/chat/completions","authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:43.930Z","method":"POST","path":"/v1/chat/completions","status":200,"authorization_present":true,"model":"mock/echo","streaming":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:44.319Z","method":"POST","path":"/v1/chat/completions","authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:44.320Z","method":"POST","path":"/v1/chat/completions","status":200,"authorization_present":true,"model":"mock/echo","streaming":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:49.391Z","method":"POST","path":"/v1/chat/completions","authorization_present":true,"prompt_logged":false,"credential_logged":false}
+{"at":"2026-12-11T15:43:49.392Z","method":"POST","path":"/v1/chat/completions","status":200,"authorization_present":true,"model":"mock/echo","streaming":false,"prompt_logged":false,"credential_logged":false}

@@ -1,0 +1,22 @@
+{
+  "schema": "fpl.loki.harness-projection.v1",
+  "desktop_id": null,
+  "harness": "pi",
+  "generated_at": "2026-12-11T15:43:52.396Z",
+  "mode": "config",
+  "reason": "compatible non-subscription harness",
+  "models": [],
+  "connections": [],
+  "secret_refs": [],
+  "config": {
+    "models": {
+      "$schema": "https://pi.dev/schemas/models.schema.json",
+      "providers": {}
+    },
+    "opencode": {
+      "$schema": "https://opencode.ai/config.json",
+      "provider": {}
+    }
+  },
+  "subscription_widened": false
+}

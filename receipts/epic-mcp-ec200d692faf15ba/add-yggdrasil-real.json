@@ -1,0 +1,55 @@
+{
+  "schema": "fpl.loki.inference-connection.v1",
+  "id": "conn_420edccc73b67ae6e686",
+  "desktop_id": "alpha",
+  "name": "yggdrasil-mac-studio",
+  "provider": "yggdrasil",
+  "protocol": "yggdrasil-openai",
+  "base_url": "http://100.108.9.93:8717/v1",
+  "kind": "self-hosted",
+  "auth": {
+    "mode": "none",
+    "harness": null,
+    "provider_mode": null,
+    "consent_request_id": null,
+    "env": null,
+    "credential_handle": null,
+    "credential_handle_is_secret": false,
+    "provider_token_replayed": false,
+    "value_in_manifest": false
+  },
+  "endpoint_trust": {
+    "schema": "fpl.loki.endpoint-trust.v1",
+    "url": "http://100.108.9.93:8717/v1",
+    "kind": "self-hosted",
+    "scheme": "http",
+    "host": "100.108.9.93",
+    "port": 8717,
+    "path": "/v1",
+    "trust": "private",
+    "known_host": false,
+    "custom_authorized": true,
+    "allowed": true,
+    "reasons": [],
+    "addresses": [
+      {
+        "address": "100.108.9.93",
+        "family": 4,
+        "class": "shared"
+      }
+    ]
+  },
+  "declared_models": [
+    "qwen/qwen2.5-1.5b-instruct-rlcd"
+  ],
+  "declared_capabilities": [
+    "decision"
+  ],
+  "priority": 100,
+  "fallback_to": null,
+  "status": "active",
+  "catalog": null,
+  "created_at": "2026-12-11T15:43:40.622Z",
+  "updated_at": "2026-12-11T15:43:40.622Z",
+  "last_test": null
+}

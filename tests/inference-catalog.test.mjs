@@ -112,6 +112,12 @@ test("Yggdrasil catalog carries hardware placement and capacity metadata", () =>
   assert.equal(models[0].placement.runtime, "mock-runtime");
   assert.equal(models[0].capacity.active_requests, 2);
   assert.equal(models[0].capacity.kv_cache_capacity_tokens, 8192);
+  assert.deepEqual(models[0].capabilities, ["chat"]);
+
+  const decision = normalizeYggdrasilCatalog(yggStatus, {
+    data: [{ id: "mock/decision", yggdrasil: { runtime: "mock-runtime", up: true, served_model: { kind: "decision" } } }],
+  }, { connection_id: "conn_decision", desktop_id: "alpha", provider: "yggdrasil", protocol: "yggdrasil-openai" });
+  assert.deepEqual(decision[0].capabilities, ["decision"]);
 });
 
 test("projection gives Pi/OpenCode config with env references and no secret value", () => {

@@ -1,0 +1,3 @@
+files_checked 83
+findings 0
+PASS no canary key, credential key, bearer value, or private key in receipts or VFS

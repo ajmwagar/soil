@@ -1,0 +1,9 @@
+epic: mcp-ec200d692faf15ba
+disposable root: /tmp/fpl-epic-vertical.EYgDsH
+VFS: /home/ajmwagar/.local/bin/fungos-vfs
+started: 2026-12-11T15:43:38Z
+host: agora-one
+git: 1241d08a9afed9b00d3b82ac523939df310a2f2c
+global HOME redirected to: /tmp/fpl-epic-vertical.EYgDsH/fake-home
+mock_base: http://127.0.0.1:36463/v1
+bifrost_base: http://127.0.0.1:58225/v1

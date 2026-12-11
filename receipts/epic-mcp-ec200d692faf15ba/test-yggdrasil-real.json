@@ -1,0 +1,37 @@
+{
+  "schema": "fpl.loki.inference-test.v1",
+  "connection_id": "conn_420edccc73b67ae6e686",
+  "status": "healthy",
+  "healthy": true,
+  "catalog_summary": {
+    "tested_at": "2026-12-11T15:43:40.851Z",
+    "health": "healthy",
+    "models": 1,
+    "latency_ms": 3.143,
+    "source": "yggdrasil"
+  },
+  "authorization_present": false,
+  "credential_value_logged": false,
+  "endpoint_trust": {
+    "schema": "fpl.loki.endpoint-trust.v1",
+    "url": "http://100.108.9.93:8717/v1",
+    "kind": "self-hosted",
+    "scheme": "http",
+    "host": "100.108.9.93",
+    "port": 8717,
+    "path": "/v1",
+    "trust": "private",
+    "known_host": false,
+    "custom_authorized": true,
+    "allowed": true,
+    "reasons": [],
+    "addresses": [
+      {
+        "address": "100.108.9.93",
+        "family": 4,
+        "class": "shared"
+      }
+    ]
+  },
+  "at": "2026-12-11T15:43:40.851Z"
+}

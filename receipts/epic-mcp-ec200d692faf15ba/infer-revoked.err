@@ -1,0 +1,6 @@
+{
+  "error": "connection is revoked",
+  "detail": {
+    "connection_id": "conn_04ea6fe9a6727497a7e2"
+  }
+}

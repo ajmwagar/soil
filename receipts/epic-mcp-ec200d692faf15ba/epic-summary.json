@@ -1,0 +1,43 @@
+{
+  "schema": "fpl.epic.vertical-slice@1",
+  "epic": "mcp-ec200d692faf15ba",
+  "status": "pass",
+  "desktop_install": "pass",
+  "provider_registration_discovery": {
+    "bifrost_local": "healthy",
+    "yggdrasil_real": "healthy"
+  },
+  "bifrost_local_route": "pass",
+  "managed_pi_bifrost": "ok",
+  "managed_opencode_bifrost": "ok",
+  "real_task": {
+    "route": "existing-pi -> opencode-go",
+    "file": "ROUTE_OK",
+    "status": "ok",
+    "usage": {
+      "input": 1752,
+      "output": 95,
+      "cacheRead": 1664,
+      "cacheWrite": 0,
+      "cost_usd": 0.000324792
+    }
+  },
+  "usage": {
+    "manager_ingest": "aa6f8d7c24cb101f42548fb22a0b3cfc183468046c8755e4e8e85f8176592e9e",
+    "bifrost_summary": "receipt"
+  },
+  "revocation": {
+    "bifrost_projection_models_after_revoke": 0
+  },
+  "isolation": {
+    "beta_connections": 0,
+    "beta_projection_models": 0
+  },
+  "hosted_bifrost": {
+    "health": "ok",
+    "models_http": 401,
+    "authorized_key_via_geode": false
+  },
+  "leak_scan": "pass",
+  "tests": "pass"
+}

@@ -1,0 +1,10 @@
+{
+  "schema": "fpl.bifrost.usage-summary@1",
+  "events": 4,
+  "models": {
+    "mock/echo": 4
+  },
+  "prompt_tokens": 48,
+  "completion_tokens": 12,
+  "content": "omitted"
+}

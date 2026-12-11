@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.loki.harness-inference@1",
+  "harness": "pi",
+  "route": "existing-pi -> opencode-go",
+  "task": "create ROUTE_OK.txt containing ROUTE_OK",
+  "status": "ok",
+  "file_created": true,
+  "file_content": "ROUTE_OK",
+  "response_sha256": "622df96103c6e332acc4bdc5165205a2b7166cbcfee75e535a15ffe951de6751",
+  "response_chars": 56,
+  "usage": {
+    "input": 1752,
+    "output": 95,
+    "cacheRead": 1664,
+    "cacheWrite": 0,
+    "cost_usd": 0.000324792
+  },
+  "paid_call": true,
+  "new_account_consent": false,
+  "credential_source": "existing Pi agent auth (not copied or printed)",
+  "prompt_logged": false,
+  "credential_logged": false
+}

@@ -187,8 +187,12 @@ export function normalizeYggdrasilCatalog(status, modelsPayload, context = {}) {
     });
   }).filter(Boolean).map((model) => {
     const kind = String(model.placement?.served_model?.kind || "").toLowerCase();
-    const caps = kind === "decision" ? ["decision"] : model.capabilities;
-    return { ...model, capabilities: unique([...caps, ...model.capabilities]) };
+    const capabilities = kind === "decision"
+      ? ["decision"]
+      : kind && kind !== "chat"
+        ? unique([kind, ...model.capabilities])
+        : model.capabilities;
+    return { ...model, capabilities };
   });
 }
 

@@ -1,0 +1,87 @@
+{
+  "schema": "fpl.loki.harness-projection.v1",
+  "desktop_id": "alpha",
+  "harness": "pi",
+  "generated_at": "2026-12-11T15:43:41.212Z",
+  "mode": "config",
+  "reason": "compatible non-subscription harness",
+  "models": [
+    {
+      "schema": "fpl.loki.model.v1",
+      "id": "mock/echo",
+      "connection_id": "conn_04ea6fe9a6727497a7e2",
+      "provider": "bifrost",
+      "protocol": "openai-chat",
+      "capabilities": [
+        "chat"
+      ],
+      "health": "healthy",
+      "context_tokens": null,
+      "max_output_tokens": null,
+      "hardware": null,
+      "placement": null,
+      "capacity": null
+    }
+  ],
+  "connections": [
+    {
+      "id": "conn_04ea6fe9a6727497a7e2",
+      "provider": "bifrost",
+      "protocol": "openai-chat",
+      "base_url": "http://127.0.0.1:58225/v1",
+      "credential": {
+        "kind": "env",
+        "env": "BIFROST_USER_KEY",
+        "value_in_manifest": false
+      },
+      "subscription_widened": false
+    }
+  ],
+  "secret_refs": [
+    "BIFROST_USER_KEY"
+  ],
+  "config": {
+    "models": {
+      "$schema": "https://pi.dev/schemas/models.schema.json",
+      "providers": {
+        "bifrost": {
+          "baseUrl": "http://127.0.0.1:58225/v1",
+          "api": "openai-completions",
+          "apiKey": "$BIFROST_USER_KEY",
+          "models": [
+            {
+              "id": "mock/echo",
+              "input": [
+                "text"
+              ],
+              "capabilities": [
+                "chat"
+              ],
+              "connection_id": "conn_04ea6fe9a6727497a7e2",
+              "placement": null
+            }
+          ]
+        }
+      }
+    },
+    "opencode": {
+      "$schema": "https://opencode.ai/config.json",
+      "provider": {
+        "bifrost": {
+          "npm": "@ai-sdk/openai-compatible",
+          "name": "bifrost",
+          "options": {
+            "baseURL": "http://127.0.0.1:58225/v1",
+            "apiKey": "{env:BIFROST_USER_KEY}"
+          },
+          "models": {
+            "mock/echo": {
+              "name": "mock/echo"
+            }
+          }
+        }
+      }
+    }
+  },
+  "subscription_widened": false
+}
