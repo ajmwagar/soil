@@ -47,3 +47,13 @@ canonical `MuPresent 0.3.0` SVG-first renderer. Browser checks found:
 `sh integrations/jupyter/journals/ci.sh` runs 82 tests (12 environment skips)
 and validates catalog schema, rubric version, source hashes, stable cell IDs,
 required quality fields, delivered inventory and navigation aliases.
+
+## Shared-image operational note
+
+While validating the richer Soil library, one probe against the existing
+`journals-mu` external image exceeded the image runtime's bounded response
+buffer and exited its child process. The daemon was restarted from the same
+spore (`/tmp/image-picker-tests/marbles-live`) and the fresh image was reloaded
+with the new library. No other image, notebook, Records book or user file was
+touched. The final clean kernel run and browser evidence above were produced
+after that recovery.
