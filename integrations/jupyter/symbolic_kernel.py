@@ -43,6 +43,7 @@ MATH_SCHEMA = "soil.math.result.v1"
 VARIABLE_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 MAX_EXPRESSION = 512
 MAX_LATEX = 4096
+TEND_CONTEXT_VERSION = os.environ.get("TEND_CONTEXT_VERSION", "journals-runtime-1.0.0")
 LATEX_FORBIDDEN = re.compile(
     r"\\(?:href|url|html|style|class|includegraphics|require|newcommand|"
     r"renewcommand|def|input|include|write|unicode|catcode|csname|endcsname|"
@@ -182,6 +183,38 @@ class SymbolicKernel(SoilCanonicalKernel):
         super().__init__(**kwargs)
         ensure_comm(self)
         self._symbolic_reactive = {}
+        self._tend_context_ready = False
+
+    def _ensure_context(self):
+        if self._tend_context_ready:
+            return
+        context = os.environ.get("TEND_CONTEXT", "").strip()
+        if not context:
+            raise ValueError(
+                "this kernel has no Tend package context; set TEND_CONTEXT to "
+                "the resolved tend.context.soil and restart the kernel")
+        workspace = os.environ.get("TEND_WORKSPACE", "").strip()
+        path = context if os.path.isabs(context) else os.path.join(workspace, context)
+        try:
+            with open(path, "r", encoding="utf-8") as stream:
+                context_source = stream.read()
+        except OSError as error:
+            raise ValueError(
+                "missing Tend package context; run `tend lock` in the "
+                "Journals workspace, then restart the kernel. %s" % error)
+        loaded = self.repl.execute(context_source)
+        if not loaded.ok:
+            raise ValueError(
+                "missing or stale Tend package context; run `tend lock` in the "
+                "Journals workspace, then restart the kernel. " +
+                str(loaded.message or loaded.text or "")[:500])
+        result = self.repl.execute("(list (math/version) (journals-runtime:version))")
+        text = result.text or "" if result.ok else (result.message or "")
+        if not result.ok or "1.0.0" not in text:
+            raise ValueError(
+                "missing or stale Tend package context; run `tend lock` in the "
+                "Journals workspace, then restart the kernel. " + str(text)[:500])
+        self._tend_context_ready = True
 
     @staticmethod
     def _tree(source: str):
@@ -445,6 +478,7 @@ class SymbolicKernel(SoilCanonicalKernel):
                                       allow_stdin, **kwargs)
         operation, tree = control
         try:
+            self._ensure_context()
             handled = self._dispatch_math(operation, tree, silent)
             if handled is not None:
                 return handled

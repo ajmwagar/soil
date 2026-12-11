@@ -43,11 +43,14 @@ VFS_ROOT = os.environ.get("SOIL_JUPYTER_VFS_ROOT", os.path.expanduser("~/.local/
 VFS_BIN = os.environ.get("SOIL_JUPYTER_VFS_BIN") or shutil.which("fungos-vfs") or os.path.expanduser(
     "~/.local/bin/fungos-vfs")
 ASSET = os.environ.get("SOIL_JUPYTER_ASSET")
+TEND_CONTEXT = os.environ.get("TEND_CONTEXT", "").strip()
+TEND_WORKSPACE = os.path.expanduser(os.environ.get("TEND_WORKSPACE", "").strip())
 
 MODULES = (
     "std/bindings/wasi-io.generated.soil",
     "std/bindings/wasi-cli.generated.soil",
     "std/wasi/stdio.soil",
+    "std/wasi/fs.soil",
     "core/repl.soil",
     "tools/devex/audio.soil",
     "tools/lsp/protocol.soil",
@@ -190,15 +193,23 @@ def soil_string_literal(text):
     return '"' + "".join(escaped) + '"'
 
 
-def canonical_argv(root=None, wasm=None, wasmtime=None):
+def canonical_argv(root=None, wasm=None, wasmtime=None, workspace=None,
+                   context=None):
     root = root or ROOT
     wasm = wasm or WASM
     wasmtime = wasmtime or WASMTIME
-    return [
-        wasmtime, "run", "--dir", root, wasm,
+    workspace = workspace or TEND_WORKSPACE or root
+    context = TEND_CONTEXT if context is None else context
+    argv = [wasmtime, "run", "--dir", "."]
+    if os.path.realpath(workspace) != os.path.realpath(root):
+        argv += ["--dir", os.path.realpath(root)]
+    argv += [
+        wasm,
         "--prelude", os.path.join(root, "core/prelude.soil"),
         "--call", "main",
-    ] + [os.path.join(root, name) for name in MODULES]
+    ]
+    modules = [os.path.join(root, name) for name in MODULES]
+    return argv + modules
 
 
 class CanonicalRepl:
@@ -209,6 +220,7 @@ class CanonicalRepl:
         self.timeout = TIMEOUT if timeout is None else timeout
         self.steps = STEPS if steps is None else steps
         self.root = ROOT
+        self.workspace = TEND_WORKSPACE or ROOT
         self.proc = None
         self.selector = None
         self._out = b""
@@ -221,7 +233,7 @@ class CanonicalRepl:
         self.close()
         self.proc = subprocess.Popen(
             self.argv,
-            cwd=self.root,
+            cwd=self.workspace,
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

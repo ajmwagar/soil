@@ -18,7 +18,7 @@ import sys
 import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
-from loam_image_kernel import execute_image, mutation_command
+from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
 try:
@@ -37,8 +37,12 @@ IMAGE_ID = os.environ.get("MU_IMAGE_ID", "journals-mu")
 SOCKET = os.environ.get("MU_IMAGE_SOCKET", "/home/ajmwagar/tmp/loam-named-1209/loamd.sock")
 LOAMD = os.environ.get("LOAMD_BIN", "/tmp/loamd-live")
 ACTOR = os.environ.get("MU_IMAGE_ACTOR", "avery@fpl.dev")
-LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e2/lib/mu.soil")
+TEND_CONTEXT = os.environ.get("TEND_CONTEXT", "").strip()
+TEND_CONTEXT_HOST = os.environ.get("TEND_CONTEXT_HOST", "").strip()
+TEND_WORKSPACE_HOST = os.environ.get("TEND_WORKSPACE_HOST", "").strip()
+TEND_CONTEXT_VERSION = os.environ.get("TEND_CONTEXT_VERSION", "1.0.0")
 LIBRARY_VERSION = os.environ.get("MU_LIBRARY_VERSION", "2.0.0")
+CONTEXT_LOAD_RE = re.compile(r'\(fs/read\s+"([^"]+)"\)')
 
 REACTIVE_SCHEMA = "soil.mu.reactive.v1"
 MAX_PARAMETERS = 12
@@ -55,6 +59,7 @@ ERROR_NAMES = {
     "protocol": "MuGalleryProtocolError",
     "mutation-denied": "MuGalleryDenied",
     "stale-session": "MuGalleryStaleSession",
+    "package-context": "MuGalleryPackageContextError",
 }
 
 
@@ -152,34 +157,69 @@ class MuGalleryKernel(Kernel):
         ensure_comm(self)
         self._reactive_cells = {}
 
+    def _context_path(self):
+        if not TEND_CONTEXT:
+            raise MuImageFailure(ImageResult(
+                False, kind="package-context",
+                error=("this kernel has no Tend package context. Set TEND_CONTEXT "
+                       "to the resolved tend.context.soil for the Journals "
+                       "workspace. No notebook helper or absolute library load is used.")))
+        if TEND_CONTEXT_HOST:
+            return TEND_CONTEXT_HOST
+        if os.path.isabs(TEND_CONTEXT):
+            return TEND_CONTEXT
+        if TEND_WORKSPACE_HOST:
+            return os.path.join(TEND_WORKSPACE_HOST, TEND_CONTEXT)
+        return TEND_CONTEXT
+
     def _ensure(self):
         if getattr(self, "_library_ready", False):
             return
-        result = execute_image(f'(loam/image load "{LIBRARY}")', image_id=IMAGE_ID,
-                               actor=ACTOR, socket=SOCKET, loamd=LOAMD,
-                               allow_mutation=True, timeout=30)
-        if not result.ok:
-            raise MuImageFailure(result)
-        version = execute_image("(mu/version)", image_id=IMAGE_ID, actor=ACTOR,
-                                socket=SOCKET, loamd=LOAMD,
-                                allow_mutation=False, timeout=30)
+        path = self._context_path()
+        try:
+            with open(path, "r", encoding="utf-8") as stream:
+                context = stream.read()
+        except OSError as error:
+            raise MuImageFailure(ImageResult(
+                False, kind="package-context",
+                error=(f"cannot read Tend context {path!r}: {error}. Run `tend lock` "
+                       "in the Journals workspace, then restart the kernel.")))
+        paths = CONTEXT_LOAD_RE.findall(context)
+        if not paths:
+            raise MuImageFailure(ImageResult(
+                False, kind="package-context",
+                error=f"Tend context {path!r} has no package sources; run `tend lock`."))
+        for source in paths:
+            if not source or os.path.isabs(source) or ".." in source.split("/"):
+                raise MuImageFailure(ImageResult(
+                    False, kind="package-context",
+                    error=f"Tend context contains unsafe source path {source!r}"))
+            # The image loader resolves relative paths against the loamd root, so
+            # hand it the workspace-qualified source from the resolved context.
+            # The path still comes from tend.context.soil; it is not hand-written.
+            absolute = os.path.join(TEND_WORKSPACE_HOST, source) if TEND_WORKSPACE_HOST else source
+            loaded = execute_image(f'(loam/image load "{absolute}")',
+                                   image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
+                                   loamd=LOAMD, allow_mutation=True, timeout=90)
+            if not loaded.ok:
+                raise MuImageFailure(loaded)
+        version = execute_image("(list (mu/version) (journals-runtime:version))",
+                                image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
+                                loamd=LOAMD, allow_mutation=False, timeout=30)
         if not version.ok:
-            from loam_image_kernel import ImageResult
             raise MuImageFailure(ImageResult(
                 False, kind="stale-session",
-                error=("the image library does not expose mu/version; this kernel "
-                       "is attached to an older package. Restart the Jupyter kernel "
-                       "(Kernel > Restart Kernel and Run All Cells) so it loads the "
-                       "canonical package. No notebook helper was pasted into a cell.")))
+                error=("the loaded package context does not expose Mu and "
+                       "journals-runtime versions; restart the kernel to reacquire "
+                       "the resolved Tend context. No cell was replayed.")))
         text = _result_text(version.data) or ""
-        if LIBRARY_VERSION not in text:
-            from loam_image_kernel import ImageResult
+        if LIBRARY_VERSION not in text or TEND_CONTEXT_VERSION not in text:
             raise MuImageFailure(ImageResult(
                 False, kind="stale-session",
-                error=(f"loaded Mu package {text.strip()!r} does not match the "
-                       f"notebook contract {LIBRARY_VERSION!r}. This existing session "
-                       "is stale. Use Kernel > Restart Kernel and Run All Cells to "
-                       "reacquire the canonical package; image state is not replayed.")))
+                error=(f"loaded package context {text.strip()!r} does not match "
+                       f"Mu {LIBRARY_VERSION!r} / context {TEND_CONTEXT_VERSION!r}. "
+                       "Run `tend lock`, then use Kernel > Restart Kernel and Run All "
+                       "Cells. Image state is not replayed.")))
         self._library_ready = True
 
     @staticmethod

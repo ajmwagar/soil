@@ -1,0 +1,10 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Tiny versioned package imported by the Journals Tend context.
+(defpackage "journals-runtime" (:export "version" "context"))
+(in-package "journals-runtime")
+
+(defun version () "1.0.0")
+
+(defun context () "journals-runtime tend package context")
+
+(in-package "soil-user")

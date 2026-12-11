@@ -109,6 +109,19 @@ Records book `personal/avery/contacts` when an owner-supplied handle exists, and
 refuses scraping or assumed access. Private outputs are governed by the source
 ACL and are not committed to FPL Git; the template explicitly shows missing data.
 
+## Tend package context
+
+The workbench kernels consume a resolved Tend package context, not an absolute
+module list. `journals-runtime.tend.soil` is the per-experiment manifest;
+`tend lock` writes `tend.lock.json` (`tend.lock.v1`) and
+`tend.context.soil`. The lock records the manifest digest, local package
+`journals-runtime@1.0.0`, every source path and SHA-256, and dependency-first
+load order. The same context is used by the MathLab canonical REPL and the Mu
+image bridge. Both kernels load `journals-runtime@1.0.0`, `lib/math.soil` and
+`mu@0.3.0` from the resolved context and verify package versions before
+running a notebook. The generic local/git/offline/diagnostic gate is
+`scripts/test-tend-package.sh`.
+
 `SignalLab` is the first reactive Journal proof. It imports one stable Mu
 package (`dist/mu.soil`, package version 2.0.0) and refuses to render when a
 stale session is attached to an older package; the explicit recovery is a

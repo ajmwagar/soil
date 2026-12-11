@@ -299,24 +299,22 @@
         "signallab-limits"
       ],
       "executed": "workbench/SignalLab.ipynb",
-      "executed_sha256": "ae055280b667413b8858d0acd7ea3245cac2944ec326ef1368ee872826a500a3",
+      "executed_sha256": "21109208af5644ecc0f4be7c7b92199a263244ff25c90911f2795a0c212b62d0",
       "id": "SignalLab",
       "kind": "mu-signal-lab-reactive",
       "quality": {
         "data": "native Soil sine/square mix, bounded 64-point FFT, typed frequency/amplitude events; stable Mu package 2.0.0 import and explicit stale-session restart guidance",
         "evidence": [
-          "artifacts/journals-reactive-hard-timeout-1211/p0-regression-summary.json",
-          "artifacts/journals-reactive-hard-timeout-1211/live-kernel-fresh-runall.json",
-          "artifacts/journals-reactive-hard-timeout-1211/stale-kernel-repro.json",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-stale-repro.png",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-fresh-live-run.png",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-lock.json",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-live-signallab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-light.png",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-dark.png",
           "artifacts/journals-reactive-hard-timeout-1211/signallab-p0-event-750.png",
-          "artifacts/journals-reactive-hard-timeout-1211/browser-reactive-results.json",
-          "artifacts/journals-reactive-hard-timeout-1211/signallab-reactive-narrow.png",
-          "integrations/jupyter/kernel_comm.py",
-          "integrations/jupyter/tests/test_mu_reactive.py"
+          "artifacts/journals-reactive-hard-timeout-1211/p0-regression-summary.json",
+          "integrations/jupyter/canonical_kernel.py",
+          "integrations/jupyter/mu_gallery_kernel.py"
         ],
         "outputs": [
           "typed reactive controls",
@@ -326,11 +324,12 @@
           "audio/wav"
         ],
         "prerequisites": [
-          "soil-mu-gallery kernel",
-          "dist/mu.soil package 2.0.0",
+          "soil-mu-gallery kernel with Tend context",
+          "journals-runtime.tend.soil + tend.lock.v1",
+          "journals-runtime@1.0.0",
+          "mu@0.3.0",
           "journals-mu-p0 image",
-          "MuPresent 0.4.1 + kernel Comm manager",
-          "existing audio/presentation helpers"
+          "MuPresent 0.4.1 + kernel Comm manager"
         ],
         "purpose": "Reactive native Soil signal lab with typed Mu Comm controls, canonical time/FFT/table/audio outputs, stable package import and no mutating replay.",
         "run_policy": "safe opt-in pure reactive cell; parameter events only; mutation commands refused; failed update marked stale, never replayed",
@@ -338,7 +337,7 @@
         "tier": "P0-first-cut"
       },
       "source": "integrations/jupyter/journals/SignalLab.ipynb",
-      "source_sha256": "665397427c5a49394bea51da99a02ffdc3fe3833681c8a7594532b712d89fa18",
+      "source_sha256": "787c306b3ed4676100caf82536decd20ca1cbddfb32b77470340b4175555c5ef",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
       "verified": {
         "code_cells": 3,
@@ -369,7 +368,10 @@
         "fresh_live_kernel": "actual live server REST session + kernel websocket: 0 errors, 2 widgets",
         "fresh_live_browser": "actual live workspace: 2 cards, 4 controls, 750 Hz event changed table",
         "package_version": "2.0.0",
-        "stable_library": "dist/mu.soil"
+        "stable_library": "dist/mu.soil",
+        "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0, lib/math.soil, mu@0.3.0",
+        "tend_live_run": "0 errors, 2 widgets",
+        "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table"
       },
       "renderer": "MuPresent 0.4.1 + typed controls"
     },
@@ -1010,25 +1012,23 @@
       ],
       "engine": "SymEngine 76304e269d789d45e0cfcf51f954198586ef3058 (MIT)",
       "executed": "workbench/MathLab.ipynb",
-      "executed_sha256": "ea2f0f55dbcb538640bc2c76f7bcd136b6b6233ba8b031b29b9b472df3c20763",
+      "executed_sha256": "a668e4c31a9f13e1e0263283ca41af210015366da02b6c2b0381fc03ecfef0c5",
       "id": "MathLab",
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
         "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
-          "artifacts/journals-reactive-hard-timeout-1211/live-kernel-mathlab-runall.json",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-lock.json",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-context.soil",
+          "artifacts/journals-reactive-hard-timeout-1211/tend-live-mathlab-runall.json",
           "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-light.png",
           "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-dark.png",
           "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-plot-dark.png",
           "artifacts/journals-reactive-hard-timeout-1211/mathlab-p0-browser.json",
-          "artifacts/journals-reactive-hard-timeout-1211/math-tend-repl.txt",
-          "artifacts/journals-reactive-hard-timeout-1211/hard-timeout-evidence.txt",
           "lib/math.soil",
-          "tests/math.soil",
-          "spores/symengine-math/README.md",
-          "spores/symengine-math/test.sh",
-          "integrations/jupyter/tests/test_symbolic_kernel.py"
+          "spores/symengine-math/README.md"
         ],
         "gap": "SymEngine is not a full CAS and not Mathematica-equivalent; local dev seal is not publisher trust",
         "outputs": [
@@ -1038,10 +1038,11 @@
           "typed timeout error"
         ],
         "prerequisites": [
-          "symbolic kernel",
-          "fpl.symbolic.symengine 0.1.0 installed via loam install",
-          "lib/math.soil wrapper 1.0.0",
-          "native SymEngine sidecar with worker supervisor"
+          "symbolic kernel with Tend context",
+          "journals-runtime.tend.soil + tend.lock.v1",
+          "journals-runtime@1.0.0",
+          "lib/math.soil 1.0.0",
+          "fpl.symbolic.symengine 0.1.0 installed via loam install"
         ],
         "purpose": "Polished bounded symbolic worksheet over the Tend math wrapper, with native MathJax and Mu presentation and no raw JSON.",
         "run_policy": "safe; no user state mutation; math/plot is read-only",
@@ -1049,7 +1050,7 @@
         "tier": "P1-native-prototype"
       },
       "source": "integrations/jupyter/journals/MathLab.ipynb",
-      "source_sha256": "c0f3613483f15b4c219cb0ca033c5892b3971a9e366064a9bc7e108c1abd20ba",
+      "source_sha256": "6fa60717fd73c54f8fc2935733cd59ad7a9b0e85d4b523681ae0d214e89453de",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MathLab.ipynb",
       "verified": {
         "code_cells": 4,
@@ -1072,7 +1073,9 @@
         "wrapper": "lib/math.soil 1.0.0",
         "tend_members_include_lib": true,
         "live_kernel_status": "pass",
-        "browser_light_dark": true
+        "browser_light_dark": true,
+        "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0 and lib/math.soil before notebook cells",
+        "tend_live_run": "0 errors, 1 widget"
       }
     }
   ],
