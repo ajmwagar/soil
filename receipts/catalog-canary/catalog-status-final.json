@@ -1,0 +1,61 @@
+{
+  "schema": "fpl.provider.catalog.v1",
+  "desktop_id": "alpha",
+  "revision": 7,
+  "updated_at": "2026-12-11T15:28:52.568Z",
+  "providers": [
+    {
+      "id": "bifrost",
+      "kind": "self-hosted-bifrost",
+      "enabled": true,
+      "protocol": "openai-chat",
+      "models": 3,
+      "health": {
+        "status": "up",
+        "checked_at": "2026-12-11T15:28:51.742Z",
+        "count": 3
+      },
+      "credential_handle": "geode://fungos/bifrost/local-key",
+      "revision": 2
+    },
+    {
+      "id": "custom-responses",
+      "kind": "api-key",
+      "enabled": true,
+      "protocol": "openai-responses",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/custom-responses",
+      "revision": 2
+    },
+    {
+      "id": "opencode-go",
+      "kind": "api-key",
+      "enabled": true,
+      "protocol": "openai-chat",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/opencode-go",
+      "revision": 1
+    },
+    {
+      "id": "openrouter",
+      "kind": "api-key",
+      "enabled": false,
+      "protocol": "openai-chat",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/openrouter",
+      "revision": 2
+    }
+  ]
+}

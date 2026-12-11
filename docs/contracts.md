@@ -77,6 +77,31 @@ OpenCode Go is not a general API route. The Bifrost mode is a host-mediated
 Geode handle and is distinct from subscription inference. Theseus is the
 existing native harness; this lane does not create a second Theseus registry.
 
+## Unified provider catalog projection
+
+The provider catalog is a Desktop-scoped projection, not a second harness
+registry. `tools/provider-catalog.mjs` stores provider facts and opaque
+credential references under `providers/<desktop>/`, then emits
+`providers/<desktop>/projection.json` (`fpl.provider.projection.v1`).
+
+- API-key providers: OpenRouter, OpenCodeGo, OpenAI/Anthropic-compatible, and
+  custom endpoints/protocols.
+- Self-hosted UMIE/Yggdrasil models through Bifrost discovery, including
+  hardware, placement, capacity, context, and capability metadata.
+- Subscription inference is excluded from catalog routing. The official
+  harness remains authoritative for Codex, Claude Code, and OpenCode
+  subscription modes.
+- The projection contains only opaque `geode://` handles; no provider key.
+- Consumers verify Desktop id, schema, revision, digest, expiry, revocation,
+  protocol, route, and entitlement. Unsupported harnesses receive an explicit
+  deny reason instead of an optimistic model.
+- Refresh advances revision/digest. Revoke removes the provider on the next
+  projection.
+
+The Codex lane is the first consumer: it admits only `openai-responses` entries
+on the authorized Bifrost/API-key route, generates `CODEX_CONFIG`, and fails
+closed on revoked/expired projections.
+
 ## Provider policy invariants
 
 The policy is fail-closed. It denies:

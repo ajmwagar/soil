@@ -1,0 +1,138 @@
+{
+  "schema": "fpl.provider-catalog-canary@1",
+  "initial": {
+    "catalog_revision": 5,
+    "digest": "sha256:dfed87f7e24021eef1be4165fe55df8ee83be04997ab19f5618dbdc811eb3d43",
+    "codex_models": [
+      "fpl/coder",
+      "custom/agent"
+    ],
+    "opencode_models": [
+      "fpl/coder",
+      "fpl/local-chat",
+      "custom/agent",
+      "opencode-go/coder",
+      "openrouter/coder"
+    ],
+    "pi_denied": "no_compatible_host_mode",
+    "claude_denied": "bifrost_protocol_unsupported",
+    "bifrost_metadata": {
+      "provider_id": "bifrost",
+      "provider": "Bifrost_self-hosted",
+      "kind": "self-hosted-bifrost",
+      "model": "fpl/coder",
+      "protocol": "openai-responses",
+      "base_url": "http://127.0.0.1:48941/v1",
+      "credential": {
+        "handle": "geode://fungos/bifrost/local-key",
+        "kind": "host-mediated",
+        "exportable": false,
+        "replayable": false
+      },
+      "mode": "api-key",
+      "route": "bifrost",
+      "context_window": 262144,
+      "max_output_tokens": 16384,
+      "capabilities": [
+        "chat",
+        "tools",
+        "responses"
+      ],
+      "hardware": {
+        "accelerator": "DGX Spark",
+        "memory_bytes": 137438953472
+      },
+      "placement": "dgx-spark-01",
+      "capacity": {
+        "active_requests": 1,
+        "max_in_flight": 4
+      },
+      "health": "up",
+      "source": "bifrost-discovery",
+      "entitlement": {
+        "decision": "allow",
+        "reasons": [],
+        "credential_kind": "host-mediated"
+      }
+    }
+  },
+  "update": {
+    "catalog_revision": 6,
+    "digest": "sha256:8c46118a83297e116c4d665926951bb5bbfb93aeb413ef81b024ab0182562eb9",
+    "codex_models": [
+      "fpl/coder",
+      "custom/agent-v2"
+    ]
+  },
+  "revoke": {
+    "catalog_revision": 7,
+    "providers": [
+      "bifrost",
+      "custom-responses",
+      "opencode-go"
+    ],
+    "opencode_models": [
+      "fpl/coder",
+      "fpl/local-chat",
+      "custom/agent-v2",
+      "opencode-go/coder"
+    ]
+  },
+  "trust_negative_status": "1",
+  "providers": [
+    {
+      "id": "bifrost",
+      "kind": "self-hosted-bifrost",
+      "enabled": true,
+      "protocol": "openai-chat",
+      "models": 3,
+      "health": {
+        "status": "up",
+        "checked_at": "2026-12-11T15:28:51.742Z",
+        "count": 3
+      },
+      "credential_handle": "geode://fungos/bifrost/local-key",
+      "revision": 2
+    },
+    {
+      "id": "custom-responses",
+      "kind": "api-key",
+      "enabled": true,
+      "protocol": "openai-responses",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/custom-responses",
+      "revision": 2
+    },
+    {
+      "id": "opencode-go",
+      "kind": "api-key",
+      "enabled": true,
+      "protocol": "openai-chat",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/opencode-go",
+      "revision": 1
+    },
+    {
+      "id": "openrouter",
+      "kind": "api-key",
+      "enabled": false,
+      "protocol": "openai-chat",
+      "models": 1,
+      "health": {
+        "status": "unverified",
+        "checked_at": null
+      },
+      "credential_handle": "geode://providers/openrouter",
+      "revision": 2
+    }
+  ],
+  "secret_material": "absent; only opaque handles"
+}

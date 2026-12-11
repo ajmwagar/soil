@@ -1,0 +1,45 @@
+{
+  "schema": "fpl.provider.catalog.provider.v1",
+  "id": "custom-responses",
+  "display_name": "Custom_Responses_v2",
+  "kind": "api-key",
+  "enabled": true,
+  "protocol": "openai-responses",
+  "base_url": "https://1.1.1.1/v1",
+  "trust": {
+    "scheme": "https",
+    "allow_private": false,
+    "allowed_hosts": [
+      "1.1.1.1"
+    ]
+  },
+  "credential": {
+    "handle": "geode://providers/custom-responses",
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false
+  },
+  "discovery": null,
+  "models": [
+    {
+      "id": "custom/agent-v2",
+      "display_name": "custom/agent-v2",
+      "protocol": "openai-responses",
+      "capabilities": [],
+      "context_window": 262144,
+      "max_output_tokens": 0,
+      "hardware": null,
+      "placement": null,
+      "capacity": null,
+      "health": "unknown",
+      "source": "api-key"
+    }
+  ],
+  "health": {
+    "status": "unverified",
+    "checked_at": null
+  },
+  "revision": 2,
+  "created_at": "2026-12-11T15:28:52.234Z",
+  "updated_at": "2026-12-11T15:28:52.234Z"
+}

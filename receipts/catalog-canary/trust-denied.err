@@ -1,0 +1,4 @@
+{
+  "error": "plain HTTP is only allowed for an explicitly private endpoint",
+  "detail": {}
+}

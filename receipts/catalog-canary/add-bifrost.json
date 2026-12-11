@@ -1,0 +1,47 @@
+{
+  "schema": "fpl.provider.catalog.provider.v1",
+  "id": "bifrost",
+  "display_name": "Bifrost_self-hosted",
+  "kind": "self-hosted-bifrost",
+  "enabled": true,
+  "protocol": "openai-chat",
+  "base_url": "http://127.0.0.1:48941/v1",
+  "trust": {
+    "scheme": "http",
+    "allow_private": true,
+    "allowed_hosts": [
+      "127.0.0.1"
+    ]
+  },
+  "credential": {
+    "handle": "geode://fungos/bifrost/local-key",
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false
+  },
+  "discovery": {
+    "url": "http://127.0.0.1:48941/v1/models"
+  },
+  "models": [
+    {
+      "id": "floor",
+      "display_name": "floor",
+      "protocol": "openai-chat",
+      "capabilities": [],
+      "context_window": 0,
+      "max_output_tokens": 0,
+      "hardware": null,
+      "placement": null,
+      "capacity": null,
+      "health": "unknown",
+      "source": "self-hosted-bifrost"
+    }
+  ],
+  "health": {
+    "status": "unverified",
+    "checked_at": null
+  },
+  "revision": 1,
+  "created_at": "2026-12-11T15:28:51.490Z",
+  "updated_at": "2026-12-11T15:28:51.490Z"
+}

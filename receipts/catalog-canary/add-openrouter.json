@@ -1,0 +1,45 @@
+{
+  "schema": "fpl.provider.catalog.provider.v1",
+  "id": "openrouter",
+  "display_name": "OpenRouter",
+  "kind": "api-key",
+  "enabled": true,
+  "protocol": "openai-chat",
+  "base_url": "https://1.1.1.1/v1",
+  "trust": {
+    "scheme": "https",
+    "allow_private": false,
+    "allowed_hosts": [
+      "1.1.1.1"
+    ]
+  },
+  "credential": {
+    "handle": "geode://providers/openrouter",
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false
+  },
+  "discovery": null,
+  "models": [
+    {
+      "id": "openrouter/coder",
+      "display_name": "openrouter/coder",
+      "protocol": "openai-chat",
+      "capabilities": [],
+      "context_window": 128000,
+      "max_output_tokens": 8192,
+      "hardware": null,
+      "placement": null,
+      "capacity": null,
+      "health": "unknown",
+      "source": "api-key"
+    }
+  ],
+  "health": {
+    "status": "unverified",
+    "checked_at": null
+  },
+  "revision": 1,
+  "created_at": "2026-12-11T15:28:51.007Z",
+  "updated_at": "2026-12-11T15:28:51.007Z"
+}
