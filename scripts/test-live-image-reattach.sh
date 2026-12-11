@@ -13,6 +13,7 @@ cat > "$SCRATCH/soil-image" <<'PY'
 #!/usr/bin/env python3
 import os, sys
 os.environ.setdefault("SOIL_CANONICAL_ROOT", "/home/ajmwagar/work/jupyter-soil-501257e2")
+os.environ.setdefault("SOIL_WASM", "/home/ajmwagar/work/soil-rust-p0-output-1211/target/wasm32-wasip2/release/soil-wasm.wasm")
 sys.path.insert(0, "/home/ajmwagar/work/journals-reattach-symbolic-1211/integrations/jupyter")
 from loam_core_image_runtime import main
 raise SystemExit(main())
