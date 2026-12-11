@@ -162,6 +162,14 @@
          (= (sha256 "abc") (sha/pure-sha256 "abc"))
          (= (sha256 block) (sha/pure-sha256 block)))))
 
+(defun test/tend-context-safe-path ()
+  (and (tend/context-safe-path? "lib/a.soil")
+       (tend/context-safe-path? "./lib/a.soil")
+       (not (tend/context-safe-path? "../a.soil"))
+       (not (tend/context-safe-path? "lib/../a.soil"))
+       (not (tend/context-safe-path? "/tmp/a.soil"))
+       (not (tend/context-safe-path? ""))))
+
 (defun test/tend-lock-name-version ()
   (and (= (tend/lock-name-part "math-lib@2.0.0") "math-lib")
        (= (tend/lock-version-part "math-lib@2.0.0") "2.0.0")

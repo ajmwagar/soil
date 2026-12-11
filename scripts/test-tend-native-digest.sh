@@ -80,6 +80,10 @@ run_tend "$CANON" --arg lock | tee "$TMP/canonical-lock.out"
 end=$(date +%s%N)
 CANON_MS=$(elapsed_ms "$start" "$end")
 grep -q ':packages 4' "$TMP/canonical-lock.out"
+grep -q '^(tend/context-load "tend.lock.json" "sha256:' "$CANON/tend.context.soil"
+if grep -Eq '^\s*\((load|fs/read) ' "$CANON/tend.context.soil"; then
+  echo "FAIL: canonical context contains raw generated loads" >&2; exit 1
+fi
 python3 - "$CANON/tend.lock.json" "$CANON" <<'PY'
 import hashlib,json,pathlib,sys
 lock=json.load(open(sys.argv[1]))
@@ -118,6 +122,7 @@ out=$(
     "$ROOT/std/bindings/wasi-io.generated.soil" \
     "$ROOT/std/bindings/wasi-cli.generated.soil" \
     "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+    "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
     tend.context.soil app/smoke.soil
 )
 test "$out" = "(6 4 3.5355339059327378 true)" \

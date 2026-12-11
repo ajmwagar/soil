@@ -49,9 +49,15 @@ in each implementation file:
 The generic package path extends the manifest reader with `tend lock`,
 `tend context` and `tend api`. It resolves existing `(dependency … (path …))`
 and `(dependency … (git URL REV))` forms, records source digests in
-`tend.lock.json`, and emits `tend.context.soil` with relative loads in
-dependency-first order. The same context is consumed by an ordinary REPL/image
-and by the Journals kernel.
+`tend.lock.json`, and emits a data-only `tend.context.soil` that calls the
+canonical `tend/context-load` with the lock path and expected lock digest. The
+same context is consumed by an ordinary REPL/image and by the Journals kernel.
+
+Hosts load `tools/tend/digest.soil` and `tools/tend/context.soil`, then the
+context file. The loader verifies the lock digest, schema, root manifest, every
+package/root source digest and byte count, rejects absolute and `..` paths, and
+loads only verified source strings. Missing capabilities and verification
+failures are typed errors; a host fails closed on an `(err …)` result.
 
 Git dependencies resolve only from `$TEND_CACHE/git/<sha256(url)>/<rev>`; Tend
 does not spawn a process or use the network. Missing dependencies, stale locks,

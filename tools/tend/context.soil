@@ -1,0 +1,248 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Canonical Tend package-context loader.
+;
+; `tend context` writes a small data-only context file that calls
+; `(tend/context-load "tend.lock.json" "sha256:...")`. This module performs the
+; verification and the loads. It never accepts a caller-supplied source path:
+; only the lock path, the manifest path stored in the lock, and the files named
+; by the lock are read, and every path must be relative and free of `..`.
+;
+; Verification is ordinary Soil over the existing `fs/read` seam and the
+; SHA-256 digest module. It is therefore the same on the bootstrap runner and a
+; compiled image. If `fs/read` or the digest is missing/denied, the result is
+; an explicit capability error rather than an unverified fallback.
+
+(defun tend/context-ok (value) (list 'ok value))
+
+(defun tend/context-err (kind message)
+  (list 'err (list (list :kind kind) (list :message message))))
+
+(defun tend/context-probe-text (value)
+  (str value))
+
+(defun tend/context-capability-error? (text)
+  (or (string-contains? text "denied")
+      (string-contains? text "not granted")
+      (string-contains? text "unknown form or function `fs/read`")
+      (string-contains? text "unknown form or function \"fs/read\"")))
+
+(defun tend/context-read (path)
+  (let ((probe (try-eval (fs/read path))))
+    (if (not (ok? probe))
+        (let ((text (tend/context-probe-text probe)))
+          (if (tend/context-capability-error? text)
+              (tend/context-err
+                "capability"
+                (str "wasi:filesystem/read is unavailable; no unverified "
+                     "source was loaded: " text))
+              (tend/context-err
+                "read"
+                (str "cannot read " path ": " text))))
+        (let ((result (value probe)))
+          (if (ok? result)
+              (tend/context-ok (value result))
+              (tend/context-err
+                "read"
+                (str "cannot read " path ": " (tend/context-probe-text result))))))))
+
+(defun tend/context-digest (source)
+  ;; Probe with a small input so the native path is one step and the portable
+  ;; pure-Soil fallback still fits inside a generous bounded evaluation. The
+  ;; actual digest is then called directly; the native builtin is constant-cost
+  ;; and the fallback is intentionally the slow legacy path.
+  (let ((probe (try-eval (sha256-id "") 100000000)))
+    (if (ok? probe)
+        (tend/context-ok (sha256-id source))
+        (tend/context-err
+          "capability"
+          (str "SHA-256 digest is unavailable; no unverified source was loaded: "
+               (tend/context-probe-text probe))))))
+
+(defun tend/context-absolute? (path)
+  (and (not (nil? path))
+       (not (= path ""))
+       (= (first (string-chars path)) "/")))
+
+(defun tend/context-parent? (path)
+  (or (= path "..")
+      (string-starts-with? path "../")
+      (string-contains? path "/..")))
+
+(defun tend/context-safe-path? (path)
+  (and (string? path)
+       (not (= path ""))
+       (not (tend/context-absolute? path))
+       (not (tend/context-parent? path))))
+
+(defun tend/context-find-file (path files)
+  (cond
+    ((nil? files) nil)
+    ((= (field (first files) :path) path) (first files))
+    (else (tend/context-find-file path (rest files)))))
+
+(defun tend/context-package-files (packages)
+  (if (nil? packages)
+      nil
+      (append (or-empty (field (first packages) :files))
+              (tend/context-package-files (rest packages)))))
+
+(defun tend/context-file-record (file)
+  (let ((path (field file :path)))
+    (if (not (tend/context-safe-path? path))
+        (tend/context-err
+          "invalid-lock"
+          (str "unsafe locked source path: " (str path)))
+        (let ((expected (field file :digest))
+              (bytes (field file :bytes)))
+          (if (not (and (string? expected)
+                        (string-starts-with? expected "sha256:")))
+              (tend/context-err
+                "invalid-lock"
+                (str "locked source has no SHA-256 identity: " path))
+              (if (nil? bytes)
+                  (tend/context-err
+                    "invalid-lock"
+                    (str "locked source has no byte count: " path))
+                  (let ((read (tend/context-read path)))
+                    (if (not (ok? read))
+                        read
+                        (let ((source (value read)))
+                          (let ((actual (tend/context-digest source)))
+                            (if (not (ok? actual))
+                                actual
+                                (if (not (= (value actual) expected))
+                                    (tend/context-err
+                                      "digest"
+                                      (str "source digest mismatch: " path
+                                           " expected " expected
+                                           " got " (value actual)))
+                                    (if (not (= (length (string->bytes source)) bytes))
+                                        (tend/context-err
+                                          "digest"
+                                          (str "source byte count mismatch: " path
+                                               " expected " (str bytes)
+                                               " got "
+                                               (str (length (string->bytes source)))))
+                                        (tend/context-ok
+                                          (list (list :path path)
+                                                (list :source source))))))))))))))))
+
+(defun tend/context-verify-context (context files verified)
+  (if (nil? context)
+      (tend/context-ok (reverse verified))
+      (let ((path (first context)))
+        (if (not (tend/context-safe-path? path))
+            (tend/context-err
+              "invalid-lock"
+              (str "unsafe context path: " (str path)))
+            (let ((file (tend/context-find-file path files)))
+              (if (nil? file)
+                  (tend/context-err
+                    "invalid-lock"
+                    (str "context source is not in the lock: " path))
+                  (let ((checked (tend/context-file-record file)))
+                    (if (not (ok? checked))
+                        checked
+                        (tend/context-verify-context
+                          (rest context) files (cons (value checked) verified))))))))))
+
+(defun tend/context-load-verified (files)
+  (if (nil? files)
+      (tend/context-ok nil)
+      (let ((file (first files)))
+        (let ((loaded (try-load (field file :source) 10000000)))
+          (if (ok? loaded)
+              (tend/context-load-verified (rest files))
+              (tend/context-err
+                "load"
+                (str "cannot load " (field file :path) ": "
+                     (tend/context-probe-text loaded))))))))
+
+(defun tend/context-load (lock-path expected-lock-digest)
+  (if (not (tend/context-safe-path? lock-path))
+      (tend/context-err
+        "invalid-lock-path"
+        (str "lock path must be relative and free of `..`: " (str lock-path)))
+      (let ((lock-read (tend/context-read lock-path)))
+        (if (not (ok? lock-read))
+            lock-read
+            (let ((lock-source (value lock-read)))
+              (let ((lock-digest (tend/context-digest lock-source)))
+                (if (not (ok? lock-digest))
+                    lock-digest
+                    (let ((actual-lock (value lock-digest)))
+                      (if (and (not (nil? expected-lock-digest))
+                               (not (= expected-lock-digest ""))
+                               (not (= expected-lock-digest actual-lock)))
+                          (tend/context-err
+                            "digest"
+                            (str "lock digest mismatch: expected "
+                                 expected-lock-digest " got " actual-lock))
+                          (let ((parsed (try-eval (json-decode lock-source))))
+                            (if (not (ok? parsed))
+                                (tend/context-err
+                                  "invalid-lock"
+                                  (str "cannot parse " lock-path ": "
+                                       (tend/context-probe-text parsed)))
+                                (let ((lock (value parsed)))
+                                  (if (not (= (field lock :schema) "tend.lock.v1"))
+                                      (tend/context-err
+                                        "schema"
+                                        (str "unsupported lock schema: "
+                                             (str (field lock :schema))))
+                                      (let ((manifest (field lock :manifest)))
+                                        (if (nil? manifest)
+                                            (tend/context-err
+                                              "invalid-lock"
+                                              "lock has no root manifest record")
+                                            (let ((manifest-path (field manifest :path)))
+                                              (if (not (tend/context-safe-path? manifest-path))
+                                                  (tend/context-err
+                                                    "invalid-lock"
+                                                    (str "unsafe manifest path: "
+                                                         (str manifest-path)))
+                                                  (let ((manifest-read
+                                                          (tend/context-read manifest-path)))
+                                                    (if (not (ok? manifest-read))
+                                                        manifest-read
+                                                        (let ((manifest-digest
+                                                                (tend/context-digest
+                                                                  (value manifest-read))))
+                                                          (if (not (ok? manifest-digest))
+                                                              manifest-digest
+                                                              (if (not (= (field manifest :digest)
+                                                                          (value manifest-digest)))
+                                                                  (tend/context-err
+                                                                    "digest"
+                                                                    (str "root manifest digest mismatch: "
+                                                                         manifest-path
+                                                                         " expected "
+                                                                         (str (field manifest :digest))
+                                                                         " got "
+                                                                         (value manifest-digest)))
+                                                                  (let ((context (field lock :context)))
+                                                                    (if (nil? context)
+                                                                        (tend/context-err
+                                                                          "invalid-lock"
+                                                                          "lock has no context source list")
+                                                                        (let ((files
+                                                                                (append
+                                                                                  (tend/context-package-files
+                                                                                    (field lock :packages))
+                                                                                  (or-empty (field lock :root)))))
+                                                                          (let ((verified
+                                                                                  (tend/context-verify-context
+                                                                                    context files nil)))
+                                                                            (if (not (ok? verified))
+                                                                                verified
+                                                                                (let ((loaded
+                                                                                        (tend/context-load-verified
+                                                                                          (value verified))))
+                                                                                  (if (not (ok? loaded))
+                                                                                      loaded
+                                                                                      (tend/context-ok
+                                                                                        (list
+                                                                                          (list :schema "tend.context.v1")
+                                                                                          (list :lock lock-path)
+                                                                                          (list :lock-digest actual-lock)
+                                                                                          (list :sources (length context)))))))))))))))))))))))))))))))))
