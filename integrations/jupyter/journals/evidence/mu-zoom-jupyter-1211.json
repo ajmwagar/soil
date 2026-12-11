@@ -1,0 +1,177 @@
+{
+  "captured_at": "2026-12-11T09:47:05+00:00",
+  "checks": {
+    "auto_scale_y_menu_only": {
+      "after": {
+        "x0": 58.47612114408509,
+        "x1": 60.873103084731916,
+        "y0": -2545.44,
+        "y1": 13077.44
+      },
+      "autoY": true,
+      "before": {
+        "x0": 58.47612114408509,
+        "x1": 60.873103084731916,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "x_domain_invariant": true,
+      "y_domain_changed": true
+    },
+    "bars_no_zoom": {
+      "prevented": false,
+      "view_unchanged": true
+    },
+    "export_scope": {
+      "csv_rows": 166,
+      "scoped": true,
+      "total_series_points": 192
+    },
+    "initial": {
+      "bars": {
+        "autoY": false,
+        "mode": "bars",
+        "status": "ready \u00b7 no continuous zoom",
+        "title": "Status counts",
+        "view": {
+          "x0": -0.21,
+          "x1": 7.21,
+          "y0": -44.32,
+          "y1": 598.32
+        },
+        "xTicks": [
+          "0",
+          "2",
+          "4",
+          "6"
+        ],
+        "xy": false,
+        "yTicks": [
+          "0",
+          "200",
+          "400"
+        ]
+      },
+      "line": {
+        "autoY": false,
+        "mode": "line",
+        "status": "ready \u00b7 X zoom",
+        "title": "Two signals",
+        "view": {
+          "x0": -2.85,
+          "x1": 97.85,
+          "y0": -13887.6,
+          "y1": 13917.6
+        },
+        "xTicks": [
+          "0",
+          "20.0",
+          "40.0",
+          "60.0",
+          "80.0"
+        ],
+        "xy": false,
+        "yTicks": [
+          "-10000",
+          "0",
+          "10000"
+        ]
+      },
+      "scatter": {
+        "autoY": false,
+        "mode": "scatter",
+        "status": "ready \u00b7 X zoom",
+        "title": "Linked sample scatter",
+        "view": {
+          "x0": -4.77,
+          "x1": 163.77,
+          "y0": -7.68,
+          "y1": 103.68
+        },
+        "xTicks": [
+          "0",
+          "50.0",
+          "100",
+          "150"
+        ],
+        "xy": false,
+        "yTicks": [
+          "0",
+          "50.0",
+          "100"
+        ]
+      }
+    },
+    "line_horizontal_pan": {
+      "after": {
+        "x0": 12.254999999999995,
+        "x1": 97.85,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "before": {
+        "x0": 5.541666666666664,
+        "x1": 91.13666666666666,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "x_range_changed": true,
+      "y_domain_invariant": true
+    },
+    "line_x_zoom": {
+      "after": {
+        "x0": 5.541666666666664,
+        "x1": 91.13666666666666,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "before": {
+        "x0": -2.85,
+        "x1": 97.85,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "prevented": true,
+      "x_range_changed": true,
+      "x_ticks_changed": true,
+      "y_domain_invariant": true,
+      "y_ticks_invariant": true
+    },
+    "page_scroll": {
+      "prevented": false,
+      "view_unchanged": true
+    },
+    "scatter_xy_opt_in": {
+      "initial": {
+        "x0": -4.77,
+        "x1": 163.77,
+        "y0": -7.68,
+        "y1": 103.68
+      },
+      "x_only": {
+        "x0": 9.27500000000002,
+        "x1": 152.53400000000005,
+        "y0": -7.68,
+        "y1": 103.68
+      },
+      "x_only_y_invariant": true,
+      "xy": {
+        "x0": 21.213250000000016,
+        "x1": 142.98340000000005,
+        "y0": -1.5592827891532934,
+        "y1": 93.09671721084672
+      },
+      "xyEnabled": true,
+      "xy_y_changed": true
+    }
+  },
+  "notebook": "_mu_zoom_check_1211.ipynb",
+  "ok": true,
+  "renderer": "MuPresent 0.4.0",
+  "schema": "soil.mu.zoom.jupyter.v1",
+  "screenshot": {
+    "bytes": 161209,
+    "path": "integrations/jupyter/journals/evidence/mu-zoom-jupyter-1211.png"
+  },
+  "surface": "authenticated JupyterLab (local IPv6, token not recorded)"
+}

@@ -54,6 +54,13 @@ retrieval matched the manifest SHA-256. Exact CIDs and authenticated Jupyter URL
 are in `SHOWCASE-1211.md`. The Showcase notebook and GettingStarted passed a
 clean-kernel qualification (2 passed, 0 failed, 0 blocked).
 
+## Mu zoom follow-up
+
+`MuPresent 0.4.0` replaces free XY zoom on line/time-series with fixed-Y,
+X-domain-only zoom and horizontal pan. Auto-scale Y is menu-only; scatter XY is
+a separate opt-in; bars have no continuous zoom. Actual Jupyter and standalone
+checks passed (`MU-ZOOM-1211.md`).
+
 ## Static gate
 
 `sh integrations/jupyter/journals/ci.sh` runs 82 tests (12 environment skips)

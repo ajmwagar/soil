@@ -47,6 +47,18 @@ All URLs require the existing FPL SSO session; no token is embedded.
 - [workbench.png](https://jupyter.fpl.dev/lab/tree/artifacts/journals-showcase-1211/workbench.png) — `https://jupyter.fpl.dev/lab/tree/artifacts/journals-showcase-1211/workbench.png`
 - [Showcase notebook](https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb) — `https://jupyter.fpl.dev/lab/tree/workbench/Showcase.ipynb`
 
+## Mu zoom follow-up
+
+MuPresent 0.4.0 implements X-only zoom for line/time-series, fixed Y by default,
+horizontal pan, clamped extent/min span, cursor-anchored zoom, adaptive ticks,
+menu-only Auto-scale Y, separate scatter XY opt-in, bars without continuous
+zoom, preserved page scroll, hover snapping and visible-window exports.
+
+- Jupyter result: **PASS** — `evidence/mu-zoom-jupyter-1211.json`
+- Standalone canonical result: **PASS** — `evidence/mu-zoom-standalone-1211.json`
+- Details/links: `evidence/MU-ZOOM-1211.md`
+- Browser contract test: `integrations/jupyter/tests/test_mu_zoom_browser.py`
+
 ## Qualification
 
 Showcase and GettingStarted were run on a clean canonical Soil kernel. Targeted summary: **3 passed, 0 failed, 0 blocked** (`evidence/journals-qualification-showcase-1211.json`). Full deployed-root qualification: **34 passed, 0 failed, 3 blocked, 0 invalid** (`evidence/journals-qualification-1211.json`).
@@ -65,5 +77,5 @@ Showcase outputs: SVG line plot, typed HTML table, `audio/wav` sound, `image/png
 - `SalesPipeline` remains unavailable: no authorized Twenty provider lease/secret was available; no counts were invented.
 - The old standalone `MuGalleryLab.html` is a separate self-contained WASM page. It still defaults to WebGPU and keeps permanent Reset/Export buttons, so it is not the canonical SVG-first Present surface. It was left untouched; the canonical Mu evidence is `MuGallery.ipynb`.
 - This branch is committed locally but not merged or pushed. The public OAuth retrieval path remains blocked by the stale consent revision until the connector is reauthorized.
-- The live static gate passes (`OK 14 journals, 13 inventory notebooks, 11 landing files`). The live deployed-hash check still reports preserved drift for `workbench/MuGallery.ipynb` and `workbench/MuPreview.ipynb`: their deployed copies contain later live outputs and were intentionally not overwritten. Full kernel qualification of those deployed copies passed. The old standalone `MuGalleryLab.html` remains a stale non-canonical page.
+- The live static gate passes (`OK 14 journals, 13 inventory notebooks, 11 landing files`). The live deployed-hash check still reports preserved drift for `workbench/Showcase.ipynb`, `workbench/LiveImage.ipynb`, `workbench/MuGallery.ipynb` and `workbench/MuPreview.ipynb`: those deployed copies contain later live outputs and were intentionally not overwritten. Full kernel qualification of the Mu gallery copies passed. The old standalone `MuGalleryLab.html` remains a stale non-canonical page.
 

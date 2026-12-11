@@ -681,9 +681,12 @@
           "evidence/mu-gallery-1211-bars.png",
           "evidence/mu-gallery-1211-function.png",
           "integrations/jupyter/tests/test_mu_present.py",
-          "evidence/journals-qualification-mu-1211.json"
+          "evidence/journals-qualification-mu-1211.json",
+          "evidence/mu-zoom-jupyter-1211.json",
+          "evidence/mu-zoom-standalone-1211.json",
+          "integrations/jupyter/tests/test_mu_zoom_browser.py"
         ],
-        "last_qualified": "2026-12-11T08:48:00Z",
+        "last_qualified": "2026-12-11T09:47:00Z",
         "outputs": [
           "application/json widget spec",
           "text/html table",
@@ -700,9 +703,9 @@
         "status": "pass",
         "tier": "P0-first-cut"
       },
-      "renderer": "MuPresent 0.3.0",
+      "renderer": "MuPresent 0.4.0",
       "source": "integrations/jupyter/journals/MuGallery.ipynb",
-      "source_sha256": "6aa5c037ccd185364217526bf080d518b28d2902cd30f1581b1557c4d0dc2010",
+      "source_sha256": "4a19e5b220fbb13061371d1122206d6ffb605b79c0725c8c497ae386f56dfaac",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
       "verified": {
         "cards": 4,
@@ -712,7 +715,15 @@
           "bars",
           "function"
         ],
-        "status": "ok"
+        "status": "ok",
+        "zoom_contract": {
+          "auto_scale_y_menu_only": true,
+          "bars_no_continuous_zoom": true,
+          "horizontal_pan": true,
+          "scatter_xy_opt_in": true,
+          "x_domain_zoom": true,
+          "y_domain_invariant": true
+        }
       },
       "webgpu": "not-promoted; SVG first paint"
     },
@@ -768,7 +779,7 @@
       "renderer": "MuPresent 0.3.0",
       "soil_library": "lib/mu.soil",
       "source": "integrations/jupyter/journals/MuPreview.ipynb",
-      "source_sha256": "27f10d1cbb1bde7557088103c14cc3b13e5862f87ddc06117a18aec4ec09fbd2",
+      "source_sha256": "f554ccaa3c8477b42b1cb325dac9f947b9e081ffea990284df75e7407ab70348",
       "unsupported": [
         "heatmap",
         "contour",

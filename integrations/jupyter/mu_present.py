@@ -11,13 +11,14 @@ canonical Present renderer remains the default for Journals.
 import anywidget
 import traitlets
 
-MU_RENDERER_VERSION = "0.3.0"
+MU_RENDERER_VERSION = "0.4.0"
 
 
 class MuPresent(anywidget.AnyWidget):
     _esm = r"""
     const COLORS = ['#2f6fed','#d97706','#0f766e','#7c3aed','#be123c','#0891b2'];
     const W = 720, H = 330, L = 54, R = 18, T = 18, B = 52;
+    const MIN_SPAN_RATIO = 0.01; // Zoom in at most 100x; never collapse the domain.
 
     function esc(value) {
       return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -41,6 +42,9 @@ class MuPresent(anywidget.AnyWidget):
       const out = [];
       for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) out.push(v);
       return out;
+    }
+    function tickCount(pixels, lo, hi) {
+      return Math.max(lo, Math.min(hi, Math.floor(pixels / 92)));
     }
     function normalize(raw) {
       const series = (raw.series || []).map((s, si) => ({
@@ -73,9 +77,9 @@ class MuPresent(anywidget.AnyWidget):
           series: r.series ?? '', x: r.x ?? null, y: r.y ?? null,
         }));
       } else {
-        series.forEach((s) => s.points.forEach((p, i) => rows.push({
+        series.forEach((s, si) => s.points.forEach((p) => rows.push({
           id: p.id ?? `${s.name}:${p.pi}`, label: p.label ?? p.id ?? `${s.name} ${p.pi + 1}`,
-          series: s.name, x: p.x, y: p.y, _si: series.indexOf(s), _pi: p.pi,
+          series: s.name, x: p.x, y: p.y, _si: si, _pi: p.pi,
         })));
       }
       return {series, rows, bounds, total: series.reduce((n, s) => n + s.points.length, 0)};
@@ -94,6 +98,8 @@ class MuPresent(anywidget.AnyWidget):
               <button role="menuitem" data-act="svg" type="button">Export SVG</button>
               <button role="menuitem" data-act="png" type="button">Export PNG</button>
               <button role="menuitem" data-act="source" type="button">Show source</button>
+              <button role="menuitemcheckbox" data-act="autoy" type="button" aria-checked="false" hidden>Auto-scale Y</button>
+              <button role="menuitemcheckbox" data-act="xy" type="button" aria-checked="false" hidden>Enable XY zoom (scatter)</button>
               <button role="menuitem" data-act="reset" type="button">Reset view</button>
             </div>
           </div>
@@ -113,9 +119,89 @@ class MuPresent(anywidget.AnyWidget):
         const tableEl = el.querySelector('.mu-table');
         const sourceEl = el.querySelector('.mu-source');
         const statusEl = el.querySelector('.mu-status');
+        const autoYBtn = menu.querySelector('[data-act="autoy"]');
+        const xyBtn = menu.querySelector('[data-act="xy"]');
         let selected = null, hover = null, drag = null;
         let data = normalize(model.get('spec') || {});
-        let view = {...data.bounds};
+        let full = {...data.bounds};
+        let view = {...full};
+        let autoY = false;
+        let xyZoom = false;
+        const clipId = `mu-clip-${Math.random().toString(36).slice(2)}`;
+
+        function pointKind() {
+          const spec = model.get('spec') || {};
+          const all = [spec.kind, ...(spec.series || []).map((s) => s.kind)].filter(Boolean).join(' ').toLowerCase();
+          if (/bar|histogram/.test(all)) return 'bars';
+          if (/scatter|point/.test(all)) return 'scatter';
+          return 'line';
+        }
+        function interaction() {
+          const kind = pointKind();
+          if (kind === 'bars') return 'bars';
+          return kind === 'scatter' ? 'scatter' : 'line';
+        }
+        function allowY() { return interaction() === 'scatter' && xyZoom; }
+        function allowXZoom() { return interaction() !== 'bars'; }
+        function allowPan() { return interaction() !== 'bars'; }
+        function minSpan(lo, hi) { return Math.max((hi - lo) * MIN_SPAN_RATIO, 1e-9); }
+        function clampX(x0, x1, anchor) {
+          const total = full.x1 - full.x0;
+          const floor = minSpan(full.x0, full.x1);
+          let span = Math.max(floor, Math.min(x1 - x0, total));
+          const cx = Number.isFinite(anchor) ? anchor : (x0 + x1) / 2;
+          let nx0 = cx - (cx - x0) / ((x1 - x0) || 1) * span;
+          let nx1 = nx0 + span;
+          if (nx0 < full.x0) { nx0 = full.x0; nx1 = nx0 + span; }
+          if (nx1 > full.x1) { nx1 = full.x1; nx0 = nx1 - span; }
+          return {x0: nx0, x1: nx1};
+        }
+        function clampY(y0, y1, anchor) {
+          const total = full.y1 - full.y0;
+          const floor = minSpan(full.y0, full.y1);
+          let span = Math.max(floor, Math.min(y1 - y0, total));
+          const cy = Number.isFinite(anchor) ? anchor : (y0 + y1) / 2;
+          let ny0 = cy - (cy - y0) / ((y1 - y0) || 1) * span;
+          let ny1 = ny0 + span;
+          if (ny0 < full.y0) { ny0 = full.y0; ny1 = ny0 + span; }
+          if (ny1 > full.y1) { ny1 = full.y1; ny0 = ny1 - span; }
+          return {y0: ny0, y1: ny1};
+        }
+        function visibleY() {
+          let y0 = Infinity, y1 = -Infinity;
+          for (const s of data.series) for (const p of s.points) {
+            if (p.x < view.x0 || p.x > view.x1) continue;
+            y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+          }
+          if (!Number.isFinite(y0)) return {y0: full.y0, y1: full.y1};
+          if (y1 === y0) { y0 -= 0.5; y1 += 0.5; }
+          const pad = (y1 - y0) * 0.08;
+          return {y0: y0 - pad, y1: y1 + pad};
+        }
+        function applyY() {
+          if (interaction() === 'bars') {
+            view.y0 = full.y0; view.y1 = full.y1;
+            return;
+          }
+          if (allowY()) return; // Scatter XY mode owns its current Y domain.
+          if (autoY) {
+            const y = visibleY();
+            view.y0 = y.y0; view.y1 = y.y1;
+          } else {
+            view.y0 = full.y0; view.y1 = full.y1;
+          }
+        }
+        function syncModeChrome() {
+          const kind = interaction();
+          autoYBtn.hidden = kind !== 'line';
+          xyBtn.hidden = kind !== 'scatter';
+          autoYBtn.setAttribute('aria-checked', String(autoY));
+          xyBtn.setAttribute('aria-checked', String(xyZoom));
+          autoYBtn.textContent = autoY ? 'Auto-scale Y ✓' : 'Auto-scale Y';
+          xyBtn.textContent = xyZoom ? 'Disable XY zoom' : 'Enable XY zoom (scatter)';
+          svg.style.touchAction = allowY() ? 'none' : 'pan-y';
+          svg.setAttribute('aria-label', `${(model.get('spec') || {}).title || 'Mu plot'}; ${kind === 'bars' ? 'bars; no continuous zoom' : kind === 'scatter' && xyZoom ? 'scatter; X and Y zoom enabled' : 'X zoom and horizontal pan; fixed Y domain'}; Home resets`);
+        }
 
         const color = (i) => data.series[i]?.color || COLORS[i % COLORS.length];
         const sx = (x) => L + (x - view.x0) / (view.x1 - view.x0 || 1) * (W - L - R);
@@ -161,9 +247,9 @@ class MuPresent(anywidget.AnyWidget):
         function draw() {
           const spec = model.get('spec') || {};
           titleEl.textContent = spec.title || 'Mu plot';
-          statusEl.textContent = model.get('status') || 'ready';
-          const xt = ticks(view.x0, view.x1, 6);
-          const yt = ticks(view.y0, view.y1, 5);
+          statusEl.textContent = `${model.get('status') || 'ready'} · ${interaction() === 'bars' ? 'no continuous zoom' : allowY() ? 'XY zoom' : 'X zoom'}`;
+          const xt = ticks(view.x0, view.x1, tickCount(W - L - R, 4, 8));
+          const yt = ticks(view.y0, view.y1, tickCount(H - T - B, 4, 7));
           const grid = [];
           for (const y of yt) {
             const py = sy(y);
@@ -187,9 +273,13 @@ class MuPresent(anywidget.AnyWidget):
           svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
           svg.setAttribute('width', String(W));
           svg.setAttribute('height', String(H));
-          svg.innerHTML = `<g class="mu-grid">${grid.join('')}</g><g class="mu-marks">${markParts()}</g><g class="mu-selection">${selectedMark}</g><g class="mu-transient">${transient}</g>`;
+          svg.innerHTML = `<defs><clipPath id="${clipId}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs><g class="mu-grid">${grid.join('')}</g><g class="mu-marks" clip-path="url(#${clipId})">${markParts()}</g><g class="mu-selection" clip-path="url(#${clipId})">${selectedMark}</g><g class="mu-transient" clip-path="url(#${clipId})">${transient}</g>`;
           legend.innerHTML = data.series.map((s, i) => `<span class="mu-key"><i style="background:${esc(color(i))}"></i>${esc(s.name)}</span>`).join('');
           if (!tableWrap.hidden) renderTable();
+          el._muView = {...view};
+          el._muMode = interaction();
+          el._muAutoY = autoY;
+          el._muXyZoom = xyZoom;
         }
 
         function renderTable() {
@@ -225,11 +315,22 @@ class MuPresent(anywidget.AnyWidget):
         }
 
         function reset() {
-          view = {...data.bounds};
+          view = {...full};
+          applyY();
           selected = null; hover = null; drag = null;
           tip.style.display = 'none';
           emit('reset', null);
           draw();
+        }
+
+        function exportRows() {
+          return data.rows.filter((row) => {
+            const x = Number(row.x);
+            if (!Number.isFinite(x) || x < view.x0 || x > view.x1) return false;
+            if (!allowY()) return true;
+            const y = Number(row.y);
+            return Number.isFinite(y) && y >= view.y0 && y <= view.y1;
+          });
         }
 
         function download(name, type, body) {
@@ -243,14 +344,14 @@ class MuPresent(anywidget.AnyWidget):
         function csv() {
           const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
           const lines = [['id', 'label', 'series', 'x', 'y'].map(quote).join(',')];
-          data.rows.forEach((r) => lines.push([r.id, r.label, r.series, r.x, r.y].map(quote).join(',')));
+          exportRows().forEach((r) => lines.push([r.id, r.label, r.series, r.x, r.y].map(quote).join(',')));
           download('mu-plot.csv', 'text/csv;charset=utf-8', lines.join('\n') + '\n');
         }
         function json() {
           const spec = model.get('spec') || {};
           download('mu-plot.json', 'application/json', JSON.stringify({
             schema: spec.schema || 'soil.mu.plot.v1', title: spec.title, source: spec.source || null,
-            kind: spec.kind, rows: data.rows,
+            kind: spec.kind, view: {...view}, rows: exportRows(),
           }, null, 2) + '\n');
         }
         function svgExport() {
@@ -281,12 +382,48 @@ class MuPresent(anywidget.AnyWidget):
           a.click();
         }
 
+        function zoomAt(anchorX, anchorY, factor) {
+          if (!allowXZoom()) return false;
+          const nextX = clampX(anchorX - (anchorX - view.x0) * factor, anchorX + (view.x1 - anchorX) * factor, anchorX);
+          if (allowY()) {
+            const nextY = clampY(anchorY - (anchorY - view.y0) * factor, anchorY + (view.y1 - anchorY) * factor, anchorY);
+            view = {...view, ...nextX, ...nextY};
+          } else {
+            view = {...view, ...nextX};
+          }
+          applyY();
+          draw();
+          emit('zoom', null, {view: {...view}});
+          return true;
+        }
+        function panBy(dx, dy = 0) {
+          if (!allowPan()) return false;
+          const nextX = clampX(view.x0 + dx, view.x1 + dx, (view.x0 + view.x1) / 2);
+          if (allowY() && dy) {
+            const nextY = clampY(view.y0 + dy, view.y1 + dy, (view.y0 + view.y1) / 2);
+            view = {...view, ...nextX, ...nextY};
+          } else {
+            view = {...view, ...nextX};
+          }
+          applyY();
+          draw();
+          emit('pan', null, {view: {...view}});
+          return true;
+        }
+
         svg.addEventListener('pointermove', (event) => {
           if (drag) {
             const rect = svg.getBoundingClientRect();
             const dx = (event.clientX - drag.x) * (W / rect.width) / (W - L - R) * (drag.v.x1 - drag.v.x0);
-            const dy = (event.clientY - drag.y) * (H / rect.height) / (H - T - B) * (drag.v.y1 - drag.v.y0);
-            view = {x0: drag.v.x0 - dx, x1: drag.v.x1 - dx, y0: drag.v.y0 + dy, y1: drag.v.y1 + dy};
+            const nextX = clampX(drag.v.x0 - dx, drag.v.x1 - dx, (drag.v.x0 + drag.v.x1) / 2);
+            if (allowY()) {
+              const dy = (event.clientY - drag.y) * (H / rect.height) / (H - T - B) * (drag.v.y1 - drag.v.y0);
+              const nextY = clampY(drag.v.y0 + dy, drag.v.y1 + dy, (drag.v.y0 + drag.v.y1) / 2);
+              view = {...drag.v, ...nextX, ...nextY};
+            } else {
+              view = {...drag.v, ...nextX};
+            }
+            applyY();
             draw();
             return;
           }
@@ -304,8 +441,8 @@ class MuPresent(anywidget.AnyWidget):
         });
         svg.addEventListener('pointerdown', (event) => {
           if (event.button !== 0) return;
-          drag = {x: event.clientX, y: event.clientY, v: {...view}};
-          svg.setPointerCapture(event.pointerId);
+          drag = allowPan() ? {x: event.clientX, y: event.clientY, v: {...view}} : null;
+          if (drag) svg.setPointerCapture(event.pointerId);
         });
         svg.addEventListener('pointerup', (event) => {
           if (!drag) return;
@@ -324,28 +461,37 @@ class MuPresent(anywidget.AnyWidget):
           drag = null; hover = null; tip.style.display = 'none'; draw();
         });
         svg.addEventListener('wheel', (event) => {
+          if (!allowXZoom()) return; // Bars keep page scroll and have no continuous zoom.
+          // Preserve page scroll for ordinary wheel/trackpad gestures. A
+          // trackpad pinch arrives as ctrl+wheel; explicit ctrl/meta+wheel also zooms.
+          if (!event.ctrlKey && !event.metaKey) return;
           event.preventDefault();
           const rect = svg.getBoundingClientRect();
           const mx = L + (event.clientX - rect.left) * W / rect.width;
           const my = T + (event.clientY - rect.top) * H / rect.height;
           const x = view.x0 + (mx - L) / (W - L - R) * (view.x1 - view.x0);
           const y = view.y0 + (1 - (my - T) / (H - T - B)) * (view.y1 - view.y0);
-          const factor = event.deltaY < 0 ? 0.85 : 1.18;
-          view = {x0: x - (x - view.x0) * factor, x1: x + (view.x1 - x) * factor, y0: y - (y - view.y0) * factor, y1: y + (view.y1 - y) * factor};
-          draw();
-          emit('zoom', null, {view});
+          zoomAt(x, y, event.deltaY < 0 ? 0.85 : 1.18);
         }, {passive: false});
         svg.addEventListener('keydown', (event) => {
           const dx = (view.x1 - view.x0) * 0.1, dy = (view.y1 - view.y0) * 0.1;
-          if (event.key === 'ArrowLeft') { event.preventDefault(); view = {...view, x0: view.x0 - dx, x1: view.x1 - dx}; draw(); }
-          else if (event.key === 'ArrowRight') { event.preventDefault(); view = {...view, x0: view.x0 + dx, x1: view.x1 + dx}; draw(); }
-          else if (event.key === 'ArrowUp') { event.preventDefault(); view = {...view, y0: view.y0 - dy, y1: view.y1 - dy}; draw(); }
-          else if (event.key === 'ArrowDown') { event.preventDefault(); view = {...view, y0: view.y0 + dy, y1: view.y1 + dy}; draw(); }
-          else if (event.key === '+' || event.key === '=') { event.preventDefault(); const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2; view = {x0: cx - (cx - view.x0) * 0.85, x1: cx + (view.x1 - cx) * 0.85, y0: cy - (cy - view.y0) * 0.85, y1: cy + (view.y1 - cy) * 0.85}; draw(); }
-          else if (event.key === '-') { event.preventDefault(); const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2; view = {x0: cx - (cx - view.x0) * 1.18, x1: cx + (view.x1 - cx) * 1.18, y0: cy - (cy - view.y0) * 1.18, y1: cy + (view.y1 - cy) * 1.18}; draw(); }
-          else if (event.key === 'Enter' && hover?.row) { selected = {row: hover.row}; emit('click', hover.row); draw(); }
-          else if (event.key === 'Home' || event.key === '0') { event.preventDefault(); reset(); }
-          else if (event.key === 'Escape') { hover = null; selected = null; tip.style.display = 'none'; draw(); }
+          if (event.key === 'Home' || event.key === '0') { event.preventDefault(); reset(); return; }
+          if (event.key === 'Enter' && hover?.row) { selected = {row: hover.row}; emit('click', hover.row); draw(); return; }
+          if (event.key === 'Escape') { hover = null; selected = null; tip.style.display = 'none'; draw(); return; }
+          if (!allowPan()) return;
+          if (event.key === 'ArrowLeft') { event.preventDefault(); panBy(-dx); }
+          else if (event.key === 'ArrowRight') { event.preventDefault(); panBy(dx); }
+          else if (event.key === 'ArrowUp' && allowY()) { event.preventDefault(); panBy(0, -dy); }
+          else if (event.key === 'ArrowDown' && allowY()) { event.preventDefault(); panBy(0, dy); }
+          else if (event.key === '+' || event.key === '=') {
+            event.preventDefault();
+            const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2;
+            zoomAt(cx, cy, 0.85);
+          } else if (event.key === '-') {
+            event.preventDefault();
+            const cx = (view.x0 + view.x1) / 2, cy = (view.y0 + view.y1) / 2;
+            zoomAt(cx, cy, 1.18);
+          }
         });
 
         menuBtn.addEventListener('click', (event) => {
@@ -373,18 +519,33 @@ class MuPresent(anywidget.AnyWidget):
             sourceEl.hidden = !sourceEl.hidden;
             sourceEl.textContent = spec.source || 'soil.mu.plot.v1 · values computed in Soil; no external rows';
             event.target.textContent = sourceEl.hidden ? 'Show source' : 'Hide source';
+          } else if (act === 'autoy') {
+            autoY = !autoY;
+            applyY();
+            syncModeChrome();
+            draw();
+            emit('autoscale-y', null, {enabled: autoY, view: {...view}});
+          } else if (act === 'xy') {
+            xyZoom = !xyZoom;
+            if (!xyZoom) { view.y0 = full.y0; view.y1 = full.y1; }
+            syncModeChrome();
+            draw();
+            emit('xy-zoom', null, {enabled: xyZoom, view: {...view}});
           } else if (act === 'reset') reset();
         });
-        svg.setAttribute('aria-label', `${(model.get('spec') || {}).title || 'Mu plot'}; SVG marks; arrow keys pan, plus and minus zoom, Home resets`);
+        syncModeChrome();
         model.on('change:spec', () => {
           data = normalize(model.get('spec') || {});
-          view = {...data.bounds};
+          full = {...data.bounds};
+          view = {...full};
+          autoY = false; xyZoom = false;
           selected = null; hover = null;
+          syncModeChrome();
           draw();
         });
-        draw();
         model.set('status', 'ready');
         model.save_changes();
+        draw();
       }
     }
     """
@@ -397,9 +558,10 @@ class MuPresent(anywidget.AnyWidget):
     .mu-menu-btn:hover{background:var(--mu-bg);color:var(--mu-ink);border-color:var(--mu-line)}
     .mu-menu{position:absolute;right:8px;top:38px;z-index:8;min-width:150px;padding:4px;border:1px solid var(--mu-line);border-radius:8px;background:var(--mu-panel);box-shadow:0 8px 24px rgba(0,0,0,.12)}
     .mu-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;color:var(--mu-ink);border-radius:5px;padding:6px 8px;font:12px/1.2 ui-sans-serif,system-ui;cursor:pointer}
+    .mu-menu button[hidden]{display:none}
     .mu-menu button:hover{background:var(--mu-bg)}
     .mu-plot{position:relative;background:var(--mu-bg);padding:6px 6px 0;min-height:160px}
-    .mu-plot svg{display:block;width:100%;height:auto;max-width:100%;touch-action:none;outline:none}
+    .mu-plot svg{display:block;width:100%;height:auto;max-width:100%;touch-action:pan-y;outline:none}
     .mu-plot svg:focus-visible{box-shadow:inset 0 0 0 2px var(--mu-accent);border-radius:4px}
     .mu-tick{font-size:10.5px;fill:var(--mu-muted)}.mu-axis-label{font-size:10.5px;fill:var(--mu-muted)}
     .mu-legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;padding:0 12px 10px;color:var(--mu-muted);font-size:11px}

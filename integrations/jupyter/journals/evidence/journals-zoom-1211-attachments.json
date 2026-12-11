@@ -1,0 +1,49 @@
+{
+  "attachments": [
+    {
+      "caption": "Authenticated JupyterLab Mu zoom: fixed Y, X-only zoom, menu Auto-scale Y",
+      "content_id": "blake3:83b01ff0ab553f34815cf439513538532ba6066ed509e2e9493208d91d9962d2",
+      "dimensions": {
+        "height": 1000,
+        "width": 1280
+      },
+      "id": "jupyter_mu_zoom",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-zoom-1211/jupyter-mu-zoom.png",
+      "provenance": {
+        "captured_at": "2026-12-11T09:47:00Z",
+        "renderer": "MuPresent 0.4.0",
+        "surface": "authenticated JupyterLab"
+      },
+      "sha256": "e193d61d52c4557f47bc74d909b0d51f2127c3862a4a013ab851a540648e36aa",
+      "size": 161209
+    },
+    {
+      "caption": "Canonical standalone Mu zoom page: fixed Y, X-only zoom, menu Auto-scale Y",
+      "content_id": "blake3:2829b83fabe263cacc18fb6428d474f2bfe1125b92da6c1d28c5d29c2b10ea1d",
+      "dimensions": {
+        "height": 800,
+        "width": 1000
+      },
+      "id": "standalone_mu_zoom",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/journals-zoom-1211/standalone-mu-zoom.png",
+      "provenance": {
+        "captured_at": "2026-12-11T09:50:00Z",
+        "renderer": "MuPresent 0.4.0",
+        "surface": "standalone Jupyter /files page"
+      },
+      "sha256": "d6eca8fae5db37ab7f1ab7653bedd15e5f9b18ba936d45a9f631bbb5631a7825",
+      "size": 57295
+    }
+  ],
+  "created_at": "2026-12-11T09:55:00Z",
+  "desktop": "fpl",
+  "note": "Actual Jupyter and standalone screenshots for MuPresent 0.4.0 X-only zoom and fixed-Y contract.",
+  "principal": "avery@fpl.dev",
+  "schema": "mycelium.transcript.attachments.v1",
+  "session_id": "journals-zoom-1211",
+  "shared": true
+}

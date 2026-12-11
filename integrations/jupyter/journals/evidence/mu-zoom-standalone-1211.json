@@ -1,0 +1,70 @@
+{
+  "captured_at": "2026-12-11T09:50:42+00:00",
+  "checks": {
+    "auto_scale_y": {
+      "after": {
+        "x0": 58.84565585993481,
+        "x1": 60.577475312052144,
+        "y0": -2545.44,
+        "y1": 13077.44
+      },
+      "autoY": true,
+      "before": {
+        "x0": 58.84565585993481,
+        "x1": 60.577475312052144,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "x_domain_invariant": true,
+      "y_domain_changed": true
+    },
+    "horizontal_pan": {
+      "after": {
+        "x0": 12.254999999999995,
+        "x1": 97.85,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "before": {
+        "x0": 5.541666666666664,
+        "x1": 91.13666666666666,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "x_range_changed": true,
+      "y_domain_invariant": true
+    },
+    "page_scroll": {
+      "prevented": false,
+      "view_unchanged": true
+    },
+    "x_zoom": {
+      "after": {
+        "x0": 5.541666666666664,
+        "x1": 91.13666666666666,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "before": {
+        "x0": -2.85,
+        "x1": 97.85,
+        "y0": -13887.6,
+        "y1": 13917.6
+      },
+      "prevented": true,
+      "x_range_changed": true,
+      "x_ticks_changed": true,
+      "y_domain_invariant": true,
+      "y_ticks_invariant": true
+    }
+  },
+  "ok": true,
+  "page": "artifacts/journals-showcase-1211/mu-zoom-standalone/index.html",
+  "renderer": "MuPresent 0.4.0",
+  "schema": "soil.mu.zoom.standalone.v1",
+  "screenshot": {
+    "bytes": 57295,
+    "path": "/home/ajmwagar/work/journals-first-cut-1211/integrations/jupyter/journals/evidence/mu-zoom-standalone-1211.png"
+  },
+  "surface": "standalone page served by the existing Jupyter host /files path"
+}

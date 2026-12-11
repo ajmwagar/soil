@@ -74,7 +74,7 @@ def main() -> int:
         "backups": [],
         "files": {},
         "image_mutation": False,
-        "renderer": "MuPresent 0.3.0 SVG-first",
+        "renderer": "MuPresent 0.4.0 SVG-first",
     }
     for name in SOURCES:
         source = HERE / name
@@ -109,7 +109,7 @@ def main() -> int:
         "metadata": {
             "soil_journal": {
                 "name": "journals/mu-gallery",
-                "renderer": "MuPresent 0.3.0",
+                "renderer": "MuPresent 0.4.0",
                 "mode": "mu-gallery",
                 "library": "lib/mu.soil",
                 "first_paint": "svg",

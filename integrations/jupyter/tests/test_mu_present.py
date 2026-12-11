@@ -19,18 +19,23 @@ except ImportError as exc:  # pragma: no cover - optional integration deps
 class MuPresentTest(unittest.TestCase):
     @unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
     def test_version_and_typed_contract(self):
-        self.assertEqual(MU_RENDERER_VERSION, "0.3.0")
+        self.assertEqual(MU_RENDERER_VERSION, "0.4.0")
         widget = MuPresent(spec={"schema": "soil.mu.plot.v1", "kind": "line", "series": []})
         self.assertEqual(widget.spec["schema"], "soil.mu.plot.v1")
-        self.assertEqual(widget.renderer_version, "0.3.0")
+        self.assertEqual(widget.renderer_version, "0.4.0")
 
     def test_esm_is_svg_first_with_quiet_menu(self):
         esm = MuPresent._esm
-        for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "mu-legend"):
+        for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "Auto-scale Y", "Enable XY zoom (scatter)", "mu-legend"):
             self.assertIn(marker, esm)
         self.assertIn("prefers-color-scheme", MuPresent._css)
         self.assertNotIn("navigator.gpu", esm)
         self.assertNotIn("requestAdapter", esm)
+        self.assertIn("!event.ctrlKey", esm)
+        self.assertIn("!event.metaKey", esm)
+        self.assertIn("allowXZoom", esm)
+        self.assertIn("clampX", esm)
+        self.assertIn("clip-path", esm)
         # Reset/export live in the menu, not as permanent header buttons.
         self.assertNotIn('<button data-a="reset">Reset</button>', esm)
         self.assertNotIn('<button data-a="export">Export SVG</button>', esm)

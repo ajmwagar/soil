@@ -23,7 +23,7 @@ LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e
 
 class MuGalleryKernel(Kernel):
     implementation = "soil-mu-gallery"
-    implementation_version = "0.3.0"
+    implementation_version = "0.4.0"
     language = "soil"
     language_version = "0.1"
     language_info = {"name": "soil", "mimetype": "text/x-soil", "file_extension": ".soil",
