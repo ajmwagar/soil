@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+"""Contract tests for the canonical SVG-first Mu Present renderer."""
+import re
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE.parent))
+
+try:
+    from mu_present import MU_RENDERER_VERSION, MuPresent
+except ImportError as exc:  # pragma: no cover - optional integration deps
+    MuPresent = None
+    IMPORT_ERROR = exc
+
+
+class MuPresentTest(unittest.TestCase):
+    @unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
+    def test_version_and_typed_contract(self):
+        self.assertEqual(MU_RENDERER_VERSION, "0.3.0")
+        widget = MuPresent(spec={"schema": "soil.mu.plot.v1", "kind": "line", "series": []})
+        self.assertEqual(widget.spec["schema"], "soil.mu.plot.v1")
+        self.assertEqual(widget.renderer_version, "0.3.0")
+
+    def test_esm_is_svg_first_with_quiet_menu(self):
+        esm = MuPresent._esm
+        for marker in ("const W = 720", "stroke-dasharray=\"2 5\"", "mu-menu-btn", "Show table", "Download CSV", "Export SVG", "Export PNG", "Show source", "mu-legend"):
+            self.assertIn(marker, esm)
+        self.assertIn("prefers-color-scheme", MuPresent._css)
+        self.assertNotIn("navigator.gpu", esm)
+        self.assertNotIn("requestAdapter", esm)
+        # Reset/export live in the menu, not as permanent header buttons.
+        self.assertNotIn('<button data-a="reset">Reset</button>', esm)
+        self.assertNotIn('<button data-a="export">Export SVG</button>', esm)
+
+    def test_gallery_library_has_substantial_deterministic_samples(self):
+        library = (ROOT / "lib" / "mu.soil").read_text()
+        self.assertIn("mu/gallery-values \"sine\" 1 3 96", library)
+        self.assertIn("mu/gallery-scatter-points-from 0 160", library)
+        self.assertIn("mu/gallery-xy-points-from 0 128 20 64 3", library)
+        self.assertIn("audio/mod", library)
+        self.assertNotRegex(library, r"\(mod ")
+
+    def test_no_second_renderer_or_debug_chrome(self):
+        esm = MuPresent._esm
+        for banned in ("renderer</b>", "points</b>", "mu-fallback-note", "mu-webgpu-style"):
+            self.assertNotIn(banned, esm)
+
+
+if __name__ == "__main__":
+    unittest.main()

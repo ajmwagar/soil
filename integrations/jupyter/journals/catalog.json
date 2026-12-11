@@ -4,6 +4,39 @@
     "stable_route_root": "workbench/"
   },
   "executed_root": "workbench/",
+  "inventory": {
+    "actual_notebooks": [
+      "workbench/Core.ipynb",
+      "workbench/FplScrum.ipynb",
+      "workbench/GettingStarted.ipynb",
+      "workbench/LiveImage.ipynb",
+      "workbench/LoamSession.ipynb",
+      "workbench/MuGallery.ipynb",
+      "workbench/MuPreview.ipynb",
+      "workbench/Present.ipynb",
+      "workbench/RecordsReadonly.ipynb",
+      "workbench/SalesPipeline.ipynb",
+      "workbench/Signal.ipynb",
+      "workbench/WorktreeImage.ipynb"
+    ],
+    "aliases": {
+      "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
+      "Analysis/Present.ipynb": "workbench/Present.ipynb",
+      "Analysis/RecordsReadonly.ipynb": "workbench/RecordsReadonly.ipynb",
+      "Analysis/SalesPipeline.ipynb": "workbench/SalesPipeline.ipynb",
+      "Analysis/Signal.ipynb": "workbench/Signal.ipynb",
+      "Getting Started/Core.ipynb": "workbench/Core.ipynb",
+      "Getting Started/LiveImage.ipynb": "workbench/LiveImage.ipynb",
+      "Getting Started/Present.ipynb": "workbench/Present.ipynb",
+      "Getting Started/Start Here.ipynb": "workbench/GettingStarted.ipynb",
+      "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
+      "Libraries and Development/LoamSession.ipynb": "workbench/LoamSession.ipynb",
+      "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
+      "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb"
+    },
+    "getting_started_alias_root": "Getting Started/",
+    "root": "workbench/"
+  },
   "journals": [
     {
       "cell_ids": [
@@ -17,6 +50,24 @@
       "executed_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
       "id": "GettingStarted",
       "kind": "live-soil-entry-point",
+      "quality": {
+        "data": "none; two computed values and one typed table",
+        "evidence": [
+          "evidence/journals-qualification-1210.json",
+          "evidence/getting-started.png"
+        ],
+        "outputs": [
+          "text/plain",
+          "text/html table"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel"
+        ],
+        "purpose": "Maintained entry point and navigation for the workbench.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/GettingStarted.ipynb",
       "source_sha256": "0abc33b5c5c55e319fa3cd028faee9d1edf9bcf2935fdc1c776e4f1e14048a6d",
       "url": "https://jupyter.fpl.dev/lab/tree/Getting%20Started/Start%20Here.ipynb",
@@ -33,9 +84,26 @@
         "core-error"
       ],
       "executed": "workbench/Core.ipynb",
-      "executed_sha256": "1a05fba82a965da25e3dfe79f0fefaa3e829dd0f7d79873c5823f7bc6dd971fd",
+      "executed_sha256": "e8ab582348edc03efd9b986529c594d604d584370b18f9d44e554335fe977b33",
       "id": "Core",
       "kind": "live-soil",
+      "quality": {
+        "data": "none; computed square of 9",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "outputs": [
+          "text/plain",
+          "typed condition"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel"
+        ],
+        "purpose": "Smallest canonical typed Soil function and condition example.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/Core.ipynb",
       "source_sha256": "b25ab76a07e7b94032b339d6804bc6cd44b9a34087a20e91e18f8c683ac28e37",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Core.ipynb",
@@ -58,6 +126,24 @@
       "executed_sha256": "88a2ce999ac751f4edf021f0a3a82450553d79cb136021f2f07dfed97876b31c",
       "id": "Present",
       "kind": "live-soil",
+      "quality": {
+        "data": "deterministic in-memory rows and sine samples",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "outputs": [
+          "text/html table",
+          "application/json",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel"
+        ],
+        "purpose": "Canonical table, JSON and SVG presentation from in-memory values.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/Present.ipynb",
       "source_sha256": "8bd6bd351caaff3ad225f575b8c8bc5ee05133cc1d529c471926ed41623d1520",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Present.ipynb",
@@ -80,6 +166,23 @@
       "executed_sha256": "d9b9b54ec47979635a4987a112537fc8e8e9b9c0bb2ac14f0557294f7b436927",
       "id": "Signal",
       "kind": "live-soil",
+      "quality": {
+        "data": "deterministic computed sine samples",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "outputs": [
+          "text/plain",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "canonical Soil kernel"
+        ],
+        "purpose": "Editable scale changes an in-memory signal and its SVG plot.",
+        "run_policy": "safe",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/Signal.ipynb",
       "source_sha256": "7f789698f394531c87bfc977c3e4e0972d54cea23525b1cc31b6a309ddb5c0de",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/Signal.ipynb",
@@ -131,6 +234,26 @@
         "task": "mycelium-3iy2"
       },
       "kind": "live-loam-native-desktop-bind",
+      "quality": {
+        "data": "live image generation and probe values",
+        "evidence": [
+          "evidence/journals-qualification-1210.json",
+          "evidence/isolated-image-fixture-1210.json"
+        ],
+        "gap": "arbitrary image REPL eval remains unsupported and is labelled in the notebook",
+        "outputs": [
+          "application/json",
+          "text/plain"
+        ],
+        "prerequisites": [
+          "existing fpl/dev native image",
+          "authorized inspect+call scopes"
+        ],
+        "purpose": "Bind an existing Desktop native Loam image and prove inspect/call/detach/reconnect.",
+        "run_policy": "explicit; bind-only, no image start/stop/promotion",
+        "status": "pass_with_gap",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/LoamSession.ipynb",
       "source_sha256": "a611d378e89c800f5d648e3f8277ff97bdfe04a25864c1cc543630c07c18799c",
       "tend": {
@@ -197,6 +320,24 @@
         "task": "mycelium-3iy2"
       },
       "kind": "live-loam-native-worktree-patch",
+      "quality": {
+        "data": "live worktree patch generation",
+        "evidence": [
+          "evidence/isolated-image-fixture-1210.json"
+        ],
+        "outputs": [
+          "application/json",
+          "text/plain"
+        ],
+        "prerequisites": [
+          "dedicated isolated generation/CAS fixture"
+        ],
+        "purpose": "Bounded isolated worktree patch/call lane.",
+        "reason": "patch advances a shared image generation; do not run in the ordinary qualification pass",
+        "run_policy": "blocked from shared-image qualification; dedicated fixture required",
+        "status": "blocked",
+        "tier": "P0-first-cut"
+      },
       "source": "integrations/jupyter/journals/WorktreeImage.ipynb",
       "source_sha256": "4acf64117eaf58e57155a7e6a5371eec5a8dd14387bd4dd7c51108b8e36d1681",
       "tend": {
@@ -239,7 +380,7 @@
         "live-proof"
       ],
       "executed": "workbench/LiveImage.ipynb",
-      "executed_sha256": "73f6269d9fc8e2beffd6654aa9cf3d8fa055df517f9532c87318629bdd4ec3d5",
+      "executed_sha256": "92310d85affaed6f6a6b08374b3d891434ac6f0d211ffafd584cff53d863db20",
       "id": "LiveImage",
       "image": {
         "actor": "avery@fpl.dev",
@@ -251,6 +392,26 @@
         "source": "core/image+tools/image/main"
       },
       "kind": "live-loam-external-named-shared",
+      "quality": {
+        "data": "live image state plus computed table/SVG",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "gap": "source loading/checkpoint is separate and not claimed",
+        "outputs": [
+          "application/json",
+          "text/html table",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "external journals/live-image image",
+          "authorized desktop/project/execution scope"
+        ],
+        "purpose": "External named Loam image with shared state across two fresh kernels.",
+        "run_policy": "explicit; persistent external image, local detach only",
+        "status": "pass_with_gap",
+        "tier": "P0-first-cut"
+      },
       "receipt_a": "/home/ajmwagar/artifacts/soil-live-image-1209-a.json",
       "receipt_a_sha256": "ae3dae2fb59d8a607ba9450955ecbda527fccd06c79ed729a3d7538521853295",
       "receipt_b": "/home/ajmwagar/artifacts/soil-live-image-1209-b.json",
@@ -292,6 +453,24 @@
         "records_root": "/home/ajmwagar/tmp/journals-records-fixture"
       },
       "kind": "records-readonly-fixture",
+      "quality": {
+        "data": "real SQLite fixture collection journals.measure",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "outputs": [
+          "application/json",
+          "text/html table",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "fixture records root fpl/dev/journals"
+        ],
+        "purpose": "Read-only records fixture through the bounded soil:records WIT call.",
+        "run_policy": "safe read-only; writes and cross-Desktop reads denied before runtime",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "receipt": "/home/ajmwagar/artifacts/soil-records-readonly-1209-receipt.json",
       "source": "integrations/jupyter/journals/RecordsReadonly.ipynb",
       "source_sha256": "0ce786fc9b456ec40896845bfa03ff02153d5075282819849ead7da695429339",
@@ -338,6 +517,26 @@
         "status": "all",
         "timezone": "America/Los_Angeles"
       },
+      "quality": {
+        "data": "real timestamped Records history for mycelium-program",
+        "evidence": [
+          "evidence/journals-qualification-1210.json",
+          "evidence/fpl-scrum.png"
+        ],
+        "outputs": [
+          "application/json",
+          "text/html table",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "authorized book fpl/avery/marbles",
+          "read-only records kernel"
+        ],
+        "purpose": "Real read-only FPL Marbles scrum and burndown report.",
+        "run_policy": "explicit Run; no writes or image reset",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
       "receipt": "/home/ajmwagar/artifacts/soil-scrum-1209-receipt.json",
       "source": "integrations/jupyter/journals/FplScrum.ipynb",
       "source_sha256": "bf023719f3d46e8401e0af40cc72bf9119b8860bd04832b0e0dd6dc2cb4becd4",
@@ -370,6 +569,24 @@
       "id": "ContactGraph",
       "kind": "private-records-template",
       "notes": "No scraping, no LinkedIn data embedded, no Personal output in FPL Git.",
+      "quality": {
+        "data": "none committed; private source ACL",
+        "evidence": [
+          "source only"
+        ],
+        "outputs": [
+          "text/plain template"
+        ],
+        "prerequisites": [
+          "authorized Personal records handle",
+          "owner-supplied local export if used"
+        ],
+        "purpose": "Private Personal contact graph template with an explicit missing-data contract.",
+        "reason": "no authorized execution receipt and no Personal data in shared Git",
+        "run_policy": "not executed; private Personal boundary",
+        "status": "template",
+        "tier": "P1-remaining"
+      },
       "schema": "fungos.contacts/contact",
       "source": "integrations/jupyter/journals/ContactGraph.ipynb",
       "source_acl": "private-personal",
@@ -392,13 +609,45 @@
         "proof"
       ],
       "executed": "workbench/MuGallery.ipynb",
-      "executed_sha256": "25111d2ff02cf731ac4c80d2ef296da48d12a4304d61b7928c52860adf03b856",
+      "executed_sha256": "6aa5c037ccd185364217526bf080d518b28d2902cd30f1581b1557c4d0dc2010",
       "id": "MuGallery",
       "kind": "mu-gallery",
       "library": "lib/mu.soil",
-      "renderer": "MuWebGpuPresent 0.2.0",
-      "source": null,
-      "source_status": "Mu gallery worker worktree (uncommitted; not duplicated in this branch)",
+      "library_sha256": "11d691005dafdbc3680c1fd3f03145e3a5cc3c4f87541ab3e23edaa2cc8ad7a7",
+      "quality": {
+        "before": "evidence/mu-gallery.png (old MuWebGpuPresent; blank lines/scatter/function)",
+        "data": "deterministic synthetic samples computed in Soil (96/160/128 points; 8 bar categories)",
+        "evidence": [
+          "evidence/mu-gallery-browser-1211.json",
+          "evidence/mu-gallery-1211-light.png",
+          "evidence/mu-gallery-1211-dark.png",
+          "evidence/mu-gallery-1211-narrow.png",
+          "evidence/mu-gallery-1211-table.png",
+          "evidence/mu-gallery-1211-bars.png",
+          "evidence/mu-gallery-1211-function.png",
+          "integrations/jupyter/tests/test_mu_present.py",
+          "evidence/journals-qualification-mu-1211.json"
+        ],
+        "last_qualified": "2026-12-11T08:48:00Z",
+        "outputs": [
+          "application/json widget spec",
+          "text/html table",
+          "image/svg+xml",
+          "CSV/JSON/SVG/PNG exports"
+        ],
+        "prerequisites": [
+          "journals-mu external image",
+          "lib/mu.soil",
+          "soil-mu-gallery kernel"
+        ],
+        "purpose": "Substantial typed Mu gallery on the canonical SVG-first Present renderer.",
+        "run_policy": "safe read-only after library load",
+        "status": "pass",
+        "tier": "P0-first-cut"
+      },
+      "renderer": "MuPresent 0.3.0",
+      "source": "integrations/jupyter/journals/MuGallery.ipynb",
+      "source_sha256": "6aa5c037ccd185364217526bf080d518b28d2902cd30f1581b1557c4d0dc2010",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
       "verified": {
         "cards": 4,
@@ -409,7 +658,8 @@
           "function"
         ],
         "status": "ok"
-      }
+      },
+      "webgpu": "not-promoted; SVG first paint"
     },
     {
       "cell_ids": [
@@ -428,7 +678,7 @@
         "date-range"
       ],
       "executed": "workbench/MuPreview.ipynb",
-      "executed_sha256": "2875e0c132ef8a5c54d1f71d391d99184f625d3859af1577fbe76ec7409af437",
+      "executed_sha256": "27f10d1cbb1bde7557088103c14cc3b13e5862f87ddc06117a18aec4ec09fbd2",
       "id": "MuPreview",
       "image": {
         "context": "live-dev",
@@ -436,11 +686,34 @@
         "mode": "external"
       },
       "kind": "mu-gallery",
+      "quality": {
+        "data": "deterministic computed function/series/scatter/bars",
+        "evidence": [
+          "evidence/journals-qualification-1210.json",
+          "evidence/mu-gallery-browser-1211.json",
+          "evidence/journals-qualification-mu-1211.json"
+        ],
+        "gap": "superseded by MuGallery for the richer gallery; no WebGPU claim",
+        "outputs": [
+          "application/json widget spec",
+          "text/html table",
+          "image/svg+xml"
+        ],
+        "prerequisites": [
+          "journals-mu external image",
+          "lib/mu.soil",
+          "soil-mu-gallery kernel"
+        ],
+        "purpose": "Earlier Mu preview retained for comparison on the canonical Present renderer.",
+        "run_policy": "safe read-only after library load",
+        "status": "pass_with_gap",
+        "tier": "P0-first-cut"
+      },
       "receipt": "/home/ajmwagar/artifacts/soil-mu-1209-receipt.json",
-      "renderer": "MuPresent 0.2.0",
+      "renderer": "MuPresent 0.3.0",
       "soil_library": "lib/mu.soil",
       "source": "integrations/jupyter/journals/MuPreview.ipynb",
-      "source_sha256": "661bae0fa2d060b7f9481ebae418b1dc74130825d11fa4aceb37ae9018c13be0",
+      "source_sha256": "27f10d1cbb1bde7557088103c14cc3b13e5862f87ddc06117a18aec4ec09fbd2",
       "unsupported": [
         "heatmap",
         "contour",
@@ -483,6 +756,24 @@
         "record-activity"
       ],
       "provider_path": "/home/ajmwagar/.config/mycelium/mcp/providers/twenty.provider.json",
+      "quality": {
+        "data": "none returned; provider secret unavailable",
+        "evidence": [
+          "evidence/journals-qualification-1210.json"
+        ],
+        "outputs": [
+          "application/json",
+          "text/html"
+        ],
+        "prerequisites": [
+          "installed fpl.twenty provider lease"
+        ],
+        "purpose": "Read-only Twenty sales pipeline provider view with an explicit unavailable state.",
+        "reason": "no secret stored at geode://twenty/fpl/...-read",
+        "run_policy": "explicit; no writes/outreach",
+        "status": "unavailable",
+        "tier": "P1-remaining"
+      },
       "receipt": "/home/ajmwagar/artifacts/soil-sales-pipeline-1209-receipt.json",
       "source": "integrations/jupyter/journals/SalesPipeline.ipynb",
       "source_sha256": "3141cb0bbd2850961ae94cf8af520142a76dcca84348988a5744159092b0bccf",
@@ -516,9 +807,22 @@
       "status": "not implemented"
     }
   ],
+  "quality_rubric": {
+    "machine": "integrations/jupyter/journals/quality-rubric.json",
+    "path": "integrations/jupyter/journals/QUALITY-RUBRIC.md",
+    "schema": "soil.journals.quality-rubric.v1",
+    "version": "1.0.0"
+  },
+  "release_evidence": {
+    "before": "integrations/jupyter/journals/evidence/mu-gallery.png",
+    "deployed_root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+    "first_cut": "integrations/jupyter/journals/evidence/FIRST-CUT-1211.md",
+    "mu_browser": "integrations/jupyter/journals/evidence/mu-gallery-browser-1211.json",
+    "mu_qualification": "integrations/jupyter/journals/evidence/journals-qualification-mu-1211.json"
+  },
   "schema": "soil.jupyter.journals.v1",
-  "source_revision": "d42168f",
+  "source_revision": "feat/journals-first-class-1211",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.1.0"
+  "version": "1.2.3"
 }

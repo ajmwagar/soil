@@ -16,6 +16,8 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+QUALITY_FIELDS = ("tier", "status", "purpose", "prerequisites", "data", "outputs", "run_policy", "evidence")
+QUALITY_STATUSES = {"pass", "pass_with_gap", "blocked", "unavailable", "template"}
 REQUIRED_LANDING = [
     "landing/README.md",
     "landing/GETTING-STARTED.md",
@@ -26,6 +28,8 @@ REQUIRED_LANDING = [
     "GettingStarted.ipynb",
     "qualify.py",
     "curate.py",
+    "QUALITY-RUBRIC.md",
+    "quality-rubric.json",
 ]
 
 
@@ -51,6 +55,12 @@ def main() -> int:
     errors = []
     if catalog.get("schema") != "soil.jupyter.journals.v1":
         errors.append("unexpected catalog schema")
+    rubric = catalog.get("quality_rubric") or {}
+    if rubric.get("version") != "1.0.0":
+        errors.append("unexpected quality rubric version")
+    for relative in (rubric.get("path"), rubric.get("machine")):
+        if relative and not (HERE.parents[2] / relative).exists():
+            errors.append(f"missing quality rubric file: {relative}")
     for relative in REQUIRED_LANDING:
         if not (HERE / relative).exists():
             errors.append(f"missing landing file: {relative}")
@@ -63,6 +73,14 @@ def main() -> int:
         if journal_id in seen:
             errors.append(f"duplicate journal id: {journal_id}")
         seen.add(journal_id)
+        quality = item.get("quality") or {}
+        missing = [field for field in QUALITY_FIELDS if field not in quality]
+        if missing:
+            errors.append(f"{journal_id}: missing quality fields {missing}")
+        if quality.get("status") not in QUALITY_STATUSES:
+            errors.append(f"{journal_id}: invalid quality status {quality.get('status')!r}")
+        if quality.get("status") in ("blocked", "unavailable", "template") and not (quality.get("reason") or quality.get("gap")):
+            errors.append(f"{journal_id}: non-pass status needs a reason")
         source = item.get("source")
         if source and not source.startswith("/"):
             source_path = (HERE.parents[2] / source) if source.startswith("integrations/") else (HERE / source)
@@ -77,17 +95,32 @@ def main() -> int:
         elif source and not pathlib.Path(source).exists():
             errors.append(f"{journal_id}: missing absolute source {source}")
         executed = item.get("executed")
+        if not executed and quality.get("status") not in ("template",):
+            errors.append(f"{journal_id}: missing executed notebook path")
         if args.root and executed:
             executed_path = args.root / executed
             if not executed_path.exists():
                 errors.append(f"{journal_id}: missing deployed notebook {executed}")
             elif item.get("executed_sha256") and digest(executed_path) != item["executed_sha256"]:
                 errors.append(f"{journal_id}: deployed hash mismatch")
+    inventory = catalog.get("inventory") or {}
+    actual = inventory.get("actual_notebooks") or []
+    if not actual:
+        errors.append("inventory.actual_notebooks is empty")
+    for relative in actual:
+        source_name = relative.removeprefix("workbench/") if relative.startswith("workbench/") else relative
+        if not (HERE / source_name).exists():
+            errors.append(f"inventory notebook missing from source checkout: {relative}")
+        if args.root and not (args.root / relative).exists():
+            errors.append(f"inventory notebook missing from deployed root: {relative}")
+    for alias, target in (inventory.get("aliases") or {}).items():
+        if target not in actual:
+            errors.append(f"alias {alias} points outside inventory: {target}")
     if errors:
         for error in errors:
             print(f"FAIL {error}")
         return 1
-    print(f"OK {len(seen)} journals, {len(REQUIRED_LANDING)} landing files")
+    print(f"OK {len(seen)} journals, {len(actual)} inventory notebooks, {len(REQUIRED_LANDING)} landing files")
     return 0
 
 

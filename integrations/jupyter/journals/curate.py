@@ -173,13 +173,17 @@ def main() -> int:
             shutil.copy2(source, destination)
             os.chmod(destination, 0o644)
             receipt["created"].append({"path": str(destination.relative_to(root)), "sha256": digest(destination), "source": str(source)})
-        source_json = HERE / "evidence/journals-qualification-1210.json"
-        if source_json.exists():
-            destination_json = evidence / "journals-qualification-1210.json"
+        for source_json in sorted((HERE / "evidence").glob("*.json")):
+            destination_json = evidence / source_json.name
             shutil.copy2(source_json, destination_json)
             os.chmod(destination_json, 0o644)
             receipt["created"].append({"path": str(destination_json.relative_to(root)), "sha256": digest(destination_json), "source": str(source_json)})
-        screenshots = [item for item in ("workspace-tree.png", "getting-started.png", "fpl-scrum.png", "mu-gallery.png") if (evidence / item).exists()]
+        for source_doc, name in ((HERE / "QUALITY-RUBRIC.md", "JOURNALS-QUALITY-RUBRIC.md"), (HERE / "quality-rubric.json", "quality-rubric.json"), (HERE / "catalog.json", "catalog.json"), (HERE / "evidence" / "FIRST-CUT-1211.md", "JOURNALS-FIRST-CUT-1211.md")):
+            destination_doc = root / name
+            shutil.copy2(source_doc, destination_doc)
+            os.chmod(destination_doc, 0o644)
+            receipt["created"].append({"path": name, "sha256": digest(destination_doc), "source": str(source_doc)})
+        screenshots = [item for item in ("workspace-tree.png", "getting-started.png", "fpl-scrum.png", "mu-gallery.png", "mu-gallery-1211-light.png", "mu-gallery-1211-dark.png", "mu-gallery-1211-narrow.png", "mu-gallery-1211-table.png", "mu-gallery-1211-bars.png", "mu-gallery-1211-function.png") if (evidence / item).exists()]
         if screenshots:
             lines += ["", "## Browser evidence", "", "Captured from the authenticated `https://notebooks.myc` JupyterLab surface. The token is removed from the visible URL before the screenshot.", ""]
             for item in screenshots:

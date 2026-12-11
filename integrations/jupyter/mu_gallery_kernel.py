@@ -6,7 +6,7 @@ import json
 import os
 import sys
 
-from mu_present import MuPresent
+from mu_present import MU_RENDERER_VERSION, MuPresent
 from loam_image_kernel import execute_image
 
 try:
@@ -23,7 +23,7 @@ LIBRARY = os.environ.get("MU_LIBRARY", "/home/ajmwagar/work/jupyter-soil-501257e
 
 class MuGalleryKernel(Kernel):
     implementation = "soil-mu-gallery"
-    implementation_version = "0.2.0"
+    implementation_version = "0.3.0"
     language = "soil"
     language_version = "0.1"
     language_info = {"name": "soil", "mimetype": "text/x-soil", "file_extension": ".soil",
@@ -61,7 +61,7 @@ class MuGalleryKernel(Kernel):
                         "application/json": spec,
                         "text/plain": f"Mu {spec.get('kind','plot')}: {spec.get('title','')}",
                     },
-                    "metadata": {"mu": {"renderer": "present-comm", "version": "0.2.0",
+                    "metadata": {"mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
                                         "source_sha256": hashlib.sha256(source.encode()).hexdigest()}},
                 })
             return {"status": "ok", "execution_count": self.execution_count,

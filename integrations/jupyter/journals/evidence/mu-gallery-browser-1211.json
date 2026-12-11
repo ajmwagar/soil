@@ -1,0 +1,81 @@
+{
+  "captured_at": "2026-12-11T08:48:00Z",
+  "cards": [
+    {
+      "index": 0,
+      "kind": "line",
+      "legend_keys": 2,
+      "marks": {
+        "path": 2
+      },
+      "title": "Two signals"
+    },
+    {
+      "index": 1,
+      "kind": "scatter",
+      "legend_keys": 1,
+      "marks": {
+        "circle": 160
+      },
+      "title": "Linked sample scatter"
+    },
+    {
+      "index": 2,
+      "kind": "bars",
+      "legend_keys": 1,
+      "marks": {
+        "rect": 8
+      },
+      "title": "Status counts"
+    },
+    {
+      "index": 3,
+      "kind": "function",
+      "legend_keys": 1,
+      "marks": {
+        "path": 1
+      },
+      "title": "Sampled sine"
+    }
+  ],
+  "checks": {
+    "duplicate_title": false,
+    "light_dark_themes": true,
+    "narrow_horizontal_overflow": false,
+    "old_reset_export_buttons": 0,
+    "webgpu_used": false
+  },
+  "exports": {
+    "csv_bytes": 7525,
+    "json_bytes": 25511,
+    "png_bytes": 84814,
+    "svg_bytes": 12767
+  },
+  "interaction": {
+    "click_selection_rings": 1,
+    "hover_text": "samples 11 \u00b7 10.0, 76.0",
+    "hover_visible": true,
+    "menu_visible": true,
+    "table_rows": 160,
+    "table_visible": true
+  },
+  "kernel": "soil-mu-gallery",
+  "notebook": "workbench/MuGallery.ipynb",
+  "notes": "WebGPU remains unpromoted. SVG is the first paint and the canonical Present renderer draws all four cards. The old deployed screenshot evidence/mu-gallery.png is the before state that showed blank WebGPU lines/scatter/function.",
+  "renderer": "MuPresent 0.3.0 SVG-first",
+  "schema": "soil.journals.mu-gallery.browser-evidence.v1",
+  "screenshots": {
+    "mu-gallery-1211-bars.png": "1a429576c9fcfe45b335c4be2e1a6efca5965b50e12b4a3406d14e8a3dca7496",
+    "mu-gallery-1211-dark.png": "da00faad8b0c5e273545690f59fe238329204bb8ecc25f86c2d5732c7b80d8db",
+    "mu-gallery-1211-function.png": "acd45cffd95536b799e1a54faa9139343523f0b021c574dd4b857ca90799cf6f",
+    "mu-gallery-1211-light.png": "c0d309c0b1724ac58c83d74b7651c9bb0028e3f001b2d81612aad91c06470a00",
+    "mu-gallery-1211-narrow.png": "79b4fbeb018694689b1696e529517d60488afbf2ce644d1231e200774271b082",
+    "mu-gallery-1211-table.png": "501b7fa282e99f3a684733739bd5efd6abc4be2b11b72932343913fbfe7d6fa5"
+  },
+  "surface": "authenticated JupyterLab preview https://notebooks.myc (token removed)",
+  "viewport": {
+    "dark": "1280x1000",
+    "light": "1280x1000",
+    "narrow_card": "244px inside 360x900 viewport"
+  }
+}
