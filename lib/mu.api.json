@@ -1,0 +1,26 @@
+{
+  "schema": "soil.tend.library.v1",
+  "name": "mu",
+  "version": "0.3.0",
+  "kind": "library",
+  "source": "mu.soil",
+  "exports": [
+    "mu/sample",
+    "mu/values",
+    "mu/points",
+    "mu/function-spec",
+    "mu/series-spec",
+    "mu/scatter-spec",
+    "mu/bars-spec",
+    "mu/gallery-line-spec",
+    "mu/gallery-scatter-spec",
+    "mu/gallery-bars-spec",
+    "mu/gallery-function-spec"
+  ],
+  "plot_schema": "soil.mu.plot.v1",
+  "host_free": true,
+  "requires": [
+    "presentation",
+    "audio"
+  ]
+}

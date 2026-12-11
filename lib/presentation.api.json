@@ -1,0 +1,283 @@
+{
+  "aliases": [
+    {
+      "name": "p",
+      "package": "presentation",
+      "syntax": "(:nicknames \"p\")"
+    }
+  ],
+  "capabilities": {
+    "host_calls": [],
+    "loam_image": false,
+    "mcp": false,
+    "network": false,
+    "optional_host": [
+      "vfs.read for image/audio artifact rendering"
+    ],
+    "wit": []
+  },
+  "discovery": {
+    "agent_use": "read this file and the referenced source/tests from the authorized package context",
+    "alias": "p",
+    "existing_index": "soil:index can index package files from an authorized image/package root",
+    "file": "lib/presentation.api.json",
+    "tend_manifest_docs_field": "not present in current Tend schema; do not invent one"
+  },
+  "errors": [
+    {
+      "shape": "(err ((:kind presentation-error) (:message string)))",
+      "when": [
+        "invalid headers/rows",
+        "unsafe SVG",
+        "unsafe path",
+        "invalid digest",
+        "invalid MIME",
+        "invalid inspect ref",
+        "unbounded payload"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "checks": [
+        "fresh 64-sample oscillator",
+        "FFT in Soil",
+        "scope",
+        "spectrum",
+        "audio",
+        "redefinition/state persistence"
+      ],
+      "kind": "live-soil-computation",
+      "path": "integrations/jupyter/examples/live-oscillator-v1.ipynb"
+    },
+    {
+      "checks": [
+        "qualified imports",
+        "(:use presentation)",
+        "macroexpand"
+      ],
+      "kind": "live-package-import",
+      "path": "integrations/jupyter/examples/presentation-namespace-v1.ipynb"
+    },
+    {
+      "kind": "presentation-only-readback",
+      "label": "NOT live computation",
+      "path": "integrations/jupyter/examples/soil-gpu-lab-v1.ipynb"
+    },
+    {
+      "kind": "presentation-only-readback",
+      "label": "NOT live computation",
+      "path": "integrations/jupyter/examples/soil-audio-lab-v1.ipynb"
+    }
+  ],
+  "exports": [
+    {
+      "capture": "columns and rows are literal syntax, not evaluated; inspect evaluated once",
+      "defaults": null,
+      "kind": "macro",
+      "macroexpands_to": "presentation:table*",
+      "name": "table",
+      "returns": "repl-result",
+      "signature": "(presentation:table columns rows inspect)",
+      "types": {
+        "columns": "list<string>",
+        "inspect": "presentation inspect record",
+        "rows": "list<list<string|number>>"
+      },
+      "units": null
+    },
+    {
+      "kind": "function",
+      "name": "table*",
+      "returns": "repl-result",
+      "signature": "(presentation:table* columns rows inspect)",
+      "types": {
+        "columns": "list<string>",
+        "inspect": "presentation inspect record",
+        "rows": "list<list<string|number>>"
+      },
+      "use_when": "computed columns/rows"
+    },
+    {
+      "capture": "data literal syntax is not evaluated; inspect evaluated once",
+      "kind": "macro",
+      "macroexpands_to": "presentation:plot*",
+      "name": "plot",
+      "returns": "repl-result",
+      "signature": "(presentation:plot data inspect)",
+      "types": {
+        "data": "list<number> or SVG string",
+        "inspect": "presentation inspect record"
+      }
+    },
+    {
+      "kind": "function",
+      "name": "plot*",
+      "returns": "repl-result",
+      "signature": "(presentation:plot* data inspect)",
+      "types": {
+        "data": "list<number> or SVG string",
+        "inspect": "presentation inspect record"
+      },
+      "use_when": "computed data"
+    },
+    {
+      "kind": "function",
+      "name": "json",
+      "returns": "repl-result",
+      "signature": "(presentation:json value inspect)",
+      "types": {
+        "inspect": "presentation inspect record",
+        "value": "JSON-encodable Soil value"
+      }
+    },
+    {
+      "kind": "function",
+      "mime_inference": [
+        "png",
+        "jpg",
+        "jpeg",
+        "gif",
+        "webp",
+        "svg"
+      ],
+      "name": "image",
+      "optional_host": [
+        "vfs.read"
+      ],
+      "returns": "repl-result",
+      "signature": "(presentation:image path sha256 byte_length inspect)",
+      "types": {
+        "byte_length": "positive integer",
+        "inspect": "presentation inspect record",
+        "path": "authorized relative VFS path",
+        "sha256": "64 lowercase hex"
+      }
+    },
+    {
+      "kind": "function",
+      "mime": "audio/wav",
+      "name": "audio",
+      "optional_host": [
+        "vfs.read"
+      ],
+      "returns": "repl-result",
+      "signature": "(presentation:audio path sha256 byte_length inspect)",
+      "types": {
+        "byte_length": "positive integer",
+        "inspect": "presentation inspect record",
+        "path": "authorized relative VFS path",
+        "sha256": "64 lowercase hex"
+      }
+    },
+    {
+      "kind": "function",
+      "name": "scope",
+      "note": "renders caller-supplied samples; does not perform DSP or FFT",
+      "returns": "repl-result",
+      "signature": "(presentation:scope samples inspect)",
+      "types": {
+        "inspect": "presentation inspect record",
+        "samples": "list<integer> time-domain samples"
+      },
+      "units": "caller-defined; audio convention is signed PCM samples"
+    },
+    {
+      "kind": "function",
+      "name": "spectrum",
+      "note": "renders caller-supplied bins",
+      "returns": "repl-result",
+      "signature": "(presentation:spectrum bins inspect)",
+      "types": {
+        "bins": "list<integer|number> frequency-bin magnitudes",
+        "inspect": "presentation inspect record"
+      },
+      "units": "caller-defined relative magnitude; no hidden FFT"
+    },
+    {
+      "kind": "function",
+      "name": "present",
+      "returns": "repl-result",
+      "signature": "(presentation:present value)",
+      "text_fallback": "str(value)",
+      "types": {
+        "value": "any Soil value"
+      }
+    },
+    {
+      "kind": "function",
+      "name": "image-entry",
+      "returns": "repl-result",
+      "signature": "(presentation:image-entry path entry sha256 inspect)",
+      "types": {
+        "entry": "trusted soil:vfs/stat entry",
+        "inspect": "optional; inferred from entry version when nil",
+        "sha256": "optional trusted digest"
+      }
+    },
+    {
+      "kind": "function",
+      "name": "audio-entry",
+      "returns": "repl-result",
+      "signature": "(presentation:audio-entry path entry sha256 inspect)",
+      "types": {
+        "entry": "trusted soil:vfs/stat entry",
+        "inspect": "optional; inferred from entry version when nil",
+        "sha256": "optional trusted digest"
+      }
+    }
+  ],
+  "inspect": {
+    "automatic": {
+      "no_fabrication": true,
+      "reason": "the canonical runtime exposes no current REPL inspect/session generation to library code; low-level presentation/inspect-ref requires explicit trusted values",
+      "smallest_fix": "expose current inspect generation/session from core/repl or a host-bound inspect capability, then add 2-arg/1-arg convenience forms without fabricating generation 1",
+      "status": "blocked"
+    },
+    "required": true,
+    "shape": "((:session string) (:generation positive-int) (:ref string))"
+  },
+  "install": {
+    "import_alias": "p",
+    "local_load": [
+      "core/prelude.soil",
+      "tools/devex/audio.soil",
+      "tools/devex/presentation.soil",
+      "lib/presentation.soil"
+    ],
+    "no_new_registry": true,
+    "no_spore_required": true,
+    "resolver_gap": "tend build concatenates members but does not load dependency members; no source import/install grammar or dependency resolver",
+    "resolver_status": "gap",
+    "smallest_fix": "for each (dependency NAME (path DIR)), parse DIR/tend.soil with the existing tend/manifest parser, expand its members, and prepend those source paths to build/test inputs",
+    "tend_manifest": "lib/tend.soil",
+    "test": "SOIL_WASM=/path/to/soil-wasm.wasm scripts/test-presentation-package.sh"
+  },
+  "library": "presentation",
+  "package": {
+    "alias_commit": "5ffd25a",
+    "load_order": [
+      "core/prelude.soil",
+      "tools/devex/audio.soil",
+      "tools/devex/presentation.soil",
+      "lib/presentation.soil"
+    ],
+    "manifest": "lib/tend.soil",
+    "source": "lib/presentation.soil",
+    "source_commit": "615ce40",
+    "version_file": "lib/VERSION"
+  },
+  "permissions": {
+    "filesystem": "none in library; image/audio helpers only construct descriptors",
+    "host_adapter_verifies": [
+      "path",
+      "sha256",
+      "byte_length",
+      "MIME",
+      "inspect"
+    ]
+  },
+  "schema": "soil.presentation.api.v1",
+  "side_effects": [],
+  "version": "0.2.0"
+}

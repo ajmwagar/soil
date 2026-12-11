@@ -1,0 +1,192 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Small Mu preview library over the existing typed presentation renderer.
+; This is a Tend-compatible, host-free Soil library; the Jupyter frontend owns
+; typed controls and Comm transport.
+
+(defun mu/sample (mode amplitude frequency i)
+  (let ((value (audio/sine-sample i 8000 frequency 12000)))
+    (if (= mode "square")
+        (if (> value 0) amplitude (- amplitude))
+        (* amplitude value))))
+
+(defun mu/values (mode amplitude frequency count)
+  (map (lambda (i) (mu/sample mode amplitude frequency i))
+       (range 0 count)))
+
+(defun mu/plot (mode amplitude frequency count inspect)
+  (presentation:plot* (mu/values mode amplitude frequency count) inspect))
+
+(defun mu/table (mode amplitude frequency count inspect)
+  (presentation:table*
+    (list "index" "value")
+    (map (lambda (i)
+           (list (str i) (str (mu/sample mode amplitude frequency i))))
+         (range 0 count))
+    inspect))
+
+(defun mu/points-from (i values)
+  (if (nil? values) nil
+      (cons (list (list :x i) (list :y (first values)))
+            (mu/points-from (+ i 1) (rest values)))))
+
+(defun mu/points (values)
+  (mu/points-from 0 values))
+
+(defun mu/function-spec (title amplitude frequency count)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "function")
+      (list :title title)
+      (list :x-label "sample")
+      (list :y-label "amplitude")
+      (list :series
+        (list (list (list :name "signal")
+                    (list :points (mu/points (mu/values "sine" amplitude frequency count))))))
+      (list :table
+        (map (lambda (i) (list (list :label (str "sample " i))
+                               (list :x i)
+                               (list :y (mu/sample "sine" amplitude frequency i))))
+             (range 0 8))))))
+
+(defun mu/series-spec (count)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "series")
+      (list :title "Two series")
+      (list :x-label "sample")
+      (list :y-label "value")
+      (list :series
+        (list (list (list :name "sine") (list :points (mu/points (mu/values "sine" 2 3 count))))
+              (list (list :name "square") (list :points (mu/points (mu/values "square" 1 5 count))))))
+      (list :legend #t))))
+
+(defun mu/scatter-spec ()
+  (let ((rows (list (list 1 2 "alpha" "A") (list 2 4 "beta" "A")
+                    (list 3 3 "gamma" "B") (list 5 7 "delta" "B")
+                    (list 7 5 "epsilon" "C"))))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "scatter")
+        (list :title "Linked scatter")
+        (list :x-label "x")
+        (list :y-label "y")
+        (list :series
+          (list (list (list :name "points")
+                      (list :points
+                        (map (lambda (row)
+                               (list (list :x (first row)) (list :y (nth 1 row))
+                                     (list :label (nth 2 row)) (list :group (nth 3 row))))
+                             rows)))))
+        (list :table
+          (map (lambda (row)
+                 (list (list :label (nth 2 row)) (list :group (nth 3 row))
+                       (list :x (first row)) (list :y (nth 1 row))))
+               rows))))))
+
+(defun mu/bars-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title "Bars")
+      (list :x-label "category")
+      (list :y-label "count")
+      (list :series
+        (list (list (list :name "counts")
+                    (list :points (list (list (list :x 0) (list :y 3) (list :label "open"))
+                                        (list (list :x 1) (list :y 5) (list :label "review"))
+                                        (list (list :x 2) (list :y 2) (list :label "closed"))))))))))
+
+(defun mu/histogram-spec ()
+  (let ((values (map (lambda (i) (mod (* i 7) 11)) (range 0 64))))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "histogram")
+        (list :title "Histogram")
+        (list :x-label "bucket")
+        (list :y-label "count")
+        (list :series
+          (list (list (list :name "samples")
+                      (list :points (map (lambda (i)
+                                           (list (list :x i)
+                                                 (list (list :y (length (filter (lambda (v) (= (mod v 11) i)) values))))))
+                                         (range 0 11))))))))))
+
+;;; Gallery specs for the interactive Mu Journal. These are intentionally
+;;; compact: no table payload, so the renderer keeps quiet chrome and the
+;;; hover crosshair/tooltip carries the datum. Every value is computed here.
+
+(defun mu/gallery-line-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title "Line · two signals")
+      (list :x-label "sample")
+      (list :y-label "value")
+      (list :legend #t)
+      (list :series
+        (list
+          (list (list :name "sine") (list :color "#2f6fed")
+                (list :points (mu/points (mu/values "sine" 2 3 160))))
+          (list (list :name "square") (list :color "#d97706")
+                (list :points (mu/points (mu/values "square" 1 5 160)))))))))
+
+(defun mu/gallery-scatter-spec ()
+  (let ((rows (list (list 1 2 "alpha") (list 2 5 "beta") (list 3 3 "gamma")
+                    (list 4 8 "delta") (list 5 6 "epsilon") (list 6 11 "zeta")
+                    (list 7 4 "eta") (list 8 9 "theta") (list 9 7 "iota"))))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "scatter")
+        (list :title "Scatter · linked selection")
+        (list :x-label "x")
+        (list :y-label "y")
+        (list :series
+          (list
+            (list (list :name "samples") (list :color "#0f766e")
+                  (list :points
+                    (map (lambda (row)
+                           (list (list :x (first row)) (list :y (nth 1 row))
+                                 (list :id (nth 2 row)) (list :label (nth 2 row))))
+                         rows)))))))))
+
+(defun mu/gallery-bars-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title "Bars · status counts")
+      (list :x-label "status")
+      (list :y-label "count")
+      (list :series
+        (list
+          (list (list :name "issues") (list :color "#7c3aed")
+                (list :points
+                  (list (list (list :x 0) (list :y 554) (list :id "open") (list :label "open"))
+                        (list (list :x 1) (list :y 52) (list :id "review") (list :label "review"))
+                        (list (list :x 2) (list :y 16) (list :id "blocked") (list :label "blocked"))
+                        (list (list :x 3) (list :y 10) (list :id "progress") (list :label "in progress"))))))))))
+
+(defun mu/gallery-function-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "function")
+      (list :title "Function · sampled sine")
+      (list :x-label "x")
+      (list :y-label "y")
+      (list :series
+        (list
+          (list (list :name "signal") (list :color "#be123c")
+                (list :points
+                  (map (lambda (i)
+                         (let ((x (/ (- i 60) 20)))
+                           (list (list :x x)
+                                 (list :y (audio/sine-sample i 8000 1 12000)))))
+                       (range 0 121)))))))))

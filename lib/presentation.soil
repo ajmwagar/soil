@@ -1,0 +1,144 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Reusable, host-free presentation convenience library.
+;
+; This library is ordinary Soil source, loaded after the low-level
+; tools/devex/presentation.soil contract and tools/devex/audio.soil. It has no
+; WIT imports and needs no Spore. Consumers can use qualified names such as
+; presentation:table, or declare a package with (:use "presentation") to get
+; all exported names unqualified. Soil supports :use and qualified access, but
+; no :only, aliases, or nicknames.
+
+(defpackage "presentation"
+  (:nicknames "p")
+  (:export "table" "table*" "plot" "plot*" "json" "image" "audio"
+           "scope" "spectrum" "present" "image-entry" "audio-entry"))
+
+(in-package "presentation")
+
+;;; Typed errors stay values, matching presentation/validate.
+(defun error (message)
+  (list 'err
+    (list (list :kind 'presentation-error)
+          (list :message message))))
+
+(defun checked (result)
+  (let ((validation (presentation/validate (field result :presentation))))
+    (if (ok? validation)
+        result
+        (error (value validation)))))
+
+(defun suffix? (text suffix)
+  (let ((text-chars (reverse (string-chars text)))
+        (suffix-chars (reverse (string-chars suffix))))
+    (and (>= (length text-chars) (length suffix-chars))
+         (= (take (length suffix-chars) text-chars) suffix-chars))))
+
+(defun image-mime (path)
+  (cond
+    ((suffix? path ".png") "image/png")
+    ((suffix? path ".jpg") "image/jpeg")
+    ((suffix? path ".jpeg") "image/jpeg")
+    ((suffix? path ".gif") "image/gif")
+    ((suffix? path ".webp") "image/webp")
+    ((suffix? path ".svg") "image/svg+xml")
+    (else nil)))
+
+(defun table-text (columns rows)
+  (str "table "
+       (if (nil? columns) 0 (length columns)) " columns, "
+       (if (nil? rows) 0 (length rows)) " rows"))
+
+(defun table* (columns rows inspect)
+  (checked
+    (presentation/table-result
+      'table
+      (table-text columns rows)
+      columns rows inspect)))
+
+(defun plot* (data inspect)
+  (checked
+    (if (string? data)
+        (presentation/svg-result 'plot data inspect)
+        (presentation/svg-result
+          'plot (audio/plot-svg data 640 180) inspect))))
+
+;;; Scope and spectrum are convenience labels over the same passive SVG
+;;; contract. Scope consumes caller-supplied time-domain samples; spectrum
+;;; consumes caller-supplied frequency bins. Neither performs a hidden FFT.
+(defun scope (samples inspect)
+  (checked
+    (presentation/svg-result
+      'scope (audio/plot-svg samples 760 260) inspect)))
+
+(defun spectrum (bins inspect)
+  (checked
+    (presentation/svg-result
+      'spectrum (audio/plot-svg bins 760 260) inspect)))
+
+(defun json (value inspect)
+  (checked
+    (presentation/json-result value (json-encode value) inspect)))
+
+(defun artifact (kind path sha256 mime byte-length inspect)
+  (checked
+    (presentation/artifact-result
+      kind path sha256 mime byte-length inspect)))
+
+(defun image (path sha256 byte-length inspect)
+  (artifact 'image path sha256 (image-mime path) byte-length inspect))
+
+(defun audio (path sha256 byte-length inspect)
+  (artifact 'audio path sha256 "audio/wav" byte-length inspect))
+
+;;; Text-only result; use the low-level presentation/result for a custom
+;;; descriptor.
+(defun present (value)
+  (presentation/plain-result value))
+
+;;; Trusted VFS-entry helpers. `entry` is the record returned by soil:vfs/stat
+;;; when that capability is available. It can supply media-type, size, version
+;;; and sha256. VFS normally exposes blake3 content ids, so callers still pass
+;;; SHA-256 explicitly unless the trusted entry provides it. No ACL is bypassed.
+(defun entry-inspect (path entry)
+  (let ((version (field entry :version)))
+    (if (and (not (nil? version)) (> version 0))
+        (presentation/inspect-ref "vfs" version path)
+        nil)))
+
+(defun entry-mime (kind path entry)
+  (let ((mime (field entry :media-type)))
+    (if (= kind 'audio)
+        (if (= mime "audio/wav") mime "audio/wav")
+        (if (presentation/image-mime? mime)
+            mime
+            (image-mime path)))))
+
+(defun entry-sha256 (entry sha256)
+  (if (nil? sha256) (field entry :sha256) sha256))
+
+(defun artifact-entry (kind path entry sha256 inspect)
+  (artifact
+    kind path
+    (entry-sha256 entry sha256)
+    (entry-mime kind path entry)
+    (field entry :size)
+    (if (nil? inspect)
+        (entry-inspect path entry)
+        inspect)))
+
+(defun image-entry (path entry sha256 inspect)
+  (artifact-entry 'image path entry sha256 inspect))
+
+(defun audio-entry (path entry sha256 inspect)
+  (artifact-entry 'audio path entry sha256 inspect))
+
+;;; Literal table/plot syntax. Columns, rows, and plot data are captured as
+;;; syntax and are not evaluated; the inspection expression is evaluated once
+;;; by the called function. Computed lists use table* / plot* directly.
+(defmacro table (columns rows inspect)
+  `(presentation:table* ',columns ',rows ,inspect))
+
+(defmacro plot (data inspect)
+  `(presentation:plot* ',data ,inspect))
+
+(in-package "soil-user")
