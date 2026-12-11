@@ -1,0 +1,162 @@
+{
+  "activity": {
+    "totals": {
+      "closed": 192,
+      "created": 918
+    },
+    "window_days": 14
+  },
+  "browser": {
+    "activity_table_rows": 28,
+    "cards": 3,
+    "csv_bytes": 271,
+    "desktop_table_rows": 30,
+    "hover_text": "fpl \u00b7 11.0, 24.0",
+    "hover_visible": true,
+    "marks": [
+      {
+        "kind": "bars",
+        "rects": 13
+      },
+      {
+        "kind": "bars",
+        "rects": 7
+      },
+      {
+        "kind": "line",
+        "paths": 2
+      }
+    ],
+    "narrow_horizontal_overflow": false,
+    "selection_table_row": true,
+    "social_table_rows": 10
+  },
+  "captured_at": "2026-12-11T16:54:00Z",
+  "counts": {
+    "canonical_project_ids": 29,
+    "dependencies": 1193,
+    "events": 11910,
+    "issues": 1609
+  },
+  "desktop": {
+    "table_rows": 30,
+    "title": "FPL Desktop \u00b7 Marbles projects",
+    "top_projects": [
+      {
+        "id": "mycelium",
+        "label": "mycelium",
+        "x": 0,
+        "y": 421
+      },
+      {
+        "id": "jarvis",
+        "label": "jarvis",
+        "x": 1,
+        "y": 314
+      },
+      {
+        "id": "shared-infra",
+        "label": "shared-infra",
+        "x": 2,
+        "y": 258
+      },
+      {
+        "id": "bifrost",
+        "label": "bifrost",
+        "x": 3,
+        "y": 117
+      },
+      {
+        "id": "mycelium-program",
+        "label": "mycelium-program",
+        "x": 4,
+        "y": 110
+      },
+      {
+        "id": "workspace-alpha",
+        "label": "workspace-alpha",
+        "x": 5,
+        "y": 59
+      },
+      {
+        "id": "FuturePresentLabs/FuturePresentLabs",
+        "label": "FuturePresentLabs/FuturePresentLabs",
+        "x": 6,
+        "y": 55
+      },
+      {
+        "id": "transmog",
+        "label": "transmog",
+        "x": 7,
+        "y": 45
+      },
+      {
+        "id": "soil",
+        "label": "soil",
+        "x": 8,
+        "y": 32
+      },
+      {
+        "id": "mcp",
+        "label": "mcp",
+        "x": 9,
+        "y": 29
+      },
+      {
+        "id": "verk",
+        "label": "verk",
+        "x": 10,
+        "y": 27
+      },
+      {
+        "id": "fpl",
+        "label": "fpl",
+        "x": 11,
+        "y": 24
+      }
+    ]
+  },
+  "kernel": "soil-hysteresis-readonly",
+  "notebook": "workbench/HysteresisLive.ipynb",
+  "notes": "Live values only. Social-1 is explicitly unavailable because no canonical marbles.project@1 record exists; related Marbles issues and nearest project verk are labelled. No mock data, raw HTML, writes or new backend.",
+  "renderer": "MuPresent 0.4.0",
+  "schema": "soil.journals.hysteresis-live.evidence.v1",
+  "screenshots": {
+    "hysteresis-live-1211-activity.png": "c1e04349f609f8d198393db7ab06ce7ea135e4c261fc926386ae536fd51489bc",
+    "hysteresis-live-1211-dark.png": "28906f6539d376a47afbb39fec8cd614739c16ae78690f012a3567fef9132505",
+    "hysteresis-live-1211-detail-table.png": "ea536450ec2b0e93c616fd78bb0e21c3744d6f9a828ad2229213b191696f4712",
+    "hysteresis-live-1211-detail.png": "6fdf75afc3adbd76a09a27b65869887576e628e4ebfdff0a13842e964b065d14",
+    "hysteresis-live-1211-light-table.png": "3b4e8143fd5e1d1dfd4eb24aef5cf3c5d5cd8f6e131ec9cbee9bc92b0135c95e",
+    "hysteresis-live-1211-light.png": "dffe47b1faed88449017974779c72cd54bb77e288d6944d77321d4f26e926676",
+    "hysteresis-live-1211-narrow.png": "4097e1bf681539cd850476fa16f0421defff6753388d2fd68b4843a1f120eee6"
+  },
+  "social_1": {
+    "canonical_project_record": false,
+    "detail_title": "Social-1 \u00b7 project record unavailable",
+    "nearest_project": {
+      "id": "nearest:verk",
+      "label": "verk",
+      "series": "nearest canonical project",
+      "x": 27,
+      "y": "open 24 \u00b7 blocked 3"
+    },
+    "reason": "no marbles.project@1 record",
+    "related_project_ids": "related project IDs: /home/ajmwagar/src/singularity, FuturePresentLabs/FuturePresentLabs, bifrost, mcp, mycelium, mycelium-program, theseus-on-loam, verk, workspace-alpha",
+    "requested": "Social-1",
+    "status": "unavailable",
+    "text_matches": 38
+  },
+  "source": {
+    "book": "fpl/avery/marbles",
+    "cached_after_first_cell": true,
+    "desktop": "fpl",
+    "entries": 22976,
+    "pages": 6,
+    "query": "soil:records/scan with paged cursor",
+    "read_at": "2026-12-11T16:54:58+00:00",
+    "records_root": "/home/ajmwagar/.local/share/fungos/records",
+    "revision": 1797007803,
+    "stale_after_ms": 15000
+  },
+  "surface": "authenticated JupyterLab preview https://notebooks.myc (token removed)"
+}

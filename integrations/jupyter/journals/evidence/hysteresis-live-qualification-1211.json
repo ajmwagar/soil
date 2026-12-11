@@ -1,0 +1,178 @@
+{
+  "finished_at": "2026-12-11T16:53:51+00:00",
+  "notebooks": [
+    {
+      "cells": [
+        {
+          "action": "run",
+          "cell_id": "desktop-projects",
+          "duration_s": 2.547,
+          "error": null,
+          "index": 1,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'schema': 'soil.mu.plot.v1', 'kind': 'bars', 'title': 'FPL Desktop \u00b7 Marbles projects', 'source': 'soil:records/scan fpl/avery/marbles \u00b7 read 2026-12-11T16:53:51+00:00 \u00b7 revision 1797007803 \u00b7 Desktop fpl; 29 canonical project IDs; grouped by Marbles project field', 'x-label': 'top projects', 'y-label': 'issues', 'legend': True, 'series': [{'name': 'total issues', 'color': '#2f6fed', 'points': [{'x': 0, 'y': 421, 'id': 'mycelium', 'label': 'mycelium'}, {'x': 1, 'y': 314, 'id': 'jarvis', 'label': 'jarvis'}, {'x': 2, 'y': 258, 'id': 'shared-infra', 'label': 'shared-infra'}, {'x': 3, 'y': 117, 'id': 'bifrost', 'label': 'bifrost'}, {'x': 4, 'y': 110, 'id': 'mycelium-program', 'label': 'mycelium-program'}, {'x': 5, 'y': 59, 'id': 'workspace-alpha', 'label': 'workspace-alpha'}, {'x': 6, 'y': 55, 'id': 'FuturePresentLabs/FuturePresentLabs', 'label': 'FuturePresentLabs/FuturePresentLabs'}, {'x': 7, 'y': 45, 'id': 'transmog', 'label': 'transmog'}, {'x': 8, 'y': 32, 'id': 'soil', 'label': 'soil'}, {'x': 9, 'y': 29, 'id': 'mcp', 'label': 'mcp'}, {'x': 10, 'y': 27, 'id': 'verk', 'label': 'verk'}, {'x': 11, 'y': 24, 'id': 'fpl', 'label': 'fpl'}]}], 'table': [{'id': 'meta:read', 'label': 'source read', 'series': 'freshness', 'x': '2026-12-11T16:53:51+00:00', 'y': '22976 records \u00b7 6 pages'}, {'id': '/home/ajmwagar/src/singularity', 'label': '/home/ajmwagar/src/singularity', 'series': 'project', 'x': 3, 'y': 'open 0 \u00b7 review 2 \u00b7 blocked 0 \u00b7 closed 1'}, {'id': 'FuturePresentLabs/FuturePresentLabs', 'label': 'FuturePresentLabs/FuturePresentLabs', 'series': 'project', 'x': 55, 'y': 'open 42 \u00b7 review 1 \u00b7 blocked 0 \u00b7 closed 11'}, {'id': 'FuturePresentLabs/umie', 'label': 'FuturePresentLabs/umie', 'series': 'project', 'x': 2, 'y': 'open 0 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 2'}, {'id': 'bifrost', 'label': 'bifrost', 'series': 'project', 'x': 117, 'y': 'open 45 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 64'}, {'id': 'elmers', 'label': 'elmers', 'series': 'project', 'x': 1, 'y': 'open 0 \u00b7 review 1 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'engineering-intelligence', 'label': 'engineering-intelligence', 'series': 'project', 'x': 20, 'y': 'open 9 \u00b7 review 1 \u00b7 blocked 6 \u00b7 closed 4'}, {'id': 'fpl', 'label': 'fpl', 'series': 'project', 'x': 24, 'y': 'open 2 \u00b7 review 8 \u00b7 blocked 5 \u00b7 closed 6'}, {'id': 'fpl-bootstrap', 'label': 'fpl-bootstrap', 'series': 'project', 'x': 11, 'y': 'open 3 \u00b7 review 1 \u00b7 blocked 0 \u00b7 closed 7'}, {'id': 'jarvis', 'label': 'jarvis', 'series': 'project', 'x': 314, 'y': 'open 80 \u00b7 review 0 \u00b7 blocked 1 \u00b7 closed 166'}, {'id': 'marbles', 'label': 'marbles', 'series': 'project', 'x': 6, 'y': 'open 1 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 5'}, {'id': 'mcp', 'label': 'mcp', 'series': 'project', 'x': 29, 'y': 'open 25 \u00b7 review 4 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'mycelium', 'label': 'mycelium', 'series': 'project', 'x': 421, 'y': 'open 321 \u00b7 review 30 \u00b7 blocked 8 \u00b7 closed 60'}, {'id': 'mycelium-infra', 'label': 'mycelium-infra', 'series': 'project', 'x': 2, 'y': 'open 2 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'mycelium-program', 'label': 'mycelium-program', 'series': 'project', 'x': 110, 'y': 'open 66 \u00b7 review 5 \u00b7 blocked 1 \u00b7 closed 38'}, {'id': 'operator', 'label': 'operator', 'series': 'project', 'x': 10, 'y': 'open 6 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 4'}, {'id': 'panopticon', 'label': 'panopticon', 'series': 'project', 'x': 13, 'y': 'open 5 \u00b7 review 3 \u00b7 blocked 1 \u00b7 closed 4'}, {'id': 'puget-audio', 'label': 'puget-audio', 'series': 'project', 'x': 1, 'y': 'open 1 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'quotron', 'label': 'quotron', 'series': 'project', 'x': 2, 'y': 'open 0 \u00b7 review 2 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'reactive-devex', 'label': 'reactive-devex', 'series': 'project', 'x': 6, 'y': 'open 6 \u00b7 review 0 \u00b7 blocked 0 \u00b7 closed 0'}, {'id': 'shared-infra', 'label': 'shared-infra', 'series': 'project', 'x': 258, 'y': 'open 172 \u00b7 review 3 \u00b7 blocked 1 \u00b7 closed 68'}, {'id': 'soil', 'label': 'soil', 'series': 'project', 'x': 32, 'y': 'open 20 \u00b7 review 7 \u00b7 blocked",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'e8dc625a364c499f926087db6bc8aab7', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: FPL Desktop \u00b7 Marbles projects"
+                },
+                "metadata": {
+                  "mu": {
+                    "book": "fpl/avery/marbles",
+                    "cached": false,
+                    "read_at": "2026-12-11T16:53:51+00:00",
+                    "renderer": "present-comm",
+                    "revision": 1797007803,
+                    "source_sha256": "48badcef739a56d6bc550dea8b099440d6be3de97564bb34de6dcdc95b87e60c",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "48badcef739a56d6bc550dea8b099440d6be3de97564bb34de6dcdc95b87e60c",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "social-1",
+          "duration_s": 0.014,
+          "error": null,
+          "index": 3,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'schema': 'soil.mu.plot.v1', 'kind': 'bars', 'title': 'Social-1 \u00b7 project record unavailable', 'source': 'soil:records/scan fpl/avery/marbles \u00b7 read 2026-12-11T16:53:51+00:00 \u00b7 revision 1797007803 \u00b7 requested Social-1; no canonical project record -> unavailable; related context joins Marbles issues', 'x-label': 'status', 'y-label': 'issues', 'legend': True, 'series': [{'name': 'verk related issues', 'color': '#d97706', 'points': [{'x': 0, 'y': 24, 'id': 'open', 'label': 'open'}, {'x': 1, 'y': 0, 'id': 'review', 'label': 'review'}, {'x': 2, 'y': 3, 'id': 'blocked', 'label': 'blocked'}, {'x': 3, 'y': 0, 'id': 'in_progress', 'label': 'in_progress'}, {'x': 4, 'y': 0, 'id': 'deferred', 'label': 'deferred'}, {'x': 5, 'y': 0, 'id': 'closed', 'label': 'closed'}]}], 'table': [{'id': 'requested:Social-1', 'label': 'Social-1', 'series': 'requested project', 'x': 'unavailable', 'y': 'no marbles.project@1 record'}, {'id': 'nearest:verk', 'label': 'verk', 'series': 'nearest canonical project', 'x': 27, 'y': 'open 24 \u00b7 blocked 3'}, {'id': 'matches', 'label': 'title/description matches', 'series': 'Social-1', 'x': 38, 'y': 'related project IDs: /home/ajmwagar/src/singularity, FuturePresentLabs/FuturePresentLabs, bifrost, mcp, mycelium, mycelium-program, theseus-on-loam, verk, workspace-alpha'}, {'id': 'status:open', 'label': 'open', 'series': 'verk', 'x': 24, 'y': 'issues'}, {'id': 'status:review', 'label': 'review', 'series': 'verk', 'x': 0, 'y': 'issues'}, {'id': 'status:blocked', 'label': 'blocked', 'series': 'verk', 'x': 3, 'y': 'issues'}, {'id': 'status:in_progress', 'label': 'in_progress', 'series': 'verk', 'x': 0, 'y': 'issues'}, {'id': 'status:deferred', 'label': 'deferred', 'series': 'verk', 'x': 0, 'y': 'issues'}, {'id': 'status:closed', 'label': 'closed', 'series': 'verk', 'x': 0, 'y': 'issues'}, {'id': 'meta:read', 'label': 'source read', 'series': 'freshness', 'x': '2026-12-11T16:53:51+00:00', 'y': 'revision 1797007803'}]}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': 'f320fbeeb6e346c9a75d10fbaccec026', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu bars: Social-1 \u00b7 project record unavailable"
+                },
+                "metadata": {
+                  "mu": {
+                    "book": "fpl/avery/marbles",
+                    "cached": true,
+                    "read_at": "2026-12-11T16:53:51+00:00",
+                    "renderer": "present-comm",
+                    "revision": 1797007803,
+                    "source_sha256": "ba261cb6d87b1cb6fb967dbc7f015d650ae74aff8ab2467f4bd2a1702fae2965",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "ba261cb6d87b1cb6fb967dbc7f015d650ae74aff8ab2467f4bd2a1702fae2965",
+          "status": "passed"
+        },
+        {
+          "action": "run",
+          "cell_id": "activity",
+          "duration_s": 0.019,
+          "error": null,
+          "index": 5,
+          "outputs": [
+            {
+              "content": {
+                "data": {
+                  "application/json": "{'schema': 'soil.mu.plot.v1', 'kind': 'line', 'title': 'FPL Desktop \u00b7 Marbles activity \u00b7 14d', 'source': 'soil:records/scan fpl/avery/marbles \u00b7 read 2026-12-11T16:53:51+00:00 \u00b7 revision 1797007803 \u00b7 marbles.marbles_event@1 daily created/closed counts ending 2026-12-11', 'x-label': 'day', 'y-label': 'events', 'legend': True, 'series': [{'name': 'created', 'color': '#2f6fed', 'points': [{'x': 0, 'y': 14}, {'x': 1, 'y': 101}, {'x': 2, 'y': 36}, {'x': 3, 'y': 53}, {'x': 4, 'y': 74}, {'x': 5, 'y': 14}, {'x': 6, 'y': 0}, {'x': 7, 'y': 133}, {'x': 8, 'y': 84}, {'x': 9, 'y': 26}, {'x': 10, 'y': 262}, {'x': 11, 'y': 34}, {'x': 12, 'y': 17}, {'x': 13, 'y': 70}]}, {'name': 'closed', 'color': '#059669', 'points': [{'x': 0, 'y': 4}, {'x': 1, 'y': 31}, {'x': 2, 'y': 6}, {'x': 3, 'y': 23}, {'x': 4, 'y': 34}, {'x': 5, 'y': 3}, {'x': 6, 'y': 0}, {'x': 7, 'y': 14}, {'x': 8, 'y': 16}, {'x': 9, 'y': 6}, {'x': 10, 'y': 22}, {'x': 11, 'y': 22}, {'x': 12, 'y': 9}, {'x': 13, 'y': 2}]}], 'table': [{'id': 'created:2026-11-28', 'label': '2026-11-28', 'series': 'created', 'x': 0, 'y': 14}, {'id': 'closed:2026-11-28', 'label': '2026-11-28', 'series': 'closed', 'x': 0, 'y': 4}, {'id': 'created:2026-11-29', 'label': '2026-11-29', 'series': 'created', 'x': 1, 'y': 101}, {'id': 'closed:2026-11-29', 'label': '2026-11-29', 'series': 'closed', 'x': 1, 'y': 31}, {'id': 'created:2026-11-30', 'label': '2026-11-30', 'series': 'created', 'x': 2, 'y': 36}, {'id': 'closed:2026-11-30', 'label': '2026-11-30', 'series': 'closed', 'x': 2, 'y': 6}, {'id': 'created:2026-12-01', 'label': '2026-12-01', 'series': 'created', 'x': 3, 'y': 53}, {'id': 'closed:2026-12-01', 'label': '2026-12-01', 'series': 'closed', 'x': 3, 'y': 23}, {'id': 'created:2026-12-02', 'label': '2026-12-02', 'series': 'created', 'x': 4, 'y': 74}, {'id': 'closed:2026-12-02', 'label': '2026-12-02', 'series': 'closed', 'x': 4, 'y': 34}, {'id': 'created:2026-12-03', 'label': '2026-12-03', 'series': 'created', 'x': 5, 'y': 14}, {'id': 'closed:2026-12-03', 'label': '2026-12-03', 'series': 'closed', 'x': 5, 'y': 3}, {'id': 'created:2026-12-04', 'label': '2026-12-04', 'series': 'created', 'x': 6, 'y': 0}, {'id': 'closed:2026-12-04', 'label': '2026-12-04', 'series': 'closed', 'x': 6, 'y': 0}, {'id': 'created:2026-12-05', 'label': '2026-12-05', 'series': 'created', 'x': 7, 'y': 133}, {'id': 'closed:2026-12-05', 'label': '2026-12-05', 'series': 'closed', 'x': 7, 'y': 14}, {'id': 'created:2026-12-06', 'label': '2026-12-06', 'series': 'created', 'x': 8, 'y': 84}, {'id': 'closed:2026-12-06', 'label': '2026-12-06', 'series': 'closed', 'x': 8, 'y': 16}, {'id': 'created:2026-12-07', 'label': '2026-12-07', 'series': 'created', 'x': 9, 'y': 26}, {'id': 'closed:2026-12-07', 'label': '2026-12-07', 'series': 'closed', 'x': 9, 'y': 6}, {'id': 'created:2026-12-08', 'label': '2026-12-08', 'series': 'created', 'x': 10, 'y': 262}, {'id': 'closed:2026-12-08', 'label': '2026-12-08', 'series': 'closed', 'x': 10, 'y': 22}, {'id': 'created:2026-12-09', 'label': '2026-12-09', 'series': 'created', 'x': 11, 'y': 34}, {'id': 'closed:2026-12-09', 'label': '2026-12-09', 'series': 'closed', 'x': 11, 'y': 22}, {'id': 'created:2026-12-10', 'label': '2026-12-10', 'series': 'created', 'x': 12, 'y': 17}, {'id': 'closed:2026-12-10', 'label': '2026-12-10', 'series': 'closed', 'x': 12, 'y': 9}, {'id': 'created:2026-12-11', 'label': '2026-12-11', 'series': 'created', 'x': 13, 'y': 70}, {'id': 'closed:2026-12-11', 'label': '2026-12-11', 'series': 'closed', 'x': 13, 'y': 2}]}",
+                  "application/vnd.jupyter.widget-view+json": "{'model_id': '059083f222a148719652c598bd4c6138', 'version_major': 2, 'version_minor': 0}",
+                  "text/plain": "Mu line: FPL Desktop \u00b7 Marbles activity \u00b7 14d"
+                },
+                "metadata": {
+                  "mu": {
+                    "book": "fpl/avery/marbles",
+                    "cached": true,
+                    "read_at": "2026-12-11T16:53:51+00:00",
+                    "renderer": "present-comm",
+                    "revision": 1797007803,
+                    "source_sha256": "3c7481d4d499c174749d05cc6f5b75a00611cef5aedb6851756e21abf4e3cee8",
+                    "version": "0.4.0"
+                  }
+                }
+              },
+              "msg_type": "display_data"
+            }
+          ],
+          "reason": null,
+          "source_sha256": "3c7481d4d499c174749d05cc6f5b75a00611cef5aedb6851756e21abf4e3cee8",
+          "status": "passed"
+        }
+      ],
+      "counts": {
+        "blocked": 0,
+        "failed": 0,
+        "passed": 3,
+        "skipped": 0
+      },
+      "display_name": "Soil Hysteresis \u00b7 read-only FPL Desktop/Projects",
+      "finished_at": "2026-12-11T16:53:51+00:00",
+      "journal_meta": {
+        "book": "fpl/avery/marbles",
+        "desktop": "fpl",
+        "interaction": [
+          "hover",
+          "click-selection",
+          "table",
+          "csv-json",
+          "svg-png",
+          "source-on-demand"
+        ],
+        "mode": "records-readonly",
+        "name": "HysteresisLive",
+        "refresh": "manual reread after 15s cache",
+        "renderer": "MuPresent 0.3.0",
+        "scope": [
+          "Desktop: fpl",
+          "Projects: canonical Marbles project IDs",
+          "Social-1: requested, unavailable if absent"
+        ]
+      },
+      "kernel": "soil-hysteresis-readonly",
+      "kernel_start_s": 0.598,
+      "path": "workbench/HysteresisLive.ipynb",
+      "sha256": "f26175f6174c6865977ec6c254158cf8ef6c43518a31d2e628a83183b48ea7dc",
+      "size": 23521,
+      "started_at": "2026-12-11T16:53:48+00:00",
+      "status": "passed"
+    }
+  ],
+  "root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
+  "runtime": {
+    "jupyter_client": "8.10.0",
+    "kernelspecs": [
+      "loam-dev",
+      "loam-staging",
+      "python3",
+      "soil",
+      "soil-dev-binding",
+      "soil-fallback",
+      "soil-hysteresis-readonly",
+      "soil-live-dev",
+      "soil-live-image",
+      "soil-mu-data-1211",
+      "soil-mu-gallery",
+      "soil-mu-gallery-v2",
+      "soil-mu-preview",
+      "soil-named",
+      "soil-records-readonly",
+      "soil-scrum-readonly",
+      "soil-twenty-pipeline",
+      "soil-wt-binding",
+      "symbolic"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  "schema": "soil.journals.qualification.v1",
+  "started_at": "2026-12-11T16:53:48+00:00",
+  "summary": {
+    "blocked": 0,
+    "failed": 0,
+    "invalid": 0,
+    "passed": 1
+  }
+}

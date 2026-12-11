@@ -9,6 +9,7 @@
       "workbench/Core.ipynb",
       "workbench/FplScrum.ipynb",
       "workbench/GettingStarted.ipynb",
+      "workbench/HysteresisLive.ipynb",
       "workbench/LiveImage.ipynb",
       "workbench/LoamSession.ipynb",
       "workbench/MuGallery.ipynb",
@@ -24,6 +25,7 @@
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
+      "Analysis/HysteresisLive.ipynb": "workbench/HysteresisLive.ipynb",
       "Analysis/Present.ipynb": "workbench/Present.ipynb",
       "Analysis/RecordsReadonly.ipynb": "workbench/RecordsReadonly.ipynb",
       "Analysis/SalesPipeline.ipynb": "workbench/SalesPipeline.ipynb",
@@ -950,6 +952,65 @@
       },
       "wit": null,
       "writes": false
+    },
+    {
+      "book": "fpl/avery/marbles",
+      "cell_ids": [
+        "intro",
+        "desktop-projects",
+        "detail-intro",
+        "social-1",
+        "activity-intro",
+        "activity",
+        "contract"
+      ],
+      "desktop": "fpl",
+      "executed": "workbench/HysteresisLive.ipynb",
+      "executed_sha256": "f26175f6174c6865977ec6c254158cf8ef6c43518a31d2e628a83183b48ea7dc",
+      "id": "HysteresisLive",
+      "kind": "records-readonly-desktop-project",
+      "library": "integrations/jupyter/hysteresis_kernel.py",
+      "quality": {
+        "data": "live marbles.project@1, marbles.issue@1 and marbles.marbles_event@1 records; paginated soil:records/scan",
+        "evidence": [
+          "evidence/hysteresis-live-1211.json",
+          "evidence/hysteresis-live-qualification-1211.json",
+          "evidence/hysteresis-live-1211-light.png",
+          "evidence/hysteresis-live-1211-light-table.png",
+          "evidence/hysteresis-live-1211-dark.png",
+          "evidence/hysteresis-live-1211-detail.png",
+          "evidence/hysteresis-live-1211-detail-table.png",
+          "evidence/hysteresis-live-1211-activity.png",
+          "evidence/hysteresis-live-1211-narrow.png",
+          "integrations/jupyter/tests/test_hysteresis_kernel.py"
+        ],
+        "last_qualified": "2026-12-11T16:53:51Z",
+        "outputs": [
+          "soil.mu.plot.v1 widget",
+          "application/json",
+          "text/html table",
+          "SVG/PNG/CSV/JSON exports"
+        ],
+        "prerequisites": [
+          "authorized fpl/avery/marbles book",
+          "read-only soil:records binding",
+          "soil-hysteresis-readonly kernel"
+        ],
+        "purpose": "Live read-only FPL Desktop/Project projection joining canonical Marbles project IDs to issue counts, with explicit Social-1 unavailable state and real activity.",
+        "requested_projects": [
+          "Social-1"
+        ],
+        "run_policy": "read-only; manual reread after 15s cache; no background polling or writes",
+        "status": "pass",
+        "tier": "P0-first-cut",
+        "unavailable": [
+          "Social-1: no canonical marbles.project@1 record; related project IDs and issue matches shown"
+        ]
+      },
+      "renderer": "MuPresent 0.4.0",
+      "source": "integrations/jupyter/journals/HysteresisLive.ipynb",
+      "source_sha256": "51c1cfaba2c10262c04725548bdc249a9c945cad6af5b2899a8be8d72a61da55",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/HysteresisLive.ipynb"
     }
   ],
   "not_published": [
@@ -979,6 +1040,7 @@
     "before": "integrations/jupyter/journals/evidence/mu-gallery.png",
     "deployed_root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
     "first_cut": "integrations/jupyter/journals/evidence/FIRST-CUT-1211.md",
+    "hysteresis_live": "integrations/jupyter/journals/evidence/hysteresis-live-1211.json",
     "mu_browser": "integrations/jupyter/journals/evidence/mu-gallery-browser-1211.json",
     "mu_qualification": "integrations/jupyter/journals/evidence/journals-qualification-mu-1211.json"
   },
@@ -986,5 +1048,5 @@
   "source_revision": "b660637f563f9ea7af9ebe75100d5df0a636a9ac",
   "source_root": "integrations/jupyter/journals/",
   "stable_route": "https://jupyter.fpl.dev/lab/tree/workbench/",
-  "version": "1.2.5"
+  "version": "1.3.1"
 }
