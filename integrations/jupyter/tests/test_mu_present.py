@@ -19,10 +19,10 @@ except ImportError as exc:  # pragma: no cover - optional integration deps
 class MuPresentTest(unittest.TestCase):
     @unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
     def test_version_and_typed_contract(self):
-        self.assertEqual(MU_RENDERER_VERSION, "0.4.1")
+        self.assertEqual(MU_RENDERER_VERSION, "0.5.0")
         widget = MuPresent(spec={"schema": "soil.mu.plot.v1", "kind": "line", "series": []})
         self.assertEqual(widget.spec["schema"], "soil.mu.plot.v1")
-        self.assertEqual(widget.renderer_version, "0.4.1")
+        self.assertEqual(widget.renderer_version, "0.5.0")
 
     def test_esm_is_svg_first_with_quiet_menu(self):
         esm = MuPresent._esm

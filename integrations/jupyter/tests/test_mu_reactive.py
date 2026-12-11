@@ -62,11 +62,13 @@ class MuReactiveTest(unittest.TestCase):
     def test_signal_lab_has_real_controls_and_no_fake_note(self):
         nb = json.loads((ROOT / "integrations/jupyter/journals/SignalLab.ipynb").read_text())
         source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
-        self.assertIn("(mu/reactive", source)
-        self.assertIn('"signallab/f1"', source)
+        self.assertIn("(mu/signal-lab", source)
+        self.assertIn("(signal/sine", source)
+        self.assertIn("(signal/square", source)
         self.assertIn("(mu/control \"a1\"", source)
-        self.assertIn("(mu/audio-output", source)
+        self.assertNotIn("(defun dsp/", source)
         self.assertNotIn("no typed slider/event contract", source)
+        self.assertLessEqual(sum(1 for cell in nb["cells"] if cell["cell_type"] == "code"), 2)
 
 
 if __name__ == "__main__":

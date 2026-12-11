@@ -122,6 +122,12 @@ image bridge. Both kernels load `journals-runtime@1.0.0`, `lib/math.soil` and
 running a notebook. The generic local/git/offline/diagnostic gate is
 `scripts/test-tend-package.sh`.
 
+SignalLab now uses two executable cells: one short parameter setup and one
+`mu/signal-lab` composition. Sampling, FFT, analysis, WAV bytes, axis/unit/domain
+inference and default styling live in versioned Tend-resolved libraries
+(`lib/signal.soil` 1.0.0 and `lib/mu_api.soil` 1.0.0), not copied notebook
+defuns. The low-level `lib/mu.soil` specs remain available for advanced plots.
+
 `SignalLab` is the first reactive Journal proof. It imports one stable Mu
 package (`dist/mu.soil`, package version 2.0.0) and refuses to render when a
 stale session is attached to an older package; the explicit recovery is a

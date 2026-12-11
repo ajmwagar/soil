@@ -1,0 +1,108 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; High-level Mu composition for typed signals, spectra and tables.
+;;;
+;;; This is a small ergonomic facade over the low-level soil.mu.plot.v1 specs in
+;;; lib/mu.soil. It infers labels, domains, series names and default styling
+;;; from typed values; callers can override any field with a keyword record.
+;;; The low-level Mu functions remain public for advanced or custom plots.
+
+(defun mu/api-version () "1.0.0")
+(defun mu/api-provider () "soil:mu/api@1.0.0")
+
+(defun mu/api-opt (opts key fallback)
+  (if (nil? opts)
+      fallback
+      (let ((value (field opts key)))
+        (if (nil? value) fallback value))))
+
+(defun mu/api-colors ()
+  (list "#2f6fed" "#d97706" "#0f766e" "#7c3aed" "#be123c" "#0891b2"))
+
+(defun mu/api-signals (value)
+  (if (= (field value :type) "soil.signal.v1")
+      (list value)
+      value))
+
+(defun mu/api-names (signals out)
+  (if (nil? signals)
+      (reverse out)
+      (mu/api-names (rest signals)
+        (cons (field (first signals) :name) out))))
+
+(defun mu/api-title (signals fallback)
+  (let ((names (mu/api-names signals nil)))
+    (if (nil? names) fallback (string-join names " + "))))
+
+(defun mu/api-series (signals index out)
+  (if (nil? signals)
+      (reverse out)
+      (let ((signal (first signals)))
+        (mu/api-series (rest signals) (+ index 1)
+          (cons
+            (list
+              (list :name (field signal :name))
+              (list :color (nth (signal/mod index 6) (mu/api-colors)))
+              (list :points
+                (mu/time-series-points-from 0 (field signal :samples) (field signal :rate))))
+            out)))))
+
+(defun mu/api-default-y-label (signals fallback)
+  (if (nil? signals)
+      fallback
+      (let ((unit (field (first signals) :unit)))
+        (if (nil? unit) fallback (str "amplitude (" unit ")")))))
+
+;;; Compose one or more typed signals into the canonical Mu line plot.
+;;; opts: :title :x-label :y-label :source :legend
+(defun mu/line (value opts)
+  (let ((signals (mu/api-signals value)))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "line")
+        (list :title (mu/api-opt opts :title (mu/api-title signals "Signal")))
+        (list :source (mu/api-opt opts :source "soil:signal@1.0.0 → soil:mu/api@1.0.0; typed Soil values"))
+        (list :x-label (mu/api-opt opts :x-label "time (s)"))
+        (list :y-label (mu/api-opt opts :y-label (mu/api-default-y-label signals "value")))
+        (list :legend (mu/api-opt opts :legend #t))
+        (list :series (mu/api-series signals 0 nil))))))
+
+;;; Compose a typed spectrum into the canonical Mu line plot.
+;;; opts: :title :source :x-label :y-label
+(defun mu/spectrum (spectrum opts)
+  (let ((rate (field spectrum :rate))
+        (bins (field spectrum :bins))
+        (mags (field spectrum :magnitudes)))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "line")
+        (list :title (mu/api-opt opts :title
+                      (str (field spectrum :name) " · " (signal/idiv rate bins) " Hz/bin")))
+        (list :source (mu/api-opt opts :source "soil:signal@1.0.0 → soil:mu/api@1.0.0; Soil FFT"))
+        (list :x-label (mu/api-opt opts :x-label "frequency (Hz)"))
+        (list :y-label (mu/api-opt opts :y-label "normalized magnitude (%)"))
+        (list :legend #t)
+        (list :series
+          (list
+            (list (list :name (field spectrum :name))
+                  (list :color "#be123c")
+                  (list :points (mu/spectrum-points-from 0 mags rate bins)))))))))
+
+;;; One reactive Signal Lab bundle from typed signals and typed Mu controls.
+;;; The notebook keeps only parameter definitions and this composition call.
+(defun mu/signal-lab (title signals controls source)
+  (let ((mix (signal/mix signals nil)))
+    (let ((spectrum (signal/spectrum mix (list :name "FFT spectrum"))))
+      (mu/reactive
+        title controls
+        (list
+          (mu/plot-output "scope"
+            (mu/line mix (list :title title :source source)))
+          (mu/plot-output "spectrum"
+            (mu/spectrum spectrum (list :title "FFT spectrum" :source source)))
+          (mu/table-output "analysis" (list "field" "value")
+            (append (signal/component-rows signals nil)
+                    (signal/analysis-rows-from mix spectrum)))
+          (mu/audio-output "audio" (signal/wav-base64 mix) (field mix :rate) 1 16))
+        source))))

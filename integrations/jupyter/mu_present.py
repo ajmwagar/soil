@@ -11,7 +11,7 @@ canonical Present renderer remains the default for Journals.
 import anywidget
 import traitlets
 
-MU_RENDERER_VERSION = "0.4.1"
+MU_RENDERER_VERSION = "0.5.0"
 
 
 class MuPresent(anywidget.AnyWidget):
@@ -53,18 +53,23 @@ class MuPresent(anywidget.AnyWidget):
         kind: s.kind || raw.kind || 'line',
         points: (s.points || []).map((p, pi) => {
           const o = Array.isArray(p) ? {x: p[0], y: p[1]} : (p || {});
+          const x = Number(o.x);
+          const y = (o.y === null || o.y === undefined || o.y === '') ? NaN : Number(o.y);
           return {
-            x: num(o.x), y: num(o.y), pi,
+            x: Number.isFinite(x) ? x : null,
+            y: Number.isFinite(y) ? y : null,
+            pi,
             id: o.id ?? null, label: o.label ?? null,
           };
-        }),
+        }).filter((p) => p.x !== null),
       }));
       let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
       for (const s of series) for (const p of s.points) {
         x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
-        y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+        if (p.y !== null) { y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
       }
-      if (!Number.isFinite(x0)) { x0 = 0; x1 = 1; y0 = 0; y1 = 1; }
+      if (!Number.isFinite(x0)) { x0 = 0; x1 = 1; }
+      if (!Number.isFinite(y0)) { y0 = 0; y1 = 1; }
       if (x1 === x0) { x0 -= 0.5; x1 += 0.5; }
       if (y1 === y0) { y0 -= 0.5; y1 += 0.5; }
       if (raw.kind === 'bars' || raw.kind === 'histogram') { y0 = Math.min(y0, 0); y1 = Math.max(y1, 0); }
@@ -77,10 +82,26 @@ class MuPresent(anywidget.AnyWidget):
           series: r.series ?? '', x: r.x ?? null, y: r.y ?? null,
         }));
       } else {
-        series.forEach((s, si) => s.points.forEach((p) => rows.push({
-          id: p.id ?? `${s.name}:${p.pi}`, label: p.label ?? p.id ?? `${s.name} ${p.pi + 1}`,
-          series: s.name, x: p.x, y: p.y, _si: si, _pi: p.pi,
-        })));
+        series.forEach((s, si) => s.points.forEach((p) => {
+          const row = {
+            id: p.id ?? `${s.name}:${p.pi}`, label: p.label ?? p.id ?? `${s.name} ${p.pi + 1}`,
+            series: s.name, x: p.x, y: p.y, _si: si, _pi: p.pi,
+          };
+          p._row = row;
+          rows.push(row);
+        }));
+      }
+      // Bounded index: one sorted unique-x array per series. Duplicate x uses
+      // the first source point as the canonical sample; later duplicates stay
+      // visible/exportable but cannot make hover flicker between values.
+      for (const s of series) {
+        const sorted = s.points.slice().sort((a, b) => (a.x - b.x) || (a.pi - b.pi));
+        const xs = [], first = [];
+        for (const p of sorted) {
+          if (!xs.length || p.x !== xs[xs.length - 1]) { xs.push(p.x); first.push(p); }
+        }
+        s._xs = xs;
+        s._first = first;
       }
       return {series, rows, bounds, total: series.reduce((n, s) => n + s.points.length, 0)};
     }
@@ -173,7 +194,7 @@ class MuPresent(anywidget.AnyWidget):
         function visibleY() {
           let y0 = Infinity, y1 = -Infinity;
           for (const s of data.series) for (const p of s.points) {
-            if (p.x < view.x0 || p.x > view.x1) continue;
+            if (p.x < view.x0 || p.x > view.x1 || p.y === null) continue;
             y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
           }
           if (!Number.isFinite(y0)) return {y0: full.y0, y1: full.y1};
@@ -303,6 +324,7 @@ class MuPresent(anywidget.AnyWidget):
               const baseY = sy(Math.max(view.y0, Math.min(view.y1, 0)));
               const bw = Math.max(2, Math.min(44, (W - L - R) / Math.max(1, pts.length) * 0.62));
               pts.forEach((p) => {
+                if (p.y === null) return;
                 const x = sx(p.x), y = sy(p.y);
                 const top = Math.min(y, baseY), height = Math.max(1, Math.abs(baseY - y));
                 parts.push(`<rect x="${(x - bw / 2).toFixed(2)}" y="${top.toFixed(2)}" width="${bw.toFixed(2)}" height="${height.toFixed(2)}" rx="2" fill="${esc(c)}"><title>${esc(p.label ?? p.id ?? '')}</title></rect>`);
@@ -310,10 +332,18 @@ class MuPresent(anywidget.AnyWidget):
               return;
             }
             if (/scatter|point/.test(String(s.kind).toLowerCase())) {
-              pts.forEach((p) => parts.push(`<circle cx="${sx(p.x).toFixed(2)}" cy="${sy(p.y).toFixed(2)}" r="3.4" fill="${esc(c)}"><title>${esc(p.label ?? p.id ?? '')}</title></circle>`));
+              pts.forEach((p) => {
+                if (p.y === null) return;
+                parts.push(`<circle cx="${sx(p.x).toFixed(2)}" cy="${sy(p.y).toFixed(2)}" r="3.4" fill="${esc(c)}"><title>${esc(p.label ?? p.id ?? '')}</title></circle>`);
+              });
               return;
             }
-            const d = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(p.x).toFixed(2)} ${sy(p.y).toFixed(2)}`).join(' ');
+            let d = '', drawing = false;
+            for (const p of pts) {
+              if (p.y === null) { drawing = false; continue; }
+              d += `${drawing ? 'L' : 'M'}${sx(p.x).toFixed(2)} ${sy(p.y).toFixed(2)}`;
+              drawing = true;
+            }
             if (d) parts.push(`<path d="${d}" fill="none" stroke="${esc(c)}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`);
           });
           return parts.join('');
@@ -340,11 +370,19 @@ class MuPresent(anywidget.AnyWidget):
           grid.push(`<text x="${L}" y="${H - 8}" class="mu-axis-label">${esc(spec['x-label'] || 'x')}</text>`);
           grid.push(`<text x="13" y="${((T + H - B) / 2).toFixed(2)}" transform="rotate(-90 13 ${((T + H - B) / 2).toFixed(2)})" text-anchor="middle" class="mu-axis-label">${esc(spec['y-label'] || 'y')}</text>`);
           let transient = '';
-          if (hover?.row) {
-            const hx = sx(hover.row.x), hy = sy(hover.row.y);
-            transient = `<line x1="${hx.toFixed(2)}" y1="${T}" x2="${hx.toFixed(2)}" y2="${H - B}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".5"/><line x1="${L}" y1="${hy.toFixed(2)}" x2="${W - R}" y2="${hy.toFixed(2)}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".5"/><circle cx="${hx.toFixed(2)}" cy="${hy.toFixed(2)}" r="5" fill="none" stroke="var(--mu-ink)" stroke-width="1.5"/>`;
+          if (hover) {
+            const hx = sx(hover.anchorX);
+            transient = `<line x1="${hx.toFixed(2)}" y1="${T}" x2="${hx.toFixed(2)}" y2="${H - B}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".55"/>`;
+            if (hover.primary) {
+              const px = hover.primary.x, py = hover.primary.y;
+              transient += `<line x1="${L}" y1="${sy(py).toFixed(2)}" x2="${W - R}" y2="${sy(py).toFixed(2)}" stroke="var(--mu-muted)" stroke-dasharray="2 4" opacity=".55"/>`;
+              hover.rows.forEach((item) => {
+                if (item.y === null) return;
+                transient += `<circle cx="${sx(item.x).toFixed(2)}" cy="${sy(item.y).toFixed(2)}" r="${item === hover.primary ? 5 : 3.5}" fill="none" stroke="var(--mu-ink)" stroke-width="1.5"/>`;
+              });
+            }
           }
-          const selectedMark = selected?.row ? `<circle cx="${sx(selected.row.x).toFixed(2)}" cy="${sy(selected.row.y).toFixed(2)}" r="7" fill="none" stroke="var(--mu-accent)" stroke-width="2"/>` : '';
+          const selectedMark = selected?.row && selected.row.y !== null ? `<circle cx="${sx(selected.row.x).toFixed(2)}" cy="${sy(selected.row.y).toFixed(2)}" r="7" fill="none" stroke="var(--mu-accent)" stroke-width="2"/>` : '';
           svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
           svg.setAttribute('width', String(W));
           svg.setAttribute('height', String(H));
@@ -355,11 +393,20 @@ class MuPresent(anywidget.AnyWidget):
           el._muMode = interaction();
           el._muAutoY = autoY;
           el._muXyZoom = xyZoom;
+          el._muHover = hover;
+          el._muGeometry = {W, H, L, R, T, B};
+          el._muSeries = data.series.map((series) => ({name: series.name, xs: series._xs.slice()}));
+          const cardEl = el.querySelector('.mu-card');
+          if (cardEl) {
+            cardEl._muHover = hover;
+            cardEl._muGeometry = {W, H, L, R, T, B};
+            cardEl._muSeries = el._muSeries;
+          }
         }
 
         function renderTable() {
           const rows = data.rows;
-          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y ?? '')}</td></tr>`).join('');
+          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y === null ? 'missing' : (r.y ?? ''))}</td></tr>`).join('');
           tableEl.innerHTML = `<table><caption>${rows.length} typed rows${rows.length > 300 ? ' (first 300 shown)' : ''}</caption><thead><tr><th>label</th><th>series</th><th>x</th><th>y</th></tr></thead><tbody>${body}</tbody></table>`;
           tableEl.querySelectorAll('tr[data-row]').forEach((tr) => tr.addEventListener('click', () => {
             const row = data.rows[+tr.dataset.row];
@@ -370,25 +417,172 @@ class MuPresent(anywidget.AnyWidget):
           }));
         }
 
-        function nearest(event) {
-          const rect = svg.getBoundingClientRect();
-          const mx = (event.clientX - rect.left) * W / rect.width;
-          const my = (event.clientY - rect.top) * H / rect.height;
-          let best = null, dist = 18;
-          data.series.forEach((s, si) => s.points.forEach((p, pi) => {
-            const d = Math.hypot(sx(p.x) - mx, sy(p.y) - my);
-            if (d < dist) {
-              dist = d;
-              const row = data.rows.find((r) => r._si === si && r._pi === pi) || {
-                id: p.id ?? `${s.name}:${pi}`, label: p.label ?? p.id ?? `${s.name} ${pi + 1}`,
-                series: s.name, x: p.x, y: p.y,
-              };
-              best = {row, screen: {x: sx(p.x), y: sy(p.y)}, px: mx, py: my};
-            }
-          }));
-          return best;
+        function lowerBound(xs, x) {
+          let lo = 0, hi = xs.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (xs[mid] < x) lo = mid + 1; else hi = mid;
+          }
+          return lo;
         }
-
+        function upperBound(xs, x) {
+          let lo = 0, hi = xs.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (xs[mid] <= x) lo = mid + 1; else hi = mid;
+          }
+          return lo;
+        }
+        function nearestIndexInRange(xs, x, lo, hi) {
+          if (lo > hi) return null;
+          const at = Math.max(lo, Math.min(hi, lowerBound(xs, x)));
+          if (at <= lo) return lo;
+          if (at > hi) return hi;
+          return (x - xs[at - 1] <= xs[at] - x) ? at - 1 : at;
+        }
+        function visibleRange(series, loX, hiX) {
+          if (!series._xs || !series._xs.length) return null;
+          const lo = lowerBound(series._xs, loX);
+          const hi = upperBound(series._xs, hiX) - 1;
+          return lo > hi ? null : {lo, hi};
+        }
+        function pointerPosition(event) {
+          const rect = svg.getBoundingClientRect();
+          return {
+            mx: (event.clientX - rect.left) * W / Math.max(1, rect.width),
+            my: (event.clientY - rect.top) * H / Math.max(1, rect.height),
+          };
+        }
+        function insidePlot(pos) {
+          return pos.mx >= L && pos.mx <= W - R && pos.my >= T && pos.my <= H - B;
+        }
+        function rowFor(series, point) {
+          return point._row || {
+            id: point.id ?? `${series.name}:${point.pi}`,
+            label: point.label ?? point.id ?? `${series.name} ${point.pi + 1}`,
+            series: series.name, x: point.x, y: point.y,
+          };
+        }
+        function sameHover(left, right) {
+          if (!left || !right || left.mode !== right.mode) return false;
+          if (Math.abs(left.anchorX - right.anchorX) > 1e-12) return false;
+          if (left.rows.length !== right.rows.length) return false;
+          for (let i = 0; i < left.rows.length; i += 1) {
+            const a = left.rows[i], b = right.rows[i];
+            if (a.series !== b.series || a.x !== b.x || a.y !== b.y || a.exact !== b.exact) return false;
+          }
+          return true;
+        }
+        function nearestXHover(event, mode) {
+          const pos = pointerPosition(event);
+          if (!insidePlot(pos)) return null;
+          const pointerX = view.x0 + (pos.mx - L) / Math.max(1, W - L - R) * (view.x1 - view.x0);
+          const candidates = [];
+          data.series.forEach((series) => {
+            const range = visibleRange(series, view.x0, view.x1);
+            if (!range) return;
+            const index = nearestIndexInRange(series._xs, pointerX, range.lo, range.hi);
+            if (index === null) return;
+            candidates.push({series, index, x: series._xs[index], point: series._first[index]});
+          });
+          if (!candidates.length) return null;
+          let anchor = candidates[0];
+          for (const candidate of candidates.slice(1)) {
+            const distance = Math.abs(candidate.x - pointerX);
+            const bestDistance = Math.abs(anchor.x - pointerX);
+            if (distance < bestDistance - 1e-12 ||
+                (Math.abs(distance - bestDistance) <= 1e-12 && candidate.x < anchor.x)) {
+              anchor = candidate;
+            }
+          }
+          const anchorX = anchor.x;
+          const rows = [];
+          data.series.forEach((series) => {
+            const range = visibleRange(series, view.x0, view.x1);
+            if (!range) return;
+            const index = nearestIndexInRange(series._xs, anchorX, range.lo, range.hi);
+            if (index === null) return;
+            const point = series._first[index];
+            const row = rowFor(series, point);
+            rows.push({...row, x: point.x, y: point.y,
+              exact: Math.abs(point.x - anchorX) <= 1e-12,
+              point, series: series.name});
+          });
+          if (!rows.length) return null;
+          const primary = rows.find((row) => row.exact && row.y !== null) ||
+                          rows.find((row) => row.y !== null) || null;
+          return {mode, anchorX, rows, primary};
+        }
+        function nearestScatter(event) {
+          const pos = pointerPosition(event);
+          if (!insidePlot(pos)) return null;
+          let best = null, bestDistance = 18;
+          data.series.forEach((series) => {
+            series.points.forEach((point) => {
+              if (point.y === null || point.x < view.x0 || point.x > view.x1 ||
+                  point.y < view.y0 || point.y > view.y1) return;
+              const distance = Math.hypot(sx(point.x) - pos.mx, sy(point.y) - pos.my);
+              if (distance < bestDistance - 1e-9 ||
+                  (Math.abs(distance - bestDistance) <= 1e-9 &&
+                   (!best || point.x < best.point.x ||
+                    (point.x === best.point.x && point.pi < best.point.pi)))) {
+                best = {series, point};
+                bestDistance = distance;
+              }
+            });
+          });
+          if (!best && hover?.mode === 'scatter' && hover.primary) {
+            const point = hover.primary.point;
+            const distance = Math.hypot(sx(point.x) - pos.mx, sy(point.y) - pos.my);
+            if (distance <= 26) best = {series: data.series.find((item) => item.name === hover.primary.series), point};
+          }
+          if (!best) return null;
+          const row = {...rowFor(best.series, best.point), x: best.point.x,
+            y: best.point.y, exact: true, point: best.point, series: best.series.name};
+          return {mode: 'scatter', anchorX: best.point.x, rows: [row], primary: row};
+        }
+        function nearest(event) {
+          const kind = interaction();
+          if (kind === 'scatter') return nearestScatter(event);
+          return nearestXHover(event, kind);
+        }
+        function updateTip() {
+          if (!hover) { tip.style.display = 'none'; tip.textContent = ''; return; }
+          const svgRect = svg.getBoundingClientRect();
+          const plotRect = svg.parentElement.getBoundingClientRect();
+          const anchorScreenX = svgRect.left - plotRect.left + sx(hover.anchorX) * svgRect.width / W;
+          const primaryY = hover.primary ? sy(hover.primary.y) : (T + H - B) / 2;
+          const anchorScreenY = svgRect.top - plotRect.top + primaryY * svgRect.height / H;
+          tip.textContent = [`x = ${fmt(hover.anchorX)}`].concat(hover.rows.map((row) => {
+            const series = row.series || 'series';
+            if (row.y === null) return `${series}: missing`;
+            if (row.exact) return `${series}: ${fmt(row.y)}`;
+            return `${series}: ${fmt(row.y)} (nearest x = ${fmt(row.x)})`;
+          })).join('\n');
+          tip.style.left = `${Math.max(0, anchorScreenX + 12)}px`;
+          tip.style.top = `${Math.max(0, anchorScreenY + 12)}px`;
+          tip.style.display = 'block';
+        }
+        function setHover(next) {
+          const changed = !sameHover(hover, next);
+          hover = next;
+          if (changed) {
+            emit('hover', next?.primary || null, next ? {anchorX: next.anchorX, rows: next.rows.map((row) => ({
+              series: row.series, x: row.x, y: row.y, exact: row.exact,
+            }))} : {});
+            draw();
+          }
+          updateTip();
+        }
+        let hoverFrame = null, pointerEvent = null;
+        function scheduleHover(event) {
+          pointerEvent = {clientX: event.clientX, clientY: event.clientY};
+          if (hoverFrame !== null) return;
+          hoverFrame = requestAnimationFrame(() => {
+            hoverFrame = null;
+            if (pointerEvent) setHover(nearest(pointerEvent));
+          });
+        }
         function reset() {
           view = {...full};
           applyY();
@@ -467,6 +661,7 @@ class MuPresent(anywidget.AnyWidget):
             view = {...view, ...nextX};
           }
           applyY();
+          hover = null; tip.style.display = 'none';
           draw();
           emit('zoom', null, {view: {...view}});
           return true;
@@ -481,6 +676,7 @@ class MuPresent(anywidget.AnyWidget):
             view = {...view, ...nextX};
           }
           applyY();
+          hover = null; tip.style.display = 'none';
           draw();
           emit('pan', null, {view: {...view}});
           return true;
@@ -502,22 +698,16 @@ class MuPresent(anywidget.AnyWidget):
             draw();
             return;
           }
-          hover = nearest(event);
-          if (hover) {
-            tip.style.display = 'block';
-            tip.style.left = `${hover.screen.x + 12}px`;
-            tip.style.top = `${hover.screen.y + 12}px`;
-            tip.textContent = `${hover.row.label} · ${fmt(hover.row.x)}, ${fmt(hover.row.y)}`;
-            emit('hover', hover.row);
-          } else {
-            tip.style.display = 'none';
-          }
-          draw();
+          scheduleHover(event);
         });
         svg.addEventListener('pointerdown', (event) => {
           if (event.button !== 0) return;
           drag = allowPan() ? {x: event.clientX, y: event.clientY, v: {...view}} : null;
-          if (drag) svg.setPointerCapture(event.pointerId);
+          if (drag) {
+            hover = null;
+            tip.style.display = 'none';
+            svg.setPointerCapture(event.pointerId);
+          }
         });
         svg.addEventListener('pointerup', (event) => {
           if (!drag) return;
@@ -525,15 +715,17 @@ class MuPresent(anywidget.AnyWidget):
           drag = null;
           if (moved < 4) {
             const hit = nearest(event);
-            if (hit) {
-              selected = {row: hit.row};
-              emit('click', hit.row);
+            if (hit?.primary) {
+              selected = {row: hit.primary};
+              emit('click', hit.primary);
               draw();
             }
           }
         });
         svg.addEventListener('pointerleave', () => {
-          drag = null; hover = null; tip.style.display = 'none'; draw();
+          drag = null;
+          if (hover) emit('hover', null);
+          hover = null; tip.style.display = 'none'; draw();
         });
         svg.addEventListener('wheel', (event) => {
           if (!allowXZoom()) return; // Bars keep page scroll and have no continuous zoom.
@@ -551,7 +743,7 @@ class MuPresent(anywidget.AnyWidget):
         svg.addEventListener('keydown', (event) => {
           const dx = (view.x1 - view.x0) * 0.1, dy = (view.y1 - view.y0) * 0.1;
           if (event.key === 'Home' || event.key === '0') { event.preventDefault(); reset(); return; }
-          if (event.key === 'Enter' && hover?.row) { selected = {row: hover.row}; emit('click', hover.row); draw(); return; }
+          if (event.key === 'Enter' && hover?.primary) { selected = {row: hover.primary}; emit('click', hover.primary); draw(); return; }
           if (event.key === 'Escape') { hover = null; selected = null; tip.style.display = 'none'; draw(); return; }
           if (!allowPan()) return;
           if (event.key === 'ArrowLeft') { event.preventDefault(); panBy(-dx); }
@@ -619,6 +811,14 @@ class MuPresent(anywidget.AnyWidget):
           syncModeChrome();
           draw();
         });
+        if (typeof ResizeObserver !== 'undefined') {
+          const resizeObserver = new ResizeObserver(() => {
+            hover = null;
+            tip.style.display = 'none';
+            draw();
+          });
+          resizeObserver.observe(svg);
+        }
         model.set('status', 'ready');
         model.save_changes();
         syncControls((model.get('spec') || {}).controls || []);
