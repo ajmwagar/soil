@@ -152,7 +152,14 @@ export async function addProvider({ store, desktopId, spec }) {
       exportable: false,
       replayable: false,
     },
-    discovery: spec.discovery || null,
+    discovery: spec.discovery
+      ? {
+          url: bounded(spec.discovery.url, 2048),
+          token_env: spec.discovery.token_env ? cleanLabel(spec.discovery.token_env, "") : null,
+          include_backends: (spec.discovery.include_backends || []).map((value) => bounded(value, 128)),
+          include_protocols: (spec.discovery.include_protocols || ["openai-chat", "openai-responses"]).filter((value) => PROTOCOLS.has(value)),
+        }
+      : null,
     models,
     health: { status: "unverified", checked_at: null },
     revision: 1,
@@ -168,11 +175,17 @@ export async function addProvider({ store, desktopId, spec }) {
   return provider;
 }
 
-async function fetchJson(url, { allow_private = false } = {}) {
+async function fetchJson(url, { allow_private = false, token_env = null } = {}) {
   const checked = await validateEndpoint(url, { allow_private });
+  const headers = { accept: "application/json" };
+  if (token_env) {
+    const token = process.env[String(token_env)];
+    if (!token) fail(`discovery token env is not set: ${token_env}`);
+    headers.authorization = `Bearer ${token}`;
+  }
   const response = await fetch(checked.url, {
     method: "GET",
-    headers: { accept: "application/json" },
+    headers,
     redirect: "error",
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
   });
@@ -184,14 +197,21 @@ async function fetchJson(url, { allow_private = false } = {}) {
 
 function modelsFromBifrost(payload, provider) {
   const rows = Array.isArray(payload?.data) ? payload.data : Array.isArray(payload?.models) ? payload.models : [];
+  const includeBackends = provider.discovery?.include_backends || [];
+  const includeProtocols = provider.discovery?.include_protocols || ["openai-chat", "openai-responses"];
   return rows.map((row) => {
     const id = cleanLabel(row.id || row.model || row.name, "");
     if (!id) return null;
+    if (row.routable === false || row.catalog === false) return null;
+    const backends = Array.isArray(row.backends) ? row.backends : [row.backend].filter(Boolean);
+    if (includeBackends.length && !backends.some((backend) => includeBackends.some((prefix) => String(backend).startsWith(prefix)))) return null;
     const capabilities = Array.isArray(row.capabilities) ? row.capabilities : [];
     const meta = row._meta || row.yggdrasil || row.metadata || {};
-    const protocol = meta.wire_api === "responses" || capabilities.includes("responses") || capabilities.includes("openai-responses")
-      ? "openai-responses"
-      : "openai-chat";
+    const responseCapable = meta.wire_api === "responses" || capabilities.includes("responses") || capabilities.includes("openai-responses");
+    const chatCapable = capabilities.length === 0 || capabilities.includes("chat-completions") || capabilities.includes("chat") || responseCapable;
+    if (!chatCapable) return null;
+    const protocol = responseCapable ? "openai-responses" : "openai-chat";
+    if (!includeProtocols.includes(protocol)) return null;
     return normalizeModel({
       id,
       display_name: row.name || id,
@@ -213,7 +233,7 @@ export async function discoverProvider({ store, desktopId, id }) {
   if (!provider) fail(`provider not found: ${id}`);
   if (!provider.discovery?.url) fail(`provider has no discovery URL: ${id}`);
   try {
-    const payload = await fetchJson(provider.discovery.url, { allow_private: provider.trust.allow_private });
+    const payload = await fetchJson(provider.discovery.url, { allow_private: provider.trust.allow_private, token_env: provider.discovery.token_env || null });
     const models = modelsFromBifrost(payload, provider);
     if (!models.length) throw new Error("discovery returned no models");
     provider.models = models;

@@ -1,0 +1,113 @@
+{
+  "schema": "fpl.provider.projection.v1",
+  "desktop_id": "alpha",
+  "source": "loki-provider-catalog",
+  "catalog_revision": 2,
+  "generated_at": "2026-12-11T15:34:07.743Z",
+  "expires_at": "2026-12-11T15:39:07.743Z",
+  "providers": [
+    {
+      "id": "bifrost-real",
+      "display_name": "Bifrost_production/local",
+      "kind": "self-hosted-bifrost",
+      "base_url": "https://ai.fpl.dev/v1",
+      "health": {
+        "status": "up",
+        "checked_at": "2026-12-11T15:34:07.535Z",
+        "count": 1
+      },
+      "revision": 2
+    }
+  ],
+  "harnesses": {
+    "codex": {
+      "mode": "api-key",
+      "route": "bifrost",
+      "entries": [],
+      "models": []
+    },
+    "opencode": {
+      "mode": "bifrost-openai-compatible",
+      "route": "bifrost",
+      "entries": [
+        {
+          "provider_id": "bifrost-real",
+          "provider": "Bifrost_production/local",
+          "kind": "self-hosted-bifrost",
+          "model": "fpl/llm",
+          "protocol": "openai-chat",
+          "base_url": "https://ai.fpl.dev/v1",
+          "credential": {
+            "handle": "geode://providers/bifrost-real",
+            "kind": "host-mediated",
+            "exportable": false,
+            "replayable": false
+          },
+          "mode": "bifrost-openai-compatible",
+          "route": "bifrost",
+          "context_window": 0,
+          "max_output_tokens": 0,
+          "capabilities": [
+            "chat-completions",
+            "decision"
+          ],
+          "hardware": null,
+          "placement": null,
+          "capacity": null,
+          "health": "up",
+          "source": "bifrost-discovery",
+          "entitlement": {
+            "decision": "allow",
+            "reasons": [],
+            "credential_kind": "host-mediated"
+          }
+        }
+      ],
+      "models": [
+        "fpl/llm"
+      ]
+    },
+    "claude-code": {
+      "mode": null,
+      "route": null,
+      "entries": [],
+      "models": [],
+      "denied_reason": "bifrost_protocol_unsupported"
+    },
+    "pi": {
+      "mode": null,
+      "route": null,
+      "entries": [],
+      "models": [],
+      "denied_reason": "no_compatible_host_mode"
+    },
+    "theseus": {
+      "mode": null,
+      "route": null,
+      "entries": [],
+      "models": [],
+      "denied_reason": "native_session_not_catalog_routed"
+    }
+  },
+  "denied": [
+    {
+      "harness": "claude-code",
+      "provider": null,
+      "model": null,
+      "reason": "bifrost_protocol_unsupported"
+    },
+    {
+      "harness": "pi",
+      "provider": null,
+      "model": null,
+      "reason": "no_compatible_host_mode"
+    },
+    {
+      "harness": "theseus",
+      "provider": null,
+      "model": null,
+      "reason": "native_session_not_catalog_routed"
+    }
+  ],
+  "digest": "sha256:e84c783d08843cd32031d9a72eb06a7ef4f835e118e811ef4cca793eb4854deb"
+}

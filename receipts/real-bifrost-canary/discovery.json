@@ -1,0 +1,59 @@
+{
+  "schema": "fpl.provider.catalog.provider.v1",
+  "id": "bifrost-real",
+  "display_name": "Bifrost_production/local",
+  "kind": "self-hosted-bifrost",
+  "enabled": true,
+  "protocol": "openai-chat",
+  "base_url": "https://ai.fpl.dev/v1",
+  "trust": {
+    "scheme": "https",
+    "allow_private": false,
+    "allowed_hosts": [
+      "ai.fpl.dev"
+    ]
+  },
+  "credential": {
+    "handle": "geode://providers/bifrost-real",
+    "kind": "host-mediated",
+    "exportable": false,
+    "replayable": false
+  },
+  "discovery": {
+    "url": "https://ai.fpl.dev/v1/models",
+    "token_env": "BIFROST_CANARY_TOKEN",
+    "include_backends": [
+      "yggdrasil/"
+    ],
+    "include_protocols": [
+      "openai-chat",
+      "openai-responses"
+    ]
+  },
+  "models": [
+    {
+      "id": "fpl/llm",
+      "display_name": "fpl/llm",
+      "protocol": "openai-chat",
+      "capabilities": [
+        "chat-completions",
+        "decision"
+      ],
+      "context_window": 0,
+      "max_output_tokens": 0,
+      "hardware": null,
+      "placement": null,
+      "capacity": null,
+      "health": "up",
+      "source": "bifrost-discovery"
+    }
+  ],
+  "health": {
+    "status": "up",
+    "checked_at": "2026-12-11T15:34:07.535Z",
+    "count": 1
+  },
+  "revision": 2,
+  "created_at": "2026-12-11T15:34:07.240Z",
+  "updated_at": "2026-12-11T15:34:07.536Z"
+}

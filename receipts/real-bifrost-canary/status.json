@@ -1,0 +1,22 @@
+{
+  "schema": "fpl.provider.catalog.v1",
+  "desktop_id": "alpha",
+  "revision": 2,
+  "updated_at": "2026-12-11T15:34:07.548Z",
+  "providers": [
+    {
+      "id": "bifrost-real",
+      "kind": "self-hosted-bifrost",
+      "enabled": true,
+      "protocol": "openai-chat",
+      "models": 1,
+      "health": {
+        "status": "up",
+        "checked_at": "2026-12-11T15:34:07.535Z",
+        "count": 1
+      },
+      "credential_handle": "geode://providers/bifrost-real",
+      "revision": 2
+    }
+  ]
+}

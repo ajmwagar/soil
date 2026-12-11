@@ -4,6 +4,28 @@ Status: **implemented and disposable-canary qualified**, 2026-12-12.
 No production promotion, provider login, paid call, credential read/write, or
 global harness config change.
 
+## Canonical owner and compatibility
+
+The shared Loki worker `be7f1e66` owns the canonical unified connection manager
+under `/home/ajmwagar/work/loki-inference-connections-1211` with schemas
+`fpl.loki.catalog.v1` and `fpl.loki.harness-projection.v1`. That lane has the
+add/test/list/update/revoke/infer lifecycle and actual Pi/OpenCode fixture
+inference receipts.
+
+This worktree is a compatibility and real-Bifrost discovery helper. Its
+`fpl.provider.projection.v1` view is consumed by the Codex lane and is not a
+second registry. The Codex consumer now accepts both the canonical
+`fpl.loki.harness-projection.v1` and this compatibility view, preferring a
+Responses-compatible Codex entry in either case.
+
+Real Bifrost discovery canary: `receipts/real-bifrost-canary/summary.json`.
+It used the existing authorized Bifrost key only through an environment variable
+for the model-list fetch, with no key in receipts. Bifrost reported one local
+`fpl/llm` chat alias and no Responses-capable local model. Codex correctly failed
+closed; OpenCode saw `fpl/llm`; Pi/Claude remained denied by the compatibility
+view. This is honest evidence that the current local catalog cannot satisfy the
+official Codex Responses adapter.
+
 ## Contract
 
 ```text
@@ -80,11 +102,16 @@ Codex test receipt:
 
 1. No canonical remote/PR target for this scratch lane; review is a local
    branch/bundle/patch.
-2. Live Bifrost/UMIE/Yggdrasil production discovery was not used; canary uses a
-   local fixture because DGX/Studio health and authorization were not guaranteed.
-3. No paid provider call, login, or credential resolution was attempted.
-4. Live Geode handle resolution remains the host's launch-time responsibility.
-5. No production harness config write or promotion was performed.
+2. Real Bifrost model discovery was exercised with the existing authorized
+   Bifrost key; UMIE/Yggdrasil fixture discovery was also exercised. No DGX
+   Spark text model was available.
+3. **Paid-call disclosure:** one bounded 16-token `fpl/llm` probe fell back to
+   OpenRouter/Reka before the local alias limitation was understood; reported
+   cost was about `$0.00003068`. No further inference call was made. The local
+   catalog has no Responses-capable model, so Codex failed closed.
+4. No provider login or credential resolution was attempted.
+5. Live Geode handle resolution remains the host's launch-time responsibility.
+6. No production harness config write or promotion was performed.
 
 ## Reproduction
 

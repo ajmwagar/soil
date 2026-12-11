@@ -1,0 +1,1 @@
+{"ok":true,"schema":"fpl.codex-acp-bridge.health@1","desktop_id":"alpha","adapter_version":"unknown","codex_version":"unknown","pid":2398718,"sessions":0,"initialized":false,"projection":{"status":"denied","reason":"no compatible Codex model in the provider projection","digest":null,"revision":null,"provider":null,"model":null,"expires_at":null,"auto_restart":true}}

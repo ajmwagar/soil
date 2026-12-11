@@ -1,0 +1,30 @@
+{
+  "schema": "fpl.real-bifrost-catalog-canary@1",
+  "bifrost": {
+    "provider": "bifrost-real",
+    "health": {
+      "status": "up",
+      "checked_at": "2026-12-11T15:34:07.535Z",
+      "count": 1
+    },
+    "models_discovered": 1,
+    "catalog_revision": 2,
+    "projection_digest": "sha256:e84c783d08843cd32031d9a72eb06a7ef4f835e118e811ef4cca793eb4854deb"
+  },
+  "projection": {
+    "codex_models": [],
+    "codex_denied_reason": null,
+    "opencode_models": [
+      "fpl/llm"
+    ],
+    "pi_denied_reason": "no_compatible_host_mode",
+    "claude_denied_reason": "bifrost_protocol_unsupported"
+  },
+  "codex": {
+    "projection_status": "denied",
+    "projection_reason": "no compatible Codex model in the provider projection",
+    "model": null,
+    "expected": "fail closed: Bifrost advertises chat/decision local models but no Responses-capable model"
+  },
+  "secret_material": "absent; key passed only through env to discovery, never stored"
+}
