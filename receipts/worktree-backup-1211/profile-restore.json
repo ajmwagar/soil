@@ -1,0 +1,21 @@
+{
+  "schema": "fpl.worktree-restore/v1",
+  "target": "fpl-pi-native-profile",
+  "backup_id": "57d3de8eb1bb051667313b9cd416cfc4cedc20d2-1797033604010",
+  "destination": "/home/ajmwagar/work/mcp-3993-worktree-backup-1211/.canary/node-b/profile",
+  "node": "node-b",
+  "files_written": 0,
+  "files_removed": 0,
+  "refs": {
+    "refs/heads/claude-code-spore-1211": "fe8e54f6b72d7ab9c005a2690a53c0c90d768d22",
+    "refs/heads/feat/consent-entitlement-usage": "44431aa96d4be04d3c26010f9ff3a92e6a38773b",
+    "refs/heads/feat/epic-mcp-dbec2f0074b7f2ff": "da98cd00e760d96697e829f1d1cec7de15f4922a",
+    "refs/heads/feat/epic-mcp-ec200d692faf15ba": "45c1d400db6a8650fde0ec12c3cb0348ec36477c",
+    "refs/heads/feat/loki-connection-manager": "da98cd00e760d96697e829f1d1cec7de15f4922a",
+    "refs/heads/feat/loki-provider-catalog-1211": "a976f96a6aff9d1bd5bbc8cc5175eba61f4ad761",
+    "refs/heads/feat/pi-native-profile-1211": "57d3de8eb1bb051667313b9cd416cfc4cedc20d2",
+    "refs/heads/master": "fe8e54f6b72d7ab9c005a2690a53c0c90d768d22"
+  },
+  "staged": 0,
+  "bundle": true
+}

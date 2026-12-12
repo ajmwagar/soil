@@ -1,0 +1,16 @@
+$ fungos-vfs --root /home/ajmwagar/.local/share/fungos-vfs worktree list
+[]
+$ fungos-vfs --root /home/ajmwagar/fungos-handoff/vfs worktree list
+[
+  {
+    "name": "main",
+    "path": "/home/ajmwagar/fungos-handoff/repo",
+    "prefix": "projects/repo",
+    "base_commit": "86dd4a4f1b2ac0c74fe7d25f590fb0768989814c",
+    "base_tree": "6a3f886e8871e35adaec366c0dc59b1c0992c2e8",
+    "overrides": 3,
+    "journal": 0,
+    "created_at_ms": 1794397391791,
+    "updated_at_ms": 1794397675787
+  }
+]

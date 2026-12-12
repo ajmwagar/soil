@@ -1,0 +1,23 @@
+{
+  "alert": {
+    "backup_age_ms": 154908,
+    "branch": "feat/pi-native-profile-1211",
+    "dirty": {
+      "conflicts": 0,
+      "staged": 0,
+      "unstaged": 0,
+      "untracked": 0
+    },
+    "emitted_at_ms": 1797033758918,
+    "head": "57d3de8eb1bb051667313b9cd416cfc4cedc20d2",
+    "last_backup": "57d3de8eb1bb051667313b9cd416cfc4cedc20d2-1797033604010",
+    "node": "agora-one",
+    "reasons": [],
+    "schema": "fpl.worktree-alert/v1",
+    "stale": false,
+    "state": "current",
+    "target": "fpl-pi-native-profile",
+    "unreplicated": false
+  },
+  "unibus_request_id": null
+}

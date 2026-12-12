@@ -8142,6 +8142,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "soil-worktree-backup"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "blake3",
+ "clap",
+ "fungos-vfs",
+ "globset",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "soil",
+ "tempfile",
+ "unibus",
+ "unibus-sdk",
+]
+
+[[package]]
 name = "sorted-index-buffer"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

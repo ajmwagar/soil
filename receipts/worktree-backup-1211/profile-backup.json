@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "fpl-pi-native-profile",
+  "backup_id": "57d3de8eb1bb051667313b9cd416cfc4cedc20d2-1797033604010",
+  "manifest_path": "backups/fpl-pi-native-profile/latest.json",
+  "previous_backup": null,
+  "stats": {
+    "tracked_candidates": 0,
+    "stored_files": 0,
+    "reused_files": 0,
+    "excluded_files": 0,
+    "bytes_read": 0,
+    "bytes_written": 288921
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 0,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": true
+}

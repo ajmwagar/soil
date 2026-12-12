@@ -1,0 +1,1038 @@
+//! Recoverable dirty-worktree backups and state alerts.
+//!
+//! This is an orchestration layer over stores that already exist:
+//!
+//! * content and manifests live in a normal `fungos-vfs` root;
+//! * alert records live in the existing `soil:records` book;
+//! * notifications use the existing Unibus client when configured.
+//!
+//! It deliberately does not create a second VFS, Records store, or registry.
+//! A backup never discards or publishes working-tree changes. Git objects that
+//! only exist locally are carried as a bundle, so refs can be restored, not just
+//! files.
+
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::{Path, PathBuf},
+    process::Command,
+    sync::atomic::{AtomicU64, Ordering},
+    time::{SystemTime, UNIX_EPOCH},
+};
+
+use anyhow::{Context, Result, anyhow, bail};
+use fungos_vfs::{ContentId, Expect, FileEntry, NodeRole, Vfs};
+use globset::{Glob, GlobSet, GlobSetBuilder};
+use rusqlite::{Connection, OpenFlags};
+use serde::{Deserialize, Serialize};
+use soil::records_host::{RecordsBookHost, records};
+
+pub const BACKUP_SCHEMA: &str = "fpl.worktree-backup/v1";
+pub const MANIFEST_SCHEMA: &str = "fpl.worktree-manifest/v1";
+pub const ALERT_SCHEMA: &str = "fpl.worktree-alert/v1";
+pub const ALERT_COLLECTION: &str = "worktree-alerts";
+pub const ALERT_KIND: &str = "worktree.backup.alert.v1";
+
+/// Default path globs that are secrets, not source. A caller may add patterns,
+/// but the built-in list is always applied.
+pub const SECRET_GLOBS: &[&str] = &[
+    ".env",
+    ".env.*",
+    "**/.env",
+    "**/.env.*",
+    "*.pem",
+    "*.key",
+    "*.p12",
+    "*.pfx",
+    "id_rsa*",
+    "id_ed25519*",
+    "**/.ssh/**",
+    "**/.aws/**",
+    "**/.gnupg/**",
+    "**/.git-credentials",
+    "**/credentials",
+    "**/secrets/**",
+    "*.token",
+    "*.secret",
+    "*.kdbx",
+    "*.age",
+];
+
+/// One worktree to include in an inventory or backup.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Target {
+    pub name: String,
+    pub path: PathBuf,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub repo: Option<PathBuf>,
+}
+
+/// Git's view of one target, plus the state a UI needs.
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct WorktreeState {
+    pub name: String,
+    pub path: PathBuf,
+    pub repo: Option<PathBuf>,
+    pub branch: Option<String>,
+    pub head: Option<String>,
+    pub remote: Option<String>,
+    pub staged: usize,
+    pub unstaged: usize,
+    pub untracked: usize,
+    pub conflicts: usize,
+    pub refs: BTreeMap<String, String>,
+    pub gitmyc_refs: BTreeMap<String, String>,
+}
+
+/// A file recorded in a backup. `content_id` is absent only for a deletion.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FileRecord {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub content_id: Option<String>,
+    pub size: u64,
+    pub mode: u32,
+    /// The index column from `git status` (`M`, `A`, `D`, `?`, ...).
+    pub index_status: String,
+    /// The worktree column from `git status`.
+    pub worktree_status: String,
+    pub staged: bool,
+    pub untracked: bool,
+    pub deleted: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct Stats {
+    pub tracked_candidates: usize,
+    pub stored_files: usize,
+    pub reused_files: usize,
+    pub excluded_files: usize,
+    pub bytes_read: u64,
+    pub bytes_written: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Acl {
+    pub owner: String,
+    pub allow_nodes: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct GitBundle {
+    pub content_id: String,
+    pub size: u64,
+    pub refs: BTreeMap<String, String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Manifest {
+    pub schema: String,
+    pub backup_id: String,
+    pub created_at_ms: u64,
+    pub target: Target,
+    pub acl: Acl,
+    pub git: WorktreeState,
+    pub previous: Option<String>,
+    pub files: BTreeMap<String, FileRecord>,
+    pub excluded: Vec<ExcludedPath>,
+    pub bundle: Option<GitBundle>,
+    pub stats: Stats,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct ExcludedPath {
+    pub path: String,
+    pub reason: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct BackupReport {
+    pub schema: String,
+    pub target: String,
+    pub backup_id: String,
+    pub manifest_path: String,
+    pub previous_backup: Option<String>,
+    pub stats: Stats,
+    pub dirty: DirtyCounts,
+    pub excluded: usize,
+    pub bundle: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct DirtyCounts {
+    pub staged: usize,
+    pub unstaged: usize,
+    pub untracked: usize,
+    pub conflicts: usize,
+}
+
+impl DirtyCounts {
+    pub fn dirty(&self) -> bool {
+        self.staged + self.unstaged + self.untracked + self.conflicts > 0
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct RestoreReport {
+    pub schema: String,
+    pub target: String,
+    pub backup_id: String,
+    pub destination: PathBuf,
+    pub node: String,
+    pub files_written: usize,
+    pub files_removed: usize,
+    pub refs: BTreeMap<String, String>,
+    pub staged: usize,
+    pub bundle: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Alert {
+    pub schema: String,
+    pub target: String,
+    pub node: String,
+    pub state: String,
+    pub reasons: Vec<String>,
+    pub dirty: DirtyCounts,
+    pub head: Option<String>,
+    pub branch: Option<String>,
+    pub last_backup: Option<String>,
+    pub backup_age_ms: Option<u64>,
+    pub unreplicated: bool,
+    pub stale: bool,
+    pub emitted_at_ms: u64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct InventoryReport {
+    pub schema: String,
+    pub node: String,
+    pub worktrees: Vec<WorktreeState>,
+    pub backups: BTreeMap<String, BackupIndex>,
+    pub gitmyc_refs: BTreeMap<String, BTreeMap<String, String>>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct BackupIndex {
+    pub backups: usize,
+    pub latest_id: Option<String>,
+    pub latest_manifest: Option<String>,
+}
+
+static BUNDLE_SEQ: AtomicU64 = AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
+}
+
+fn git(path: &Path, args: &[&str]) -> Result<String> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(args)
+        .output()
+        .with_context(|| format!("run git {} in {}", args.join(" "), path.display()))?;
+    if !output.status.success() {
+        bail!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+}
+
+fn slug(value: &str) -> String {
+    let mut out = String::new();
+    for ch in value.chars() {
+        if ch.is_ascii_alphanumeric() || ch == '-' || ch == '_' {
+            out.push(ch);
+        } else {
+            out.push('-');
+        }
+    }
+    let out = out.trim_matches('-').to_string();
+    if out.is_empty() {
+        "worktree".to_string()
+    } else {
+        out
+    }
+}
+
+fn canonical(path: &Path) -> Result<PathBuf> {
+    fs::canonicalize(path).with_context(|| format!("canonicalize {}", path.display()))
+}
+
+fn canonical_allow_missing(path: &Path) -> Result<PathBuf> {
+    let mut suffix = Vec::new();
+    let mut cursor = path;
+    loop {
+        if cursor.exists() {
+            let mut base = canonical(cursor)?;
+            for part in suffix.iter().rev() {
+                base.push(part);
+            }
+            return Ok(base);
+        }
+        let Some(name) = cursor.file_name() else {
+            bail!("{} has no existing ancestor", path.display());
+        };
+        suffix.push(name.to_os_string());
+        cursor = cursor.parent().unwrap_or(Path::new("."));
+    }
+}
+
+fn under(path: &Path, roots: &[PathBuf]) -> bool {
+    roots.iter().any(|root| path.starts_with(root))
+}
+
+fn validate_relative(path: &str) -> Result<PathBuf> {
+    let path = Path::new(path);
+    if path.is_absolute()
+        || path
+            .components()
+            .any(|part| matches!(part, std::path::Component::ParentDir))
+        || path.as_os_str().is_empty()
+    {
+        bail!("unsafe relative path {path:?}");
+    }
+    Ok(path.to_path_buf())
+}
+
+fn secret_set(extra: &[String]) -> Result<GlobSet> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in SECRET_GLOBS {
+        builder.add(Glob::new(pattern).with_context(|| format!("bad secret glob {pattern}"))?);
+    }
+    for pattern in extra {
+        builder.add(Glob::new(pattern).with_context(|| format!("bad secret glob {pattern}"))?);
+    }
+    builder.build().context("build secret glob set")
+}
+
+fn secret_match(set: &GlobSet, rel: &str) -> bool {
+    set.is_match(rel)
+}
+
+fn status_entries(root: &Path) -> Result<Vec<(String, char, char)>> {
+    let listing = git(
+        root,
+        &[
+            "status",
+            "--porcelain=v1",
+            "-z",
+            "--untracked-files=all",
+            "--no-renames",
+        ],
+    )?;
+    let mut entries = Vec::new();
+    for entry in listing.split('\0') {
+        if entry.len() < 4 {
+            continue;
+        }
+        let mut chars = entry.chars();
+        let x = chars.next().unwrap_or(' ');
+        let y = chars.next().unwrap_or(' ');
+        let rest: String = entry.chars().skip(3).collect();
+        entries.push((rest, x, y));
+    }
+    Ok(entries)
+}
+
+fn refs(root: &Path) -> BTreeMap<String, String> {
+    let mut out = BTreeMap::new();
+    if let Ok(text) = git(root, &["show-ref", "--heads", "--tags"]) {
+        for line in text.lines() {
+            if let Some((sha, name)) = line.split_once(' ') {
+                out.insert(name.to_string(), sha.to_string());
+            }
+        }
+    }
+    out
+}
+
+fn remote(root: &Path) -> Option<String> {
+    git(root, &["config", "--get", "remote.origin.url"])
+        .ok()
+        .map(|value| value.trim().to_string())
+        .filter(|value| !value.is_empty())
+}
+
+fn worktree_state(target: &Target) -> Result<WorktreeState> {
+    let path = canonical(&target.path)?;
+    let top = PathBuf::from(git(&path, &["rev-parse", "--show-toplevel"])?.trim());
+    let branch = git(&top, &["rev-parse", "--abbrev-ref", "HEAD"])
+        .ok()
+        .map(|value| {
+            let value = value.trim().to_string();
+            if value == "HEAD" { None } else { Some(value) }.unwrap_or_default()
+        })
+        .filter(|value| !value.is_empty());
+    let head = git(&top, &["rev-parse", "HEAD"])
+        .ok()
+        .map(|value| value.trim().to_string());
+    let entries = status_entries(&top)?;
+    let mut counts = DirtyCounts::default();
+    for (_, x, y) in &entries {
+        if *x == '?' && *y == '?' {
+            counts.untracked += 1;
+            continue;
+        }
+        if *x == 'U' || *y == 'U' || (*x == 'A' && *y == 'A') || (*x == 'D' && *y == 'D') {
+            counts.conflicts += 1;
+            continue;
+        }
+        if *x != ' ' {
+            counts.staged += 1;
+        }
+        if *y != ' ' {
+            counts.unstaged += 1;
+        }
+    }
+    Ok(WorktreeState {
+        name: target.name.clone(),
+        path: top.clone(),
+        repo: target.repo.clone().or_else(|| Some(top.clone())),
+        branch,
+        head,
+        remote: remote(&top),
+        staged: counts.staged,
+        unstaged: counts.unstaged,
+        untracked: counts.untracked,
+        conflicts: counts.conflicts,
+        refs: refs(&top),
+        gitmyc_refs: BTreeMap::new(),
+    })
+}
+
+/// Enumerate every worktree of each path/repo. Duplicate paths are collapsed.
+pub fn inventory(
+    targets: &[Target],
+    vfs_root: &Path,
+    cas: Option<&Path>,
+    gitmyc_refs: Option<&Path>,
+    node: &str,
+) -> Result<InventoryReport> {
+    let mut seen = BTreeSet::new();
+    let mut worktrees = Vec::new();
+    let mut warnings = Vec::new();
+    for target in targets {
+        let root = canonical(&target.path)?;
+        let listing = git(&root, &["worktree", "list", "--porcelain"])?;
+        let mut current: Option<PathBuf> = None;
+        for line in listing.lines() {
+            if let Some(path) = line.strip_prefix("worktree ") {
+                if let Some(previous) = current.take() {
+                    if seen.insert(previous.clone()) {
+                        if !previous.is_dir() {
+                            warnings.push(format!(
+                                "worktree metadata points at missing path {}",
+                                previous.display()
+                            ));
+                            continue;
+                        }
+                        let name = if canonical(&previous).ok().as_ref() == Some(&root) {
+                            target.name.clone()
+                        } else {
+                            previous
+                                .file_name()
+                                .unwrap_or_default()
+                                .to_string_lossy()
+                                .into_owned()
+                        };
+                        let state = worktree_state(&Target {
+                            name,
+                            path: previous,
+                            repo: Some(root.clone()),
+                        })?;
+                        worktrees.push(state);
+                    }
+                }
+                current = Some(PathBuf::from(path));
+            }
+        }
+        if let Some(previous) = current {
+            if seen.insert(previous.clone()) {
+                if !previous.is_dir() {
+                    warnings.push(format!(
+                        "worktree metadata points at missing path {}",
+                        previous.display()
+                    ));
+                    continue;
+                }
+                let name = if canonical(&previous).ok().as_ref() == Some(&root) {
+                    target.name.clone()
+                } else {
+                    previous
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned()
+                };
+                let state = worktree_state(&Target {
+                    name,
+                    path: previous,
+                    repo: Some(root.clone()),
+                })?;
+                worktrees.push(state);
+            }
+        }
+    }
+    let vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let mut backups = BTreeMap::new();
+    for entry in vfs.list("backups")? {
+        let parts: Vec<&str> = entry.path.split('/').collect();
+        if parts.len() >= 3 {
+            let name = parts[1].to_string();
+            let index = backups.entry(name).or_insert_with(BackupIndex::default);
+            index.backups += 1;
+            if parts.last() == Some(&"manifest.json") {
+                index.latest_manifest = Some(entry.path.clone());
+            }
+        }
+    }
+    let mut gitmyc = BTreeMap::new();
+    if let Some(path) = gitmyc_refs {
+        if path.exists() {
+            let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+            let mut stmt = conn.prepare("SELECT repo,name,sha FROM refs ORDER BY repo,name")?;
+            let rows = stmt.query_map([], |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, String>(2)?,
+                ))
+            })?;
+            for row in rows {
+                let (repo, name, sha) = row?;
+                gitmyc
+                    .entry(repo)
+                    .or_insert_with(BTreeMap::new)
+                    .insert(name, sha);
+            }
+        }
+    }
+    Ok(InventoryReport {
+        schema: "fpl.worktree-inventory/v1".to_string(),
+        node: node.to_string(),
+        worktrees,
+        backups,
+        gitmyc_refs: gitmyc,
+        warnings,
+    })
+}
+
+fn latest_manifest(vfs: &mut Vfs, name: &str) -> Result<Option<Manifest>> {
+    let path = format!("backups/{}/latest.json", slug(name));
+    match vfs.get(&path) {
+        Ok(bytes) => Ok(Some(
+            serde_json::from_slice(&bytes).with_context(|| format!("decode {path}"))?,
+        )),
+        Err(fungos_vfs::VfsError::NotFound(_)) => Ok(None),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn put_manifest(vfs: &mut Vfs, manifest: &Manifest) -> Result<(String, u64)> {
+    let bytes = serde_json::to_vec_pretty(manifest)?;
+    let id = ContentId::from_bytes(&bytes).to_string();
+    let base = format!(
+        "backups/{}/{}",
+        slug(&manifest.target.name),
+        manifest.backup_id
+    );
+    let path = format!("{base}/manifest.json");
+    let existing = vfs.file(&path)?;
+    if existing
+        .as_ref()
+        .is_some_and(|entry| entry.content_id.to_string() == id)
+    {
+        let _ = vfs.put(
+            &format!("backups/{}/latest.json", slug(&manifest.target.name)),
+            &bytes,
+            "application/json",
+            Expect::Any,
+        )?;
+        return Ok((id, 0));
+    }
+    vfs.put(&path, &bytes, "application/json", Expect::Any)?;
+    vfs.put(
+        &format!("backups/{}/latest.json", slug(&manifest.target.name)),
+        &bytes,
+        "application/json",
+        Expect::Any,
+    )?;
+    Ok((id, bytes.len() as u64))
+}
+
+/// Back up one dirty worktree incrementally.
+pub fn backup(
+    target: &Target,
+    vfs_root: &Path,
+    cas: Option<&Path>,
+    authorized_roots: &[PathBuf],
+    allow_nodes: &[String],
+    owner: &str,
+    extra_excludes: &[String],
+    carry_bundle: bool,
+) -> Result<BackupReport> {
+    let root = canonical(&target.path)?;
+    if !under(&root, authorized_roots) {
+        bail!("{} is outside the authorized backup roots", root.display());
+    }
+    let state = worktree_state(target)?;
+    let mut vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let previous = latest_manifest(&mut vfs, &target.name)?;
+    let previous_files = previous
+        .as_ref()
+        .map(|manifest| manifest.files.clone())
+        .unwrap_or_default();
+    let secret = secret_set(extra_excludes)?;
+    let entries = status_entries(&root)?;
+    let mut files = BTreeMap::new();
+    let mut excluded = Vec::new();
+    let mut stats = Stats {
+        tracked_candidates: entries.len(),
+        ..Stats::default()
+    };
+    for (rel, x, y) in entries {
+        let _ = validate_relative(&rel)?;
+        if secret_match(&secret, &rel) {
+            excluded.push(ExcludedPath {
+                path: rel,
+                reason: "secret_or_acl_glob".to_string(),
+            });
+            stats.excluded_files += 1;
+            continue;
+        }
+        if rel.split('/').any(|part| part == ".git") {
+            excluded.push(ExcludedPath {
+                path: rel,
+                reason: "git_internal".to_string(),
+            });
+            stats.excluded_files += 1;
+            continue;
+        }
+        let absolute = root.join(&rel);
+        let meta = match fs::symlink_metadata(&absolute) {
+            Ok(meta) => meta,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                files.insert(
+                    rel,
+                    FileRecord {
+                        content_id: None,
+                        size: 0,
+                        mode: 0o644,
+                        index_status: x.to_string(),
+                        worktree_status: y.to_string(),
+                        staged: x != ' ' && x != '?',
+                        untracked: x == '?' && y == '?',
+                        deleted: true,
+                    },
+                );
+                continue;
+            }
+            Err(error) => {
+                return Err(error).with_context(|| format!("stat {}", absolute.display()));
+            }
+        };
+        if meta.file_type().is_symlink() || meta.is_dir() {
+            excluded.push(ExcludedPath {
+                path: rel,
+                reason: "not_regular_file".to_string(),
+            });
+            stats.excluded_files += 1;
+            continue;
+        }
+        let bytes = fs::read(&absolute).with_context(|| format!("read {}", absolute.display()))?;
+        stats.bytes_read += bytes.len() as u64;
+        let content_id = ContentId::from_bytes(&bytes).to_string();
+        let mode = if meta.permissions().mode() & 0o111 != 0 {
+            0o755
+        } else {
+            0o644
+        };
+        files.insert(
+            rel,
+            FileRecord {
+                content_id: Some(content_id),
+                size: bytes.len() as u64,
+                mode,
+                index_status: x.to_string(),
+                worktree_status: y.to_string(),
+                staged: x != ' ' && x != '?',
+                untracked: x == '?' && y == '?',
+                deleted: false,
+            },
+        );
+    }
+
+    // Store only new content. VFS itself deduplicates, but this count is the
+    // honest incremental measure and keeps a repeat run from writing versions.
+    for (rel, file) in &files {
+        let Some(content_id) = &file.content_id else {
+            continue;
+        };
+        if previous_files
+            .get(rel)
+            .and_then(|old| old.content_id.as_ref())
+            == Some(content_id)
+        {
+            stats.reused_files += 1;
+            continue;
+        }
+        let bytes = fs::read(root.join(rel))?;
+        let vpath = format!("backups/{}/files/{}", slug(&target.name), rel);
+        vfs.put(&vpath, &bytes, "application/octet-stream", Expect::Any)?;
+        stats.stored_files += 1;
+        stats.bytes_written += bytes.len() as u64;
+    }
+
+    let mut bundle = None;
+    if carry_bundle {
+        let seq = BUNDLE_SEQ.fetch_add(1, Ordering::Relaxed);
+        let tmp = std::env::temp_dir().join(format!(
+            "worktree-backup-{}-{}-{}.bundle",
+            std::process::id(),
+            now_ms(),
+            seq
+        ));
+        let result = Command::new("git")
+            .arg("-C")
+            .arg(&root)
+            .args(["bundle", "create"])
+            .arg(&tmp)
+            .arg("--all")
+            .output()
+            .with_context(|| format!("create bundle in {}", root.display()))?;
+        if result.status.success() {
+            let bytes = fs::read(&tmp).with_context(|| format!("read {}", tmp.display()))?;
+            let content_id = ContentId::from_bytes(&bytes).to_string();
+            let vpath = format!("backups/{}/repo.bundle", slug(&target.name));
+            let existing = vfs.file(&vpath)?;
+            let write = !existing
+                .as_ref()
+                .is_some_and(|entry| entry.content_id.to_string() == content_id);
+            if write {
+                vfs.put(&vpath, &bytes, "application/x-git-bundle", Expect::Any)?;
+                stats.bytes_written += bytes.len() as u64;
+            }
+            bundle = Some(GitBundle {
+                content_id,
+                size: bytes.len() as u64,
+                refs: state.refs.clone(),
+            });
+        } else {
+            let _ = fs::remove_file(&tmp);
+            bail!(
+                "git bundle failed: {}",
+                String::from_utf8_lossy(&result.stderr)
+            );
+        }
+    }
+
+    let backup_id = format!("{}-{}", state.head.as_deref().unwrap_or("noh"), now_ms());
+    let manifest = Manifest {
+        schema: MANIFEST_SCHEMA.to_string(),
+        backup_id: backup_id.clone(),
+        created_at_ms: now_ms(),
+        target: Target {
+            name: target.name.clone(),
+            path: root.clone(),
+            repo: state.repo.clone(),
+        },
+        acl: Acl {
+            owner: owner.to_string(),
+            allow_nodes: allow_nodes.to_vec(),
+        },
+        git: state.clone(),
+        previous: previous.as_ref().map(|manifest| manifest.backup_id.clone()),
+        files,
+        excluded: excluded.clone(),
+        bundle,
+        stats: stats.clone(),
+    };
+    let (_, manifest_bytes) = put_manifest(&mut vfs, &manifest)?;
+    stats.bytes_written += manifest_bytes;
+    Ok(BackupReport {
+        schema: BACKUP_SCHEMA.to_string(),
+        target: target.name.clone(),
+        backup_id,
+        manifest_path: format!("backups/{}/latest.json", slug(&target.name)),
+        previous_backup: manifest.previous.clone(),
+        stats,
+        dirty: DirtyCounts {
+            staged: state.staged,
+            unstaged: state.unstaged,
+            untracked: state.untracked,
+            conflicts: state.conflicts,
+        },
+        excluded: excluded.len(),
+        bundle: manifest.bundle.is_some(),
+    })
+}
+
+/// Restore a manifest into an empty or existing directory on an authorized node.
+pub fn restore(
+    target_name: &str,
+    backup_id: Option<&str>,
+    vfs_root: &Path,
+    cas: Option<&Path>,
+    destination: &Path,
+    authorized_roots: &[PathBuf],
+    node: &str,
+    apply_index: bool,
+) -> Result<RestoreReport> {
+    let dest = canonical_allow_missing(destination)?;
+    if !under(&dest, authorized_roots) {
+        bail!("{} is outside the authorized restore roots", dest.display());
+    }
+    let mut vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let manifest_path = match backup_id {
+        Some(id) => format!("backups/{}/{}/manifest.json", slug(target_name), id),
+        None => format!("backups/{}/latest.json", slug(target_name)),
+    };
+    let bytes = vfs
+        .get(&manifest_path)
+        .with_context(|| format!("read {manifest_path}"))?;
+    let manifest: Manifest = serde_json::from_slice(&bytes)?;
+    if !manifest.acl.allow_nodes.is_empty()
+        && !manifest
+            .acl
+            .allow_nodes
+            .iter()
+            .any(|allowed| allowed == node)
+    {
+        bail!(
+            "node {node} is not in the backup ACL for {}",
+            manifest.target.name
+        );
+    }
+    fs::create_dir_all(&dest)?;
+    let mut bundle_written = false;
+    if manifest.bundle.is_some() {
+        let bundle_path = dest.join(".worktree-backup-repo.bundle");
+        let bundle_bytes = vfs.get(&format!("backups/{}/repo.bundle", slug(target_name)))?;
+        fs::write(&bundle_path, &bundle_bytes)?;
+        if git(&dest, &["rev-parse", "--git-dir"]).is_err() {
+            git(&dest, &["init", "-q"])?;
+        }
+        let _ = git(
+            &dest,
+            &[
+                "fetch",
+                "--update-head-ok",
+                bundle_path.to_string_lossy().as_ref(),
+                "refs/heads/*:refs/heads/*",
+                "refs/tags/*:refs/tags/*",
+            ],
+        );
+        for (name, sha) in &manifest.git.refs {
+            let _ = git(&dest, &["update-ref", name, sha]);
+        }
+        let _ = fs::remove_file(&bundle_path);
+        bundle_written = true;
+    }
+    let mut written = 0usize;
+    let mut removed = 0usize;
+    let mut staged = 0usize;
+    for (rel, record) in &manifest.files {
+        let relative = validate_relative(rel)?;
+        let target = dest.join(&relative);
+        if record.deleted {
+            match fs::remove_file(&target) {
+                Ok(()) => removed += 1,
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => {
+                    return Err(error).with_context(|| format!("remove {}", target.display()));
+                }
+            }
+            continue;
+        }
+        let Some(_content_id) = &record.content_id else {
+            continue;
+        };
+        let bytes = vfs.get(&format!("backups/{}/files/{}", slug(target_name), rel))?;
+        if let Some(parent) = target.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&target, bytes)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&target, fs::Permissions::from_mode(record.mode))?;
+        }
+        written += 1;
+        if apply_index && record.staged && bundle_written {
+            let status = Command::new("git")
+                .arg("-C")
+                .arg(&dest)
+                .args(["add", "--"])
+                .arg(&relative)
+                .status()?;
+            if status.success() {
+                staged += 1;
+            }
+        }
+    }
+    Ok(RestoreReport {
+        schema: "fpl.worktree-restore/v1".to_string(),
+        target: target_name.to_string(),
+        backup_id: manifest.backup_id,
+        destination: dest,
+        node: node.to_string(),
+        files_written: written,
+        files_removed: removed,
+        refs: manifest.git.refs,
+        staged,
+        bundle: bundle_written,
+    })
+}
+
+/// Compute an alert from the current worktree and the latest backup.
+pub fn alert_for(
+    target: &Target,
+    vfs_root: &Path,
+    cas: Option<&Path>,
+    node: &str,
+    stale_after_ms: u64,
+) -> Result<Alert> {
+    let state = worktree_state(target)?;
+    let mut vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let latest = latest_manifest(&mut vfs, &target.name)?;
+    let dirty = DirtyCounts {
+        staged: state.staged,
+        unstaged: state.unstaged,
+        untracked: state.untracked,
+        conflicts: state.conflicts,
+    };
+    let mut reasons = Vec::new();
+    if dirty.dirty() {
+        reasons.push("dirty".to_string());
+    }
+    let (last_backup, age) = match latest.as_ref() {
+        Some(manifest) => (
+            Some(manifest.backup_id.clone()),
+            Some(now_ms().saturating_sub(manifest.created_at_ms)),
+        ),
+        None => (None, None),
+    };
+    let unreplicated = age.is_none_or(|age| age > stale_after_ms);
+    if unreplicated {
+        reasons.push("unreplicated".to_string());
+    }
+    let stale = latest.as_ref().is_some_and(|manifest| {
+        manifest.git.head != state.head
+            || manifest.git.branch != state.branch
+            || manifest.git.refs != state.refs
+    });
+    if stale {
+        reasons.push("stale".to_string());
+    }
+    Ok(Alert {
+        schema: ALERT_SCHEMA.to_string(),
+        target: target.name.clone(),
+        node: node.to_string(),
+        state: if reasons.is_empty() {
+            "current".to_string()
+        } else {
+            reasons.join(",")
+        },
+        reasons,
+        dirty,
+        head: state.head,
+        branch: state.branch,
+        last_backup,
+        backup_age_ms: age,
+        unreplicated,
+        stale,
+        emitted_at_ms: now_ms(),
+    })
+}
+
+/// Write an alert into the existing Records book and optionally publish it.
+pub fn emit_alert(
+    alert: &Alert,
+    records_root: &Path,
+    book: &str,
+    unibus_config: Option<&Path>,
+) -> Result<Option<String>> {
+    let mut host = RecordsBookHost::open(records_root, book, ALERT_COLLECTION)?;
+    let body = serde_json::to_vec(alert)?;
+    let entry = records::Entry {
+        key: records::Key {
+            collection: ALERT_COLLECTION.to_string(),
+            id: format!("worktree/{}", slug(&alert.target)),
+        },
+        schema: ALERT_SCHEMA.to_string(),
+        revision: 0,
+        updated_at_ms: 0,
+        origin: String::new(),
+        deleted: false,
+        body,
+    };
+    <RecordsBookHost as records::Host>::upsert(&mut host, entry)
+        .map_err(|error| anyhow!("write alert record: {error:?}"))?;
+    if let Some(config_path) = unibus_config {
+        let bytes =
+            fs::read(config_path).with_context(|| format!("read {}", config_path.display()))?;
+        let mut config: unibus::client::ClientConfig = serde_json::from_slice(&bytes)?;
+        config.resolve_token_file(config_path);
+        let session = unibus_sdk::Session::connect(config).context("connect unibus")?;
+        let id = session.publish(unibus_sdk::Publish {
+            destination: None,
+            kind: ALERT_KIND.to_string(),
+            body: serde_json::to_value(alert)?,
+        })?;
+        return Ok(Some(id));
+    }
+    Ok(None)
+}
+
+/// Read the inventory's latest backup state without modifying anything.
+pub fn backup_index(vfs_root: &Path, cas: Option<&Path>) -> Result<BTreeMap<String, BackupIndex>> {
+    let vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let mut out = BTreeMap::new();
+    for entry in vfs.list("backups")? {
+        let parts: Vec<&str> = entry.path.split('/').collect();
+        if parts.len() >= 2 {
+            let index = out
+                .entry(parts[1].to_string())
+                .or_insert_with(BackupIndex::default);
+            index.backups += 1;
+            if parts.last() == Some(&"manifest.json") {
+                index.latest_manifest = Some(entry.path.clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// Return the manifest for a backup without restoring it.
+pub fn read_manifest(
+    target: &str,
+    backup_id: Option<&str>,
+    vfs_root: &Path,
+    cas: Option<&Path>,
+) -> Result<Manifest> {
+    let mut vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    let path = match backup_id {
+        Some(id) => format!("backups/{}/{}/manifest.json", slug(target), id),
+        None => format!("backups/{}/latest.json", slug(target)),
+    };
+    Ok(serde_json::from_slice(&vfs.get(&path)?)?)
+}
+
+/// The VFS `FileEntry` is public for callers wiring a Canvas projection.
+pub fn backup_entries(vfs_root: &Path, cas: Option<&Path>, prefix: &str) -> Result<Vec<FileEntry>> {
+    let vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
+    Ok(vfs.list(prefix)?)
+}
+
+// `unix` is a target family, not a cfg feature; keep the import out of the
+// top-level surface so a non-unix build still compiles the rest.
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
