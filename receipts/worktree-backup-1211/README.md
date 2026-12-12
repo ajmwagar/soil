@@ -71,6 +71,9 @@ Properties:
   manifest `allow_nodes` gates restore;
 - secret exclusions: built-in globs for `.env`, keys, SSH/AWS/GnuPG, credentials,
   tokens, secrets, KDBX and age files, plus caller-supplied globs;
+- build/cache exclusions: `target`, `node_modules`, `.venv`, `dist`, `build`,
+  `.cache`, `.next`, `vendor`, Python bytecode; these are reported separately
+  from secret exclusions;
 - dirty alert: working tree has uncommitted content;
 - unreplicated alert: no backup or backup older than the threshold;
 - stale alert: HEAD/branch/refs differ from the last backup;

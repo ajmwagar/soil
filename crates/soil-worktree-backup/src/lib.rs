@@ -35,6 +35,35 @@ pub const ALERT_KIND: &str = "worktree.backup.alert.v1";
 
 /// Default path globs that are secrets, not source. A caller may add patterns,
 /// but the built-in list is always applied.
+pub const BUILD_GLOBS: &[&str] = &[
+    "target/",
+    "target/**",
+    "**/target/**",
+    "node_modules/",
+    "node_modules/**",
+    "**/node_modules/**",
+    ".venv/",
+    ".venv/**",
+    "**/.venv/**",
+    "dist/",
+    "dist/**",
+    "**/dist/**",
+    "build/",
+    "build/**",
+    "**/build/**",
+    ".cache/",
+    ".cache/**",
+    "**/.cache/**",
+    ".next/",
+    ".next/**",
+    "**/.next/**",
+    "vendor/",
+    "vendor/**",
+    "**/vendor/**",
+    "*.pyc",
+    "**/__pycache__/**",
+];
+
 pub const SECRET_GLOBS: &[&str] = &[
     ".env",
     ".env.*",
@@ -372,6 +401,14 @@ fn secret_set(extra: &[String]) -> Result<GlobSet> {
     builder.build().context("build secret glob set")
 }
 
+fn build_set() -> Result<GlobSet> {
+    let mut builder = GlobSetBuilder::new();
+    for pattern in BUILD_GLOBS {
+        builder.add(Glob::new(pattern).with_context(|| format!("bad build glob {pattern}"))?);
+    }
+    builder.build().context("build build/cache glob set")
+}
+
 fn secret_match(set: &GlobSet, rel: &str) -> bool {
     set.is_match(rel)
 }
@@ -650,6 +687,7 @@ pub fn backup(
         .map(|manifest| manifest.files.clone())
         .unwrap_or_default();
     let secret = secret_set(extra_excludes)?;
+    let build = build_set()?;
     let entries = status_entries(&root)?;
     let mut files = BTreeMap::new();
     let mut excluded = Vec::new();
@@ -663,6 +701,14 @@ pub fn backup(
             excluded.push(ExcludedPath {
                 path: rel,
                 reason: "secret_or_acl_glob".to_string(),
+            });
+            stats.excluded_files += 1;
+            continue;
+        }
+        if build.is_match(&rel) {
+            excluded.push(ExcludedPath {
+                path: rel,
+                reason: "build_or_cache_glob".to_string(),
             });
             stats.excluded_files += 1;
             continue;
