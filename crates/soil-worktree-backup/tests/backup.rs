@@ -148,6 +148,8 @@ fn dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets() {
     assert!(!dest.join(".env").exists());
     assert!(!dest.join("id_rsa").exists());
     assert!(restored.refs.contains_key("refs/heads/feat/alpha"));
+    assert!(restored.base_materialized, "recorded base must be checked out");
+    assert!(restored.checkout_error.is_none(), "clean restore must not report a checkout error");
     assert_eq!(
         git(&dest, &["rev-parse", "refs/heads/feat/alpha"]).trim(),
         manifest.git.refs["refs/heads/feat/alpha"]

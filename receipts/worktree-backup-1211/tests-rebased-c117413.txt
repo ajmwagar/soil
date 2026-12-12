@@ -1,0 +1,27 @@
+# Rebased qualification for PR #21 successor
+# base: c1174132e63de4004c3bc788b70c60a382b3fa5f
+# source head: d00ff72a345835b2d905c89fb68a8cd60e006bde
+# command: CMAKE_POLICY_VERSION_MINIMUM=3.5 cargo test -p soil-worktree-backup
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/soil_worktree_backup-18d9d075959ca5e1)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/backup.rs (target/debug/deps/backup-207ea62052e8ac5b)
+
+running 2 tests
+test dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets ... ok
+test incremental_backup_and_alerts_use_existing_stores ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+   Doc-tests soil_worktree_backup
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
