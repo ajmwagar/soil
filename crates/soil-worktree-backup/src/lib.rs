@@ -895,6 +895,13 @@ pub fn restore(
         for (name, sha) in &manifest.git.refs {
             let _ = git(&dest, &["update-ref", name, sha]);
         }
+        // The bundle carries refs and objects, not a working tree. Check out the
+        // recorded head so clean base files exist; the dirty overlay is written
+        // below and the index is restored afterwards.
+        if let Some(head) = &manifest.git.head {
+            git(&dest, &["checkout", "--quiet", "--force", head])
+                .with_context(|| format!("check out recorded head {head} in {}", dest.display()))?;
+        }
         let _ = fs::remove_file(&bundle_path);
         bundle_written = true;
     }
