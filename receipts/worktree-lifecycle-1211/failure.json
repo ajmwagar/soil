@@ -1,0 +1,57 @@
+{
+  "schema": "fpl.worktree-lifecycle-reconcile@1",
+  "now_ms": 1800000002000,
+  "policy": {
+    "lease_ms": 900000,
+    "wall_warn_ms": 86400000,
+    "wall_escalate_ms": 259200000,
+    "idle_warn_ms": 1800000,
+    "idle_escalate_ms": 7200000,
+    "progress_stale_ms": 2700000,
+    "dirty_warn_ms": 3600000,
+    "backup_stale_ms": 3600000,
+    "review_stale_ms": 86400000,
+    "bytes_warn": 5368709120,
+    "gb_hours_warn": 24
+  },
+  "decisions": [
+    {
+      "schema": "fpl.worktree-lifecycle-decision@1",
+      "key": "fpl\u0000path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo\u0000/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "desktop": "fpl",
+      "project": "path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "path": "/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "state": "reclaimed",
+      "lease_active": false,
+      "decision": "blocked",
+      "severity": "critical",
+      "reasons": [
+        "dirty-unbacked",
+        "backup-failure"
+      ],
+      "clocks": {
+        "wall_age_ms": 2000,
+        "active_ms": 0,
+        "idle_age_ms": 2000,
+        "progress_age_ms": null,
+        "dirty_age_ms": 2000,
+        "backup_age_ms": null,
+        "review_age_ms": null,
+        "lease_expires_in_ms": -1800000001999,
+        "storage_bytes": 0,
+        "gb_hours": 0
+      },
+      "backup": {
+        "verified": false,
+        "backup_id": null,
+        "manifest_path": null
+      },
+      "dirty": true,
+      "preserve": {
+        "staged": false,
+        "untracked": true,
+        "refs": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,2038 @@
+{
+  "schema": "fpl.dirty-burndown.classification@1",
+  "generated_at": "2026-12-12T07:25:14Z",
+  "dirty_count": 55,
+  "active_dirty": 2,
+  "review_candidates": 8,
+  "protected": 9,
+  "local_only": 18,
+  "generated_only": 5,
+  "checkouts": [
+    {
+      "project": "openbmb/voxcpm",
+      "branch": "main",
+      "path": "/home/ajmwagar/src/ai-voice/VoxCPM",
+      "counts": [
+        0,
+        7,
+        0
+      ],
+      "owner": "main",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "src/voxcpm/core.py",
+        "src/voxcpm/model/voxcpm2.py",
+        "src/voxcpm/modules/audiovae/audio_vae_v2.py",
+        "src/voxcpm/modules/locdit/unified_cfm.py",
+        "src/voxcpm/modules/minicpm4/model.py",
+        "src/voxcpm/training/accelerator.py",
+        "src/voxcpm/training/data.py"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "ajmwagar/theseus",
+      "branch": "mcp/native-soil-agents-roster",
+      "path": "/home/ajmwagar/src/singularity",
+      "counts": [
+        0,
+        3,
+        2
+      ],
+      "owner": "vfs-durability-v1:2656861",
+      "active": true,
+      "review": "active-owner",
+      "source": [
+        "harness/src/ui.soil",
+        "harness/themes/theseus-dark.soil",
+        "harness/ui/components.soil",
+        "harness/server.soil.bak-director-readiness-1207",
+        "harness/server.soil.director-health-1207T220055Z"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/soil",
+      "branch": "main",
+      "path": "/home/ajmwagar/soil",
+      "counts": [
+        0,
+        33,
+        0
+      ],
+      "owner": "main",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        ".gitmodules",
+        "Cargo.lock",
+        "Cargo.toml",
+        "crates/canvas-winit/src/main.rs",
+        "crates/mush/Cargo.toml",
+        "crates/soil-appdata-host/Cargo.toml",
+        "crates/soil-confluence/Cargo.toml",
+        "crates/soil-host/Cargo.toml",
+        "crates/soil-notify-host/Cargo.toml",
+        "crates/soil-runtime/Cargo.toml",
+        "crates/soil-search-host/Cargo.toml",
+        "crates/soil-search-host/src/graph.rs",
+        "crates/soil-search-host/src/lib.rs",
+        "crates/soil-shell/Cargo.toml",
+        "crates/soil-sync-host/Cargo.toml",
+        "crates/soil-wasi-host/Cargo.toml",
+        "crates/soil-webgpu/Cargo.toml",
+        "deploy/soil-edge.service",
+        "wit/terminal-spore.wit"
+      ],
+      "evidence": [
+        "crates/canvas-winit/README.md",
+        "crates/soil-webgpu/fixtures/wgpu-compute/Cargo.lock",
+        "crates/soil-webgpu/fixtures/wgpu-compute/Cargo.toml",
+        "crates/soil-webgpu/fixtures/wgpu-compute/README.md",
+        "crates/soil-webgpu/fixtures/wgpu-test/Cargo.lock",
+        "crates/soil-webgpu/fixtures/wgpu-test/Cargo.toml",
+        "crates/soil-webgpu/fixtures/wgpu-test/README.md",
+        "docs/feeds-spore.md",
+        "docs/gpu-spores.md",
+        "docs/graph.md",
+        "docs/mush-architecture.md",
+        "docs/soil-agents.md",
+        "docs/soil-webgpu.md",
+        "docs/spore-package.md",
+        "docs/spore-store.md"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "mycelium-linux/soil",
+      "branch": "canvas-layout-parity",
+      "path": "/home/ajmwagar/src/canvas-worker-20261208/soil-wt",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "canvas-p0:1016626,canvas-p0:1388540",
+      "active": true,
+      "review": "active-owner",
+      "source": [
+        "Cargo.lock"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/deadwax",
+      "branch": "main",
+      "path": "/home/ajmwagar/src/deadwax",
+      "counts": [
+        0,
+        2,
+        1
+      ],
+      "owner": "main",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "crates/deadwax-cli/src/serve.rs",
+        "crates/deadwax-core/src/stream.rs"
+      ],
+      "evidence": [
+        "artifacts/"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "ajmwagar/deadwax",
+      "branch": "holodeck-player-update",
+      "path": "/home/ajmwagar/src/deadwax-player-update",
+      "counts": [
+        0,
+        3,
+        0
+      ],
+      "owner": "holodeck-player-update",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "crates/deadwax-cli/src/serve.rs",
+        "crates/deadwax-core/src/mpd.rs"
+      ],
+      "evidence": [
+        "AGENTS.md"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/fpl/surf",
+      "branch": "master",
+      "path": "/home/ajmwagar/src/fpl/surf",
+      "counts": [
+        0,
+        13,
+        3
+      ],
+      "owner": "master",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "Cargo.lock",
+        "crates/surf-controller/Cargo.toml",
+        "crates/surf-controller/src/bin/calibration-probe.rs",
+        "crates/surf-controller/src/bin/surf-task.rs",
+        "crates/surf-controller/src/lib.rs",
+        "crates/surf-core/src/lib.rs",
+        "crates/surf-engine-servo/src/lib.rs",
+        "crates/surf-peek/src/lib.rs",
+        "crates/surf-worker/src/lib.rs",
+        "crates/surf-worker/src/main.rs",
+        "config/._wiki-race.lua",
+        "config/wiki-race.lua",
+        "crates/surf-controller/src/bin/._surf-task.rs"
+      ],
+      "evidence": [
+        "README.md",
+        "config/surf-worker.example.json",
+        "config/surf-worker.rootfs.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "pi/soil-process",
+      "path": "/home/ajmwagar/src/fungOS/soil",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "pi/soil-process",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "crates/soil-sdk-records/tests/",
+        "target-musl/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "feat/jupyter-loam-image-attach-1209",
+      "path": "/home/ajmwagar/src/soil-jupyter-kernel-1209",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "feat/jupyter-loam-image-attach-1209",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "site/repl/spaces/"
+      ],
+      "evidence": [],
+      "generated": [
+        "integrations/jupyter/__pycache__/"
+      ],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "feat/mu-gallery-canonical-1209",
+      "path": "/home/ajmwagar/src/soil-mu-gallery-canonical-1209",
+      "counts": [
+        0,
+        4,
+        8
+      ],
+      "owner": "feat/mu-gallery-canonical-1209",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "tools/tend/dispatch.soil",
+        "tools/tend/main.soil",
+        "tools/tend/manifest.soil",
+        "tools/tend/run.soil",
+        "data/",
+        "journals-runtime/",
+        "tend.context.soil",
+        "tools/tend/api.soil",
+        "tools/tend/context.soil",
+        "tools/tend/digest.soil",
+        "tools/tend/lock.soil"
+      ],
+      "evidence": [
+        "tend.lock.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": null,
+      "path": "/home/ajmwagar/work/bob-soil-d4593f743bc30fc134859e649ebdbba67b5a0949",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "ajmwagar/soil",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "build-support/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "feat/journals-first-class-1211",
+      "path": "/home/ajmwagar/work/journals-first-cut-1211",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "feat/journals-first-class-1211",
+      "active": false,
+      "review": "generated-only",
+      "source": [],
+      "evidence": [],
+      "generated": [
+        "integrations/jupyter/__pycache__/"
+      ],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": null,
+      "path": "/home/ajmwagar/work/journals-p0-kernel-recovery-1211",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "ajmwagar/soil",
+      "active": false,
+      "review": "generated-only",
+      "source": [],
+      "evidence": [],
+      "generated": [
+        "integrations/jupyter/__pycache__/",
+        "integrations/jupyter/tests/__pycache__/"
+      ],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "feat/mu-integrated-observatory-1211",
+      "path": "/home/ajmwagar/work/mu-integrated-observatory-1211",
+      "counts": [
+        0,
+        3,
+        4
+      ],
+      "owner": "feat/mu-integrated-observatory-1211",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "journals-runtime.tend.soil",
+        "tend.context.soil",
+        "packages/metrics/",
+        "packages/observatory/",
+        "tests/obs-context-test.soil",
+        "tests/obs-project-test.soil"
+      ],
+      "evidence": [
+        "tend.lock.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "jupyter-kernel",
+      "path": "/tmp/soil-jup",
+      "counts": [
+        0,
+        2,
+        1
+      ],
+      "owner": "jupyter-kernel",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "integrations/jupyter/soil_kernel.py",
+        "integrations/jupyter/launch.py"
+      ],
+      "evidence": [
+        "integrations/jupyter/kernel.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/mycelium",
+      "branch": "jupyter/ws-upgrade-canary-1209",
+      "path": "/home/ajmwagar/src/jupyterlab-deploy-1209/mycelium-ws",
+      "counts": [
+        0,
+        1,
+        1
+      ],
+      "owner": "jupyter/ws-upgrade-canary-1209",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "crates/mycelium-cli/src/iroh_tun.rs",
+        "127.0.0.1:18888"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/mycelium",
+      "branch": "feat/jupyterlab-image-picker-1209",
+      "path": "/home/ajmwagar/src/jupyterlab-deploy-1209/recipe-published-4a8a935",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "feat/jupyterlab-image-picker-1209",
+      "active": false,
+      "review": "generated-only",
+      "source": [],
+      "evidence": [],
+      "generated": [
+        "packaging/managed/jupyterlab/__pycache__/"
+      ],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "mycelium-linux/mycelium",
+      "branch": "agent/zdtu-rc-packaging",
+      "path": "/home/ajmwagar/src/mycelium-release-gate",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "agent/zdtu-rc-packaging",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "scripts/lib/"
+      ],
+      "evidence": [
+        "rnpx-matrix-v2.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": "pi/vfs-quic-metadata-only",
+      "path": "/home/ajmwagar/src/fungos-vfs-arch",
+      "counts": [
+        0,
+        1,
+        1
+      ],
+      "owner": "pi/vfs-quic-metadata-only",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "crates/fungos-vfs-fuse/src/main.rs",
+        "examples/cache_readback.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": "perf/fuse-stable-mtime",
+      "path": "/home/ajmwagar/src/fungos-vfs-pr24-perf",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "perf/fuse-stable-mtime",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "scripts/fuse-perf-bench.sh"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": "pi/h3hm-binary-get",
+      "path": "/home/ajmwagar/work/fungos-vfs-musl",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "pi/h3hm-binary-get",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "target-musl/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": null,
+      "path": "/home/ajmwagar/work/fungos-vfs-musl-merged",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "mycelium-linux/fungos-vfs",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "target-musl/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": null,
+      "path": "/home/ajmwagar/work/fungos-vfs-musl-meta",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "mycelium-linux/fungos-vfs",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "target-musl/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/fungos-vfs",
+      "branch": null,
+      "path": "/home/ajmwagar/work/reactive-devex-vfs-20261208",
+      "counts": [
+        0,
+        2,
+        0
+      ],
+      "owner": "mycelium-linux/fungos-vfs",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "src/main.rs",
+        "src/vfs.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/holodeck",
+      "branch": "main",
+      "path": "/home/ajmwagar/src/holodeck",
+      "counts": [
+        0,
+        3,
+        7
+      ],
+      "owner": "main",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "Cargo.lock",
+        "src/bin/bake-drums.rs",
+        "src/main.rs",
+        "app/assets/audio/drum-crash.wav",
+        "app/assets/audio/drum-ride.wav",
+        "app/assets/audio/drum-tom-high.wav",
+        "app/assets/audio/drum-tom-low.wav",
+        "app/assets/audio/drum-tom-mid.wav",
+        "app/decks-snapshot.lua",
+        "src/decks.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/holodeck-avatar-20261009",
+      "branch": null,
+      "path": "/home/ajmwagar/src/holodeck-avatar-20261009",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "path:/home/ajmwagar/src/holodeck-avatar-20261009",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "server/src/lib.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/jupyterlab-deploy-1209",
+      "branch": "master",
+      "path": "/home/ajmwagar/src/jupyterlab-deploy-1209",
+      "counts": [
+        0,
+        3,
+        170
+      ],
+      "owner": "master",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "artifacts-image-picker-1209.png",
+        "artifacts-soil-chart-table-1209.png",
+        "artifacts-soil-example-docs-1209.png",
+        "artifacts-soil-example-preview-1209.png",
+        "artifacts-soil-gpu-metrics-1209.png",
+        "artifacts-soil-gpu-playground-1209.png",
+        "artifacts-soil-highlight-1209.png",
+        "artifacts-soil-highlight-clean-1209.png",
+        "artifacts-soil-playground-canonical-bottom.png",
+        "artifacts-soil-playground-canonical-top.png",
+        "artifacts-soil-rich-chart-1209.png",
+        "artifacts-soil-rich-demo-1209.png",
+        "artifacts-soil-rich-playground-1209.png",
+        "artifacts-soil-rich-playground-bottom-1209.png",
+        "artifacts-visual-acceptance-agora-reopen.png",
+        "artifacts-visual-acceptance-agora.png",
+        "canonical-kernel/",
+        "create_soil_playground.py",
+        "create_visual_notebook.py",
+        "jupyter-ai-optional-evaluation-1209.tar.gz",
+        "jupyter-desktop-catalog-fragment.toml",
+        "jupyter-example-library-1.0.0.tar.gz",
+        "jupyter-mcp-provider-1209.tar.gz",
+        "jupyter-provider-test/providers/",
+        "jupyter-provider-test/run-mcp-callable-test.mjs",
+        "jupyter-provider-test/run-mcp-consumer-test.mjs",
+        "jupyter-provider-test/run-provider-test.mjs",
+        "jupyterlab-browser-capture.py",
+        "jupyterlab-final-vfs.tar.gz",
+        "jupyterlab-highlight-capture-gdk.py",
+        "jupyterlab-highlight-capture.py",
+        "jupyterlab-playground-capture.py",
+        "kernels/",
+        "logs/",
+        "mycelium-recipe/",
+        "mycelium-ws/",
+        "recipe-published-4a8a935/",
+        "spores-inspect/",
+        "studio_ws_probe.py",
+        "verify_cookie_origin_xsrf.py",
+        "verify_preview_soil.py",
+        "verify_route_kernel_cells.py",
+        "verify_route_ws.py",
+        "verify_soil_kernel.py"
+      ],
+      "evidence": [
+        "CANARY-RECEIPT.md",
+        "DESKTOP-JUPYTER-INSTANCES-RECEIPT.md",
+        "FPL-SHARED-JOURNALS-RECEIPT.md",
+        "IMAGE-PICKER-RECEIPT.md",
+        "IMAGE-PICKER-REVIEW-FIX.md",
+        "JOURNALS-CALLABLE-RECEIPT.md",
+        "JOURNALS-CONTRACT-RECEIPT.md",
+        "JOURNALS-EXAMPLE-LIBRARY-RECEIPT.md",
+        "JOURNALS-INGRESS-PUBLISH-RECEIPT.md",
+        "JOURNALS-INSTALLED-SPORE-RECEIPT.md",
+        "JUPYTER-AI-OPTIONAL-EVALUATION.md",
+        "JUPYTER-AI-OPTIONAL-REVIEW.json",
+        "JUPYTER-AI-OPTIONAL-REVIEW.md",
+        "JUPYTER-DESKTOP-COORDINATION.md",
+        "JUPYTER-EXAMPLE-LIBRARY-REVIEW.json",
+        "JUPYTER-EXAMPLE-LIBRARY-REVIEW.md",
+        "JUPYTER-KERNEL-COORDINATION-APPROVAL.md",
+        "JUPYTER-MCP-PROVIDER-KERNEL-INSTALLER-REVIEW.json",
+        "JUPYTER-MCP-PROVIDER-KERNEL-INSTALLER-REVIEW.md",
+        "JUPYTER-MCP-PROVIDER-RECEIPT.md",
+        "JUPYTER-MCP-PROVIDER-REVIEW.md",
+        "JUPYTER-MCP-PROVIDER-REVIEW.sha256",
+        "JUPYTER-SPORE-CLEAN-RECEIPT.md",
+        "JUPYTER-SSO-ACL-AUDIT.md",
+        "JUPYTER-USER-ONBOARD-RECEIPT.md",
+        "JUPYTERLAB-FINAL.patch",
+        "JUPYTERLAB-FINAL.patch.sha256",
+        "JUPYTERLAB-HIGHLIGHT.patch",
+        "JUPYTERLAB-IMAGE-PICKER.patch",
+        "L7-CANARY-ENABLEMENT-REQUEST.md",
+        "PUBLIC-INGRESS-RECEIPT.md",
+        "PUBLIC-INGRESS-REQUEST.md",
+        "README.md",
+        "RECEIPT.md",
+        "RECIPE-RECEIPT.md",
+        "RESUME-RECEIPT.md",
+        "RICH-PLAYGROUND-RECEIPT.md",
+        "RICH-RESULTS-RECEIPT.md",
+        "SOIL-GPU-PLAYGROUND-RECEIPT.md",
+        "SOIL-HIGHLIGHT-RECEIPT.md",
+        "SOIL-PLAYGROUND-RECEIPT.md",
+        "STUDIO-NATIVE-L3-BLOCKER.md",
+        "STUDIO-P0-RECEIPT.md",
+        "TIMEOUT-REPAIR-RECEIPT.md",
+        "VFS-FINAL-LS.json",
+        "VFS-FINAL-PATH.txt",
+        "VISUAL-ACCEPTANCE-RECEIPT.md",
+        "WS-CUTOVER-RECONCILE.md",
+        "canary-receipt.json",
+        "catalog-owner-ack.json",
+        "catalog-owner-correction-ack.json",
+        "catalog-owner-final-ack.json",
+        "catalog-owner-fragment-ack.json",
+        "catalog-owner-hashlock-ack.json",
+        "catalog-owner-highlight-ack.json",
+        "catalog-owner-image-picker-fix-review.json",
+        "catalog-owner-image-picker-review.json",
+        "catalog-owner-publication-review.json",
+        "catalog-owner-review-ack.json",
+        "desktop-jupyter-instances.json",
+        "forge-receipt.json",
+        "fpl-shared-journals-receipt.json",
+        "frontdoor-ws-commit-2d05ec3.patch",
+        "frontdoor-ws.patch",
+        "image-picker-receipt.json",
+        "image-picker-review-fix.json",
+        "journals-contract-receipt.json",
+        "journals-example-library-receipt.json",
+        "journals-ingress-publish-receipt.json",
+        "jupyter-ai-3.2.0.requirements.txt",
+        "jupyter-ai-lite-0.22.0.requirements.txt",
+        "jupyter-ai-optional-evaluation.json",
+        "jupyter-kernel-policy.json",
+        "jupyter-mcp-provider-receipt.json",
+        "jupyter-provider-review-dispatches.json",
+        "jupyter-spore-clean-receipt.json",
+        "jupyter-sso-acl-audit.json",
+        "jupyter-user-onboard-receipt.json",
+        "jupyterlab-final-vfs.tar.gz.sha256",
+        "jupyterlab-final.bundle",
+        "jupyterlab-final.bundle.sha256",
+        "jupyterlab-highlight-revert.bundle",
+        "jupyterlab-highlight-revert.bundle.sha256",
+        "jupyterlab-highlight.bundle",
+        "jupyterlab-image-picker.bundle",
+        "jupyterlab-managed-recipe-1209.bundle",
+        "jupyterlab-managed-recipe-1209.patch",
+        "jupyterlab-merge.bundle",
+        "jupyterlab-merge.bundle.sha256",
+        "l7-canary-enablement-request.json",
+        "public-ingress-receipt.json",
+        "public-ingress-request.json",
+        "receipt.json",
+        "recipe-receipt.json",
+        "resume-receipt.json",
+        "rich-playground-receipt.json",
+        "rich-results-receipt.json",
+        "soil-gpu-playground-receipt.json",
+        "soil-highlight-receipt.json",
+        "soil-playground-receipt.json",
+        "studio-native-l3-blocker.json",
+        "studio-p0-receipt.json",
+        "timeout-repair-receipt.json",
+        "visual-acceptance-receipt.json",
+        "ws-cutover-reconcile.json"
+      ],
+      "generated": [
+        "journals-contract/__pycache__/git_vfs_sync.cpython-314.pyc",
+        "journals-contract/__pycache__/journals_install.cpython-314.pyc",
+        "journals-contract/__pycache__/jupyter-mcp-journals-ipc.cpython-314.pyc",
+        "HASH-GATE-EMPTY-VENV.log",
+        "HASH-GATE-FINAL.log",
+        "HASH-GATE-REVIEW.log",
+        "PUSH-CORRECTION.log",
+        "PUSH-FINAL.log",
+        "PUSH-HIGHLIGHT.log",
+        "PUSH-IMAGE-PICKER-FIX.log",
+        "PUSH-IMAGE-PICKER-FIX2.log",
+        "PUSH-IMAGE-PICKER.log",
+        "PUSH-MERGE.log",
+        "PUSH-RECEIPT.log",
+        "PUSH-RETRY.log",
+        "REMOTE-VERIFY-CORRECTION.log",
+        "REMOTE-VERIFY-FINAL.log",
+        "REMOTE-VERIFY-HIGHLIGHT.log",
+        "REMOTE-VERIFY-IMAGE-PICKER-FIX.log",
+        "REMOTE-VERIFY-IMAGE-PICKER-FIX2.log",
+        "REMOTE-VERIFY-IMAGE-PICKER.log",
+        "REMOTE-VERIFY-MERGE.log",
+        "REMOTE-VERIFY.log",
+        "VFS-FINAL.log"
+      ],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "infinitimeorg/infinisim",
+      "branch": "main",
+      "path": "/home/ajmwagar/src/pinetime/InfiniSim",
+      "counts": [
+        0,
+        2,
+        1
+      ],
+      "owner": "main",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        "InfiniTime",
+        "main.cpp",
+        "spiNorFlash.raw"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "infinitimeorg/infinitime",
+      "branch": null,
+      "path": "/home/ajmwagar/src/pinetime/InfiniSim/.git/modules/InfiniTime",
+      "counts": [
+        14,
+        4,
+        4
+      ],
+      "owner": "infinitimeorg/infinitime",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "src/components/settings/Settings.h",
+        "src/displayapp/DisplayApp.cpp",
+        "src/displayapp/UserApps.h",
+        "src/displayapp/apps/Apps.h.in",
+        "src/displayapp/screens/WatchFaceJarvis.cpp",
+        "src/displayapp/screens/WatchFaceJarvis.h",
+        "src/displayapp/screens/WatchFaceMeridian.cpp",
+        "src/displayapp/screens/WatchFaceMeridian.h",
+        "src/displayapp/screens/WatchFaceSector.cpp",
+        "src/displayapp/screens/WatchFaceSector.h",
+        "src/displayapp/screens/WatchFaceSplit.cpp",
+        "src/displayapp/screens/WatchFaceSplit.h",
+        "src/displayapp/screens/WatchFaceGlance.cpp",
+        "src/displayapp/screens/WatchFaceGlance.h",
+        "src/displayapp/screens/WatchFaceSignal.cpp",
+        "src/displayapp/screens/WatchFaceSignal.h"
+      ],
+      "evidence": [
+        "src/CMakeLists.txt",
+        "src/displayapp/apps/CMakeLists.txt"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/records",
+      "branch": "pi/sync-materialization-ack",
+      "path": "/home/ajmwagar/src/records-sync-review",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "pi/sync-materialization-ack",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "Cargo.lock"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil",
+      "branch": "master",
+      "path": "/home/ajmwagar/src/soil-jupyter-source.git",
+      "counts": [
+        363,
+        0,
+        0
+      ],
+      "owner": "master",
+      "active": false,
+      "review": "protected-branch",
+      "source": [
+        ".github/workflows/no-rust.yml",
+        ".github/workflows/pages.yml",
+        ".github/workflows/smoke.yml",
+        ".gitignore",
+        "LICENSE-APACHE",
+        "LICENSE-MIT",
+        "boot/boot.soil",
+        "bootstrap/soil-rust.commit",
+        "compiler/component-main.soil",
+        "compiler/core.soil",
+        "compiler/main.soil",
+        "compiler/runtime.soil",
+        "compiler/wit-main.soil",
+        "core/cli.soil",
+        "core/date.soil",
+        "core/doc.soil",
+        "core/highlight.soil",
+        "core/image.soil",
+        "core/json.soil",
+        "core/prelude.soil",
+        "core/repl-session.soil",
+        "core/repl.soil",
+        "core/ui.soil",
+        "core/url.soil",
+        "examples/core/data.soil",
+        "examples/core/ui_components.soil",
+        "examples/home/dashboard.soil",
+        "examples/home/home.soil",
+        "examples/home/ui.soil",
+        "examples/hue/hue.soil",
+        "examples/hue/hue_cli.soil",
+        "examples/legacy/frigate_automation.soil",
+        "examples/legacy/instinct.soil",
+        "examples/legacy/numeric.soil",
+        "examples/legacy/records.soil",
+        "examples/legacy/seed_instinct.soil",
+        "examples/legacy/wit_call.soil",
+        "examples/lisp/fibonacci.soil",
+        "examples/lisp/hanoi.soil",
+        "examples/lisp/life.soil",
+        "examples/lisp/sieve.soil",
+        "examples/live-image/app.soil",
+        "examples/live-image/page.soil",
+        "examples/marbles/mb.soil",
+        "examples/marbles/page.soil",
+        "examples/marbles/ui.soil",
+        "examples/playback/playback.soil",
+        "examples/playback/playback_cli.soil",
+        "examples/std/events.soil",
+        "examples/std/unibus_events.soil",
+        "examples/ui/calculator.soil",
+        "examples/ui/counter.soil",
+        "examples/ui/form.soil",
+        "examples/ui/prelude.soil",
+        "examples/ui/tabs.soil",
+        "examples/ui/tictactoe.soil",
+        "examples/ui/todo.soil",
+        "examples/vitals/page.soil",
+        "examples/vitals/ui.soil",
+        "examples/vitals/vitals.soil",
+        "scripts/bytes-to-wasm.py",
+        "scripts/check-core-imports.sh",
+        "scripts/check-no-rust.sh",
+        "scripts/componentize-soil.sh",
+        "scripts/componentize.sh",
+        "scripts/install.sh",
+        "scripts/run-core-tests.sh",
+        "scripts/run-emitted.js",
+        "scripts/selfhost-stage3-receipt.sh",
+        "scripts/selfhost-stage4-receipt.sh",
+        "scripts/soil-run.sh",
+        "scripts/spore-pack.sh",
+        "scripts/test-call-arity.sh",
+        "scripts/test-compile-condition.sh",
+        "scripts/test-compiled-allocation.sh",
+        "scripts/test-compiled-tco.sh",
+        "scripts/test-component-abi.sh",
+        "scripts/test-component-clock.sh",
+        "scripts/test-component-compose.sh",
+        "scripts/test-component-env.sh",
+        "scripts/test-component-export-records.sh",
+        "scripts/test-component-list.sh",
+        "scripts/test-component-live.sh",
+        "scripts/test-component-probe.sh",
+        "scripts/test-component-record-query.sh",
+        "scripts/test-component-record.sh",
+        "scripts/test-component-resource.sh",
+        "scripts/test-component-string-literal.sh",
+        "scripts/test-component-string.sh",
+        "scripts/test-devex.sh",
+        "scripts/test-frame-sequence-kitty.sh",
+        "scripts/test-lsp-neovim.sh",
+        "scripts/test-lsp-workspace.sh",
+        "scripts/test-lsp.sh",
+        "scripts/test-media-vfs-remote.sh",
+        "scripts/test-media.sh",
+        "scripts/test-operator-lowering.sh",
+        "scripts/test-package.sh",
+        "scripts/test-presentation-kitty.sh",
+        "scripts/test-presentation-neovim.sh",
+        "scripts/test-presentation.sh",
+        "scripts/test-quoted-symbol.sh",
+        "scripts/test-selfhost-objects.sh",
+        "scripts/test-stage3-execute.sh",
+        "scripts/test-tend-build.sh",
+        "scripts/test-tend-library.sh",
+        "scripts/test-wit-discovery.sh",
+        "scripts/test-wit-export-records.sh",
+        "scripts/test-wit-export.sh",
+        "scripts/toolchain.sh",
+        "scripts/wit-discovery.py",
+        "site/book-copy.soil",
+        "site/build.sh",
+        "site/build.soil",
+        "site/check-links.mjs",
+        "site/copy.soil",
+        "site/demos.soil",
+        "site/dev.mjs",
+        "site/dev.sh",
+        "site/doc-examples.soil",
+        "site/docs-copy.soil",
+        "site/docs.js",
+        "site/docs.sh",
+        "site/docs.soil",
+        "site/enhance.py",
+        "site/example.js",
+        "site/favicon.svg",
+        "site/gen-examples.py",
+        "site/getting-started.soil",
+        "site/lisp-101.soil",
+        "site/loam.svg",
+        "site/og.png",
+        "site/og.svg",
+        "site/pages/calculator.soil",
+        "site/pages/counter.soil",
+        "site/pages/form.soil",
+        "site/pages/tabs.soil",
+        "site/pages/tictactoe.soil",
+        "site/pages/todo.soil",
+        "site/repl-life.js",
+        "site/repl-worker.js",
+        "site/repl.js",
+        "site/repl/soil_repl_wasm.js",
+        "site/repl/soil_repl_wasm_bg.wasm",
+        "site/serve.sh",
+        "site/site.js",
+        "site/soil-lang.soil",
+        "site/strata.svg",
+        "spores/marbles/module.wasm",
+        "spores/marbles/source/mb.soil",
+        "spores/marbles/source/ui.soil",
+        "spores/marbles/spore.lock",
+        "spores/marbles/spore.soil",
+        "spores/marbles/wit/marbles.wit",
+        "std/bindings/fungos-actions.soil",
+        "std/bindings/soil-ble.soil",
+        "std/bindings/soil-http.generated.soil",
+        "std/bindings/soil-http.soil",
+        "std/bindings/soil-index.generated.soil",
+        "std/bindings/soil-principal.soil",
+        "std/bindings/soil-records.soil",
+        "std/bindings/soil-unibus.soil",
+        "std/bindings/soil-vfs.generated.soil",
+        "std/bindings/soil-vfs.soil",
+        "std/bindings/wasi-cli.generated.soil",
+        "std/bindings/wasi-cli.soil",
+        "std/bindings/wasi-clocks.generated.soil",
+        "std/bindings/wasi-io.generated.soil",
+        "std/inference/ooda-provider.soil",
+        "std/inference/ooda-stream.soil",
+        "std/inference/ooda.soil",
+        "std/loam/edit-lsp.soil",
+        "std/loam/edit.soil",
+        "std/soil/diagnostics.soil",
+        "std/soil/events.soil",
+        "std/soil/index.soil",
+        "std/soil/records.soil",
+        "std/soil/vfs.soil",
+        "std/wasi/fs.soil",
+        "std/wasi/perf.soil",
+        "std/wasi/stdio.soil",
+        "std/wasi/time.soil",
+        "tend.soil",
+        "tests/call-arity-bad.soil",
+        "tests/call-arity-cond-bad.soil",
+        "tests/call-arity-good.soil",
+        "tests/compiled-allocation.soil",
+        "tests/compiled-tco.soil",
+        "tests/component-cli.soil",
+        "tests/component-clock.soil",
+        "tests/component-compose-consumer.soil",
+        "tests/component-compose-provider.soil",
+        "tests/component-env.soil",
+        "tests/component-export-records.soil",
+        "tests/component-list.soil",
+        "tests/component-live-consumer.soil",
+        "tests/component-live-provider.soil",
+        "tests/component-option.soil",
+        "tests/component-probe.soil",
+        "tests/component-record.soil",
+        "tests/component-records-query.soil",
+        "tests/component-resource.soil",
+        "tests/component-result.soil",
+        "tests/component-string-literal.soil",
+        "tests/component-string.soil",
+        "tests/component-variant.soil",
+        "tests/composition/consumer/spore.toml",
+        "tests/composition/provider/spore.toml",
+        "tests/devex.soil",
+        "tests/diagnostics.soil",
+        "tests/edit-lsp.soil",
+        "tests/edit.soil",
+        "tests/image.soil",
+        "tests/inference/ooda.soil",
+        "tests/inference/provider.soil",
+        "tests/inference/stream.soil",
+        "tests/loam/boot.soil",
+        "tests/loam/cli.soil",
+        "tests/loam/date.soil",
+        "tests/loam/defconst.soil",
+        "tests/loam/doc.soil",
+        "tests/loam/events.soil",
+        "tests/loam/frigate.soil",
+        "tests/loam/home.soil",
+        "tests/loam/hue.soil",
+        "tests/loam/hue_http.soil",
+        "tests/loam/json.soil",
+        "tests/loam/macros.soil",
+        "tests/loam/perf.soil",
+        "tests/loam/playback.soil",
+        "tests/loam/playback_http.soil",
+        "tests/loam/prelude.soil",
+        "tests/loam/tco.soil",
+        "tests/loam/ui.soil",
+        "tests/loam/url.soil",
+        "tests/loam/wit_call.soil",
+        "tests/lsp-workspace.soil",
+        "tests/lsp.soil",
+        "tests/main.soil",
+        "tests/operators.soil",
+        "tests/package-resolution.soil",
+        "tests/package.soil",
+        "tests/presentation.soil",
+        "tests/quoted-symbol.soil",
+        "tests/repl-session.soil",
+        "tests/repl.soil",
+        "tests/runtime-smoke.soil",
+        "tests/safe-eval.soil",
+        "tests/selfhost-main.soil",
+        "tests/selfhost-objects.soil",
+        "tests/selfhost.soil",
+        "tests/stage3-driver.soil",
+        "tests/tend.soil",
+        "tests/url.soil",
+        "tests/vitals.soil",
+        "tests/wit-export-records.soil",
+        "tests/wit-export.soil",
+        "tests/wit/component-probe.wit",
+        "tests/wit/composition/consumer/deps/facade/facade.wit",
+        "tests/wit/composition/consumer/deps/wasi-cli-0.2.0/cli.wit",
+        "tests/wit/composition/consumer/world.wit",
+        "tests/wit/composition/provider/deps/records/records.wit",
+        "tests/wit/composition/provider/world.wit",
+        "tests/wit/list-probe.wit",
+        "tests/wit/live/consumer/deps/facade/facade.wit",
+        "tests/wit/live/consumer/world.wit",
+        "tests/wit/live/provider/deps/loam-image/handler.wit",
+        "tests/wit/live/provider/deps/records/records.wit",
+        "tests/wit/live/provider/world.wit",
+        "tests/wit/option-probe.wit",
+        "tests/wit/record-probe.wit",
+        "tests/wit/records-query.wit",
+        "tests/wit/result-probe.wit",
+        "tests/wit/string-literal.wit",
+        "tests/wit/string-probe.wit",
+        "tests/wit/variant-probe.wit",
+        "tests/wit/wasi-clocks/clocks.wit",
+        "tests/wit/wasi-clocks/deps/wasi-io/io.wit",
+        "tests/wit/wasi-stdio/deps/wasi-io/io.wit",
+        "tests/wit/wasi-stdio/main.wit",
+        "tests/witgen.soil",
+        "toolchain.soil",
+        "tools/devex/compile_condition.py",
+        "tools/devex/condition.soil",
+        "tools/devex/frame_sequence.py",
+        "tools/devex/inspector.soil",
+        "tools/devex/kitty_present.py",
+        "tools/devex/main.soil",
+        "tools/devex/mcp_media.py",
+        "tools/devex/media_fetch.py",
+        "tools/devex/nvim/presentation.lua",
+        "tools/devex/presentation.soil",
+        "tools/devex/protocol.soil",
+        "tools/image/main.soil",
+        "tools/lsp/analyze.soil",
+        "tools/lsp/command.toml",
+        "tools/lsp/document.soil",
+        "tools/lsp/main.soil",
+        "tools/lsp/protocol.soil",
+        "tools/lsp/smoke.py",
+        "tools/lsp/workspace.soil",
+        "tools/repl/main.soil",
+        "tools/tend/build.soil",
+        "tools/tend/check-core/main.soil",
+        "tools/tend/dispatch.soil",
+        "tools/tend/doc.soil",
+        "tools/tend/fmt.soil",
+        "tools/tend/hygiene.soil",
+        "tools/tend/init.soil",
+        "tools/tend/lint.soil",
+        "tools/tend/main.soil",
+        "tools/tend/manifest.soil",
+        "tools/tend/run.soil",
+        "tools/test/run-one.soil",
+        "tools/witgen/main.soil",
+        "wit/soil-http.wit",
+        "wit/soil-inference.wit",
+        "wit/soil-streams.wit"
+      ],
+      "evidence": [
+        "README.md",
+        "SELF_HOSTING.md",
+        "bootstrap/README.md",
+        "compiler/README.md",
+        "docs/component-composition.md",
+        "docs/diagnostics-native.md",
+        "docs/inference-ooda.md",
+        "docs/inference-streaming.md",
+        "docs/live-image-provider.md",
+        "docs/lsp-edit.md",
+        "docs/mutation-and-fuzzing.md",
+        "docs/object-model.md",
+        "docs/packages.md",
+        "docs/presentation.md",
+        "docs/receipts/selfhost-stage3-str-20261206.md",
+        "docs/receipts/selfhost-value-representation-20261206.md",
+        "docs/safe-eval.md",
+        "docs/self-hosting.md",
+        "docs/spore-v0.md",
+        "docs/toolchain-manifest.md",
+        "docs/wit-discovery.md",
+        "docs/wit-ownership-decision-20261206.md",
+        "examples/README.md",
+        "examples/live-image/README.md",
+        "examples/vitals/README.md",
+        "site/DESIGN.md",
+        "site/README.md",
+        "site/repl/README.md",
+        "spores/marbles/README.md",
+        "tests/README.md",
+        "tests/fixtures/spore-hello/src/main.soil",
+        "tests/fixtures/spore-hello/tend.soil",
+        "tests/fixtures/spore-hello/wit/hello.wit",
+        "tests/fixtures/spore-hostcall/src/main.soil",
+        "tests/fixtures/spore-hostcall/tend.soil",
+        "tests/fixtures/spore-hostcall/wit/reader.wit",
+        "tests/wit/README.md",
+        "tools/devex/README.md",
+        "tools/image/README.md",
+        "tools/lsp/README.md",
+        "tools/repl/README.md",
+        "tools/tend/README.md",
+        "tools/witgen/README.md",
+        "wit/README.md",
+        "wit/discovery.json"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil",
+        "refs": 15
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "ajmwagar/soil-rust",
+      "branch": "feat/native-byte-digest-1211",
+      "path": "/home/ajmwagar/work/soil-rust-native-digest-1211",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "feat/native-byte-digest-1211",
+      "active": false,
+      "review": "generated-only",
+      "source": [],
+      "evidence": [],
+      "generated": [
+        "target/"
+      ],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil-rust",
+        "refs": 4
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil-rust",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-rust-p0-output-1211",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "ajmwagar/soil-rust",
+      "active": false,
+      "review": "generated-only",
+      "source": [],
+      "evidence": [],
+      "generated": [
+        "target/"
+      ],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil-rust",
+        "refs": 4
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/soil-rust",
+      "branch": "feat/soil-service-1211",
+      "path": "/home/ajmwagar/work/soil-service-1211",
+      "counts": [
+        0,
+        6,
+        0
+      ],
+      "owner": "feat/soil-service-1211",
+      "active": false,
+      "review": "review-candidate",
+      "source": [
+        "Cargo.lock",
+        "crates/soil-lang/src/bin/soil-c.rs",
+        "crates/soil-lang/src/bin/soil-run.rs",
+        "crates/soil-lang/src/eval.rs",
+        "crates/soil-lang/src/sexp.rs",
+        "crates/soil-wasm/src/main.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil-rust",
+        "refs": 4
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "ajmwagar/soil-rust",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-service-content-type-1211",
+      "counts": [
+        0,
+        2,
+        0
+      ],
+      "owner": "ajmwagar/soil-rust",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "Cargo.lock",
+        "crates/soil-service/src/lib.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil-rust",
+        "refs": 4
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/soil-rust",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-service-content-type-live-1211",
+      "counts": [
+        0,
+        2,
+        0
+      ],
+      "owner": "ajmwagar/soil-rust",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "Cargo.lock",
+        "crates/soil-service/src/lib.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "gitmyc",
+        "repo": "ajmwagar/soil-rust",
+        "refs": 4
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/theseus-repl",
+      "branch": "agent/native-theseus-create-1211",
+      "path": "/home/ajmwagar/src/theseus-repl",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "agent/native-theseus-create-1211",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        ".vfs-state/"
+      ],
+      "evidence": [],
+      "generated": [
+        "fixtures/project-live-image/__pycache__/"
+      ],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/theseus-telegram-pilot",
+      "branch": "pilot/telegram-sso-1209",
+      "path": "/home/ajmwagar/work/theseus-telegram-pilot",
+      "counts": [
+        0,
+        2,
+        2
+      ],
+      "owner": "pilot/telegram-sso-1209",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "harness/cli.soil",
+        "harness/src/channels.soil",
+        "harness/cli.soil.bak-ai-cos-20261209T233339Z",
+        "harness/src/channels.soil.bak-ai-cos-20261209T233339Z"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/tmp/dag-trial-a-1209",
+      "branch": null,
+      "path": "/tmp/dag-trial-a-1209",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "path:/tmp/dag-trial-a-1209",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [],
+      "evidence": [
+        "artifacts/",
+        "dag-trial-a.txt"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/tmp/dag-trial-b-1209",
+      "branch": null,
+      "path": "/tmp/dag-trial-b-1209",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "path:/tmp/dag-trial-b-1209",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [],
+      "evidence": [
+        "artifacts/",
+        "dag-trial-b.txt"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/tmp/native-theseus-eng-1211",
+      "branch": "native/complete-receipt-immutable-1211",
+      "path": "/tmp/native-theseus-eng-1211",
+      "counts": [
+        3,
+        0,
+        0
+      ],
+      "owner": "native/complete-receipt-immutable-1211",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "harness/src/codemode.soil",
+        "harness/tests/receipt_immutable.soil",
+        "harness/tests/run.soil"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/tmp/theseus-pi-watchdog-1211",
+      "branch": "pi/native-progress-watchdog-1211",
+      "path": "/tmp/theseus-pi-watchdog-1211",
+      "counts": [
+        0,
+        3,
+        0
+      ],
+      "owner": "pi/native-progress-watchdog-1211",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "harness/src/agent.soil",
+        "harness/tests/agent.soil",
+        "harness/tests/run.soil"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "path:/home/ajmwagar/src/unibus-radioman-build-1790936704",
+      "branch": null,
+      "path": "/home/ajmwagar/src/unibus-radioman-build-1790936704",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "path:/home/ajmwagar/src/unibus-radioman-build-1790936704",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "Cargo.lock"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/blog",
+      "branch": null,
+      "path": "/home/ajmwagar/work/avery-blog-sites-1209/blog",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "ajmwagar/blog",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        ".hugo_build.lock"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/loam",
+      "branch": "fungos/desktop-app-platform-adapter",
+      "path": "/home/ajmwagar/loam-live-activation",
+      "counts": [
+        0,
+        1,
+        0
+      ],
+      "owner": "fungos/desktop-app-platform-adapter",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "crates/loam/src/packages.rs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/fpl-opencode-spore-1211",
+      "branch": "feat/opencode-spore-1211",
+      "path": "/home/ajmwagar/work/fpl-opencode-spore-1211",
+      "counts": [
+        0,
+        1,
+        11
+      ],
+      "owner": "feat/opencode-spore-1211",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "tests/projection.test.mjs",
+        "packages/fpl.opencode-0.1.0/",
+        "packages/fpl.opencode-0.1.1/",
+        "pins/",
+        "tests/bifrost-provider.test.mjs",
+        "tests/config.test.mjs",
+        "tests/official-contract.test.mjs",
+        "tests/profile.test.mjs",
+        "tests/transcript.test.mjs",
+        "tools/lock-package.py",
+        "tools/opencode-bridge.mjs",
+        "tools/opencode-spore.mjs"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/fpl-claude-spore-1211",
+      "branch": "claude-code-spore-1211",
+      "path": "/home/ajmwagar/work/fpl-claude-spore-1211",
+      "counts": [
+        0,
+        0,
+        2
+      ],
+      "owner": "claude-code-spore-1211",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "packages/",
+        "tools/lock-spore.py"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "mycelium-linux/mycelium",
+      "branch": "fix-topology",
+      "path": "/home/ajmwagar/mycelium",
+      "counts": [
+        0,
+        2,
+        0
+      ],
+      "owner": "fix-topology",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "Cargo.lock",
+        "scripts/mcp-health-watchdog.sh"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/h3hm-resume-1211/run/A/work",
+      "branch": "master",
+      "path": "/home/ajmwagar/work/h3hm-resume-1211/run/A/work",
+      "counts": [
+        1,
+        1,
+        3
+      ],
+      "owner": "master",
+      "active": false,
+      "review": "protected-branch",
+      "source": [],
+      "evidence": [
+        "existing.txt",
+        "staged.txt",
+        "effect-marker.txt",
+        "unsynced-window.txt",
+        "untracked.txt"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "protected"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/jupyter-soil-501257e2",
+      "branch": "feat/jupyter-typed-execution-1209",
+      "path": "/home/ajmwagar/work/jupyter-soil-501257e2",
+      "counts": [
+        0,
+        0,
+        4
+      ],
+      "owner": "feat/jupyter-typed-execution-1209",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "notes/",
+        "tools/devex/presentation.soil.pre-audio-20261208T115815Z",
+        "tools/tend/context.soil",
+        "tools/tend/digest.soil"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "feature"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/soil-consumer-checkout",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-consumer-checkout",
+      "counts": [
+        0,
+        0,
+        1
+      ],
+      "owner": "path:/home/ajmwagar/work/soil-consumer-checkout",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "notes/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/soil-consumer-checkout4",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-consumer-checkout4",
+      "counts": [
+        0,
+        1,
+        1
+      ],
+      "owner": "path:/home/ajmwagar/work/soil-consumer-checkout4",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "tests/repl.soil",
+        "notes/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "path:/home/ajmwagar/work/soil-portable-consumer",
+      "branch": null,
+      "path": "/home/ajmwagar/work/soil-portable-consumer",
+      "counts": [
+        0,
+        1,
+        1
+      ],
+      "owner": "path:/home/ajmwagar/work/soil-portable-consumer",
+      "active": false,
+      "review": "local-only-needs-remote-decision",
+      "source": [
+        "tests/repl.soil",
+        "notes/"
+      ],
+      "evidence": [],
+      "generated": [],
+      "mapping": {
+        "source": "local-only"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "futurepresentlabs/surf",
+      "branch": "pr4",
+      "path": "/home/ajmwagar/work/surf-canonical",
+      "counts": [
+        0,
+        2,
+        75
+      ],
+      "owner": "pr4",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "crates/surf-controller/src/lib.rs",
+        ".pi/",
+        "run/bounded-desktop.png",
+        "run/bounded-mobile.png",
+        "run/bounded-qa.png",
+        "run/form-server.pid",
+        "run/form.html",
+        "run/pi-demo-desktop.png",
+        "run/pi-demo-reload.png",
+        "run/pi-edit-after-reload.png",
+        "run/pi-edit-before-reload.png",
+        "run/pi-mcp-list.err",
+        "run/pi-surf-agent.err",
+        "run/pi-surf-agent.jsonl",
+        "run/pi-surf-demo.err",
+        "run/pi-surf-demo.jsonl",
+        "run/pi-surf-edit.err",
+        "run/pi-surf-edit.jsonl",
+        "run/pi-surf-toolcheck.err",
+        "run/pi-surf-toolcheck.jsonl",
+        "run/qa-local.png",
+        "run/qa-local2.png",
+        "run/readback-bounded-desktop.png",
+        "run/readback-bounded-mobile.png",
+        "run/readback-bounded-qa.png",
+        "run/readback-pi-demo-desktop.png",
+        "run/readback-pi-demo-reload.png",
+        "run/readback-pi-edit-after-reload.png",
+        "run/readback-pi-edit-before-reload.png",
+        "run/readback-surf-draft-after-click.png",
+        "run/readback-surf-draft-desktop.png",
+        "run/readback-surf-draft-mobile.png",
+        "run/readback-surf-draft-reload.png",
+        "run/readback-surf-draft-rush.png",
+        "run/readback-surf-qa-form.png",
+        "run/revision-a.png",
+        "run/revision-b.png",
+        "run/revision-reload.err",
+        "run/revision_reload.py",
+        "run/surf-bounded.err",
+        "run/surf-draft-after-click.png",
+        "run/surf-draft-desktop.png",
+        "run/surf-draft-mobile.png",
+        "run/surf-draft-reload.png",
+        "run/surf-draft-rush.png",
+        "run/surf-milestone.err",
+        "run/surf-qa-form.png",
+        "run/surf-worker-qa.pid",
+        "run/surf_milestone.py",
+        "run/surf_scope_test.py",
+        "run/vfs-readback-mobile.png",
+        "run/vfs/",
+        "run/worker-state/"
+      ],
+      "evidence": [
+        "run/bifrost-discovery.json",
+        "run/pi-mcp-list.json",
+        "run/pi-surf-agent-receipt.json",
+        "run/pi-surf-demo-prompt.txt",
+        "run/pi-surf-edit-prompt.txt",
+        "run/pi-surf-edit-receipt.json",
+        "run/pi-surf-edit-vfs-readback.json",
+        "run/pi-surf-vfs-readback.json",
+        "run/revision-reload.json",
+        "run/surf-bounded-results.json",
+        "run/surf-milestone-results.json",
+        "run/surf-scope-results.json",
+        "run/surf-worker-qa.json",
+        "run/vfs-readback.json"
+      ],
+      "generated": [
+        "vendor/unibus",
+        "run/form-server.log",
+        "run/surf-bounded.log",
+        "run/surf-milestone.log",
+        "run/surf-scope.log",
+        "run/surf-worker-qa.log",
+        "run/workspace-check.log",
+        "run/workspace-test.log",
+        "test-run.log",
+        "test-run2.log"
+      ],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    },
+    {
+      "project": "ajmwagar/theseus",
+      "branch": "pr124",
+      "path": "/home/ajmwagar/work/theseus-session-resource",
+      "counts": [
+        0,
+        5,
+        2
+      ],
+      "owner": "pr124",
+      "active": false,
+      "review": "needs-owner",
+      "source": [
+        "harness/cli.soil",
+        "harness/src/session.soil",
+        "harness/src/theseus.soil",
+        "harness/tests/session.soil",
+        "theseus"
+      ],
+      "evidence": [
+        "docs/margin-agent-share-contract.md",
+        "docs/resource-session-scope.md"
+      ],
+      "generated": [],
+      "mapping": {
+        "source": "remote-unmapped"
+      },
+      "policy": "unmapped"
+    }
+  ]
+}

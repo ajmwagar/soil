@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "pulse-case",
+  "backup_id": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f-1797060064310",
+  "manifest_path": "backups/pulse-case/latest.json",
+  "previous_backup": null,
+  "stats": {
+    "tracked_candidates": 2,
+    "stored_files": 2,
+    "reused_files": 0,
+    "excluded_files": 0,
+    "bytes_read": 10,
+    "bytes_written": 2296
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 1,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": true
+}

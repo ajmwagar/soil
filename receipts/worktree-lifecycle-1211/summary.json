@@ -1,0 +1,21 @@
+{
+  "schema": "fpl.worktree-lifecycle-canary@1",
+  "ok": true,
+  "active": "keep",
+  "merged": "quarantine-candidate",
+  "reclaim_receipts": [
+    {
+      "schema": "fpl.worktree-lifecycle-reclaim@1",
+      "key": "fpl\u0000path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo\u0000/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "path": "/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "decision": "quarantine-candidate",
+      "backup_id": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f-1797060064310",
+      "quarantine": "/tmp/mcp-c90a-lifecycle4.gOSjIy/q/repo-1797060065120",
+      "deleted": false,
+      "applied": true,
+      "approval": false
+    }
+  ],
+  "backup_failure": "blocked",
+  "quarantine_preserved": true
+}
