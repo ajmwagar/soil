@@ -23,6 +23,7 @@
       "workbench/SignalLab.ipynb",
       "workbench/WaveLab.ipynb",
       "workbench/WaveLabAnimation.ipynb",
+      "workbench/WaveLabLive.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
@@ -45,7 +46,8 @@
       "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
       "Experiments/ChaosLab.ipynb": "workbench/ChaosLab.ipynb",
       "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb",
-      "Experiments/WaveLabAnimation.ipynb": "workbench/WaveLabAnimation.ipynb"
+      "Experiments/WaveLabAnimation.ipynb": "workbench/WaveLabAnimation.ipynb",
+      "Experiments/WaveLabLive.ipynb": "workbench/WaveLabLive.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1257,7 +1259,73 @@
       "evidence": [
         "artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
         "artifacts/journals-mu-webgpu-animation-gpu-1212/promotion-candidate.json"
-      ]
+      ],
+      "live_notebook": "workbench/WaveLabLive.ipynb"
+    },
+    {
+      "id": "WaveLabLive",
+      "kind": "live-soil-scalar-animation-demo",
+      "source": "integrations/jupyter/journals/WaveLabLive.ipynb",
+      "source_sha256": "7e50852195e8657b8e4bc70f5d855a872bba400f3fd449c2241786fa7c7e3bdf",
+      "executed": "workbench/WaveLabLive.ipynb",
+      "executed_sha256": "a64c2e84ffa971e60c7747d199488d002a7cc60eb4aae0e18519c5f2c452d196",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
+      "cell_ids": [
+        "wavelab-live-cached",
+        "wavelab-live-intro",
+        "wavelab-live-params",
+        "wavelab-live-reactive",
+        "wavelab-live-limits"
+      ],
+      "quality": {
+        "tier": "P1-live-first-cut",
+        "status": "pass_with_gap",
+        "purpose": "Cached WaveLab replay plus live typed parameter recompute through the existing Loam typed interface.",
+        "prerequisites": [
+          "soil-wavelab-live kernel",
+          "journals-sci-1212 Loam image",
+          "secure-context browser for WebGPU"
+        ],
+        "data": "Compact analytic scene recomputed from typed Soil definitions; no frame arrays.",
+        "outputs": [
+          "cached poster/replay links",
+          "live WebGPU animation widget",
+          "typed controls"
+        ],
+        "run_policy": "explicit-run; no auto replay",
+        "evidence": [
+          "artifacts/journals-mu-webgpu-animation-gpu-1212/live/live-browser.json",
+          "artifacts/journals-mu-webgpu-animation-gpu-1212/live/live-cold.json"
+        ],
+        "gap": "Public workbench files deployed; catalog/push release-owner handoff. Live WebGPU was verified on a secure loopback origin; public IPv6 preview origin is not a secure context."
+      },
+      "renderer": "MuWaveLabAnimation 0.2.0",
+      "contract": "soil.field.scalar.animation.v1",
+      "cached_result": "workbench/WaveLabAnimation.ipynb",
+      "live_recompute": "existing Loam typed image via pure reactive cell",
+      "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
+      "verified": {
+        "status": "preview-public-workbench",
+        "actual_mode": "webgpu",
+        "adapter": "nvidia/ampere hardware",
+        "live_timing_ms": {
+          "p50": 3.9,
+          "p95": 10.0,
+          "samples": 60
+        },
+        "parameter_changes": [
+          "wavelength 0.020\u21920.030 m",
+          "separation 0.080\u21920.120 m"
+        ],
+        "cold_no_kernel": {
+          "images": 1,
+          "links": 6,
+          "live_widgets": 0,
+          "errors": 0
+        },
+        "production_promoted": false,
+        "release_owner": "262ea530\u2026 (P0 receipt reference)"
+      }
     }
   ],
   "not_published": [

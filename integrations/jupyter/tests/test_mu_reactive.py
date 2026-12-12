@@ -59,6 +59,30 @@ class MuReactiveTest(unittest.TestCase):
         self.assertTrue(gallery.mutation_command('(loam/image load "x")'))
         self.assertFalse(gallery.mutation_command("(mu/reactive \"t\" nil nil nil)"))
 
+    def test_animation_reactive_output_is_typed(self):
+        bundle = self.bundle(outputs=[{"id": "field", "kind": "animation", "spec": {
+            "schema": "soil.field.scalar.animation.v1",
+            "model": {"kind": "two-source-interference@1", "evaluation": "wgsl-fragment",
+                      "sources": [{"x": -0.04, "y": 0, "amplitude": 0.012, "phase": 0},
+                                   {"x": 0.04, "y": 0, "amplitude": 0.012, "phase": 0}],
+                      "wavelength_m": 0.02, "regularization_m": 0.005},
+            "grid": {"nx": 128, "ny": 128, "x0": -0.15, "x1": 0.15, "y0": -0.15, "y1": 0.15},
+        }}])
+        self.assertTrue(gallery.MuGalleryKernel._valid_reactive(bundle))
+        bad = self.bundle(outputs=[{"id": "field", "kind": "video", "spec": {}}])
+        self.assertFalse(gallery.MuGalleryKernel._valid_reactive(bad))
+
+    def test_live_notebook_uses_existing_image_and_no_frame_arrays(self):
+        path = ROOT / "integrations/jupyter/journals/WaveLabLive.ipynb"
+        nb = json.loads(path.read_text())
+        source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
+        self.assertIn("(mu/reactive", source)
+        self.assertIn('(list :kind "animation")', source)
+        self.assertIn("wavelab_replay.html", source)
+        self.assertIn("wavelab/wavelength", source)
+        self.assertNotIn("values-base64", source)
+        self.assertEqual(nb["metadata"]["kernelspec"]["name"], "soil-wavelab-live")
+
     def test_signal_lab_has_real_controls_and_no_fake_note(self):
         nb = json.loads((ROOT / "integrations/jupyter/journals/SignalLab.ipynb").read_text())
         source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])

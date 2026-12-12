@@ -22,6 +22,9 @@ const STYLE = `
 .mu-wavelab .wl-title{font-weight:650;font-size:15px}.mu-wavelab .wl-mode{color:#64748b;font-size:11px}
 .mu-wavelab .wl-mode b{color:#334155}
 .mu-wavelab .wl-wrap{position:relative;background:#fbfcff;overflow:hidden;touch-action:none;min-height:360px}
+.mu-wavelab .wl-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px 14px;padding:8px 12px;border-bottom:1px solid #e6ebf2;background:#f8fafc}
+.mu-wavelab .wl-params[hidden]{display:none}
+.mu-wavelab .wl-control{min-width:0}.mu-wavelab .wl-control label{display:flex;justify-content:space-between;gap:8px;color:#64748b;font-size:10.5px;margin-bottom:2px}.mu-wavelab .wl-control output{color:#334155;font:10.5px/1.2 ui-monospace,monospace}.mu-wavelab .wl-control input{width:100%;accent-color:#2563eb}
 .mu-wavelab canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .mu-wavelab canvas.wl-overlay{pointer-events:none}
 .mu-wavelab .wl-tip{position:absolute;display:none;z-index:4;max-width:250px;padding:5px 7px;border:1px solid #94a3b8;border-radius:6px;background:rgba(15,23,42,.94);color:#f8fafc;font:11px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre}
@@ -271,6 +274,7 @@ export function normalizeScene(raw) {
     displayClipped: !!analytic || displayMin !== zMin || displayMax !== zMax || !!display.rule,
     displayRule: String(display.rule || (analytic ? analytic.displayRule : '')),
     fieldSchema: String((raw.field || {}).schema || FIELD_SCHEMA),
+    controls: Array.isArray(raw.controls) ? raw.controls : [],
   };
 }
 
@@ -439,6 +443,7 @@ export async function mount(el, rawScene, opts = {}) {
   if (!el.dataset.wlReady) {
     el.innerHTML = `<div class="mu-wavelab">
       <div class="wl-head"><strong class="wl-title"></strong><span class="wl-mode"></span></div>
+      <div class="wl-params" hidden></div>
       <div class="wl-wrap"><canvas class="wl-gpu" aria-label="Animated scalar field"></canvas><canvas class="wl-overlay" role="img"></canvas><div class="wl-tip" role="status"></div></div>
       <div class="wl-controls"><button data-a="play" type="button">Pause</button><button data-a="start" type="button">Start</button><button data-a="step-back" type="button">−1</button><button data-a="step" type="button">+1</button><input data-a="time" type="range" min="0" max="1" step="0.001" aria-label="Animation time"><span class="wl-time"></span><span class="wl-status"></span></div>
     </div>`;
@@ -452,6 +457,8 @@ export async function mount(el, rawScene, opts = {}) {
   const status = el.querySelector('.wl-status');
   const timeLabel = el.querySelector('.wl-time');
   const range = el.querySelector('[data-a=time]');
+  const paramsEl = el.querySelector('.wl-params');
+  const controlNodes = new Map();
   const scene = normalizeScene(rawScene);
   const onEvent = typeof opts.onEvent === 'function' ? opts.onEvent : () => {};
   const state = { time: clamp(finite(opts.time, 0), 0, scene.frames[scene.frames.length - 1].t), playing: opts.autoplay !== false, deviceLost: null, hover: null, frameIndex: 0, lastRenderMs: null, renderSamples: [], lastNow: 0 };
@@ -495,6 +502,54 @@ export async function mount(el, rawScene, opts = {}) {
     return best;
   };
   const emit = (kind, extra = {}) => onEvent({ schema: 'soil.wavelab.animation.event.v1', kind, time: state.time, frame: state.frameIndex, ...extra, ts: Date.now() });
+  const syncControls = (controls) => {
+    const wanted = Array.isArray(controls) ? controls.filter((c) => c && c.id) : [];
+    paramsEl.hidden = wanted.length === 0;
+    const ids = new Set(wanted.map((c) => String(c.id)));
+    for (const [id, node] of controlNodes) {
+      if (!ids.has(id)) { node.remove(); controlNodes.delete(id); }
+    }
+    wanted.forEach((control, index) => {
+      const id = String(control.id);
+      let node = controlNodes.get(id);
+      if (!node) {
+        node = document.createElement('div'); node.className = 'wl-control'; node.dataset.param = id;
+        const label = document.createElement('label');
+        const name = document.createElement('span'); name.className = 'wl-control-name';
+        const output = document.createElement('output');
+        label.append(name, output);
+        const input = document.createElement('input');
+        input.type = control.kind === 'text' ? 'text' : control.kind === 'number' ? 'number' : 'range';
+        const changed = () => {
+          const active = node._wlControl || control;
+          const value = active.kind === 'text' ? String(input.value) : Number(input.value);
+          if (!(active.kind === 'text') && !Number.isFinite(value)) return;
+          if (active._last === value) return;
+          active._last = value;
+          output.textContent = String(value) + (active.unit ? ' ' + active.unit : '');
+          emit('parameter', { parameter: id, value, previous: active.value });
+        };
+        input.addEventListener('input', changed);
+        input.addEventListener('change', changed);
+        node.append(label, input); node._wlInput = input; node._wlName = name; node._wlOutput = output;
+        controlNodes.set(id, node);
+      }
+      const input = node._wlInput;
+      node._wlControl = control;
+      node._wlName.textContent = control.label || id;
+      node._wlOutput.textContent = String(control.value ?? '') + (control.unit ? ' ' + control.unit : '');
+      input.setAttribute('aria-label', control.label || id);
+      input.setAttribute('min', control.min ?? '');
+      input.setAttribute('max', control.max ?? '');
+      input.setAttribute('step', control.step ?? (control.kind === 'number' ? 'any' : '1'));
+      if (document.activeElement !== input) input.value = String(control.value ?? '');
+      control._last = control.value;
+      const at = paramsEl.children[index] || null;
+      if (node.parentElement !== paramsEl) paramsEl.insertBefore(node, at);
+      else if (node !== at) paramsEl.insertBefore(node, at);
+    });
+  };
+
   const updateChrome = () => {
     const frame = scene.frames[state.frameIndex];
     const duration = Math.max(1e-9, scene.frames[scene.frames.length - 1].t);
@@ -786,6 +841,7 @@ export async function mount(el, rawScene, opts = {}) {
       get gpu() { return gpu; },
     } : undefined,
   };
+  syncControls(scene.controls);
   await renderFrame();
   if (state.playing) play();
   el._wlApi = api;
@@ -793,4 +849,42 @@ export async function mount(el, rawScene, opts = {}) {
   return api;
 }
 
-export default { mount, normalizeScene };
+export default {
+  async render({ model, el }) {
+    let current = null;
+    el._wlModel = model;
+    const draw = async () => {
+      try { current?.destroy(); } catch (_) {}
+      current = null;
+      el.innerHTML = '';
+      delete el.dataset.wlReady;
+      const scene = model.get('scene') || {};
+      if (!scene.schema) {
+        el.innerHTML = '<div class="mu-wavelab" style="padding:14px;color:#b45309">No live WaveLab scene. The cached replay remains available in the notebook.</div>';
+        return;
+      }
+      current = await mount(el, scene, {
+        autoplay: true,
+        testHooks: false,
+        onEvent: (event) => {
+          model.set('last_event', event);
+          model.save_changes();
+        },
+      });
+      el._wlApi = current;
+      const rootEl = el.querySelector('.mu-wavelab');
+      if (rootEl) { rootEl._wlApi = current; rootEl._wlModel = model; }
+      model.set('renderer', current.mode === 'webgpu' ? `webgpu:${current.adapterInfo?.vendor || 'adapter'}` : 'canvas2d-fallback');
+      model.set('fallback_reason', current.fallbackReason || '');
+      if (!model.get('status') || model.get('status') === 'starting') model.set('status', current.mode === 'webgpu' ? 'live · webgpu' : 'live · fallback');
+      model.save_changes();
+    };
+    const paintStatus = () => {
+      const node = el.querySelector('.wl-status');
+      if (node && model.get('status')) node.dataset.liveStatus = model.get('status');
+    };
+    model.on('change:scene', draw);
+    model.on('change:status', paintStatus);
+    await draw();
+  },
+};

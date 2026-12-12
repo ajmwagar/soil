@@ -83,6 +83,7 @@ class WaveLabContractTest(unittest.TestCase):
             "soil.field.scalar.animation.v1", "values-base64", "ANALYTIC_WGSL",
             "wgsl-fragment", "validateProbe", "readbackQualification", "isFallbackAdapter",
             "softwareAdapter", "plotFramebuffer", "two-source-interference@1",
+            "render({ model, el })", "_wlModel", "change:scene", "change:status",
         ):
             self.assertIn(marker, esm)
         self.assertIn("const FIELD_WGSL", esm)

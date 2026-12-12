@@ -151,6 +151,54 @@ checked dimensions/codecs with `ffprobe`: MP4 H.264 1920×1080 60 fps, WebM VP9
 1920×1080 60 fps, GIF 640×360; content ids and SHA-256 values all match the
 manifest.
 
+
+## Live visualization alongside cached results (2026-12-12)
+
+`WaveLabLive.ipynb` adds a live widget beside the cached poster/replay. The
+reactive cell returns a compact animation scene; parameter events update declared
+Soil definitions and re-execute that pure cell through the existing
+`journals-sci-1212` Loam image. No Python evaluator, second image or inline frame
+array is used. A failed update keeps the last good scene and marks it stale.
+
+Actual live JupyterLab browser qualification used an isolated loopback
+secure-context server (`http://127.0.0.1:8903`) with the same public workbench
+root and the installed `soil-wavelab-live` kernel:
+
+- actual mode: **WebGPU**, adapter **nvidia / ampere**, class **hardware**
+- live widget framebuffer: **1006×360**; plot **830×258**
+- live render timing: **p50 3.9 ms, p95 10.0 ms** over 60 samples
+- typed controls: **3**
+- wavelength `0.020 → 0.030 m` recomputed live, renderer stayed
+  `webgpu:nvidia`, status `ready`
+- source separation `0.080 → 0.120 m` recomputed live sources to
+  `x=-0.06, +0.06`
+- cached-to-live cold no-kernel check: **1 cached image, 6 links, 0 live
+  widgets, 0 errors**
+
+Public workbench URLs:
+
+- `https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb` — cached
+- `https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb` — cached + live
+
+The live hardware test used the secure loopback origin. The public IPv6 preview
+origin is not a secure context, so it was not used to claim WebGPU. Catalogue
+publication and branch push remain release-owner handoff.
+
+Live VFS evidence:
+
+- live browser receipt:
+  `blake3:478c383c27e99269acd61e49bf714b1ac3b1b4d7a9c54639f0a1a8c9a8810ae9`
+- executed live notebook:
+  `blake3:f90e89fc5ec9384b1ff1bfe0503d46934f024f76c505cbc86cc2d219a89cd15f`
+- cold cached result:
+  `blake3:e117f99a0bc5b5a703796e4d5fff24ec624489ea54b935ac1f5ff86e16947fe6`
+- live before wavelength screenshot:
+  `blake3:8ec8763eb99f3bcb37f150e2b4e936956955c407cdeb79b2c1c464e802795a69`
+- live after wavelength screenshot:
+  `blake3:125ebb487b9bcc95509da4b7224d5178d6fce13864dbd0ea8da16b02ab5b1aac`
+- live after separation screenshot:
+  `blake3:bd7fc61cdf87716715511c4442ad59b40dcada8cccbfbe81fb957ebb6116d6f3`
+
 ## VFS evidence (FPL, `avery@fpl.dev`)
 
 - Manifest: `vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json`

@@ -18,6 +18,7 @@ import sys
 import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
+from mu_wavelab_animation_present import MU_WAVELAB_RENDERER_VERSION, MuWaveLabAnimation, validate_scene
 from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
@@ -228,6 +229,22 @@ class MuGalleryKernel(Kernel):
             "text/plain": f"Mu {spec.get('kind', 'plot')}: {spec.get('title', '')}",
         }
 
+    def _animation_data(self, scene, model_id, metadata):
+        cached = scene.get("cached-replay") or ""
+        link = ""
+        if cached:
+            link = ('<p><a href="%s">Open cached kernel-free replay</a></p>' % html.escape(str(cached)))
+        return {
+            "application/vnd.jupyter.widget-view+json": {
+                "model_id": model_id, "version_major": 2, "version_minor": 0,
+            },
+            "text/html": ('<div class="mu-wavelab-live"><strong>Live WaveLab scene</strong>'
+                          '<p>Parameters below recompute through the existing Loam image. '
+                          'The cached replay remains playable when the kernel is stopped.</p>%s</div>' % link),
+            "text/plain": "Live WaveLab animation · parameters recompute through the existing Loam image",
+            "application/json": {"schema": scene.get("schema"), "model": scene.get("model"), "cached-replay": cached},
+        }
+
     @staticmethod
     def _valid_reactive(bundle):
         if not isinstance(bundle, dict) or bundle.get("schema") != REACTIVE_SCHEMA:
@@ -252,6 +269,8 @@ class MuGalleryKernel(Kernel):
                 return False
         for output in outputs:
             if not isinstance(output, dict) or not PARAM_ID_RE.match(str(output.get("id", ""))):
+                return False
+            if output.get("kind", "plot") not in ("plot", "table", "audio", "animation"):
                 return False
         return True
 
@@ -315,6 +334,32 @@ class MuGalleryKernel(Kernel):
                     spec = dict(spec)
                     spec["_model_id"] = model_id
                     self._display(display_id, self._plot_data(spec), metadata)
+            elif kind == "animation":
+                scene = output.get("spec")
+                if isinstance(scene, str):
+                    scene = json.loads(scene)
+                if not isinstance(scene, dict) or scene.get("schema") != "soil.field.scalar.animation.v1":
+                    raise ValueError("animation output %s has no soil.field.scalar.animation.v1 scene" % output_id)
+                scene = dict(scene)
+                validate_scene(scene)
+                if first_plot:
+                    scene["controls"] = controls
+                    first_plot = False
+                widget = context["widgets"].get(output_id)
+                if widget is None:
+                    widget = MuWaveLabAnimation(scene=scene)
+                    context["widgets"][output_id] = widget
+                    widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                                   names="last_event")
+                    model_id = widget.model_id
+                else:
+                    widget.scene = scene
+                    model_id = widget.model_id
+                metadata["mu"].update({"renderer": "wavelab-webgpu",
+                                       "version": MU_WAVELAB_RENDERER_VERSION,
+                                       "contract": "soil.field.scalar.animation.v1"})
+                if initial:
+                    self._display(display_id, self._animation_data(scene, model_id, metadata), metadata)
             elif kind == "table":
                 columns = output.get("columns") or []
                 rows = output.get("rows") or []
@@ -338,6 +383,11 @@ class MuGalleryKernel(Kernel):
         detail = str(message)[:1000]
         controls = [dict(parameter) for parameter in context["parameters"]]
         for output_id, widget in context["widgets"].items():
+            if isinstance(widget, MuWaveLabAnimation):
+                # Keep the last good animated scene; only the status changes.
+                widget.status = "stale: " + detail
+                widget.send_state()
+                continue
             widget.spec = {
                 "schema": "soil.mu.plot.v1", "kind": "line",
                 "title": "Reactive update failed", "series": [],

@@ -1,0 +1,10 @@
+{
+  "schema": "soil.wavelab.live_cold.v1",
+  "workspace": "wlcold-c2160026",
+  "images": 1,
+  "links": 6,
+  "live_widgets": 0,
+  "errors": 0,
+  "screenshot": "live-cold-no-kernel.png",
+  "kernel_required": false
+}
