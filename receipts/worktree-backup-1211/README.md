@@ -67,6 +67,9 @@ Properties:
 - refs are carried in a Git bundle, so restore can recreate local branches even
   when no remote has the commit, and restore checks out the recorded head before
   laying the dirty overlay;
+- shallow/grafted repositories fall back to a current-branch or HEAD bundle;
+  if Git cannot traverse even that, dirty files and the ref map are still
+  preserved and the bundle error is reported per checkout;
 - ACL: target and restore destination must be under an explicit authorized root;
   manifest `allow_nodes` gates restore;
 - secret exclusions: built-in globs for `.env`, keys, SSH/AWS/GnuPG, credentials,
