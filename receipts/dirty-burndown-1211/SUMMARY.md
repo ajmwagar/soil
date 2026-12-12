@@ -1,12 +1,12 @@
 # Dirty worktree burndown receipt
 
-Generated: 2026-12-12T07:29:47Z
+Generated: 2026-12-12T07:30:20Z
 
 ## Counts
 
 - before dirty: **55**
-- after dirty: **54** (before committing this report; this worktree then becomes clean)
-- active owners: **2**
+- after safe actions: **53** (final inventory after this report is committed)
+- active owners now: **5**
 - durable unresolved backups: **17**
 
 ### Before classes
@@ -20,16 +20,16 @@ Generated: 2026-12-12T07:29:47Z
 | protected-branch | 9 |
 | review-candidate | 7 |
 
-### After classes
+### Final classes
 
 | class | count |
 | --- | ---: |
-| active-owner | 2 |
-| generated-only | 8 |
+| active-owner | 5 |
+| generated-only | 7 |
 | local-only-needs-remote-decision | 14 |
-| needs-owner | 14 |
-| protected-branch | 8 |
-| review-candidate | 8 |
+| needs-owner | 13 |
+| protected-branch | 7 |
+| review-candidate | 7 |
 
 ## Actions taken
 
@@ -41,7 +41,7 @@ Generated: 2026-12-12T07:29:47Z
 
 ## Exact blockers
 
-See `after/REPORT.md` for one row per checkout. Generated-only and protected-branch rows are intentionally not committed or cleaned. Local-only rows require an owner remote decision. Review candidates require owner tests and normal landing.
+See `final/REPORT.md` for one row per checkout. Generated-only and protected-branch rows are intentionally not committed or cleaned. Local-only rows require an owner remote decision. Review candidates require owner tests and normal landing.
 
 ## Durable backups
 
