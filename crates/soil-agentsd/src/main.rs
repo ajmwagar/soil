@@ -11,7 +11,9 @@ use std::io::{Read, Write};
 use std::path::PathBuf;
 use std::process::exit;
 
-use soil_agentsd::{attach_at, default_socket, list_at, open_at, serve};
+use soil_agentsd::{
+    attach_at, default_socket, interrupt_at, list_at, open_at, serve, spawn_at, status_at,
+};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -58,6 +60,50 @@ fn main() {
                 exit(1);
             }
         },
+        "spawn" => {
+            let argv: Vec<String> = rest[1..].to_vec();
+            if argv.is_empty() {
+                usage(&socket);
+                exit(2);
+            }
+            match spawn_at(&socket, &argv, None) {
+                Ok((id, pid)) => println!("{{\"id\":\"{id}\",\"pid\":{pid}}}"),
+                Err(error) => {
+                    eprintln!("soil-agentsd: {error}");
+                    exit(1);
+                }
+            }
+        }
+        "status" => {
+            let Some(id) = rest.get(1) else {
+                usage(&socket);
+                exit(2);
+            };
+            match status_at(&socket, id) {
+                Ok(value) => println!("{value}"),
+                Err(error) => {
+                    eprintln!("soil-agentsd: {error}");
+                    exit(1);
+                }
+            }
+        }
+        "interrupt" => {
+            let Some(id) = rest.get(1) else {
+                usage(&socket);
+                exit(2);
+            };
+            let grace = rest
+                .get(2)
+                .and_then(|text| text.parse::<u64>().ok())
+                .unwrap_or(2000);
+            match interrupt_at(&socket, id, grace) {
+                Ok(value) => println!("{value}"),
+                Err(error) => {
+                    eprintln!("soil-agentsd: {error}");
+                    exit(1);
+                }
+            }
+        }
         "open" => {
             let agent = rest[1..].join(" ");
             if agent.trim().is_empty() {
@@ -140,7 +186,7 @@ fn relay(mut stream: std::os::unix::net::UnixStream) {
 
 fn usage(socket: &std::path::Path) {
     eprintln!(
-        "usage: soil-agentsd <serve|list|open <command...>|attach <id>> [--socket {}]",
+        "usage: soil-agentsd <serve|list|open <command...>|spawn <argv...>|status <id>|interrupt <id> [grace_ms]|attach <id>> [--socket {}]",
         socket.display()
     );
 }

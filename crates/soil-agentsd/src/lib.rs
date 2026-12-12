@@ -25,12 +25,16 @@
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
+use std::time::{Duration, Instant};
 
+use nix::sys::signal::{Signal, killpg};
+use nix::unistd::Pid as NixPid;
 use serde_json::{Value, json};
 
 /// Where the daemon listens, unless a flag says otherwise.
@@ -62,6 +66,7 @@ pub struct SessionInfo {
 struct Session {
     id: String,
     command: String,
+    pid: u32,
     child: Mutex<Child>,
     stdin: Mutex<ChildStdin>,
     /// The presenter currently reading this session's output, if any.
@@ -74,6 +79,16 @@ struct Session {
 
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
+fn signal_group(pid: u32, signal: Signal) -> Result<(), String> {
+    killpg(NixPid::from_raw(pid as i32), signal)
+        .map_err(|error| format!("cannot signal process group {pid}: {error}"))
+}
+
+#[cfg(test)]
+fn pid_alive(pid: u32) -> bool {
+    nix::sys::signal::kill(NixPid::from_raw(pid as i32), None).is_ok()
+}
+
 fn next_id() -> String {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -85,11 +100,17 @@ fn next_id() -> String {
 
 impl Session {
     fn spawn(command: &str, cwd: Option<&Path>) -> Result<Arc<Self>, String> {
-        let mut parts = command.split_whitespace();
-        let program = parts.next().ok_or("the ACP command is empty")?;
+        let argv: Vec<String> = command.split_whitespace().map(str::to_string).collect();
+        Self::spawn_argv(&argv, cwd, command.to_string())
+    }
+
+    /// Native launch path: argv is passed through without a shell, and the
+    /// child gets its own process group so interrupt can clean the whole tree.
+    fn spawn_argv(argv: &[String], cwd: Option<&Path>, label: String) -> Result<Arc<Self>, String> {
+        let program = argv.first().ok_or("the agent command is empty")?;
         let mut spawn = Command::new(program);
         spawn
-            .args(parts)
+            .args(&argv[1..])
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             // The agent's own complaints are the daemon's to print: a session
@@ -98,14 +119,17 @@ impl Session {
         if let Some(cwd) = cwd {
             spawn.current_dir(cwd);
         }
+        spawn.process_group(0);
         let mut child = spawn
             .spawn()
             .map_err(|error| format!("cannot start {program}: {error}"))?;
+        let pid = child.id();
         let stdin = child.stdin.take().ok_or("the agent took no input")?;
         let stdout = child.stdout.take().ok_or("the agent opened no output")?;
         let session = Arc::new(Self {
             id: next_id(),
-            command: command.to_string(),
+            command: label,
+            pid,
             child: Mutex::new(child),
             stdin: Mutex::new(stdin),
             client: Mutex::new(None),
@@ -114,6 +138,35 @@ impl Session {
         });
         Session::drain(&session, stdout);
         Ok(session)
+    }
+
+    fn status_json(&self) -> Value {
+        json!({
+            "id": self.id,
+            "command": self.command,
+            "pid": self.pid,
+            "alive": self.alive(),
+        })
+    }
+
+    /// Native control: TERM the child process group, then KILL after grace.
+    fn interrupt(&self, grace_ms: u64) -> Result<(), String> {
+        if !self.alive() {
+            return Ok(());
+        }
+        // The child was spawned with process_group(0), so its pid is the pgid.
+        signal_group(self.pid, Signal::SIGTERM)?;
+        let deadline = Instant::now() + Duration::from_millis(grace_ms);
+        while Instant::now() < deadline {
+            if !self.alive() {
+                return Ok(());
+            }
+            thread::sleep(Duration::from_millis(25));
+        }
+        if self.alive() {
+            signal_group(self.pid, Signal::SIGKILL)?;
+        }
+        Ok(())
     }
 
     /// Read the child's output forever. A presenter that is attached gets every
@@ -141,7 +194,8 @@ impl Session {
                     }
                 }
             }
-            session.alive.store(false, Ordering::Relaxed);
+            // stdout EOF does not mean the child exited: a shell may redirect
+            // it to a log file. alive() asks the child itself.
         });
     }
 
@@ -226,6 +280,72 @@ fn handle(
             })
             .collect();
         return reply(&mut out, &json!({"sessions": rows}));
+    }
+
+    if let Some(spawn) = request.get("spawn") {
+        let cwd = spawn.get("cwd").and_then(Value::as_str);
+        let argv: Vec<String> = if let Some(values) = spawn.get("argv").and_then(Value::as_array) {
+            values
+                .iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        } else {
+            spawn
+                .get("command")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .split_whitespace()
+                .map(str::to_string)
+                .collect()
+        };
+        if argv.is_empty() {
+            return reply(&mut out, &json!({"error": "spawn needs a command"}));
+        }
+        let label = argv.join(" ");
+        let session = match Session::spawn_argv(&argv, cwd.map(Path::new), label) {
+            Ok(session) => session,
+            Err(error) => return reply(&mut out, &json!({"error": error})),
+        };
+        sessions
+            .lock()
+            .expect("sessions lock")
+            .insert(session.id.clone(), Arc::clone(&session));
+        return reply(
+            &mut out,
+            &json!({"spawned": {"id": session.id, "pid": session.pid}}),
+        );
+    }
+
+    if let Some(status) = request.get("status") {
+        let id = status.get("id").and_then(Value::as_str).unwrap_or_default();
+        let known = sessions.lock().expect("sessions lock").get(id).cloned();
+        return match known {
+            Some(session) => reply(&mut out, &json!({"status": session.status_json()})),
+            None => reply(&mut out, &json!({"error": format!("no session {id}")})),
+        };
+    }
+
+    if let Some(interrupt) = request.get("interrupt") {
+        let id = interrupt
+            .get("id")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        let grace = interrupt
+            .get("grace_ms")
+            .and_then(Value::as_u64)
+            .unwrap_or(2000);
+        let known = sessions.lock().expect("sessions lock").get(id).cloned();
+        return match known {
+            Some(session) => match session.interrupt(grace) {
+                Ok(()) => reply(
+                    &mut out,
+                    &json!({"interrupted": {"id": session.id, "alive": session.alive()}}),
+                ),
+                Err(error) => reply(&mut out, &json!({"error": error})),
+            },
+            None => reply(&mut out, &json!({"error": format!("no session {id}")})),
+        };
     }
 
     let session = if let Some(open) = request.get("open") {
@@ -337,6 +457,44 @@ pub fn open_at(
     Ok((id, stream))
 }
 
+/// Launch a native child without attaching a presenter. The daemon owns it.
+pub fn spawn_at(
+    socket: &Path,
+    argv: &[String],
+    cwd: Option<&Path>,
+) -> Result<(String, u32), String> {
+    let cwd = cwd.map(|path| path.display().to_string());
+    let (_, answer) = ask(
+        socket,
+        json!({"spawn": {"argv": argv, "cwd": cwd}}),
+        "spawned",
+    )?;
+    let id = answer["spawned"]["id"]
+        .as_str()
+        .ok_or("the daemon returned no session id")?
+        .to_string();
+    let pid = answer["spawned"]["pid"]
+        .as_u64()
+        .ok_or("the daemon returned no pid")? as u32;
+    Ok((id, pid))
+}
+
+/// Read one session's native status.
+pub fn status_at(socket: &Path, id: &str) -> Result<Value, String> {
+    let (_, answer) = ask(socket, json!({"status": {"id": id}}), "status")?;
+    Ok(answer["status"].clone())
+}
+
+/// Interrupt one session's process group.
+pub fn interrupt_at(socket: &Path, id: &str, grace_ms: u64) -> Result<Value, String> {
+    let (_, answer) = ask(
+        socket,
+        json!({"interrupt": {"id": id, "grace_ms": grace_ms}}),
+        "interrupted",
+    )?;
+    Ok(answer["interrupted"].clone())
+}
+
 /// Attach to a session that is already running.
 pub fn attach_at(socket: &Path, id: &str) -> Result<UnixStream, String> {
     let (stream, _) = ask(socket, json!({"attach": {"id": id}}), "attached")?;
@@ -441,6 +599,56 @@ mod tests {
         let error = open_at(&socket, "   ", None).expect_err("no command");
         assert!(error.contains("command"), "{error}");
 
+        let _ = std::fs::remove_file(&socket);
+    }
+
+    #[test]
+    fn native_spawn_status_and_interrupt() {
+        let socket = socket_for("native");
+        daemon(&socket);
+        let argv = vec!["sleep".to_string(), "30".to_string()];
+        let (id, pid) = spawn_at(&socket, &argv, None).expect("spawn");
+        assert!(pid > 0);
+        let list = list_at(&socket).expect("list");
+        assert!(list.iter().any(|row| row.id == id && row.alive));
+        let status = status_at(&socket, &id).expect("status");
+        assert_eq!(status["id"], id);
+        assert_eq!(status["pid"], pid);
+        assert_eq!(status["alive"], true);
+        let stopped = interrupt_at(&socket, &id, 1000).expect("interrupt");
+        assert_eq!(stopped["id"], id);
+        let after = status_at(&socket, &id).expect("status after");
+        assert_eq!(after["alive"], false, "{after}");
+        let _ = std::fs::remove_file(&socket);
+    }
+
+    #[test]
+    fn interrupt_cleans_the_child_process_group() {
+        let socket = socket_for("tree");
+        daemon(&socket);
+        let marker =
+            std::env::temp_dir().join(format!("soil-agentsd-tree-{}.pid", std::process::id()));
+        let script = format!("sleep 30 & echo $! > {}; wait", marker.display());
+        let argv = vec!["sh".to_string(), "-c".to_string(), script];
+        let (id, _) = spawn_at(&socket, &argv, None).expect("spawn tree");
+        let mut child_pid = 0u32;
+        for _ in 0..100 {
+            if let Ok(text) = std::fs::read_to_string(&marker) {
+                if let Ok(pid) = text.trim().parse() {
+                    child_pid = pid;
+                    break;
+                }
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
+        assert!(child_pid > 0, "grandchild pid was not written");
+        interrupt_at(&socket, &id, 1000).expect("interrupt tree");
+        thread::sleep(Duration::from_millis(100));
+        assert!(
+            !pid_alive(child_pid),
+            "grandchild {child_pid} survived process-group interrupt"
+        );
+        let _ = std::fs::remove_file(&marker);
         let _ = std::fs::remove_file(&socket);
     }
 }
