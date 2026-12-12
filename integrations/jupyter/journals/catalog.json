@@ -1114,7 +1114,7 @@
       "source": "integrations/jupyter/journals/ChaosLab.ipynb",
       "source_sha256": "644ba8c9fa9d31e142bebfb4176ad98a18fc638cc580fce170b58eaeb542b32d",
       "executed": "workbench/ChaosLab.ipynb",
-      "executed_sha256": "6bde71eb876a1602ae7bc530441d0a9b5e710181751d1bd58c39cc5d6d5c1830",
+      "executed_sha256": "ab5b1a18af352df6317a073e1aa564289bad960f76fc53c4589028548b0ddd58",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLab.ipynb",
       "cell_ids": [
         "chaoslab-intro",
@@ -1158,7 +1158,7 @@
       "source": "integrations/jupyter/journals/WaveLab.ipynb",
       "source_sha256": "e154cb6af52c56728ab2b83219962f68726f8445ab74bd65ec3035d77f765dd3",
       "executed": "workbench/WaveLab.ipynb",
-      "executed_sha256": "9b83e28189584b9e3cf26140a6f0cc8fae42251ec0b72aa5c110d845c464c0dc",
+      "executed_sha256": "950138de53e1ad0e359a079c21e6de35bb05775d7973d4bcaa0fe190e979a819",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLab.ipynb",
       "cell_ids": [
         "wavelab-intro",
