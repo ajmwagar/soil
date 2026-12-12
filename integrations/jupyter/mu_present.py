@@ -487,7 +487,11 @@ class MuPresent(anywidget.AnyWidget):
         function draw() {
           const spec = model.get('spec') || {};
           titleEl.textContent = spec.title || 'Mu plot';
-          statusEl.textContent = `${model.get('status') || 'ready'} · ${interaction() === 'heatmap' ? 'field; hover cells' : interaction() === 'bars' ? 'no continuous zoom' : allowY() ? 'XY zoom' : 'X zoom'}`;
+          const status = String(model.get('status') || 'ready');
+          const stale = /^(stale|error)\b/i.test(status);
+          statusEl.textContent = `${status} · ${interaction() === 'heatmap' ? 'field; hover cells' : interaction() === 'bars' ? 'no continuous zoom' : allowY() ? 'XY zoom' : 'X zoom'}`;
+          statusEl.classList.toggle('mu-stale', stale);
+          statusEl.setAttribute('aria-live', stale ? 'assertive' : 'polite');
           if (interaction() === 'heatmap') { drawField(spec); return; }
           const xt = ticks(view.x0, view.x1, tickCount(W - L - R, 4, 8));
           const yt = ticks(view.y0, view.y1, tickCount(H - T - B, 4, 7));
@@ -1028,6 +1032,7 @@ class MuPresent(anywidget.AnyWidget):
     .mu-table table{border-collapse:collapse;width:100%;font-size:11px}.mu-table caption{caption-side:top;text-align:left;color:var(--mu-muted);font-size:10.5px;padding-bottom:4px}.mu-table th,.mu-table td{border-bottom:1px solid var(--mu-grid);padding:3px 5px;text-align:left;white-space:nowrap}.mu-table tr{cursor:pointer}.mu-table tr.sel{background:color-mix(in srgb,var(--mu-accent) 14%,transparent)}
     .mu-source{border-top:1px solid var(--mu-line);padding:7px 12px;color:var(--mu-muted);font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
     .mu-status{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+    .mu-status.mu-stale{position:static;display:block;width:auto;height:auto;overflow:visible;border-top:1px solid var(--mu-line);padding:7px 12px;color:var(--mu-ink);background:color-mix(in srgb,var(--mu-accent) 9%,var(--mu-panel));font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
     @media(max-width:520px){.mu-head{padding:7px 9px}.mu-title{font-size:12.5px}.mu-controls{grid-template-columns:1fr;gap:6px;padding:7px 9px}.mu-plot{padding:4px 2px 0}.mu-legend{gap:4px 10px;font-size:10px;padding:0 8px 8px}.mu-menu{right:4px}.mu-table-wrap{padding:6px 8px}}
     @media(max-width:340px){.mu-title{font-size:12px}.mu-menu-btn{padding:2px 5px}.mu-legend{font-size:9.5px}}
     """

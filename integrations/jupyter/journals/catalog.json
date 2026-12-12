@@ -23,7 +23,8 @@
       "workbench/SignalLab.ipynb",
       "workbench/WaveLab.ipynb",
       "workbench/Workbench.ipynb",
-      "workbench/WorktreeImage.ipynb"
+      "workbench/WorktreeImage.ipynb",
+      "workbench/ProjectAnalytics.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -43,7 +44,8 @@
       "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
       "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
       "Experiments/ChaosLab.ipynb": "workbench/ChaosLab.ipynb",
-      "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb"
+      "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb",
+      "Experiments/ProjectAnalytics.ipynb": "workbench/ProjectAnalytics.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1112,9 +1114,9 @@
       "id": "ChaosLab",
       "kind": "live-soil-numerics",
       "source": "integrations/jupyter/journals/ChaosLab.ipynb",
-      "source_sha256": "644ba8c9fa9d31e142bebfb4176ad98a18fc638cc580fce170b58eaeb542b32d",
+      "source_sha256": "f5337266869f131e40d84b6764885586194419615240017f565d617e624ef72a",
       "executed": "workbench/ChaosLab.ipynb",
-      "executed_sha256": "6bde71eb876a1602ae7bc530441d0a9b5e710181751d1bd58c39cc5d6d5c1830",
+      "executed_sha256": "ba1107332ed4a8288b5b5fc9d4fdba22ac1de4639bd01c36af52d4ee8d2736d5",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLab.ipynb",
       "cell_ids": [
         "chaoslab-intro",
@@ -1138,27 +1140,31 @@
         ],
         "run_policy": "safe",
         "evidence": [
-          "docs/receipts/journals-scientific-showcase-1212.md",
-          "artifacts/journals-scientific-showcase-1212/live-browser.json",
-          "vfs://fpl/artifacts/transcripts/journals-scientific-showcase-1212/attachments.json"
+          "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+          "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+          "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json",
+          "vfs://fpl/artifacts/transcripts/journals-p0-persistent-output-1212/attachments.json"
         ],
         "test": "lib/tests/numerics.soil, lib/tests/waves.soil, test_mu_zoom_browser heatmap test",
-        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap"
+        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap",
+        "persistence": "Last successful typed spec + SVG/PNG/text fallback + saved widget state; failed reactive updates keep the prior plot and mark it stale."
       },
       "verified": {
         "status": "ok",
         "code_cells": 2,
         "browser": "authenticated live JupyterLab",
-        "renderer": "MuPresent 0.6.0"
+        "renderer": "MuPresent 0.6.0",
+        "cold_reopen": "static plot without kernel",
+        "saved_widget_state": true
       }
     },
     {
       "id": "WaveLab",
       "kind": "live-soil-waves",
       "source": "integrations/jupyter/journals/WaveLab.ipynb",
-      "source_sha256": "e154cb6af52c56728ab2b83219962f68726f8445ab74bd65ec3035d77f765dd3",
+      "source_sha256": "6b57398fbbc1ecde8fc27e01367d70497e9f4b0db0e0dde3ffe331afa4a7c8d9",
       "executed": "workbench/WaveLab.ipynb",
-      "executed_sha256": "9b83e28189584b9e3cf26140a6f0cc8fae42251ec0b72aa5c110d845c464c0dc",
+      "executed_sha256": "e2418e507b2b31ff8c9d86b94281f5bcc9844cce359d410d560f468f21570430",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLab.ipynb",
       "cell_ids": [
         "wavelab-intro",
@@ -1182,18 +1188,70 @@
         ],
         "run_policy": "safe",
         "evidence": [
-          "docs/receipts/journals-scientific-showcase-1212.md",
-          "artifacts/journals-scientific-showcase-1212/live-browser.json",
-          "vfs://fpl/artifacts/transcripts/journals-scientific-showcase-1212/attachments.json"
+          "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+          "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+          "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json",
+          "vfs://fpl/artifacts/transcripts/journals-p0-persistent-output-1212/attachments.json"
         ],
         "test": "lib/tests/numerics.soil, lib/tests/waves.soil, test_mu_zoom_browser heatmap test",
-        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap"
+        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap",
+        "persistence": "Last successful typed spec + SVG/PNG/text fallback + saved widget state; failed reactive updates keep the prior plot and mark it stale."
       },
       "verified": {
         "status": "ok",
         "code_cells": 2,
         "browser": "authenticated live JupyterLab",
-        "renderer": "MuPresent 0.6.0"
+        "renderer": "MuPresent 0.6.0",
+        "cold_reopen": "static plot without kernel",
+        "saved_widget_state": true
+      }
+    },
+    {
+      "id": "ProjectAnalytics",
+      "kind": "live-soil-records",
+      "source": "integrations/jupyter/journals/ProjectAnalytics.ipynb",
+      "source_sha256": "b2620f98151e5c8826bd163134f429f23be63d1f641db4922b70c3034af0ab32",
+      "executed": "workbench/ProjectAnalytics.ipynb",
+      "executed_sha256": "0e97f9af161a7e75c74a0642f0f523634c1457689050caf2d7d451fed6a2722e",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/ProjectAnalytics.ipynb",
+      "cell_ids": [
+        "project-analytics-intro",
+        "project-analytics-setup",
+        "project-analytics-view",
+        "project-analytics-proof"
+      ],
+      "quality": {
+        "tier": "P0-first-cut",
+        "status": "pass",
+        "purpose": "Read-only canonical Marbles project KPIs, status distribution and remaining-open trend.",
+        "prerequisites": [
+          "canonical Soil kernel",
+          "Tend context with packages/metrics and packages/observatory",
+          "captured fpl/avery/marbles snapshot (freshness is explicit)"
+        ],
+        "data": "data/observatory/project-analytics.json captured from canonical fpl/avery/marbles; no secrets",
+        "outputs": [
+          "typed Mu KPI/status bars",
+          "remaining-open trend",
+          "provenance table with explicit snapshot freshness"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-persistent-mu-output-p0-1212.md",
+          "artifacts/journals-p0-persistent-output-1212/live-widget-browser.json",
+          "artifacts/journals-p0-persistent-output-1212/cold-reopen-browser.json"
+        ],
+        "test": "tests/obs-snapshot-test.soil, test_mu_static, test_mu_reactive",
+        "renderer": "MuPresent 0.6.0 SVG-first",
+        "persistence": "Last successful typed spec + SVG/PNG/text fallback + saved widget state; failed reactive updates keep the prior plot and mark it stale."
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "browser": "authenticated live JupyterLab",
+        "renderer": "MuPresent 0.6.0",
+        "cold_reopen": "static plot without kernel",
+        "saved_widget_state": true
       }
     }
   ],

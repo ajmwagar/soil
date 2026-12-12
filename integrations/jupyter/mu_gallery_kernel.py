@@ -18,6 +18,7 @@ import sys
 import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
+from mu_static import mime_bundle
 from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
@@ -219,14 +220,30 @@ class MuGalleryKernel(Kernel):
             "transient": {"display_id": display_id},
         })
 
-    def _plot_data(self, spec):
-        return {
-            "application/vnd.jupyter.widget-view+json": {
-                "model_id": spec.pop("_model_id"), "version_major": 2, "version_minor": 0,
-            },
-            "application/json": spec,
-            "text/plain": f"Mu {spec.get('kind', 'plot')}: {spec.get('title', '')}",
-        }
+    def _plot_data(self, spec, model_id=None):
+        """Typed live view plus the standard cold-reopen MIME fallback.
+
+        The application/json spec remains the canonical payload; SVG/PNG/text
+        are deterministic exports of that same spec, never a second evaluator or
+        renderer. A missing widget model still leaves a visible saved plot.
+        """
+        typed = dict(spec)
+        model_id = model_id or typed.pop("_model_id", None)
+        # Keep the typed spec in the output without making JupyterLab choose its
+        # JSON tree renderer over the cold-reopen static view.
+        data = {"application/vnd.mu.present.v1+json": typed}
+        try:
+            data.update(mime_bundle(typed))
+        except Exception as error:
+            data["text/plain"] = (
+                f"Mu {typed.get('kind', 'plot')}: {typed.get('title', '')}\n"
+                f"typed spec retained; static fallback unavailable: {error}"
+            )
+        if model_id:
+            data["application/vnd.jupyter.widget-view+json"] = {
+                "model_id": model_id, "version_major": 2, "version_minor": 0,
+            }
+        return data
 
     @staticmethod
     def _valid_reactive(bundle):
@@ -311,10 +328,8 @@ class MuGalleryKernel(Kernel):
                 else:
                     widget.spec = spec
                     model_id = widget.model_id
-                if initial:
-                    spec = dict(spec)
-                    spec["_model_id"] = model_id
-                    self._display(display_id, self._plot_data(spec), metadata)
+                self._display(display_id, self._plot_data(spec, model_id), metadata,
+                              update=not initial)
             elif kind == "table":
                 columns = output.get("columns") or []
                 rows = output.get("rows") or []
@@ -333,25 +348,28 @@ class MuGalleryKernel(Kernel):
         for output_id, widget in context["widgets"].items():
             widget.status = "ready"
             widget.send_state()
+        stale_id = context.get("stale_display_id")
+        if stale_id:
+            self._display(stale_id, {"text/plain": "", "text/html": ""},
+                          {"mu": {"reactive": True, "stale": False}}, update=True)
 
     def _mark_reactive_error(self, context, message):
+        """Report a failed parameter update without destroying the last good view."""
         detail = str(message)[:1000]
-        controls = [dict(parameter) for parameter in context["parameters"]]
+        # Keep every successful spec and static fallback. The status is explicit
+        # and visible, but the last-good plot remains available for cold reopen
+        # and the next successful recompute.
         for output_id, widget in context["widgets"].items():
-            widget.spec = {
-                "schema": "soil.mu.plot.v1", "kind": "line",
-                "title": "Reactive update failed", "series": [],
-                "source": detail, "controls": controls,
-            }
             widget.status = "stale: " + detail
             widget.send_state()
-        for output_id, display_id in context["display_ids"].items():
-            if output_id in context["widgets"]:
-                continue
-            self._display(display_id, {
-                "text/plain": "Reactive update failed: " + detail,
-                "text/html": "<pre>%s</pre>" % html.escape("Reactive update failed: " + detail),
-            }, {"mu": {"reactive": True, "stale": True}}, update=True)
+        stale_id = "mu-stale-%s" % context["key"]
+        context["stale_display_id"] = stale_id
+        self._display(stale_id, {
+            "text/plain": "Stale last-good output: " + detail,
+            "text/html": "<div class=\"mu-stale-note\" role=\"status\"><strong>Stale last-good output</strong> "
+                         "(recompute failed): <code>%s</code>. The previous successful plot was kept; "
+                         "the failed cell was not replayed.</div>" % html.escape(detail),
+        }, {"mu": {"reactive": True, "stale": True}})
 
     def _reactive_event(self, context, event):
         if not isinstance(event, dict) or event.get("kind") != "parameter":
@@ -424,9 +442,8 @@ class MuGalleryKernel(Kernel):
                 widget = MuPresent(spec=candidate)
                 self._mu_widget = widget
                 if not silent:
-                    spec = dict(candidate)
-                    spec["_model_id"] = widget.model_id
-                    self._display("mu-plot-" + source_sha256[:16], self._plot_data(spec), {
+                    self._display("mu-plot-" + source_sha256[:16],
+                                  self._plot_data(candidate, widget.model_id), {
                         "mu": {"renderer": "present-comm", "version": MU_RENDERER_VERSION,
                                "source_sha256": source_sha256},
                     })
