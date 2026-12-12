@@ -193,3 +193,43 @@
                   (list "final separation" (str final))
                   (list "sigma" (str sigma)) (list "rho" (str rho))
                   (list "beta" (str beta)))))))))
+
+;;; Twin 3D Lorenz trails for a typed trajectory scene. The returned payload is
+;;; ordinary Soil data; the renderer transcodes the points into compact float32
+;;; buffers and never recomputes the flow.
+(defun numerics/lorenz-trails (initial perturbation sigma rho beta dt steps)
+  (let ((near (list (+ (nth 0 initial) perturbation)
+                    (nth 1 initial) (nth 2 initial))))
+    (let ((a (numerics/lorenz-run initial sigma rho beta dt steps))
+          (b (numerics/lorenz-run near sigma rho beta dt steps)))
+      (list
+        (list :schema "soil.trajectory3d.lorenz.v1")
+        (list :provider (numerics/provider))
+        (list :model "lorenz-63")
+        (list :integrator "classical-rk4")
+        (list :parameters
+          (list (list :sigma sigma) (list :rho rho) (list :beta beta)
+                (list :perturbation perturbation) (list :dt dt) (list :steps steps)))
+        (list :trails
+          (list
+            (list (list :id "reference") (list :label "reference")
+                  (list :initial initial) (list :points (numerics/states a))
+                  (list :times (map (lambda (row) (nth 0 row)) a)))
+            (list (list :id "perturbed") (list :label "perturbed Δx")
+                  (list :initial near) (list :points (numerics/states b))
+                  (list :times (map (lambda (row) (nth 0 row)) b)))))
+        (list :probe
+          (list (list :indices (list 0 (numerics/idiv steps 4)
+                                     (numerics/idiv steps 2)
+                                     (numerics/idiv (* 3 steps) 4) steps))
+                (list :reference (map (lambda (i) (numerics/state-at a i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :perturbed (map (lambda (i) (numerics/state-at b i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :final_separation (numerics/distance
+                                          (numerics/state-at a steps)
+                                          (numerics/state-at b steps)))))))))

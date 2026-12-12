@@ -11,6 +11,10 @@ data, start an image, call Python, or reimplement `black_book` robotics,
 orbital, NACA or structural algorithms. See
 `docs/receipts/black-book-capability-audit-1212.md`.
 
+`numerics/lorenz-trails` returns the two full 3D trails plus a bounded probe
+used by the typed `soil.trajectory3d.scene.v1` presenter. The helper does not
+draw, transcode or infer parameters.
+
 ## Package identity
 
 ```soil
