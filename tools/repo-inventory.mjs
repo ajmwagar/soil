@@ -208,7 +208,7 @@ export function readAlertRecords({ alertPaths = [], recordsDb = null, book = nul
   return byKey;
 }
 
-export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs = path.join(home, "gitmyc/refs.sqlite3"), alertPaths = [], recordsDb = null, book = null } = {}) {
+export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs = path.join(home, "gitmyc/refs.sqlite3"), alertPaths = [], recordsDb = null, book = null, storage = null } = {}) {
   const canonical = readGitMycRefs(gitmycRefs);
   const alerts = readAlertRecords({ alertPaths, recordsDb, book });
   const device = process.env.MYCELIUM_DEVICE || os.hostname();
@@ -223,6 +223,8 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
   for (const desktop of desktops) for (const project of desktop.projects) {
     if (project.path) desktopByPath.set(path.resolve(project.path), desktop.id);
   }
+  const storageByPath = new Map();
+  for (const checkout of storage?.checkouts || []) if (checkout.path) storageByPath.set(path.resolve(checkout.path), checkout);
   const rows = [];
   const tops = new Set();
   const seenPaths = new Set();
@@ -256,6 +258,7 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
       };
       row.desktop = desktopByPath.get(resolvedPath) || null;
       row.alert = lookupAlert(alerts, row, device);
+      row.storage = storageByPath.get(resolvedPath) || null;
       rows.push(row);
     }
   }
@@ -280,6 +283,13 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
       alert_dirty: rows.filter((row) => row.alert?.kind === "dirty").length,
       alert_unreplicated: rows.filter((row) => row.alert?.unreplicated === true).length,
       alert_stale: rows.filter((row) => row.alert?.stale === true).length,
+      storage_logical_bytes: rows.reduce((n, row) => n + Number(row.storage?.logical_bytes || 0), 0),
+      storage_physical_bytes: rows.reduce((n, row) => n + Number(row.storage?.physical_bytes || 0), 0),
+      storage_unique_cid_bytes: Number(storage?.vfs?.unique_cid_logical_bytes || 0),
+      storage_cache_bytes: rows.reduce((n, row) => n + Number(row.storage?.cache?.physical_bytes || 0), 0),
+      storage_reclaimable_bytes: Number(storage?.reclaimable?.candidate_bytes || 0),
+      storage_cas_physical_bytes: Number(storage?.vfs?.cas_physical_bytes || 0),
+      storage_unknown_attribution: Number(storage?.unknown_physical_attribution?.length || 0) || rows.filter((row) => row.storage?.unknown_physical_attribution === true).length,
     },
     repositories: rows,
   };
@@ -304,7 +314,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   while (args.includes("--alerts")) alertPaths.push(take(args, "--alerts"));
   const recordsDb = take(args, "--records-db");
   const book = take(args, "--book");
-  const summary = inventory({ roots, maxDepth, gitmycRefs: refs, alertPaths, recordsDb, book });
+  const storageFile = take(args, "--storage");
+  const storage = storageFile ? JSON.parse(fs.readFileSync(storageFile, "utf8")) : null;
+  const summary = inventory({ roots, maxDepth, gitmycRefs: refs, alertPaths, recordsDb, book, storage });
   const text = `${JSON.stringify(summary, null, 2)}\n`;
   if (out) { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); }
   process.stdout.write(text);

@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "mycelium-release-gate",
+  "backup_id": "f631e7c3f9e422467f97d1176bd13b0369300e55-1797061673558",
+  "manifest_path": "backups/mycelium-release-gate/latest.json",
+  "previous_backup": "f631e7c3f9e422467f97d1176bd13b0369300e55-1797061612917",
+  "stats": {
+    "tracked_candidates": 2,
+    "stored_files": 0,
+    "reused_files": 2,
+    "excluded_files": 0,
+    "bytes_read": 16652,
+    "bytes_written": 4553
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 0,
+    "untracked": 2,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

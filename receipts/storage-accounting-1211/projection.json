@@ -1,0 +1,171 @@
+{
+  "schema": "fpl.storage-accounting.projection@1",
+  "generated_at": "2026-12-12T07:48:22Z",
+  "nodes": {
+    "agora-one": {
+      "reachable": true,
+      "expected_filesystem": null,
+      "detected_filesystems": [
+        "ext4",
+        "tmpfs"
+      ],
+      "before": {
+        "logical_bytes": 138832721870,
+        "physical_bytes": 139797397504
+      },
+      "after": {
+        "logical_bytes": 138822198430,
+        "physical_bytes": 139787026432
+      },
+      "cache_physical_bytes": 127058350080,
+      "unique_cid_bytes": 3036138484,
+      "local_vfs_cas_physical_bytes": 6504378368,
+      "reclaimable_candidate_bytes": 130495971328,
+      "unknown_physical_attribution": [
+        {
+          "path": "/private/tmp/loam-all",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/loam-install",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/loam-kernel",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/loam-multi",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/loam-shimfix",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/loam-system",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/soil-docs-copy",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/soil-host",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/soil-lang-split",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/private/tmp/soil-lsp",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/tmp/soil-jup-build",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/fungOS/soil-command-bridge",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/fungOS/soil-dsp",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/fungOS/soil-records",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/singularity/soil",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/singularity/soil/.worktrees/desktop-project-thread",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/Users/ajmwagar/src/singularity/soil/.worktrees/soil-image-socket",
+          "reason": "readdir: ENOENT"
+        },
+        {
+          "path": "/tmp/jupyter-patch-check-saRMT1/wt",
+          "reason": "readdir: ENOENT"
+        }
+      ],
+      "shared_reflink_status": "unmeasured",
+      "checkouts": 241
+    },
+    "batty": {
+      "reachable": true,
+      "expected_filesystem": null,
+      "detected_filesystems": [
+        "ext4"
+      ],
+      "before": {
+        "logical_bytes": 1550784094,
+        "physical_bytes": 1580130304
+      },
+      "after": {
+        "logical_bytes": 1550784094,
+        "physical_bytes": 1580130304
+      },
+      "cache_physical_bytes": 1472225280,
+      "unique_cid_bytes": 8362195,
+      "local_vfs_cas_physical_bytes": 32509952,
+      "reclaimable_candidate_bytes": 1496326144,
+      "unknown_physical_attribution": [],
+      "shared_reflink_status": "unmeasured",
+      "checkouts": 16
+    },
+    "pris": {
+      "reachable": true,
+      "expected_filesystem": null,
+      "detected_filesystems": [
+        "ext4"
+      ],
+      "before": {
+        "logical_bytes": 9261607028,
+        "physical_bytes": 9408733184
+      },
+      "after": {
+        "logical_bytes": 9261607028,
+        "physical_bytes": 9408733184
+      },
+      "cache_physical_bytes": 5088940032,
+      "unique_cid_bytes": 391426644,
+      "local_vfs_cas_physical_bytes": 441778176,
+      "reclaimable_candidate_bytes": 5137031168,
+      "unknown_physical_attribution": [],
+      "shared_reflink_status": "unmeasured",
+      "checkouts": 56
+    },
+    "studio": {
+      "reachable": false,
+      "expected_filesystem": "apfs",
+      "detected_filesystems": [],
+      "before": {
+        "logical_bytes": null,
+        "physical_bytes": null
+      },
+      "after": {
+        "logical_bytes": null,
+        "physical_bytes": null
+      },
+      "cache_physical_bytes": null,
+      "unique_cid_bytes": null,
+      "local_vfs_cas_physical_bytes": null,
+      "reclaimable_candidate_bytes": null,
+      "unknown_physical_attribution": [],
+      "shared_reflink_status": null,
+      "checkouts": 0
+    }
+  },
+  "canonical_vfs": {
+    "root": "/home/ajmwagar/.local/share/fungos/worktree-backups",
+    "cas": "/home/ajmwagar/.local/share/fungos-vfs"
+  },
+  "destructive_cleanup_performed": false
+}

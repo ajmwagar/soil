@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "loam-desktop-adapter",
+  "backup_id": "cfbc6c90d78b63a33e212e1ff66a0d527de557de-1797061673380",
+  "manifest_path": "backups/loam-desktop-adapter/latest.json",
+  "previous_backup": "cfbc6c90d78b63a33e212e1ff66a0d527de557de-1797061612602",
+  "stats": {
+    "tracked_candidates": 1,
+    "stored_files": 0,
+    "reused_files": 1,
+    "excluded_files": 0,
+    "bytes_read": 26390,
+    "bytes_written": 2151
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

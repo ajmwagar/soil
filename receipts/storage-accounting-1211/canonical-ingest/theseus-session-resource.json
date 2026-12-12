@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "theseus-session-resource",
+  "backup_id": "8279f4e196e42f39b3f311a4b5e053551ef5115c-1797061673327",
+  "manifest_path": "backups/theseus-session-resource/latest.json",
+  "previous_backup": "8279f4e196e42f39b3f311a4b5e053551ef5115c-1797061612515",
+  "stats": {
+    "tracked_candidates": 7,
+    "stored_files": 0,
+    "reused_files": 7,
+    "excluded_files": 0,
+    "bytes_read": 80003,
+    "bytes_written": 3732
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 5,
+    "untracked": 2,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

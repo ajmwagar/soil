@@ -25,6 +25,16 @@ assert.ok(d.reasons.includes("backup-failure"));
 d = evaluate({ ...base, lease: { state: "active", expires_at_ms: now + 60_000 }, storage: { bytes: 6 * 1024 * 1024 * 1024 } }, DEFAULT_POLICY, now);
 assert.ok(d.reasons.includes("storage-bytes-warning"));
 
+const storageProjection = { logical_bytes: 1000, physical_bytes: 900, unique_cid_bytes: 400, local_vfs_cas_physical_bytes: 300, native_materialization_bytes: 500, git_objects_bytes: 100, cache_bytes: 200, reclaimable_bytes: 50, shared_reflink_bytes: null, unknown_physical_attribution: false };
+d = evaluate({ ...base, lease: { state: "active", expires_at_ms: now + 60_000 }, storage: storageProjection }, DEFAULT_POLICY, now);
+assert.equal(d.clocks.logical_storage_bytes, 1000);
+assert.equal(d.clocks.physical_storage_bytes, 900);
+assert.equal(d.clocks.unique_cid_bytes, 400);
+assert.equal(d.storage.cache_bytes, 200);
+assert.equal(d.reasons.includes("storage-attribution-unknown"), false);
+d = evaluate({ ...base, lease: { state: "active", expires_at_ms: now + 60_000 }, storage: { ...storageProjection, unknown_physical_attribution: true } }, DEFAULT_POLICY, now);
+assert.ok(d.reasons.includes("storage-attribution-unknown"));
+
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "lifecycle-test-"));
 const stateFile = path.join(dir, "state.json");
 let state = loadState(stateFile);

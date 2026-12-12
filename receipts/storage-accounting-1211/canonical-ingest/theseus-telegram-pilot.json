@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "theseus-telegram-pilot",
+  "backup_id": "1b726a03d6ae8dfa0ed2b146ecb43813c45296d4-1797061673110",
+  "manifest_path": "backups/theseus-telegram-pilot/latest.json",
+  "previous_backup": "1b726a03d6ae8dfa0ed2b146ecb43813c45296d4-1797061611210",
+  "stats": {
+    "tracked_candidates": 4,
+    "stored_files": 0,
+    "reused_files": 4,
+    "excluded_files": 0,
+    "bytes_read": 213931,
+    "bytes_written": 5217
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 2,
+    "untracked": 2,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

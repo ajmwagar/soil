@@ -1,0 +1,7 @@
+{
+  "schema": "fpl.storage-accounting.coordination@1",
+  "dispatch_id": "storage-accounting-1797061800259-2237768-92268d8a",
+  "pid": 2237768,
+  "at": 1797061800259,
+  "text": "Storage accounting / canonical VFS coordination. Dirty-burndown unresolved worktrees have been ingested into the canonical backup root /home/ajmwagar/.local/share/fungos/worktree-backups with CAS /home/ajmwagar/.local/share/fungos-vfs, not the artifact-local VFS. ACL allow nodes agora-one, pris, batty; generated/build outputs excluded by the merged backup policy. Per-node projection is at projections/storage-accounting/1211/latest.json in that VFS root; receipts in /home/ajmwagar/artifacts/storage-accounting-1211 and receipts/storage-accounting-1211. Restore verified for records-sync-materialization-ack with matching SHA-256. No gc/eviction/reset/clean/deletion performed. Please keep the backup lane on this canonical root/CAS and report any conflicting backup name or missing CID."
+}

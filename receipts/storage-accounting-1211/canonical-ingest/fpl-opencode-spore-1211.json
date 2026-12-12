@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "fpl-opencode-spore-1211",
+  "backup_id": "fb17d575f61cac070b0e8652bf8ddec4f42cc5ce-1797061673272",
+  "manifest_path": "backups/fpl-opencode-spore-1211/latest.json",
+  "previous_backup": "fb17d575f61cac070b0e8652bf8ddec4f42cc5ce-1797061612339",
+  "stats": {
+    "tracked_candidates": 38,
+    "stored_files": 0,
+    "reused_files": 38,
+    "excluded_files": 0,
+    "bytes_read": 869423,
+    "bytes_written": 13478
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 37,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

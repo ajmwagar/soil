@@ -63,6 +63,7 @@ export function heartbeat(state, input) {
   entry.clocks.last_active_ms = now;
   entry.clocks.active_ms = Number(entry.clocks.active_ms || 0) + activeDelta;
   if (input.progress === true) entry.clocks.last_progress_ms = now;
+  if (input.storage && typeof input.storage === "object") entry.storage = { ...entry.storage, ...input.storage };
   if (input.state) entry.state = input.state;
   return { key, entry };
 }
@@ -78,6 +79,8 @@ export function evaluate(entry, policy, now) {
   const wallAge = age(now, clocks.created_at_ms) ?? 0;
   const idleAge = age(now, clocks.last_progress_ms || clocks.last_active_ms || clocks.last_seen_ms);
   const backupAge = age(now, backup.last_backup_at_ms || backup.created_at_ms);
+  const storage = entry.storage || {};
+  const physicalStorage = Number(storage.physical_bytes ?? storage.bytes ?? 0);
   const clocksOut = {
     wall_age_ms: wallAge,
     active_ms: Number(clocks.active_ms || 0),
@@ -87,8 +90,18 @@ export function evaluate(entry, policy, now) {
     backup_age_ms: backupAge,
     review_age_ms: age(now, entry.review?.last_review_at_ms),
     lease_expires_in_ms: lease.expires_at_ms ? Number(lease.expires_at_ms) - now : null,
-    storage_bytes: Number(entry.storage?.bytes || 0),
-    gb_hours: Number(entry.storage?.bytes || 0) / 1e9 * (wallAge / 3_600_000),
+    storage_bytes: physicalStorage,
+    logical_storage_bytes: Number(storage.logical_bytes ?? 0),
+    physical_storage_bytes: physicalStorage,
+    unique_cid_bytes: Number(storage.unique_cid_bytes ?? 0),
+    local_vfs_cas_physical_bytes: Number(storage.local_vfs_cas_physical_bytes ?? 0),
+    native_materialization_bytes: Number(storage.native_materialization_bytes ?? 0),
+    git_objects_bytes: Number(storage.git_objects_bytes ?? 0),
+    cache_bytes: Number(storage.cache_bytes ?? 0),
+    shared_reflink_bytes: storage.shared_reflink_bytes ?? null,
+    reclaimable_bytes: Number(storage.reclaimable_bytes ?? 0),
+    storage_attribution_complete: storage.unknown_physical_attribution !== true,
+    gb_hours: physicalStorage / 1e9 * (wallAge / 3_600_000),
   };
   const reasons = [];
   let decision = "keep";
@@ -113,10 +126,11 @@ export function evaluate(entry, policy, now) {
   }
   if (clocksOut.storage_bytes >= p.bytes_warn) reasons.push("storage-bytes-warning");
   if (clocksOut.gb_hours >= p.gb_hours_warn) reasons.push("gb-hours-warning");
+  if (!clocksOut.storage_attribution_complete) reasons.push("storage-attribution-unknown");
   if (backupAge !== null && backupAge > p.backup_stale_ms && !reasons.includes("backup-stale")) reasons.push("backup-stale");
   if (reasons.some((r) => r.endsWith("escalate")) || decision === "blocked") decision = decision === "blocked" ? decision : "escalate";
   const severity = decision === "blocked" || reasons.some((r) => r.endsWith("escalate")) ? "critical" : reasons.length ? "warning" : "info";
-  return { schema: DECISION_SCHEMA, key: keyOf(entry), desktop: entry.desktop, project: entry.project, path: entry.path, state, lease_active: leaseActive, decision, severity, reasons, clocks: clocksOut, backup: { verified: Boolean(backup.verified), backup_id: backup.backup_id || null, manifest_path: backup.manifest_path || null }, dirty: dirtyNow, preserve: { staged: (dirty.staged || 0) > 0, untracked: (dirty.untracked || 0) > 0, refs: entry.preserve?.refs ?? true } };
+  return { schema: DECISION_SCHEMA, key: keyOf(entry), desktop: entry.desktop, project: entry.project, path: entry.path, state, lease_active: leaseActive, decision, severity, reasons, clocks: clocksOut, storage: { ...storage, physical_bytes: physicalStorage }, backup: { verified: Boolean(backup.verified), backup_id: backup.backup_id || null, manifest_path: backup.manifest_path || null }, dirty: dirtyNow, preserve: { staged: (dirty.staged || 0) > 0, untracked: (dirty.untracked || 0) > 0, refs: entry.preserve?.refs ?? true } };
 }
 
 export function reconcile(state, { inventory = { repositories: [] }, alerts = new Map(), now = Date.now(), missingPaths = [] } = {}) {
@@ -141,6 +155,7 @@ export function reconcile(state, { inventory = { repositories: [] }, alerts = ne
     entry.head = row.head;
     entry.path_exists = !missing.has(path.resolve(row.path)) && fs.existsSync(row.path);
     entry.dirty = { staged: row.staged || 0, unstaged: row.unstaged || 0, untracked: row.untracked || 0, conflicted: row.conflicted || 0 };
+    if (row.storage && typeof row.storage === "object") entry.storage = { ...entry.storage, ...row.storage };
     if (entry.dirty.staged + entry.dirty.unstaged + entry.dirty.untracked + entry.dirty.conflicted > 0 && !entry.clocks.last_dirty_ms) entry.clocks.last_dirty_ms = nowMsValue;
     entry.clocks.last_seen_ms = nowMsValue;
     if (!entry.clocks.created_at_ms) entry.clocks.created_at_ms = nowMsValue;
@@ -169,7 +184,7 @@ export function reclaim(state, decisions, { apply = false, deleteMaterialization
     const row = inventoryRows.find((candidate) => keyOf(candidate) === decision.key)
       || inventoryRows.find((candidate) => candidate.project === decision.project && path.resolve(candidate.path) === path.resolve(decision.path));
     const targetPath = entry?.path || row?.path || decision.path;
-    const receipt = { schema: "fpl.worktree-lifecycle-reclaim@1", key: decision.key, path: targetPath, decision: decision.decision, backup_id: decision.backup.backup_id, quarantine: null, deleted: false, applied: Boolean(apply), approval: approveIrreversible && deleteMaterialization };
+    const receipt = { schema: "fpl.worktree-lifecycle-reclaim@1", key: decision.key, path: targetPath, decision: decision.decision, backup_id: decision.backup.backup_id, storage: decision.storage || null, quarantine: null, deleted: false, applied: Boolean(apply), approval: approveIrreversible && deleteMaterialization };
     if (apply && targetPath && fs.existsSync(targetPath)) {
       if (deleteMaterialization) {
         if (!approveIrreversible) { receipt.blocked = "irreversible-delete-requires-approval"; receipts.push(receipt); continue; }

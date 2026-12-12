@@ -1,0 +1,35 @@
+{
+  "schema": "fpl.storage-accounting@1",
+  "node": "studio",
+  "hostname": "agora-one",
+  "reachable": false,
+  "expected_filesystem": "apfs",
+  "detected_filesystem": "unknown",
+  "generated_at": "2026-12-12T07:46:30.735Z",
+  "totals": {
+    "logical_bytes": null,
+    "physical_bytes": null,
+    "by_kind": {},
+    "unknown_physical_attribution": [
+      "node unreachable; no local filesystem or allocation API available"
+    ]
+  },
+  "filesystems": [],
+  "checkouts": [],
+  "vfs": {
+    "cas_root": "/home/ajmwagar/.local/share/fungos-vfs",
+    "unique_cid_logical_bytes": null,
+    "cas_physical_bytes": null,
+    "unreferenced_cid_physical_bytes": null,
+    "status": "unknown-unreachable"
+  },
+  "reclaimable": {
+    "cache_physical_bytes": null,
+    "unreferenced_cas_physical_bytes": null,
+    "candidate_bytes": null,
+    "requires_verified_backup": true
+  },
+  "notes": [
+    "No destructive cleanup performed. Physical attribution intentionally unknown."
+  ]
+}

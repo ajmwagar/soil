@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "soil-service-1211",
+  "backup_id": "ee54698923b1c07185a75d84d20b5c28d2b2d3b5-1797061673054",
+  "manifest_path": "backups/soil-service-1211/latest.json",
+  "previous_backup": "ee54698923b1c07185a75d84d20b5c28d2b2d3b5-1797061611007",
+  "stats": {
+    "tracked_candidates": 6,
+    "stored_files": 0,
+    "reused_files": 6,
+    "excluded_files": 0,
+    "bytes_read": 149165,
+    "bytes_written": 3668
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 6,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}
