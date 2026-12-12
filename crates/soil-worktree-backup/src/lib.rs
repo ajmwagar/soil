@@ -817,7 +817,7 @@ pub fn backup(
             seq
         ));
         let mut bundled_refs = None;
-        let mut run = |args: &[&str]| -> Result<()> {
+        let run = |args: &[&str]| -> Result<()> {
             let result = Command::new("git")
                 .arg("-C")
                 .arg(&root)
