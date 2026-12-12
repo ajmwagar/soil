@@ -1048,7 +1048,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1262,7 +1262,7 @@
       "source": "integrations/jupyter/journals/WaveLabAnimation.ipynb",
       "source_sha256": "d1ffca040cd6f5ee36c9ddb7c5def7d367dfc4a10ae8e7f397e0a588b32c78b8",
       "executed": "workbench/WaveLabAnimation.ipynb",
-      "executed_sha256": "a2b3cc37095b0e3c023924df53a9118ddd04b1056257a4d2fba2538f223fcfeb",
+      "executed_sha256": "ab722cf64626b7cc52ec540f2b40cb65a2dcda7d4fc5428ffb3ae6d3223bc5a6",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb",
       "cell_ids": [
         "wavelab-animation-intro",
@@ -1286,9 +1286,11 @@
           "WebGPU browser or labeled Canvas2D fallback"
         ],
         "evidence": [
-          "artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json"
+          "artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json",
+          "docs/receipts/journals-persistent-mu-output-p0-1212.md"
         ],
-        "gap": "Public workbench files are deployed and cold-verified; catalog publication and source push/PR remain release-owner work."
+        "gap": "Public workbench files are deployed and cold-verified; catalog publication and source push/PR remain release-owner work.",
+        "persistence": "Saved poster PNG plus embedded typed soil.field.scalar.animation.v1 scene; VFS scene/replay/media remains authoritative; cold replay needs no kernel."
       },
       "contract": "soil.field.scalar.animation.v1 (two-source-interference@1, wgsl-fragment)",
       "renderer": "MuWaveLabAnimation 0.2.0",
@@ -1310,7 +1312,7 @@
         "preview_assets": "workbench/journals-mu-webgpu-animation-gpu-1212/",
         "preview_verified": true,
         "production_promoted": false,
-        "release_owner": "262ea530\u2026 (P0 receipt reference)"
+        "release_owner": "262ea530… (P0 receipt reference)"
       },
       "evidence": [
         "artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",

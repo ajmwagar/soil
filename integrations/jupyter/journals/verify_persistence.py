@@ -16,6 +16,9 @@ import sys
 DEFAULT_ROOT = pathlib.Path("/home/ajmwagar/swiss-watch/jupyter-preview/root")
 NOTEBOOKS = ("WaveLab.ipynb", "ChaosLab.ipynb", "ProjectAnalytics.ipynb")
 TYPED = "application/vnd.mu.present.v1+json"
+ANIMATION = "WaveLabAnimation.ipynb"
+SCENE = "soil.field.scalar.animation.v1"
+SCENE_MIME = "application/vnd.mu.scene.v1+json"
 
 
 def main() -> int:
@@ -63,11 +66,34 @@ def main() -> int:
                     errors.append(f"{name}: missing saved LayoutModel for {model_id}")
         if not views:
             errors.append(f"{name}: no widget-view outputs to verify")
+    animation = args.root / "workbench" / ANIMATION
+    if not animation.exists():
+        errors.append(f"{ANIMATION}: missing deployed notebook")
+    else:
+        doc = json.loads(animation.read_text())
+        journal = doc.get("metadata", {}).get("soil_journal", {})
+        if journal.get("scene_schema") != SCENE:
+            errors.append(f"{ANIMATION}: missing saved typed animation scene")
+        posters = []
+        for cell in doc.get("cells", []):
+            for output in cell.get("outputs", []):
+                data = output.get("data") if isinstance(output, dict) else None
+                if isinstance(data, dict) and "image/png" in data:
+                    posters.append(data)
+        if not posters:
+            errors.append(f"{ANIMATION}: missing saved poster PNG")
+        for data in posters:
+            scene = data.get(SCENE_MIME)
+            if not isinstance(scene, dict) or scene.get("schema") != SCENE:
+                errors.append(f"{ANIMATION}: poster lacks typed animation scene")
+            elif not isinstance(scene.get("model"), dict):
+                errors.append(f"{ANIMATION}: saved scene is not analytic")
+        checked += len(posters)
     if errors:
         for error in errors:
             print(f"FAIL {error}")
         return 1
-    print(f"OK {checked} typed Mu outputs across {len(NOTEBOOKS)} deployed notebooks")
+    print(f"OK {checked} typed Mu/scene outputs across {len(NOTEBOOKS) + 1} deployed notebooks")
     return 0
 
 
