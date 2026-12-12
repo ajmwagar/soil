@@ -107,6 +107,13 @@ Stable route in the catalog: `https://jupyter.fpl.dev/lab/tree/workbench/WaveLab
 — recorded as the target link, **not claimed as a deployed/verified production
 URL** in this lane. The executed artifact above is the verified notebook receipt.
 
+Local isolated preview verification: the executed notebook and its
+`workbench/wavelab-animation-1212/` poster/replay/media assets were copied into
+the existing preview root without restarting it. The authenticated contents API
+returned notebook 61,178 bytes, replay 171,582 bytes and poster 41,417 bytes at
+`workbench/WaveLabAnimation.ipynb`. This is a real local preview link, still not
+a production promotion or public-URL claim.
+
 ## Honest limitations
 
 - The field is a linear analytic scalar wave model with cylindrical spreading,

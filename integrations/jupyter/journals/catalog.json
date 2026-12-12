@@ -1240,7 +1240,11 @@
         "gpu": "actual Chromium WebGPU adapter recorded in media receipt; Safari/WebKit actual mode labeled",
         "fallback": "Canvas2D with explicit reason and device-loss handling",
         "no_kernel_replay": true,
-        "evidence_manifest": "blake3:06b74326781a03493f287c1bf441f18cdfae17a1ad29a8b1b21ed33742624517"
+        "evidence_manifest": "blake3:06b74326781a03493f287c1bf441f18cdfae17a1ad29a8b1b21ed33742624517",
+        "preview_path": "workbench/WaveLabAnimation.ipynb",
+        "preview_assets": "workbench/wavelab-animation-1212/",
+        "preview_verified": true,
+        "production_promoted": false
       }
     }
   ],

@@ -14,9 +14,9 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-1212/RECEIPT.md",
       "role": "evidence",
-      "sha256": "8e002d47d74267b583b6801a7ee754d77d2673a2d1e85539a04ea8cff162ae8b",
-      "content_id": "blake3:6b040849c26c187b87b844cb949b3d925b61a2c72e79f326c8ffc7c97efe2248",
-      "bytes": 6903,
+      "sha256": "811434dd5a013e40ab99fd3751264262a36488db10550f47f47e2b2e77b5ce9e",
+      "content_id": "blake3:d5592750169adfdbf2d3b7a2e2bece5f80c44d13d1c9e31999343a247a15f2d1",
+      "bytes": 7336,
       "media_type": "text/markdown"
     },
     {
@@ -102,9 +102,9 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-1212/source/RECEIPT.md",
       "role": "evidence",
-      "sha256": "8e002d47d74267b583b6801a7ee754d77d2673a2d1e85539a04ea8cff162ae8b",
-      "content_id": "blake3:6b040849c26c187b87b844cb949b3d925b61a2c72e79f326c8ffc7c97efe2248",
-      "bytes": 6903,
+      "sha256": "811434dd5a013e40ab99fd3751264262a36488db10550f47f47e2b2e77b5ce9e",
+      "content_id": "blake3:d5592750169adfdbf2d3b7a2e2bece5f80c44d13d1c9e31999343a247a15f2d1",
+      "bytes": 7336,
       "media_type": "text/markdown"
     },
     {
