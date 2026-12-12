@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "theseus-pi-watchdog-1211",
+  "backup_id": "bc8db567dc0eff2747b0edf9f2244e12e15482f9-1797061673217",
+  "manifest_path": "backups/theseus-pi-watchdog-1211/latest.json",
+  "previous_backup": "bc8db567dc0eff2747b0edf9f2244e12e15482f9-1797061611436",
+  "stats": {
+    "tracked_candidates": 3,
+    "stored_files": 0,
+    "reused_files": 3,
+    "excluded_files": 0,
+    "bytes_read": 81492,
+    "bytes_written": 4828
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 3,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

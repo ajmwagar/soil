@@ -56,9 +56,11 @@ function main() {
   const out = take(args, "--out");
   const maxDepth = Number(take(args, "--max-depth", "4"));
   const gitmycRefs = take(args, "--gitmyc-refs", path.join(process.env.HOME || "", "gitmyc/refs.sqlite3"));
+  const storageFile = take(args, "--storage");
+  const storage = storageFile ? JSON.parse(fs.readFileSync(storageFile, "utf8")) : null;
   const interval = Number(take(args, "--interval", "500"));
   const once = args.includes("--once");
-  const options = { roots, maxDepth, gitmycRefs, alertPaths, recordsDb, book, out };
+  const options = { roots, maxDepth, gitmycRefs, alertPaths, recordsDb, book, out, storage };
 
   const emit = () => {
     const summary = refresh(options);

@@ -1,0 +1,2589 @@
+{
+  "schema": "fpl.storage-accounting@1",
+  "node": "pris",
+  "hostname": "pris",
+  "reachable": true,
+  "generated_at": "2026-12-12T07:47:21.234Z",
+  "totals": {
+    "logical_bytes": 9261607028,
+    "physical_bytes": 9408733184,
+    "by_kind": {
+      "native_materialization": {
+        "files": 10834,
+        "logical_bytes": 1644068064,
+        "physical_bytes": 1671032832,
+        "duplicate_files": 151,
+        "duplicate_logical_bytes": 3135173,
+        "duplicate_physical_bytes": 3518464,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 19880,
+        "logical_bytes": 5035573440,
+        "physical_bytes": 5088940032,
+        "duplicate_files": 5409,
+        "duplicate_logical_bytes": 745614198,
+        "duplicate_physical_bytes": 760971264,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 17727,
+        "logical_bytes": 2096485090,
+        "physical_bytes": 2154864640,
+        "duplicate_files": 30,
+        "duplicate_logical_bytes": 41022466,
+        "duplicate_physical_bytes": 41132032,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 1641,
+        "logical_bytes": 46579918,
+        "physical_bytes": 52117504,
+        "duplicate_files": 50,
+        "duplicate_logical_bytes": 725324,
+        "duplicate_physical_bytes": 892928,
+        "unknown_physical_files": 0
+      },
+      "vfs_cas": {
+        "files": 1077,
+        "logical_bytes": 438900516,
+        "physical_bytes": 441778176,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      }
+    },
+    "unknown_physical_files": 0,
+    "duplicate_physical_bytes": 806514688
+  },
+  "filesystems": [
+    {
+      "dev": "65025",
+      "mountpoint": "/",
+      "source": "/dev/mapper/pris--vg-root",
+      "fstype": "ext4",
+      "options": "rw,relatime,errors=remount-ro",
+      "files": 51159,
+      "logical_bytes": 9261607028,
+      "physical_bytes": 9408733184,
+      "by_kind": {
+        "native_materialization": {
+          "files": 10834,
+          "logical_bytes": 1644068064,
+          "physical_bytes": 1671032832,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        },
+        "cache": {
+          "files": 19880,
+          "logical_bytes": 5035573440,
+          "physical_bytes": 5088940032,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        },
+        "git_metadata": {
+          "files": 1641,
+          "logical_bytes": 46579918,
+          "physical_bytes": 52117504,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        },
+        "git_objects": {
+          "files": 17727,
+          "logical_bytes": 2096485090,
+          "physical_bytes": 2154864640,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        },
+        "vfs_cas": {
+          "files": 1077,
+          "logical_bytes": 438900516,
+          "physical_bytes": 441778176,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        }
+      },
+      "shared_reflink_bytes": null,
+      "shared_reflink_status": "unmeasured",
+      "shared_reflink_reason": "filesystem does not expose per-file shared/reflink allocation"
+    }
+  ],
+  "checkouts": [
+    {
+      "path": "/home/ajmwagar/src/agent-skills",
+      "branch": "master",
+      "logical_bytes": 136612224,
+      "physical_bytes": 145371136,
+      "native_materialization": {
+        "files": 33,
+        "logical_bytes": 76317905,
+        "physical_bytes": 76390400,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 1606,
+        "logical_bytes": 40104096,
+        "physical_bytes": 43683840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 1892,
+        "logical_bytes": 19850074,
+        "physical_bytes": 24883200,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 340149,
+        "physical_bytes": 413696,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/ajmwagar-blog",
+      "branch": "master",
+      "logical_bytes": 176358156,
+      "physical_bytes": 177217536,
+      "native_materialization": {
+        "files": 278,
+        "logical_bytes": 87985035,
+        "physical_bytes": 88662016,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 28,
+        "logical_bytes": 88313776,
+        "physical_bytes": 88408064,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 27,
+        "logical_bytes": 59345,
+        "physical_bytes": 147456,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/cellar",
+      "branch": "feature/persistence",
+      "logical_bytes": 1929469,
+      "physical_bytes": 2838528,
+      "native_materialization": {
+        "files": 135,
+        "logical_bytes": 1240176,
+        "physical_bytes": 1597440,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 152,
+        "logical_bytes": 638910,
+        "physical_bytes": 1077248,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 34,
+        "logical_bytes": 50383,
+        "physical_bytes": 163840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/customboatparts-sites",
+      "branch": "main",
+      "logical_bytes": 52890101,
+      "physical_bytes": 53133312,
+      "native_materialization": {
+        "files": 26,
+        "logical_bytes": 26191290,
+        "physical_bytes": 26263552,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 20,
+        "logical_bytes": 26668964,
+        "physical_bytes": 26734592,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 31,
+        "logical_bytes": 29847,
+        "physical_bytes": 135168,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/deploy-agent",
+      "branch": "main",
+      "logical_bytes": 397727,
+      "physical_bytes": 770048,
+      "native_materialization": {
+        "files": 16,
+        "logical_bytes": 229227,
+        "physical_bytes": 266240,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 77,
+        "logical_bytes": 138859,
+        "physical_bytes": 397312,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 29641,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/doc-forge",
+      "branch": "agent/print-mvp",
+      "logical_bytes": 2000979832,
+      "physical_bytes": 2008137728,
+      "native_materialization": {
+        "files": 57,
+        "logical_bytes": 24439407,
+        "physical_bytes": 24584192,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 2758,
+        "logical_bytes": 1952570597,
+        "physical_bytes": 1959333888,
+        "duplicate_files": 275,
+        "duplicate_logical_bytes": 397166584,
+        "duplicate_physical_bytes": 397348864,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 40,
+        "logical_bytes": 23935076,
+        "physical_bytes": 24047616,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 39,
+        "logical_bytes": 34752,
+        "physical_bytes": 172032,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 397348864
+    },
+    {
+      "path": "/home/ajmwagar/src/docker_open5gs",
+      "branch": "",
+      "logical_bytes": 2732914,
+      "physical_bytes": 3657728,
+      "native_materialization": {
+        "files": 336,
+        "logical_bytes": 1618828,
+        "physical_bytes": 2457600,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 1055672,
+        "physical_bytes": 1060864,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 58414,
+        "physical_bytes": 139264,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/fpl-landing",
+      "branch": "master",
+      "logical_bytes": 290794423,
+      "physical_bytes": 300077056,
+      "native_materialization": {
+        "files": 234,
+        "logical_bytes": 163175784,
+        "physical_bytes": 163741696,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 2509,
+        "logical_bytes": 25843538,
+        "physical_bytes": 33607680,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 223,
+        "logical_bytes": 80851031,
+        "physical_bytes": 81575936,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 67,
+        "logical_bytes": 20924070,
+        "physical_bytes": 21151744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/fpl-landing/themes/devise",
+      "branch": "",
+      "logical_bytes": 0,
+      "physical_bytes": 0,
+      "native_materialization": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 47,
+        "duplicate_logical_bytes": 1284656,
+        "duplicate_physical_bytes": 1409024,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 2509,
+        "duplicate_logical_bytes": 25843538,
+        "duplicate_physical_bytes": 33607680,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 15,
+        "duplicate_logical_bytes": 20511233,
+        "duplicate_physical_bytes": 20566016,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 25,
+        "duplicate_logical_bytes": 362671,
+        "duplicate_physical_bytes": 446464,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 56029184
+    },
+    {
+      "path": "/home/ajmwagar/src/fpl-notes",
+      "branch": "master",
+      "logical_bytes": 109599382,
+      "physical_bytes": 126910464,
+      "native_materialization": {
+        "files": 805,
+        "logical_bytes": 67318878,
+        "physical_bytes": 69701632,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 4548,
+        "logical_bytes": 41279512,
+        "physical_bytes": 56107008,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 29,
+        "logical_bytes": 1000992,
+        "physical_bytes": 1101824,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/fpl-notes/.obsidian/plugins/obsidian-skills",
+      "branch": "main",
+      "logical_bytes": 66262,
+      "physical_bytes": 147456,
+      "native_materialization": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 9,
+        "duplicate_logical_bytes": 50743,
+        "duplicate_physical_bytes": 73728,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 40248,
+        "physical_bytes": 40960,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 26014,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 73728
+    },
+    {
+      "path": "/home/ajmwagar/src/gogcli",
+      "branch": "feature/gmail-messages-forward",
+      "logical_bytes": 34732653,
+      "physical_bytes": 36200448,
+      "native_materialization": {
+        "files": 501,
+        "logical_bytes": 33035731,
+        "physical_bytes": 34185216,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 25,
+        "logical_bytes": 1607934,
+        "physical_bytes": 1683456,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 67,
+        "logical_bytes": 88988,
+        "physical_bytes": 331776,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/gsg-api",
+      "branch": "master",
+      "logical_bytes": 73650693,
+      "physical_bytes": 78860288,
+      "native_materialization": {
+        "files": 174,
+        "logical_bytes": 32530589,
+        "physical_bytes": 32952320,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 1811,
+        "logical_bytes": 23908601,
+        "physical_bytes": 27811840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 245,
+        "logical_bytes": 17161273,
+        "physical_bytes": 17928192,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 35,
+        "logical_bytes": 50230,
+        "physical_bytes": 167936,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/gsg-websites",
+      "branch": "master",
+      "logical_bytes": 567910007,
+      "physical_bytes": 569229312,
+      "native_materialization": {
+        "files": 372,
+        "logical_bytes": 291368546,
+        "physical_bytes": 292311040,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 80,
+        "logical_bytes": 276469829,
+        "physical_bytes": 276742144,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 31,
+        "logical_bytes": 71632,
+        "physical_bytes": 176128,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/jamesmerrill-portfolio",
+      "branch": "master",
+      "logical_bytes": 22883816,
+      "physical_bytes": 24498176,
+      "native_materialization": {
+        "files": 174,
+        "logical_bytes": 11801923,
+        "physical_bytes": 12304384,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 57,
+        "logical_bytes": 152952,
+        "physical_bytes": 319488,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 242,
+        "logical_bytes": 10883027,
+        "physical_bytes": 11755520,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 45914,
+        "physical_bytes": 118784,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/landing",
+      "branch": "master",
+      "logical_bytes": 288976288,
+      "physical_bytes": 298668032,
+      "native_materialization": {
+        "files": 222,
+        "logical_bytes": 161560937,
+        "physical_bytes": 162091008,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 2509,
+        "logical_bytes": 25843538,
+        "physical_bytes": 33607680,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 392,
+        "logical_bytes": 80644965,
+        "physical_bytes": 81821696,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 67,
+        "logical_bytes": 20926848,
+        "physical_bytes": 21147648,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/landing/themes/devise",
+      "branch": "",
+      "logical_bytes": 0,
+      "physical_bytes": 0,
+      "native_materialization": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 47,
+        "duplicate_logical_bytes": 1284656,
+        "duplicate_physical_bytes": 1409024,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 2509,
+        "duplicate_logical_bytes": 25843538,
+        "duplicate_physical_bytes": 33607680,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 15,
+        "duplicate_logical_bytes": 20511233,
+        "duplicate_physical_bytes": 20566016,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 25,
+        "duplicate_logical_bytes": 362653,
+        "duplicate_physical_bytes": 446464,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 56029184
+    },
+    {
+      "path": "/home/ajmwagar/src/loam",
+      "branch": "main",
+      "logical_bytes": 2375527775,
+      "physical_bytes": 2390896640,
+      "native_materialization": {
+        "files": 224,
+        "logical_bytes": 2372708,
+        "physical_bytes": 2932736,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 5199,
+        "logical_bytes": 2369666575,
+        "physical_bytes": 2384384000,
+        "duplicate_files": 85,
+        "duplicate_logical_bytes": 263319720,
+        "duplicate_physical_bytes": 262975488,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 3436713,
+        "physical_bytes": 3440640,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 26,
+        "logical_bytes": 51779,
+        "physical_bytes": 139264,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 262975488
+    },
+    {
+      "path": "/home/ajmwagar/src/mycelium",
+      "branch": "master",
+      "logical_bytes": 568502337,
+      "physical_bytes": 575873024,
+      "native_materialization": {
+        "files": 439,
+        "logical_bytes": 4335215,
+        "physical_bytes": 5488640,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 2288,
+        "logical_bytes": 562093947,
+        "physical_bytes": 568221696,
+        "duplicate_files": 31,
+        "duplicate_logical_bytes": 33440818,
+        "duplicate_physical_bytes": 33431552,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 1996673,
+        "physical_bytes": 2002944,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 25,
+        "logical_bytes": 76502,
+        "physical_bytes": 159744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 33431552
+    },
+    {
+      "path": "/home/ajmwagar/src/nickkust-portfolio",
+      "branch": "master",
+      "logical_bytes": 52227962,
+      "physical_bytes": 59977728,
+      "native_materialization": {
+        "files": 1259,
+        "logical_bytes": 27251902,
+        "physical_bytes": 30937088,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 1175,
+        "logical_bytes": 24871244,
+        "physical_bytes": 28860416,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 104816,
+        "physical_bytes": 180224,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/panopticon",
+      "branch": "x402-deploy",
+      "logical_bytes": 17026489,
+      "physical_bytes": 17711104,
+      "native_materialization": {
+        "files": 159,
+        "logical_bytes": 12665309,
+        "physical_bytes": 13049856,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 3,
+        "logical_bytes": 318299,
+        "physical_bytes": 323584,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 50,
+        "logical_bytes": 3997899,
+        "physical_bytes": 4161536,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 37,
+        "logical_bytes": 44982,
+        "physical_bytes": 176128,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/paperboy",
+      "branch": "master",
+      "logical_bytes": 238588,
+      "physical_bytes": 454656,
+      "native_materialization": {
+        "files": 13,
+        "logical_bytes": 136107,
+        "physical_bytes": 172032,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 29,
+        "logical_bytes": 75691,
+        "physical_bytes": 159744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 28,
+        "logical_bytes": 26790,
+        "physical_bytes": 122880,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/pedalkernel",
+      "branch": "main",
+      "logical_bytes": 10183372,
+      "physical_bytes": 10862592,
+      "native_materialization": {
+        "files": 127,
+        "logical_bytes": 5535867,
+        "physical_bytes": 5820416,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 89,
+        "logical_bytes": 4604534,
+        "physical_bytes": 4874240,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 36,
+        "logical_bytes": 42971,
+        "physical_bytes": 167936,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/pedalkernel-pro",
+      "branch": "master",
+      "logical_bytes": 1128314214,
+      "physical_bytes": 1132199936,
+      "native_materialization": {
+        "files": 256,
+        "logical_bytes": 165944531,
+        "physical_bytes": 165634048,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 1116,
+        "logical_bytes": 32060761,
+        "physical_bytes": 34586624,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 520,
+        "logical_bytes": 930241978,
+        "physical_bytes": 931786752,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 38,
+        "logical_bytes": 66944,
+        "physical_bytes": 192512,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/pedalkernel-web",
+      "branch": "master",
+      "logical_bytes": 231993,
+      "physical_bytes": 708608,
+      "native_materialization": {
+        "files": 54,
+        "logical_bytes": 128492,
+        "physical_bytes": 290816,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 3,
+        "logical_bytes": 8098,
+        "physical_bytes": 12288,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 61,
+        "logical_bytes": 62137,
+        "physical_bytes": 274432,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 29,
+        "logical_bytes": 33266,
+        "physical_bytes": 131072,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/player-aerospace",
+      "branch": "main",
+      "logical_bytes": 95110386,
+      "physical_bytes": 95551488,
+      "native_materialization": {
+        "files": 28,
+        "logical_bytes": 63856134,
+        "physical_bytes": 63926272,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 86,
+        "logical_bytes": 31222556,
+        "physical_bytes": 31518720,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 31696,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/puget.audio",
+      "branch": "",
+      "logical_bytes": 308397349,
+      "physical_bytes": 310501376,
+      "native_materialization": {
+        "files": 437,
+        "logical_bytes": 163740035,
+        "physical_bytes": 164773888,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 283,
+        "logical_bytes": 144562632,
+        "physical_bytes": 145469440,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 47,
+        "logical_bytes": 94682,
+        "physical_bytes": 258048,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/quotron2",
+      "branch": "master",
+      "logical_bytes": 5890414,
+      "physical_bytes": 9342976,
+      "native_materialization": {
+        "files": 291,
+        "logical_bytes": 3560598,
+        "physical_bytes": 4304896,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 1,
+        "logical_bytes": 40268,
+        "physical_bytes": 40960,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 756,
+        "logical_bytes": 2182616,
+        "physical_bytes": 4681728,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 57,
+        "logical_bytes": 106932,
+        "physical_bytes": 315392,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/rfq-spec",
+      "branch": "master",
+      "logical_bytes": 101974,
+      "physical_bytes": 323584,
+      "native_materialization": {
+        "files": 12,
+        "logical_bytes": 41622,
+        "physical_bytes": 69632,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 36,
+        "logical_bytes": 33297,
+        "physical_bytes": 147456,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 27055,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/rush-aerospace",
+      "branch": "main",
+      "logical_bytes": 29820109,
+      "physical_bytes": 30232576,
+      "native_materialization": {
+        "files": 19,
+        "logical_bytes": 11255352,
+        "physical_bytes": 11304960,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 82,
+        "logical_bytes": 18533743,
+        "physical_bytes": 18821120,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 31014,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/seattlesynths.com",
+      "branch": "master",
+      "logical_bytes": 134337814,
+      "physical_bytes": 134778880,
+      "native_materialization": {
+        "files": 149,
+        "logical_bytes": 66843662,
+        "physical_bytes": 67170304,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 7,
+        "logical_bytes": 67452549,
+        "physical_bytes": 67477504,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 27,
+        "logical_bytes": 41603,
+        "physical_bytes": 131072,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/src/skyreach-tools",
+      "branch": "feature/wasm-frontend",
+      "logical_bytes": 6433490,
+      "physical_bytes": 7430144,
+      "native_materialization": {
+        "files": 66,
+        "logical_bytes": 3310574,
+        "physical_bytes": 3485696,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 5,
+        "logical_bytes": 2669015,
+        "physical_bytes": 2682880,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 227,
+        "logical_bytes": 411539,
+        "physical_bytes": 1101824,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 35,
+        "logical_bytes": 42362,
+        "physical_bytes": 159744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/bd-forest",
+      "branch": "master",
+      "logical_bytes": 203763,
+      "physical_bytes": 352256,
+      "native_materialization": {
+        "files": 13,
+        "logical_bytes": 136714,
+        "physical_bytes": 163840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 16,
+        "logical_bytes": 41127,
+        "physical_bytes": 81920,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 25922,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/boat-ubuntu-runbook-main-1211",
+      "branch": "boat/ubuntu-runbook-main-1211",
+      "logical_bytes": 7090735,
+      "physical_bytes": 7892992,
+      "native_materialization": {
+        "files": 241,
+        "logical_bytes": 2475162,
+        "physical_bytes": 3047424,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 14,
+        "logical_bytes": 4523699,
+        "physical_bytes": 4562944,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 54,
+        "logical_bytes": 91874,
+        "physical_bytes": 282624,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/boat-ubuntu-runbook-pris-ae4c57c",
+      "branch": "",
+      "logical_bytes": 446338,
+      "physical_bytes": 589824,
+      "native_materialization": {
+        "files": 54,
+        "logical_bytes": 446338,
+        "physical_bytes": 589824,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/customboatparts-domain-fix",
+      "branch": "fix/florida-domain-typo-1209",
+      "logical_bytes": 52911100,
+      "physical_bytes": 53108736,
+      "native_materialization": {
+        "files": 24,
+        "logical_bytes": 26206619,
+        "physical_bytes": 26279936,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 8,
+        "logical_bytes": 26674882,
+        "physical_bytes": 26701824,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 29,
+        "logical_bytes": 29599,
+        "physical_bytes": 126976,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/datingyourbusiness-1209",
+      "branch": "master",
+      "logical_bytes": 155491,
+      "physical_bytes": 286720,
+      "native_materialization": {
+        "files": 18,
+        "logical_bytes": 78351,
+        "physical_bytes": 126976,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 49547,
+        "physical_bytes": 53248,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 27593,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/fpl-auth-audit",
+      "branch": "main",
+      "logical_bytes": 6637728,
+      "physical_bytes": 7254016,
+      "native_materialization": {
+        "files": 226,
+        "logical_bytes": 3490975,
+        "physical_bytes": 4018176,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 1,
+        "logical_bytes": 37706,
+        "physical_bytes": 40960,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 3057428,
+        "physical_bytes": 3063808,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 51619,
+        "physical_bytes": 131072,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/fpl-mcp",
+      "branch": "master",
+      "logical_bytes": 45425934,
+      "physical_bytes": 45539328,
+      "native_materialization": {
+        "files": 10,
+        "logical_bytes": 24273,
+        "physical_bytes": 53248,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 45375913,
+        "physical_bytes": 45379584,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 25748,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/fpl-notes",
+      "branch": "master",
+      "logical_bytes": 83759451,
+      "physical_bytes": 105582592,
+      "native_materialization": {
+        "files": 571,
+        "logical_bytes": 51524855,
+        "physical_bytes": 53207040,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 5567,
+        "logical_bytes": 31154957,
+        "physical_bytes": 51191808,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 29,
+        "logical_bytes": 1079639,
+        "physical_bytes": 1183744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/fpl-notes/understory",
+      "branch": "master",
+      "logical_bytes": 187175,
+      "physical_bytes": 290816,
+      "native_materialization": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 48,
+        "duplicate_logical_bytes": 515118,
+        "duplicate_physical_bytes": 626688,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 6,
+        "logical_bytes": 157612,
+        "physical_bytes": 176128,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 25,
+        "logical_bytes": 29563,
+        "physical_bytes": 114688,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 626688
+    },
+    {
+      "path": "/home/ajmwagar/work/geode-git-forge-pris-a4c4a7a",
+      "branch": "",
+      "logical_bytes": 44609978,
+      "physical_bytes": 46587904,
+      "native_materialization": {
+        "files": 769,
+        "logical_bytes": 9213639,
+        "physical_bytes": 11059200,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 13,
+        "logical_bytes": 35277168,
+        "physical_bytes": 35307520,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 30,
+        "logical_bytes": 119171,
+        "physical_bytes": 221184,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/legion-of-bom",
+      "branch": "feat/panelspec",
+      "logical_bytes": 13698426,
+      "physical_bytes": 15073280,
+      "native_materialization": {
+        "files": 180,
+        "logical_bytes": 12665423,
+        "physical_bytes": 13160448,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 234,
+        "logical_bytes": 992657,
+        "physical_bytes": 1753088,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 36,
+        "logical_bytes": 40346,
+        "physical_bytes": 159744,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/loam-command-candidate-src",
+      "branch": "",
+      "logical_bytes": 2759180,
+      "physical_bytes": 3461120,
+      "native_materialization": {
+        "files": 276,
+        "logical_bytes": 2759180,
+        "physical_bytes": 3461120,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/loam-credential-contract",
+      "branch": "feat/soil-annotations-1209",
+      "logical_bytes": 15404380,
+      "physical_bytes": 16171008,
+      "native_materialization": {
+        "files": 245,
+        "logical_bytes": 2695069,
+        "physical_bytes": 3297280,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 15,
+        "logical_bytes": 12634774,
+        "physical_bytes": 12681216,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 34,
+        "logical_bytes": 74537,
+        "physical_bytes": 192512,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/meridian-inspect",
+      "branch": "master",
+      "logical_bytes": 2479943,
+      "physical_bytes": 2818048,
+      "native_materialization": {
+        "files": 106,
+        "logical_bytes": 1983599,
+        "physical_bytes": 2232320,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 461169,
+        "physical_bytes": 466944,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 25,
+        "logical_bytes": 35175,
+        "physical_bytes": 118784,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/ohm-web",
+      "branch": "master",
+      "logical_bytes": 240548,
+      "physical_bytes": 991232,
+      "native_materialization": {
+        "files": 52,
+        "logical_bytes": 104415,
+        "physical_bytes": 262144,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 151,
+        "logical_bytes": 101093,
+        "physical_bytes": 618496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 35040,
+        "physical_bytes": 110592,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/ohmos",
+      "branch": "master",
+      "logical_bytes": 25171734,
+      "physical_bytes": 25755648,
+      "native_materialization": {
+        "files": 224,
+        "logical_bytes": 8050767,
+        "physical_bytes": 8523776,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 14,
+        "logical_bytes": 255449,
+        "physical_bytes": 282624,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 16814441,
+        "physical_bytes": 16818176,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 51077,
+        "physical_bytes": 131072,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/surf-canonical",
+      "branch": "feat/browser-screenshot-focus",
+      "logical_bytes": 959777,
+      "physical_bytes": 1351680,
+      "native_materialization": {
+        "files": 60,
+        "logical_bytes": 500186,
+        "physical_bytes": 675840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 32,
+        "logical_bytes": 425898,
+        "physical_bytes": 532480,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 32,
+        "logical_bytes": 33693,
+        "physical_bytes": 143360,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/theseus-cli-load-fix",
+      "branch": "fix/native-cli-load-1209",
+      "logical_bytes": 5957862,
+      "physical_bytes": 6529024,
+      "native_materialization": {
+        "files": 185,
+        "logical_bytes": 1659571,
+        "physical_bytes": 2113536,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 7,
+        "logical_bytes": 4239763,
+        "physical_bytes": 4259840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 30,
+        "logical_bytes": 58528,
+        "physical_bytes": 155648,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/theseus-scope-fix",
+      "branch": "feat/margin-resource-session-1209",
+      "logical_bytes": 1659571,
+      "physical_bytes": 2113536,
+      "native_materialization": {
+        "files": 185,
+        "logical_bytes": 1659571,
+        "physical_bytes": 2113536,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/theseus-session-resource",
+      "branch": "feat/margin-resource-session-1209",
+      "logical_bytes": 5887733,
+      "physical_bytes": 6500352,
+      "native_materialization": {
+        "files": 185,
+        "logical_bytes": 1659339,
+        "physical_bytes": 2113536,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 17,
+        "logical_bytes": 4169630,
+        "physical_bytes": 4222976,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 32,
+        "logical_bytes": 58764,
+        "physical_bytes": 163840,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/transmog",
+      "branch": "drafting-polish",
+      "logical_bytes": 12134700,
+      "physical_bytes": 13479936,
+      "native_materialization": {
+        "files": 181,
+        "logical_bytes": 5496147,
+        "physical_bytes": 5890048,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 258,
+        "logical_bytes": 6575803,
+        "physical_bytes": 7405568,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 37,
+        "logical_bytes": 62750,
+        "physical_bytes": 184320,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/understory",
+      "branch": "feature/machine-tokens",
+      "logical_bytes": 702688,
+      "physical_bytes": 913408,
+      "native_materialization": {
+        "files": 48,
+        "logical_bytes": 504921,
+        "physical_bytes": 622592,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 167575,
+        "physical_bytes": 167936,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 27,
+        "logical_bytes": 30192,
+        "physical_bytes": 122880,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/understory-canonical",
+      "branch": "master",
+      "logical_bytes": 766523,
+      "physical_bytes": 958464,
+      "native_materialization": {
+        "files": 46,
+        "logical_bytes": 482403,
+        "physical_bytes": 589824,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 254844,
+        "physical_bytes": 262144,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 24,
+        "logical_bytes": 29276,
+        "physical_bytes": 106496,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    },
+    {
+      "path": "/home/ajmwagar/work/wideline-inspect",
+      "branch": "master",
+      "logical_bytes": 597541,
+      "physical_bytes": 790528,
+      "native_materialization": {
+        "files": 39,
+        "logical_bytes": 458183,
+        "physical_bytes": 561152,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "cache": {
+        "files": 0,
+        "logical_bytes": 0,
+        "physical_bytes": 0,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_objects": {
+        "files": 2,
+        "logical_bytes": 110159,
+        "physical_bytes": 114688,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "git_metadata": {
+        "files": 25,
+        "logical_bytes": 29199,
+        "physical_bytes": 114688,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      },
+      "duplicate_physical_bytes": 0
+    }
+  ],
+  "vfs": {
+    "cas_root": "/home/ajmwagar/.local/share/fungos-vfs",
+    "roots_indexed": 25,
+    "roots_scanned": 22,
+    "unique_cids": 3580,
+    "unique_cid_logical_bytes": 391426644,
+    "referenced_cid_logical_bytes": 391426644,
+    "referenced_cid_physical_bytes": 393687040,
+    "cas_unique_cid_logical_bytes": 438900516,
+    "cas_object_files": 1077,
+    "cas_logical_bytes": 438900516,
+    "cas_physical_bytes": 441778176,
+    "cas_by_kind": {
+      "vfs_cas": {
+        "files": 1077,
+        "logical_bytes": 438900516,
+        "physical_bytes": 441778176,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      }
+    },
+    "cas_duplicate_physical_bytes": 0,
+    "unreferenced_cid_physical_bytes": 48091136,
+    "missing_cid_objects": 2699,
+    "root_metadata": {
+      "by_kind": {}
+    },
+    "unknown_reference_reads": [
+      {
+        "path": "/home/ajmwagar/.local/share/fungos/worktree-backup-peer/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.local/share/theseus-native/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.local/share/colony/mush-root/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      }
+    ]
+  },
+  "reclaimable": {
+    "cache_physical_bytes": 5088940032,
+    "unreferenced_cas_physical_bytes": 48091136,
+    "candidate_bytes": 5137031168,
+    "requires_verified_backup": true,
+    "destructive_cleanup_performed": false
+  },
+  "unknown_physical_attribution": [],
+  "notes": [
+    "Physical bytes use POSIX st_blocks*512. Hardlinks and duplicate (dev,inode) are counted once.",
+    "Clones/reflinks are not double-counted by inode, but shared extents are not measurable through a portable API; null means unknown, not zero.",
+    "No gc, eviction, reset, clean, or deletion was performed."
+  ]
+}

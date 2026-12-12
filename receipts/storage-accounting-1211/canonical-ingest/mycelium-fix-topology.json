@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "mycelium-fix-topology",
+  "backup_id": "2638903e8c07c71fbc61405bb3196efa5fc6dd75-1797061673439",
+  "manifest_path": "backups/mycelium-fix-topology/latest.json",
+  "previous_backup": "2638903e8c07c71fbc61405bb3196efa5fc6dd75-1797061612702",
+  "stats": {
+    "tracked_candidates": 2,
+    "stored_files": 0,
+    "reused_files": 2,
+    "excluded_files": 0,
+    "bytes_read": 154464,
+    "bytes_written": 2436
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 2,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

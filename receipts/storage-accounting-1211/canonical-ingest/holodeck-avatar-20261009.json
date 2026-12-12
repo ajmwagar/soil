@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "holodeck-avatar-20261009",
+  "backup_id": "592b464863fd002d736c8d36ebdb2a086baad2dc-1797061673613",
+  "manifest_path": "backups/holodeck-avatar-20261009/latest.json",
+  "previous_backup": "592b464863fd002d736c8d36ebdb2a086baad2dc-1797061613005",
+  "stats": {
+    "tracked_candidates": 1,
+    "stored_files": 0,
+    "reused_files": 1,
+    "excluded_files": 0,
+    "bytes_read": 68383,
+    "bytes_written": 1613
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

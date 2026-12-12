@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "fungos-vfs-quic-metadata-only",
+  "backup_id": "7bc5373a43eb1ab79987e170f8bb1e7079da4125-1797061673665",
+  "manifest_path": "backups/fungos-vfs-quic-metadata-only/latest.json",
+  "previous_backup": "7bc5373a43eb1ab79987e170f8bb1e7079da4125-1797061259535",
+  "stats": {
+    "tracked_candidates": 2,
+    "stored_files": 0,
+    "reused_files": 2,
+    "excluded_files": 0,
+    "bytes_read": 79318,
+    "bytes_written": 3584
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 1,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}

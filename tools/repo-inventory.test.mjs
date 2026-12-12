@@ -37,6 +37,10 @@ assert.equal(result.counts.untracked, 1);
 assert.equal(result.repositories[0].mapping.source, "local-only");
 assert.equal(result.repositories[0].policy, "feature");
 assert.equal(result.repositories[0].managed_write, "allow");
+const withStorage = inventory({ roots: [root], home: path.join(root, "home"), maxDepth: 2, gitmycRefs: path.join(root, "missing.sqlite3"), storage: { checkouts: [{ path: repo, logical_bytes: 10, physical_bytes: 8, unique_cid_bytes: 6, cache: { physical_bytes: 4 }, reclaimable_bytes: 2, unknown_physical_attribution: false }] } });
+assert.equal(withStorage.repositories[0].storage.physical_bytes, 8);
+assert.equal(withStorage.counts.storage_physical_bytes, 8);
+assert.equal(withStorage.counts.storage_cache_bytes, 4);
 
 const alertFile = path.join(root, "alert.json");
 fs.writeFileSync(alertFile, JSON.stringify({ alert: {

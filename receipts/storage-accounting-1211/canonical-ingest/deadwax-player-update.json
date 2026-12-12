@@ -1,0 +1,23 @@
+{
+  "schema": "fpl.worktree-backup/v1",
+  "target": "deadwax-player-update",
+  "backup_id": "fca16e335dbe0b50fa5c1003993eaaa3d4a50930-1797061673494",
+  "manifest_path": "backups/deadwax-player-update/latest.json",
+  "previous_backup": "fca16e335dbe0b50fa5c1003993eaaa3d4a50930-1797061612804",
+  "stats": {
+    "tracked_candidates": 3,
+    "stored_files": 0,
+    "reused_files": 3,
+    "excluded_files": 0,
+    "bytes_read": 62635,
+    "bytes_written": 2523
+  },
+  "dirty": {
+    "staged": 0,
+    "unstaged": 3,
+    "untracked": 0,
+    "conflicts": 0
+  },
+  "excluded": 0,
+  "bundle": false
+}
