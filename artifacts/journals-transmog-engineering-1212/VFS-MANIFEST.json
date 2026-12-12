@@ -1,10 +1,10 @@
 {
   "schema": "mycelium.vfs.manifest.v1",
-  "generated_at": "2026-12-12T11:45:00Z",
+  "generated_at": "2026-12-12T11:47:00Z",
   "desktop": "fpl",
   "principal": "avery@fpl.dev",
   "root": "vfs://fpl/artifacts/journals-transmog-engineering-1212/",
-  "note": "Transmog engineering first-cut evidence: source designs, actual geometry/DFM scene artifacts, cache, executed notebook, live browser screenshots, Soil wrapper/tests/logs and receipt.",
+  "note": "Transmog engineering first-cut evidence: source designs and export harness, actual geometry/DFM scene artifacts, cache, executed notebook, live browser screenshots, Soil wrapper/tests/logs and receipt.",
   "entries": [
     {
       "path": "artifacts/journals-transmog-engineering-1212/EngineeringLab.ipynb",
@@ -85,6 +85,30 @@
       "content_id": "blake3:9adebdfdfabfc05973b674935288cd15a8625434b825f40686ddb1d2664763b8",
       "sha256": "ab9ae57573efaefe32e998831c85a01fd671995b2b33daf2838a1d569df251cd",
       "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-engineering-1212/build/Cargo.toml",
+      "bytes": 472,
+      "version": 1,
+      "content_id": "blake3:79fe60206e149be9d5d9181573ab9f90e5e8d4a9797bd685b113e1b0c1832eb6",
+      "sha256": "5882a9edad73274f5397a41b8aca331fb8a06ab3c6d654056e74807d365a8b0c",
+      "media_type": "application/toml"
+    },
+    {
+      "path": "artifacts/journals-transmog-engineering-1212/build/README.md",
+      "bytes": 702,
+      "version": 1,
+      "content_id": "blake3:f7b2148b40ba266ae6e4a40053e1988c0904f260d5ed95163a0a6cfcef254ed7",
+      "sha256": "47172041a75012901fc648864edfb9ff81b49ff057c9bc10f56bb0853b3badb8",
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-transmog-engineering-1212/build/bracket-export.rs",
+      "bytes": 11732,
+      "version": 1,
+      "content_id": "blake3:0328f389983b55a65248db68df87a5d7c4f2cf50f9db0821584bf9d0867d64e7",
+      "sha256": "a486d3a740ca66feb2903e590c8e849d76a2f2fb4df51494b453a35b9a946468",
+      "media_type": "text/rust"
     },
     {
       "path": "artifacts/journals-transmog-engineering-1212/engineering-mesh-browser.png",
