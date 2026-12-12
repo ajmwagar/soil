@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import base64
 import json
+import math
 import struct
 from pathlib import Path
 
@@ -29,7 +30,17 @@ _ESM = Path(__file__).with_name("mu_trajectory3d.js").read_text(encoding="utf-8"
 def _number(value, name):
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} is not numeric")
-    return float(value)
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError(f"{name} is not finite")
+    return number
+
+
+def _validate_range(label, minimum, maximum):
+    lo, hi = _number(minimum, f"{label} minimum"), _number(maximum, f"{label} maximum")
+    if hi < lo:
+        raise ValueError(f"{label} maximum is below its minimum")
+    return lo, hi
 
 
 def _decode_positions(text, expected, name):
@@ -85,6 +96,17 @@ def validate_scene(scene: dict) -> dict:
         indices = _decode_u32(mesh.get("indices-base64"), tc * 3, "mesh indices")
         if any(index >= vc for index in indices):
             raise ValueError("mesh index is outside the vertex buffer")
+        bounds = scene.get("bounds")
+        if bounds is not None:
+            if not isinstance(bounds, dict):
+                raise ValueError("mesh bounds must be an object")
+            for axis in ("x", "y", "z"):
+                pair = bounds.get(axis)
+                if pair is None:
+                    continue
+                if not isinstance(pair, (list, tuple)) or len(pair) < 2:
+                    raise ValueError(f"bounds.{axis} must be a two-number range")
+                _validate_range(f"bounds.{axis}", pair[0], pair[1])
         fields = scene.get("fields")
         if fields is not None:
             if not isinstance(fields, list) or len(fields) > 8:
@@ -95,6 +117,35 @@ def validate_scene(scene: dict) -> dict:
                 values = _decode_f32(field.get("values-base64"), vc, f"field {index}")
                 if not values:
                     raise ValueError(f"field {index} is empty")
+                if "min" in field or "max" in field:
+                    lo = _number(field.get("min"), f"field {index}.min")
+                    hi = _number(field.get("max"), f"field {index}.max")
+                    if hi < lo:
+                        raise ValueError(f"field {index} maximum is below its minimum")
+                    actual_lo, actual_hi = min(values), max(values)
+                    tolerance = max(1e-6, abs(hi - lo) * 1e-6)
+                    if actual_lo < lo - tolerance or actual_hi > hi + tolerance:
+                        raise ValueError(f"field {index} values fall outside its declared range")
+        markers = scene.get("markers")
+        if markers is not None:
+            if not isinstance(markers, list) or len(markers) > 64:
+                raise ValueError("markers must be an array of at most 64 entries")
+            ids = set()
+            for index, marker in enumerate(markers):
+                if not isinstance(marker, dict):
+                    raise ValueError(f"marker {index} is not an object")
+                marker_id = str(marker.get("id") or "")
+                if not marker_id or marker_id in ids:
+                    raise ValueError(f"marker {index} has a missing or duplicate id")
+                ids.add(marker_id)
+                position = marker.get("position")
+                if not isinstance(position, (list, tuple)) or len(position) < 3:
+                    raise ValueError(f"marker {index} has no 3D position")
+                for axis, value in zip(("x", "y", "z"), position[:3]):
+                    _number(value, f"marker {index}.{axis}")
+            selected = scene.get("selected_marker")
+            if selected not in (None, "") and str(selected) not in ids:
+                raise ValueError("selected_marker does not name a marker")
         return scene
     if scene.get("schema") != SCHEMA:
         raise ValueError(f"scene schema must be {SCHEMA} or {MESH_SCHEMA}")

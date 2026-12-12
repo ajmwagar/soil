@@ -110,8 +110,12 @@ function normalizeMeshScene(raw){
   if(field){
     if(typeof field['values-base64']!=='string') throw new Error('field has no typed values');
     vals=decodeBase64F32(field['values-base64'],vc,`field ${field.id||'values'}`);
-    fieldMin=finite(field.min,Math.min(...vals)); fieldMax=finite(field.max,Math.max(...vals));
-    if(!(fieldMax>fieldMin)) fieldMax=fieldMin+1;
+    const actualMin=Math.min(...vals), actualMax=Math.max(...vals);
+    fieldMin=field.min==null?actualMin:Number(field.min); fieldMax=field.max==null?actualMax:Number(field.max);
+    if(!Number.isFinite(fieldMin)||!Number.isFinite(fieldMax)) throw new Error('field range is not finite');
+    if(fieldMax<fieldMin) throw new Error('field maximum is below its minimum');
+    const fieldTolerance=Math.max(1e-6,Math.abs(fieldMax-fieldMin)*1e-6); if(actualMin<fieldMin-fieldTolerance||actualMax>fieldMax+fieldTolerance) throw new Error('field values fall outside the declared range');
+    if(!(fieldMax>fieldMin)) fieldMax=fieldMin+1; // a constant field is valid; widen only for colour mapping
   }
   // Expand indexed triangles to face records once, with normals for honest shading.
   const verts=new Float32Array(tc*21);
@@ -128,13 +132,26 @@ function normalizeMeshScene(raw){
   }
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity;
   for(let i=0;i<vc;i+=1){ const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2]; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z); }
-  const b=raw.bounds||{}; const bounds={x:[finite(b.x?.[0],x0),finite(b.x?.[1],x1)],y:[finite(b.y?.[0],y0),finite(b.y?.[1],y1)],z:[finite(b.z?.[0],z0),finite(b.z?.[1],z1)]};
-  for(const k of ['x','y','z']) if(!(bounds[k][1]>bounds[k][0])) bounds[k]=[bounds[k][0]-0.5,bounds[k][1]+0.5];
+  const b=raw.bounds||{}; const computed={x:[x0,x1],y:[y0,y1],z:[z0,z1]}; const bounds={};
+  for(const k of ['x','y','z']){
+    const pair=b[k];
+    if(pair!=null){
+      if(!Array.isArray(pair)||pair.length<2) throw new Error(`bounds.${k} is not a two-number range`);
+      const lo=Number(pair[0]),hi=Number(pair[1]);
+      if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<lo) throw new Error(`bounds.${k} is not a finite ordered range`);
+      bounds[k]=[lo,hi];
+    } else bounds[k]=[computed[k][0],computed[k][1]];
+    if(!Number.isFinite(bounds[k][0])||!Number.isFinite(bounds[k][1])) throw new Error(`scene bounds ${k} are not finite`);
+    if(!(bounds[k][1]>bounds[k][0])) bounds[k]=[bounds[k][0]-0.5,bounds[k][1]+0.5];
+  }
   const camera=raw.camera||{};
   const markers=(Array.isArray(raw.markers)?raw.markers:[]).slice(0,64).map((marker,index)=>{
     const p=Array.isArray(marker.position)?marker.position:[0,0,0];
-    return {id:String(marker.id||`marker-${index}`), label:String(marker.label||marker.id||`feature ${index}`), feature:marker.feature==null?null:marker.feature, position:[finite(p[0],0),finite(p[1],0),finite(p[2],0)], color:String(marker.color||'#2f6fed')};
+    const pp=[Number(p[0]),Number(p[1]),Number(p[2])];
+    if(!pp.every(Number.isFinite)) throw new Error(`marker ${index} position is not finite`);
+    return {id:String(marker.id||`marker-${index}`), label:String(marker.label||marker.id||`feature ${index}`), feature:marker.feature==null?null:marker.feature, position:pp, color:String(marker.color||'#2f6fed')};
   });
+  if(raw.selected_marker!=null&&String(raw.selected_marker)!==''&&!markers.some(m=>m.id===String(raw.selected_marker))) throw new Error('selected_marker does not name a marker');
   const scene={
     schema:MESH_SCHEMA, kind:'mesh', provider:String(raw.provider||'unknown'), title:String(raw.title||'3D mesh field'), subtitle:String(raw.subtitle||''), source:String(raw.source||''), selectedMarker:raw.selected_marker==null?null:String(raw.selected_marker), markers,
     units:{x:String((raw.units||{}).x||''),y:String((raw.units||{}).y||''),z:String((raw.units||{}).z||''),t:String((raw.units||{}).t||'')},
@@ -424,7 +441,7 @@ export async function mount(el,rawScene,opts={}){
     validateProbe,
     async readPixels(){ return (await renderFrame({readPixels:true})).pixels; },
     readPixelsBase64(){ return api.readPixels().then(p=>p?base64Bytes(p):null); },
-    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
+    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,bounds:scene.bounds,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
     destroy(){ destroyed=true;cancelAnimationFrame(raf);try{gpu?.destroy();}catch(_){}try{gl?.destroy();}catch(_){}gpu=null;gl=null; },
     testHooks:opts.testHooks?{loseDevice(){gpu?.device.destroy();},get gpu(){return gpu;},get gl(){return gl;}}:undefined,
   };

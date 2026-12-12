@@ -5,31 +5,31 @@
   "journal": "EngineeringLab",
   "manifest": {
     "path": "vfs://fpl/artifacts/journals-transmog-enclosure-1212/VFS-MANIFEST.json",
-    "content_id": "blake3:638ff76c9a86ec7f01ed1a75b92324267b5f0fd0d9b7bdea30ae303de3b9ba79"
+    "content_id": "blake3:eeca173432408bbf7235ac7cfe577d82e331411c1a13a34caa47fbbaebb225ac"
   },
   "attachments": [
     {
       "path": "artifacts/journals-transmog-enclosure-1212/notebook-live-poster.png",
       "role": "live-notebook-rich-dfm-poster",
-      "sha256": "caaa71250556dc349d152245eb37e1751602365f773b403389a4549ec662e0c7",
-      "content_id": "blake3:3f0a22dd9fb4282767e6baab5d8ed7da0951f8f3448ae444dd995ba1a2e20671",
-      "bytes": 828253,
+      "sha256": "30909483d508c40c28e2d641bb1bdbb214e7a5c61c2a851d8f933027776a941f",
+      "content_id": "blake3:3c7153632de9ff263d8491a7d44eaa9b49ff7ebd3a526b686778519275bb6923",
+      "bytes": 827003,
       "media_type": "image/png"
     },
     {
       "path": "artifacts/journals-transmog-enclosure-1212/engineering-mesh-browser.png",
       "role": "actual-browser-mesh-marker-selection",
-      "sha256": "661ccb7d2c97b4a04deaa08de375e29b2e31e685c9ac2909ac9fb61eb037d56d",
-      "content_id": "blake3:020cf803ee081df68418d8ee61389c395cfda171bbfb5d11625ba868c90c6c67",
-      "bytes": 98580,
+      "sha256": "ce2b01ac4e9790915df78e79c123d622d187e0e3eebddf078a632bbb0dfcd314",
+      "content_id": "blake3:3b08e48118389fe3372d5faa499460734cbb13f871efe1d9bebd11a638debcd4",
+      "bytes": 98698,
       "media_type": "image/png"
     },
     {
       "path": "artifacts/journals-transmog-enclosure-1212/executed-EngineeringLab.ipynb",
       "role": "executed-notebook",
-      "sha256": "c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc",
-      "content_id": "blake3:93cd62046dc4911b9980ac27bb71505f46ed75279db68af65a6cffca45b71e35",
-      "bytes": 278458,
+      "sha256": "3c79ce655163e85c4e3f939d527751591a2f554a43af07981a008dd2c924d4e0",
+      "content_id": "blake3:90e0d9488e6ddb2202b326b9ac8c42fa87b84616974dc94aff6959be3a14358c",
+      "bytes": 280281,
       "media_type": "application/x-ipynb+json"
     },
     {
@@ -59,9 +59,9 @@
     {
       "path": "artifacts/journals-transmog-enclosure-1212/RECEIPT.md",
       "role": "evidence-receipt",
-      "sha256": "9fcd2351119d5f084e7fb6ef586fddeaa52665f130a2a808c422da2ee4ea5b61",
-      "content_id": "blake3:878f7af1dd314d69d7b4effc0a6ea7eb79d95b67827440b1c7aa528ce56a6a0e",
-      "bytes": 6465,
+      "sha256": "a84320bd087dc5baa8ad869ff30e88c2325878367336f679f9cd91baa3d59ac1",
+      "content_id": "blake3:1aa651f7d41bbc8c388aa4294f36d0ad223d2bf95fefc557833511661cf8af54",
+      "bytes": 6942,
       "media_type": "text/markdown"
     },
     {
@@ -75,17 +75,25 @@
     {
       "path": "artifacts/journals-transmog-enclosure-1212/logs/python-contract-tests.log",
       "role": "python-contract-tests",
-      "sha256": "ebdd7797445ad6c4095d2650eefd1880e019056a76520bc7438f0ebb8957158c",
-      "content_id": "blake3:9df507a6a06e53b059eb2af6e18a63bdfcb7036840d255e86bd61ff810e2d0cb",
-      "bytes": 107,
+      "sha256": "2589d536d5bea4c7a25e36780b10f62c342c85ca5913e242e6bccbb6537dbd9d",
+      "content_id": "blake3:024a84e4e963b9d34ad4af1564ffd7fe500e651e066585ce71c8be23f199bb3b",
+      "bytes": 111,
       "media_type": "text/plain"
     },
     {
       "path": "artifacts/journals-transmog-enclosure-1212/logs/browser-mesh-test.log",
       "role": "browser-mesh-test",
-      "sha256": "568b2360a05b750bf872be6b26fcda6f473aa4872335dd41946c1d257bd94dbf",
-      "content_id": "blake3:07c9eaa156fc3968c0ef8a2365f2f9ea4caf011b05d7f50c766fd9d275387ab8",
+      "sha256": "8027eee678476e46eec18a0b4dac753b3315ffa98bec4a2eec962f8c96f528b4",
+      "content_id": "blake3:4da3cd700c78939ba0e43476e19c52421e6e465e8451895afa9d5d371c3ea7cf",
       "bytes": 322,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/browser-trajectory-test.log",
+      "role": "browser-trajectory-test",
+      "sha256": "4f3380e49bd7867cfc5e1a5cb3db3ec2b4eba724718e3253446edfa221b1e096",
+      "content_id": "blake3:3d0ba344fa7f9e90fe870469a86f32eaba4c95273eb2e19fbea66d2650e87fa6",
+      "bytes": 983,
       "media_type": "text/plain"
     }
   ]

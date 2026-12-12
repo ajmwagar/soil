@@ -84,6 +84,9 @@ Mu marker overlay for interactive selection.
   poster, and a DFM feature selector. Selecting a finding sets the selected
   marker on the existing Mu 3D engine; no second renderer or scientific Python
   implementation is used.
+- The same live notebook executes the `packages/transmog` contract through the
+  existing wasmtime/Soil runner and displays its `true` result. This is actual
+  Soil execution, not a Python DFM calculation.
 - A cold reopen shows the cached PNG poster; the interactive widget is available
   when the kernel/widget manager is running.
 
@@ -112,8 +115,11 @@ Follow-on gap tasks: `journals-transmog-cam-visualization`,
 ## Verification
 
 - `packages/transmog` contract: **true** (`logs/transmog-contract.log`).
-- Python/static Mu tests: **9 tests OK**.
-- Chromium mesh/marker browser test: **1 test OK**.
+- Python/static Mu tests: **12 tests OK** (real scene, static fallback,
+  degenerate triangle, zero-span bounds, constant scalar field, non-finite
+  bounds/field/markers, declared-range coverage, widget marker selection).
+- Chromium mesh/marker browser test: **1 test OK**, including a degenerate
+  scene with zero-span bounds and a constant field; no page errors.
 - Existing trajectory browser tests remain **3 tests OK**.
 - Heavy Transmog build/export ran on `pris` in an Ubuntu 24.04 container with
   copied OCCT 7.9. Agora-One was used only for small artifact/presenter work;
@@ -125,9 +131,9 @@ Root: `vfs://fpl/artifacts/journals-transmog-enclosure-1212/`.
 
 | Evidence | VFS content id | SHA-256 |
 |---|---|---|
-| `notebook-live-poster.png` | `blake3:3f0a22dd9fb4282767e6baab5d8ed7da0951f8f3448ae444dd995ba1a2e20671` | `caaa71250556dc349d152245eb37e1751602365f773b403389a4549ec662e0c7` |
-| `engineering-mesh-browser.png` | `blake3:020cf803ee081df68418d8ee61389c395cfda171bbfb5d11625ba868c90c6c67` | `661ccb7d2c97b4a04deaa08de375e29b2e31e685c9ac2909ac9fb61eb037d56d` |
-| `executed-EngineeringLab.ipynb` | `blake3:93cd62046dc4911b9980ac27bb71505f46ed75279db68af65a6cffca45b71e35` | `c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc` |
+| `notebook-live-poster.png` | `blake3:3c7153632de9ff263d8491a7d44eaa9b49ff7ebd3a526b686778519275bb6923` | `30909483d508c40c28e2d641bb1bdbb214e7a5c61c2a851d8f933027776a941f` |
+| `engineering-mesh-browser.png` | `blake3:3b08e48118389fe3372d5faa499460734cbb13f871efe1d9bebd11a638debcd4` | `ce2b01ac4e9790915df78e79c123d622d187e0e3eebddf078a632bbb0dfcd314` |
+| `executed-EngineeringLab.ipynb` | `blake3:90e0d9488e6ddb2202b326b9ac8c42fa87b84616974dc94aff6959be3a14358c` | `3c79ce655163e85c4e3f939d527751591a2f554a43af07981a008dd2c924d4e0` |
 
 The manifest and attachments content ids are recorded in Marbles. Images were
 captured from the actual running Jupyter notebook and the actual Chromium mesh

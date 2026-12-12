@@ -1374,14 +1374,15 @@
       "id": "EngineeringLab",
       "kind": "cached-transmog-dfm",
       "source": "integrations/jupyter/journals/EngineeringLab.ipynb",
-      "source_sha256": "485f4f836758ecdce9f390f40795a52b8c61d4279aa9c39a1b4ae5515bee3c58",
+      "source_sha256": "8ed35c306dc216c93d56706bfa9f41133a27b5617b2b27a1973ec9206f9fcc92",
       "executed": "workbench/EngineeringLab.ipynb",
-      "executed_sha256": "c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc",
+      "executed_sha256": "3c79ce655163e85c4e3f939d527751591a2f554a43af07981a008dd2c924d4e0",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLab.ipynb",
       "cell_ids": [
         "engineering-intro",
         "engineering-method",
         "engineering-cache",
+        "engineering-soil-contract",
         "engineering-interactive",
         "engineering-limits"
       ],

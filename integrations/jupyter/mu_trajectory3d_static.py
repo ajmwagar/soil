@@ -34,6 +34,13 @@ def _num(value, default=0.0) -> float:
     return number if math.isfinite(number) else default
 
 
+def _finite_num(value, name):
+    number = _num(value, None)
+    if number is None or not math.isfinite(number):
+        raise ValueError(f"{name} is not finite")
+    return number
+
+
 def _fmt(value) -> str:
     number = _num(value)
     absolute = abs(number)
@@ -169,15 +176,25 @@ def _mesh_svg(scene: dict) -> str:
     for axis, index in (("x", 0), ("y", 1), ("z", 2)):
         pair = bounds.get(axis)
         if isinstance(pair, (list, tuple)) and len(pair) >= 2:
-            b[axis] = (_num(pair[0]), _num(pair[1]))
+            lo, hi = _finite_num(pair[0], f"bounds.{axis}[0]"), _finite_num(pair[1], f"bounds.{axis}[1]")
+            if hi < lo:
+                raise ValueError(f"bounds.{axis} maximum is below its minimum")
+            b[axis] = (lo, hi)
         else:
             b[axis] = (min(p[index] for p in points), max(p[index] for p in points))
         if b[axis][1] <= b[axis][0]:
             b[axis] = (b[axis][0] - 0.5, b[axis][1] + 0.5)
     yaw, pitch, zoom = _camera(scene)
     project = lambda p: _project(p, b, yaw, pitch, W, H, zoom, True)
-    fmin = _num(field.get("min"), min(values) if values else 0.0)
-    fmax = _num(field.get("max"), max(values) if values else 1.0)
+    actual_min = min(values) if values else 0.0
+    actual_max = max(values) if values else 1.0
+    fmin = _finite_num(field.get("min"), "field.min") if field and field.get("min") is not None else actual_min
+    fmax = _finite_num(field.get("max"), "field.max") if field and field.get("max") is not None else actual_max
+    if fmax < fmin:
+        raise ValueError("field maximum is below its minimum")
+    tolerance = max(1e-6, abs(fmax - fmin) * 1e-6)
+    if values and (actual_min < fmin - tolerance or actual_max > fmax + tolerance):
+        raise ValueError("field values fall outside the declared range")
     if not fmax > fmin:
         fmax = fmin + 1
     light = (0.45, 0.72, 0.53)
@@ -217,7 +234,9 @@ def _mesh_svg(scene: dict) -> str:
         position = marker.get("position") or [0, 0, 0]
         if not isinstance(position, (list, tuple)) or len(position) < 3:
             continue
-        px, py, _ = project((_num(position[0]), _num(position[1]), _num(position[2])))
+        px, py, _ = project((_finite_num(position[0], f"marker {marker.get('id')} x"),
+                             _finite_num(position[1], f"marker {marker.get('id')} y"),
+                             _finite_num(position[2], f"marker {marker.get('id')} z")))
         color = _esc(marker.get("color") or "#2f6fed")
         selected = str(marker.get("id") or "") == selected_marker
         radius = 6.5 if selected else 4.5

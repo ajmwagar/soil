@@ -5,6 +5,7 @@ from __future__ import annotations
 import functools
 import http.server
 import json
+import math
 import pathlib
 import sys
 import tempfile
@@ -24,6 +25,19 @@ HTML = r"""<!doctype html><html><head><meta charset="utf-8"><style>html,body{mar
 import { mount } from './mu_trajectory3d.js';
 const cache = await fetch('./scene-cache.json').then(r=>r.json());
 const scene = cache.variants[0].scene;
+function fillFieldBase64(text, value) {
+  const raw = atob(text); const bytes = new Uint8Array(raw.length);
+  for (let i=0;i<raw.length;i+=1) bytes[i]=raw.charCodeAt(i);
+  const values = new Float32Array(bytes.buffer); values.fill(value);
+  let out=''; const chunk=0x8000; const view=new Uint8Array(values.buffer);
+  for(let i=0;i<view.length;i+=chunk) out += String.fromCharCode.apply(null, view.subarray(i,i+chunk));
+  return btoa(out);
+}
+const degenerate = JSON.parse(JSON.stringify(scene));
+degenerate.bounds = {x:[0,0],y:[0,0],z:[0,0]};
+degenerate.fields[0].min = 5; degenerate.fields[0].max = 5;
+degenerate.fields[0]['values-base64'] = fillFieldBase64(degenerate.fields[0]['values-base64'], 5);
+window.degenerateScene = degenerate;
 window.events=[];
 window.api=await mount(document.getElementById('root'), scene, {autoplay:false,testHooks:true,onEvent:e=>window.events.push(e)});
 window.initialEvidence=api.evidence();
@@ -59,7 +73,9 @@ class Mesh3DBrowserTest(unittest.TestCase):
         browser = self.playwright.chromium.launch(headless=True, args=["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--disable-vulkan-surface"])
         try:
             context = browser.new_context(viewport={"width": 1200, "height": 760}, device_scale_factor=2)
-            page = context.new_page(); page.goto(self.url, wait_until="load")
+            page = context.new_page(); errors=[]
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.goto(self.url, wait_until="load")
             page.wait_for_function("window.api !== undefined", timeout=30000)
             evidence = page.evaluate("window.initialEvidence")
             self.assertEqual(evidence["schema"], "soil.trajectory3d.gpu_evidence.v1")
@@ -79,6 +95,16 @@ class Mesh3DBrowserTest(unittest.TestCase):
             page.evaluate("window.api.selectMarker('feature-3')")
             page.wait_for_timeout(100)
             self.assertEqual(page.evaluate("window.api.evidence().scene.selected_marker"), "feature-3")
+            page.evaluate("window.api.replaceScene(window.degenerateScene)")
+            page.wait_for_timeout(200)
+            degenerate = page.evaluate("window.api.evidence()")
+            self.assertEqual(degenerate["scene"]["points"], 1764)
+            self.assertEqual(degenerate["scene"]["kind"], "mesh")
+            self.assertTrue(all(math.isfinite(value) for axis in degenerate["scene"]["bounds"].values() for value in axis))
+            self.assertTrue(math.isfinite(degenerate["scene"]["field"]["min"]))
+            self.assertTrue(math.isfinite(degenerate["scene"]["field"]["max"]))
+            self.assertGreater(degenerate["scene"]["field"]["max"], degenerate["scene"]["field"]["min"])
+            self.assertEqual(errors, [])
             png = page.screenshot()
             out = ROOT / "artifacts/journals-transmog-enclosure-1212/engineering-mesh-browser.png"
             out.write_bytes(png)
