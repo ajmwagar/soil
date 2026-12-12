@@ -1,7 +1,11 @@
 # Waves and scalar fields (`lib/waves.soil` 1.0.0)
 
-`lib/waves.soil` is a host-free, versioned Soil library for analytic wave
-experiments. It produces ordinary typed `soil.field.scalar.v1` records that the
+`lib/waves.soil` is a host-free, versioned Soil library for the analytic wave
+and scalar-field gap not covered by `black_book`. The audited Rust library has
+no wave interference/standing-field API (`naca_airfoil` is geometry only), and
+no installed Loam WIT/IPC provider exists. This library does not reimplement
+`black_book` fluids, NACA geometry, kinematics or orbital algorithms. See
+`docs/receipts/black-book-capability-audit-1212.md`. It produces ordinary typed `soil.field.scalar.v1` records that the
 canonical Mu/Present renderer paints as a heatmap.
 
 ## Package identity
