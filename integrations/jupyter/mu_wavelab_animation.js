@@ -274,7 +274,10 @@ export function normalizeScene(raw) {
     displayClipped: !!analytic || displayMin !== zMin || displayMax !== zMax || !!display.rule,
     displayRule: String(display.rule || (analytic ? analytic.displayRule : '')),
     fieldSchema: String((raw.field || {}).schema || FIELD_SCHEMA),
-    controls: Array.isArray(raw.controls) ? raw.controls : [],
+    controls: Array.isArray(raw.controls) ? raw.controls.map((control) => ({ ...control })) : [],
+    reactiveRequestId: Number.isFinite(Number(raw.reactive_request_id)) ? Number(raw.reactive_request_id) : -1,
+    reactiveTiming: raw.reactive_timing && typeof raw.reactive_timing === 'object' ? raw.reactive_timing : null,
+    localRevision: 0,
   };
 }
 
@@ -292,13 +295,14 @@ function analyticValue(scene, x, y, time) {
   return sum;
 }
 
-function dataColor(t) {
+function dataColorRGB(t) {
   const x = clamp(t, 0, 1);
   const r = clamp(-0.014 + 1.44 * x - 1.00 * x * x + 0.11 * x * x * x, 0, 1);
   const g = clamp(0.09 + 1.28 * x - 2.10 * x * x + 1.20 * x * x * x, 0, 1);
   const b = clamp(0.30 + 1.10 * x - 3.80 * x * x + 2.90 * x * x * x, 0, 1);
-  return `rgb(${Math.round(r * 255)},${Math.round(g * 255)},${Math.round(b * 255)})`;
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
+function dataColor(t) { const [r, g, b] = dataColorRGB(t); return `rgb(${r},${g},${b})`; }
 
 async function createWebGpu(canvas, onLost) {
   if (!navigator.gpu) throw new Error('navigator.gpu is absent');
@@ -459,9 +463,21 @@ export async function mount(el, rawScene, opts = {}) {
   const range = el.querySelector('[data-a=time]');
   const paramsEl = el.querySelector('.wl-params');
   const controlNodes = new Map();
-  const scene = normalizeScene(rawScene);
+  let scene = normalizeScene(rawScene);
   const onEvent = typeof opts.onEvent === 'function' ? opts.onEvent : () => {};
-  const state = { time: clamp(finite(opts.time, 0), 0, scene.frames[scene.frames.length - 1].t), playing: opts.autoplay !== false, deviceLost: null, hover: null, frameIndex: 0, lastRenderMs: null, renderSamples: [], lastNow: 0 };
+  const state = {
+    time: clamp(finite(opts.time, 0), 0, scene.frames[scene.frames.length - 1].t), playing: opts.autoplay !== false,
+    deviceLost: null, hover: null, frameIndex: 0, lastRenderMs: null, renderSamples: [], lastNow: 0,
+    localRevision: 0, remoteSeq: 0, latestRemoteRequestId: -1, lastAppliedRequestId: -1,
+    requests: new Map(), localValues: new Map(), remotePending: false, staleIgnored: 0, remoteApplied: 0,
+    renderQueued: false, lastLocalInputAt: null, overlayDirty: true, lastOverlayAt: 0, lastChromeAt: 0,
+    frameIntervals: [], inputToPaint: [], remoteLatency: [], longTasks: [], localUpdates: 0,
+    remoteRequests: 0, domRebuilds: 0, startedAt: performance.now(),
+  };
+  let remoteTimer = 0;
+  let colorbarCache = { key: '', canvas: null };
+  const fallbackField = { canvas: document.createElement('canvas'), ctx: null, image: null, nx: 0, ny: 0 };
+  try { new PerformanceObserver((list) => { for (const entry of list.getEntries()) { state.longTasks.push({ start: entry.startTime, duration: entry.duration, name: entry.name }); if (state.longTasks.length > 200) state.longTasks.shift(); } }).observe({ type: 'longtask', buffered: true }); } catch (_) { /* unsupported engine */ }
   let gpu = null;
   let mode = 'fallback';
   let fallbackReason = '';
@@ -502,6 +518,86 @@ export async function mount(el, rawScene, opts = {}) {
     return best;
   };
   const emit = (kind, extra = {}) => onEvent({ schema: 'soil.wavelab.animation.event.v1', kind, time: state.time, frame: state.frameIndex, ...extra, ts: Date.now() });
+  const recordLocalPaint = (startedAt, parameter, value) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const sample = { ms: performance.now() - startedAt, parameter, value, t: performance.now() };
+      state.inputToPaint.push(sample);
+      if (state.inputToPaint.length > 240) state.inputToPaint.shift();
+    }));
+  };
+
+  // The analytic field is already a fixed WGSL evaluator. Parameter changes that
+  // map directly to its compact model can therefore be shown locally, on the
+  // next frame, without a kernel roundtrip. The kernel remains the authority for
+  // the committed value and its provenance; a release/debounce sends one request.
+  const applyControlLocal = (control, value) => {
+    if (!scene.analytic) return false;
+    const id = String(control.id || '').toLowerCase();
+    const model = scene.analytic;
+    if (id.includes('wavelength')) {
+      if (!(value > 0)) return false;
+      model.wavelength = value;
+      model.wavenumber = 2 * Math.PI / value;
+      model.angularFrequency = 2 * Math.PI * model.speed / value;
+    } else if (id.includes('separation')) {
+      if (!(value >= 0) || model.sources.length < 2) return false;
+      model.sources[0].x = -value / 2;
+      if (model.sources.length > 1) model.sources[1].x = value / 2;
+    } else if (id.includes('speed')) {
+      if (!(value >= 0)) return false;
+      model.speed = value;
+      model.angularFrequency = 2 * Math.PI * model.speed / model.wavelength;
+    } else {
+      return false;
+    }
+    control.value = value;
+    control._localValue = value;
+    scene.controls = scene.controls.map((item) => String(item.id) === String(control.id) ? { ...item, value } : item);
+    scene.localRevision = (scene.localRevision || 0) + 1;
+    state.localRevision = scene.localRevision;
+    state.localValues.set(String(control.id), { value, revision: scene.localRevision });
+    scene.localPreview = true;
+    state.overlayDirty = true;
+    return true;
+  };
+
+  const scheduleLocalRender = () => {
+    if (destroyed || state.renderQueued) return;
+    state.renderQueued = true;
+    requestAnimationFrame(() => {
+      state.renderQueued = false;
+      renderFrame({ forceOverlay: true }).catch(fallback);
+    });
+  };
+
+  const commitRemote = (control, value) => {
+    if (!control || value == null || destroyed) return;
+    if (control._lastCommitted === value) return;
+    control._lastCommitted = value;
+    const requestId = ++state.remoteSeq;
+    state.remoteRequests += 1;
+    state.latestRemoteRequestId = requestId;
+    state.remotePending = true;
+    state.requests.set(requestId, {
+      localRevision: scene.localRevision,
+      parameter: String(control.id),
+      value,
+      sentAt: performance.now(),
+    });
+    if (state.requests.size > 32) {
+      const oldest = state.requests.keys().next().value;
+      state.requests.delete(oldest);
+    }
+    emit('parameter', {
+      parameter: String(control.id), value, previous: control.value,
+      phase: 'commit', request_id: requestId, sent_at: performance.now(),
+    });
+    if (status) {
+      status.textContent = `${mode === 'webgpu' ? 'WebGPU' : 'Canvas2D fallback'} · local · recomputing…`;
+      status.classList.toggle('wl-fallback', mode !== 'webgpu');
+    }
+  };
+
   const syncControls = (controls) => {
     const wanted = Array.isArray(controls) ? controls.filter((c) => c && c.id) : [];
     paramsEl.hidden = wanted.length === 0;
@@ -520,30 +616,56 @@ export async function mount(el, rawScene, opts = {}) {
         label.append(name, output);
         const input = document.createElement('input');
         input.type = control.kind === 'text' ? 'text' : control.kind === 'number' ? 'number' : 'range';
-        const changed = () => {
-          const active = node._wlControl || control;
-          const value = active.kind === 'text' ? String(input.value) : Number(input.value);
-          if (!(active.kind === 'text') && !Number.isFinite(value)) return;
-          if (active._last === value) return;
+        const readValue = (active) => active.kind === 'text' ? String(input.value) : Number(input.value);
+        const markLocal = (active, value) => {
+          if (!(active.kind === 'text') && !Number.isFinite(value)) return false;
+          if (active._last === value) return true;
           active._last = value;
           output.textContent = String(value) + (active.unit ? ' ' + active.unit : '');
-          emit('parameter', { parameter: id, value, previous: active.value });
+          const startedAt = performance.now();
+          state.lastLocalInputAt = startedAt;
+          const local = applyControlLocal(active, value);
+          if (local) {
+            state.localUpdates += 1;
+            scheduleLocalRender();
+            recordLocalPaint(startedAt, id, value);
+          }
+          emit('parameter', {
+            parameter: id, value, previous: active.value,
+            phase: 'input', local, request_id: null,
+          });
+          return local;
         };
-        input.addEventListener('input', changed);
-        input.addEventListener('change', changed);
+        input.addEventListener('input', () => {
+          const active = node._wlControl || control;
+          const value = readValue(active);
+          if (!markLocal(active, value)) return;
+          clearTimeout(remoteTimer);
+          remoteTimer = window.setTimeout(() => commitRemote(active, value), 180);
+        }, { passive: true });
+        input.addEventListener('change', () => {
+          const active = node._wlControl || control;
+          const value = readValue(active);
+          if (!markLocal(active, value)) return;
+          clearTimeout(remoteTimer);
+          commitRemote(active, value);
+        }, { passive: true });
         node.append(label, input); node._wlInput = input; node._wlName = name; node._wlOutput = output;
         controlNodes.set(id, node);
       }
       const input = node._wlInput;
       node._wlControl = control;
       node._wlName.textContent = control.label || id;
-      node._wlOutput.textContent = String(control.value ?? '') + (control.unit ? ' ' + control.unit : '');
+      const local = state.localValues.get(id);
+      const shown = local ? local.value : control.value;
+      node._wlOutput.textContent = String(shown ?? '') + (control.unit ? ' ' + control.unit : '');
       input.setAttribute('aria-label', control.label || id);
       input.setAttribute('min', control.min ?? '');
       input.setAttribute('max', control.max ?? '');
       input.setAttribute('step', control.step ?? (control.kind === 'number' ? 'any' : '1'));
-      if (document.activeElement !== input) input.value = String(control.value ?? '');
-      control._last = control.value;
+      if (document.activeElement !== input && local == null) input.value = String(control.value ?? '');
+      control._last = shown;
+      if (control.kind === 'text' && document.activeElement === input) input.value = String(control.value ?? '');
       const at = paramsEl.children[index] || null;
       if (node.parentElement !== paramsEl) paramsEl.insertBefore(node, at);
       else if (node !== at) paramsEl.insertBefore(node, at);
@@ -557,7 +679,8 @@ export async function mount(el, rawScene, opts = {}) {
     timeLabel.textContent = `${state.time.toFixed(3)} / ${duration.toFixed(3)} ${scene.units.t || 's'} · frame ${state.frameIndex + 1}/${scene.frames.length}`;
     const adapter = gpu?.adapterInfo || {};
     const adapterText = adapter.vendor || adapter.architecture ? ` · ${adapter.vendor || ''} ${adapter.architecture || ''}`.trimEnd() : '';
-    status.textContent = `${mode === 'webgpu' ? 'WebGPU' : 'Canvas2D fallback'}${adapterText} · ${scene.analytic ? 'analytic WGSL' : scene.grid.nx + '×' + scene.grid.ny} · ${state.lastRenderMs == null ? '—' : state.lastRenderMs.toFixed(2) + ' ms'}`;
+    const pending = state.remotePending ? ' · recomputing…' : (scene.localPreview ? ' · local' : '');
+    status.textContent = `${mode === 'webgpu' ? 'WebGPU' : 'Canvas2D fallback'}${adapterText} · ${scene.analytic ? 'analytic WGSL' : scene.grid.nx + '×' + scene.grid.ny} · ${state.lastRenderMs == null ? '—' : state.lastRenderMs.toFixed(2) + ' ms'}${pending}`;
     status.classList.toggle('wl-fallback', mode !== 'webgpu');
     el.querySelector('[data-a=play]').textContent = state.playing ? 'Pause' : 'Play';
     el.querySelector('.wl-mode').innerHTML = `<b>${esc(scene.provider)}</b> · ${esc(scene.fieldSchema)} · z ${fmt(scene.zMin)}…${fmt(scene.zMax)}`;
@@ -576,18 +699,31 @@ export async function mount(el, rawScene, opts = {}) {
     const rect = plotRect();
     const frame = scene.frames[state.frameIndex];
     if (mode !== 'webgpu') {
-      // Canvas2D fallback paints the same bounded field, not a blank placeholder.
+      // Canvas2D fallback paints the same bounded field through one tiny
+      // ImageData buffer and one scaled drawImage. Per-cell fillStyle/fillRect
+      // at this size is hundreds of thousands of style changes per second and
+      // was the fallback's long-task source.
       const nx = scene.analytic ? Math.min(scene.grid.nx, 128) : scene.grid.nx;
       const ny = scene.analytic ? Math.min(scene.grid.ny, 128) : scene.grid.ny;
+      if (fallbackField.nx !== nx || fallbackField.ny !== ny || !fallbackField.image) {
+        fallbackField.canvas.width = nx; fallbackField.canvas.height = ny;
+        fallbackField.ctx = fallbackField.canvas.getContext('2d', { alpha: false });
+        fallbackField.image = fallbackField.ctx.createImageData(nx, ny);
+        fallbackField.nx = nx; fallbackField.ny = ny;
+      }
+      const data = fallbackField.image.data;
+      const span = scene.zMax - scene.zMin || 1;
       for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
         const x = scene.grid.x0 + (i + 0.5) / nx * (scene.grid.x1 - scene.grid.x0);
         const y = scene.grid.y1 - (j + 0.5) / ny * (scene.grid.y1 - scene.grid.y0);
         const value = scene.analytic ? analyticValue(scene, x, y, state.time) : frame.values[j * nx + i];
-        const t = Number.isFinite(value) ? (value - scene.zMin) / (scene.zMax - scene.zMin || 1) : 0;
-        const cw = rect.w / nx, ch = rect.h / ny;
-        ctx2d.fillStyle = dataColor(t);
-        ctx2d.fillRect(rect.x + i * cw, rect.y + j * ch, Math.ceil(cw), Math.ceil(ch));
+        const [r, g, b] = dataColorRGB(Number.isFinite(value) ? (value - scene.zMin) / span : 0);
+        const offset = (j * nx + i) * 4;
+        data[offset] = r; data[offset + 1] = g; data[offset + 2] = b; data[offset + 3] = 255;
       }
+      fallbackField.ctx.putImageData(fallbackField.image, 0, 0);
+      ctx2d.imageSmoothingEnabled = true;
+      ctx2d.drawImage(fallbackField.canvas, rect.x, rect.y, rect.w, rect.h);
     }
     ctx2d.save();
     ctx2d.strokeStyle = '#94a3b8'; ctx2d.fillStyle = '#475569';
@@ -664,18 +800,26 @@ export async function mount(el, rawScene, opts = {}) {
     const frame = frameAt(state.time);
     state.frameIndex = frame.index;
     const start = performance.now();
+    const wantRead = !!options.readPixels;
     let readback = null;
     if (mode === 'webgpu' && gpu) {
       if (scene.analytic) gpu.uploadScene(scene, state.time);
       else gpu.uploadFrame(frame, scene.zMin, scene.zMax);
-      readback = gpu.render(plotRect(), !!options.readPixels);
+      readback = gpu.render(plotRect(), wantRead);
     }
-    drawOverlay();
-    const pixels = gpu && readback ? await gpu.finish(readback) : (gpu ? (await gpu.finish(null), null) : null);
+    const now = performance.now();
+    if (mode !== 'webgpu' || options.forceOverlay || state.overlayDirty || now - state.lastOverlayAt > 120) {
+      drawOverlay(); state.lastOverlayAt = now; state.overlayDirty = false;
+    }
+    // Only a readback waits for GPU completion. Normal animation frames submit
+    // and return; awaiting onSubmittedWorkDone on every frame serialises the
+    // main thread behind the GPU and is a direct cause of visible stutter.
+    let pixels = null;
+    if (wantRead && gpu && readback) pixels = await gpu.finish(readback);
     state.lastRenderMs = performance.now() - start;
     state.renderSamples.push(state.lastRenderMs);
     if (state.renderSamples.length > 240) state.renderSamples.shift();
-    updateChrome();
+    if (options.forceChrome || now - state.lastChromeAt > 80) { updateChrome(); state.lastChromeAt = now; }
     return { frame: frame.index, time: state.time, ms: state.lastRenderMs, mode, pixels };
   };
 
@@ -699,6 +843,8 @@ export async function mount(el, rawScene, opts = {}) {
       if (destroyed || !state.playing) return;
       const dt = Math.max(0, now - (lastPlayTick || now));
       lastPlayTick = now;
+      state.frameIntervals.push(dt);
+      if (state.frameIntervals.length > 240) state.frameIntervals.shift();
       const duration = Math.max(1e-9, scene.frames[scene.frames.length - 1].t);
       let next = state.time + dt / 1000;
       if (next > duration) next = scene.playback.loop ? (next % duration) : duration;
@@ -732,13 +878,19 @@ export async function mount(el, rawScene, opts = {}) {
   const resize = () => { size(); if (gpu) gpu.configure(scene); renderFrame().catch(fallback); };
   const ro = new ResizeObserver(resize);
   ro.observe(gpuCanvas.parentElement);
+  let hoverFrame = 0;
+  const queueHoverPaint = () => {
+    if (hoverFrame) return;
+    hoverFrame = requestAnimationFrame(() => {
+      hoverFrame = 0; drawOverlay(); updateHoverReadout(); state.lastOverlayAt = performance.now(); state.overlayDirty = false;
+    });
+  };
   gpuCanvas.addEventListener('pointermove', (event) => {
     const hover = pointerToCell(event.clientX, event.clientY);
-    state.hover = hover;
-    drawOverlay(); updateHoverReadout();
+    state.hover = hover; state.overlayDirty = true; queueHoverPaint();
     if (hover) emit('hover', hover);
   });
-  gpuCanvas.addEventListener('pointerleave', () => { state.hover = null; tip.style.display = 'none'; drawOverlay(); });
+  gpuCanvas.addEventListener('pointerleave', () => { state.hover = null; tip.style.display = 'none'; state.overlayDirty = true; queueHoverPaint(); });
   range.addEventListener('input', () => { setTime(Number(range.value)).catch(fallback); });
   el.querySelector('[data-a=play]').onclick = () => { if (state.playing) pause(); else play(); };
   el.querySelector('[data-a=start]').onclick = () => { setTime(0).catch(fallback); };
@@ -809,12 +961,66 @@ export async function mount(el, rawScene, opts = {}) {
     };
   };
 
+  const applyRemoteScene = async (nextScene, options = {}) => {
+    const normalized = normalizeScene(nextScene);
+    const requestId = Number.isFinite(Number(options.requestId ?? normalized.reactiveRequestId))
+      ? Number(options.requestId ?? normalized.reactiveRequestId) : -1;
+    if (requestId >= 0 && requestId < state.latestRemoteRequestId) {
+      state.staleIgnored += 1;
+      emit('stale-scene-ignored', { request_id: requestId, latest_request_id: state.latestRemoteRequestId });
+      return false;
+    }
+    if (requestId >= 0 && requestId <= state.lastAppliedRequestId) {
+      state.staleIgnored += 1;
+      return false;
+    }
+    const request = state.requests.get(requestId);
+    const localAdvanced = request ? state.localRevision > request.localRevision : false;
+    const previous = scene;
+    const preservedTime = state.time;
+    const wasPlaying = state.playing;
+    scene = normalized;
+    // If the user moved a control while this authoritative response was in
+    // flight, keep the newer local analytic value visible until its own commit
+    // arrives. The response still supplies the authoritative provenance.
+    if (localAdvanced) {
+      for (const [id, local] of state.localValues) {
+        if (local.revision <= (request?.localRevision ?? -1)) continue;
+        const control = scene.controls.find((item) => String(item.id) === id);
+        if (control) applyControlLocal(control, local.value);
+      }
+    }
+    if (!(scene.playback.loop)) {
+      const end = scene.frames[scene.frames.length - 1].t;
+      state.time = clamp(preservedTime, 0, end);
+    } else {
+      const end = Math.max(1e-9, scene.frames[scene.frames.length - 1].t);
+      state.time = ((preservedTime % end) + end) % end;
+    }
+    state.playing = wasPlaying;
+    if (gpu) {
+      const sameAnalytic = previous.analytic && scene.analytic;
+      const sameArray = !previous.analytic && !scene.analytic && previous.grid.nx === scene.grid.nx && previous.grid.ny === scene.grid.ny;
+      if (!sameAnalytic && !sameArray) gpu.configure(scene);
+    }
+    syncControls(scene.controls);
+    state.overlayDirty = true;
+    await renderFrame({ forceOverlay: true, forceChrome: true });
+    if (requestId >= 0) state.lastAppliedRequestId = requestId;
+    if (request) state.remoteLatency.push(performance.now() - request.sentAt);
+    if (state.remoteLatency.length > 120) state.remoteLatency.shift();
+    state.remotePending = false;
+    state.remoteApplied += 1;
+    emit('remote-scene-applied', { request_id: requestId, local_advanced: localAdvanced });
+    return true;
+  };
+
   const api = {
-    scene, state, canvas: gpuCanvas, overlay,
+    get scene() { return scene; }, state, canvas: gpuCanvas, overlay,
     get mode() { return mode; },
     get fallbackReason() { return fallbackReason; },
     get adapterInfo() { return gpu?.adapterInfo || null; },
-    renderFrame, setTime, play, pause,
+    renderFrame, setTime, play, pause, replaceScene: applyRemoteScene, applyRemoteScene,
     pickAt(clientX, clientY) { return pointerToCell(clientX, clientY); },
     analyticValue(x, y, time = state.time) { return analyticValue(scene, x, y, time); },
     validateProbe,
@@ -831,6 +1037,18 @@ export async function mount(el, rawScene, opts = {}) {
         deviceLost: state.deviceLost, highDpi: { cssWidth: gpuCanvas.parentElement.clientWidth, cssHeight: gpuCanvas.parentElement.clientHeight, framebufferWidth: gpuCanvas.width, framebufferHeight: gpuCanvas.height, framebufferBytes: gpuCanvas.width * gpuCanvas.height * 4, plotFramebuffer: plotRect(), devicePixelRatio: window.devicePixelRatio || 1, cap: MAX_FRAMEBUFFER_DIM },
         scene: { grid: scene.grid, frames: scene.frames.length, duration_s: scene.frames[scene.frames.length - 1].t, fps: scene.playback.fps, z_min: scene.zMin, z_max: scene.zMax, actual_z_min: scene.actualZMin, actual_z_max: scene.actualZMax, display_clipped: scene.displayClipped, analytic: !!scene.analytic, evaluation: scene.analytic ? 'wgsl-fragment' : 'texture-array', model_kind: scene.analytic?.kind || null, sources: scene.analytic?.sources?.length || 0, fallback_grid: scene.analytic ? [Math.min(scene.grid.nx, 128), Math.min(scene.grid.ny, 128)] : [scene.grid.nx, scene.grid.ny] },
         timing_ms: { p50, p95, samples: samples.length },
+        interaction: (() => {
+          const quant=(values,q)=>{ if(!values.length) return null; const sorted=[...values].sort((a,b)=>a-b); return sorted[Math.min(sorted.length-1,Math.floor(sorted.length*q))]; };
+          const local=state.inputToPaint.map((item)=>item.ms), frames=state.frameIntervals.filter((ms)=>ms>0&&ms<1000), remote=state.remoteLatency, longs=state.longTasks.map((item)=>item.duration);
+          return {
+            local_input_to_paint_ms: { n: local.length, p50: quant(local,.5), p95: quant(local,.95), p99: quant(local,.99), max: local.length?Math.max(...local):null },
+            frame_intervals_ms: { n: frames.length, p50: quant(frames,.5), p95: quant(frames,.95), p99: quant(frames,.99), max: frames.length?Math.max(...frames):null },
+            remote_latency_ms: { n: remote.length, p50: quant(remote,.5), p95: quant(remote,.95), p99: quant(remote,.99), max: remote.length?Math.max(...remote):null },
+            long_tasks: { n: longs.length, total_ms: longs.reduce((a,b)=>a+b,0), p95: quant(longs,.95), max: longs.length?Math.max(...longs):null },
+            local_updates: state.localUpdates, remote_requests: state.remoteRequests, remote_applied: state.remoteApplied,
+            stale_ignored: state.staleIgnored, remote_pending: state.remotePending, local_revision: state.localRevision,
+          };
+        })(),
         probe_validation: validateProbe(),
         analytic_model: scene.analytic ? { kind: scene.analytic.kind, evaluation: scene.analytic.evaluation, sources: scene.analytic.sources.length, wavelength_m: scene.analytic.wavelength, speed_m_s: scene.analytic.speed, wavenumber_rad_m: scene.analytic.wavenumber, angular_frequency_rad_s: scene.analytic.angularFrequency, regularization_m: scene.analytic.regularization } : null,
       };
@@ -839,6 +1057,9 @@ export async function mount(el, rawScene, opts = {}) {
     testHooks: opts.testHooks ? {
       loseDevice() { gpu?.device.destroy(); },
       get gpu() { return gpu; },
+      get domRebuilds() { return state.domRebuilds; },
+      get remoteSeq() { return state.remoteSeq; },
+      get localRevision() { return state.localRevision; },
     } : undefined,
   };
   syncControls(scene.controls);
@@ -852,39 +1073,67 @@ export async function mount(el, rawScene, opts = {}) {
 export default {
   async render({ model, el }) {
     let current = null;
+    let mountedScene = null;
+    let disposed = false;
     el._wlModel = model;
-    const draw = async () => {
-      try { current?.destroy(); } catch (_) {}
-      current = null;
-      el.innerHTML = '';
-      delete el.dataset.wlReady;
-      const scene = model.get('scene') || {};
-      if (!scene.schema) {
-        el.innerHTML = '<div class="mu-wavelab" style="padding:14px;color:#b45309">No live WaveLab scene. The cached replay remains available in the notebook.</div>';
-        return;
-      }
-      current = await mount(el, scene, {
-        autoplay: true,
-        testHooks: false,
-        onEvent: (event) => {
-          model.set('last_event', event);
-          model.save_changes();
-        },
-      });
-      el._wlApi = current;
-      const rootEl = el.querySelector('.mu-wavelab');
-      if (rootEl) { rootEl._wlApi = current; rootEl._wlModel = model; }
+    const setRenderer = () => {
+      if (!current) return;
       model.set('renderer', current.mode === 'webgpu' ? `webgpu:${current.adapterInfo?.vendor || 'adapter'}` : 'canvas2d-fallback');
       model.set('fallback_reason', current.fallbackReason || '');
-      if (!model.get('status') || model.get('status') === 'starting') model.set('status', current.mode === 'webgpu' ? 'live · webgpu' : 'live · fallback');
       model.save_changes();
+    };
+    const mountScene = async (scene) => {
+      if (disposed || !scene || !scene.schema) return;
+      if (!current) {
+        el.innerHTML = '';
+        delete el.dataset.wlReady;
+        current = await mount(el, scene, {
+          autoplay: true,
+          testHooks: false,
+          onEvent: (event) => {
+            // Local preview ticks stay in the browser. Only a release/debounce
+            // commit crosses the Comm boundary to the authoritative Soil cell.
+            if (event.kind === 'parameter' && event.phase === 'input') return;
+            model.set('last_event', event);
+            model.save_changes();
+          },
+        });
+        mountedScene = scene;
+        el._wlApi = current;
+        const rootEl = el.querySelector('.mu-wavelab');
+        if (rootEl) { rootEl._wlApi = current; rootEl._wlModel = model; }
+        setRenderer();
+        if (!model.get('status') || model.get('status') === 'starting') {
+          model.set('status', current.mode === 'webgpu' ? 'live · webgpu' : 'live · fallback');
+          model.save_changes();
+        }
+        return;
+      }
+      // A new authoritative scene updates the existing renderer in place. It
+      // must never rebuild the DOM, canvas, device or control nodes: that is
+      // what made a slider drag lose focus and restart the animation.
+      const applied = await current.replaceScene(scene);
+      if (applied) mountedScene = scene;
+      setRenderer();
     };
     const paintStatus = () => {
       const node = el.querySelector('.wl-status');
       if (node && model.get('status')) node.dataset.liveStatus = model.get('status');
     };
-    model.on('change:scene', draw);
+    model.on('change:scene', () => {
+      const scene = model.get('scene') || {};
+      mountScene(scene).catch(() => {
+        // Keep the last-good scene visible and surface the failure in status.
+        if (current) {
+          model.set('status', 'stale: scene update failed; last-good scene retained');
+          model.save_changes();
+        }
+      });
+    });
     model.on('change:status', paintStatus);
-    await draw();
+    const initial = model.get('scene') || {};
+    if (initial.schema) await mountScene(initial);
+    else el.innerHTML = '<div class="mu-wavelab" style="padding:14px;color:#b45309">No live WaveLab scene. The cached replay remains available in the notebook.</div>';
+    return () => { disposed = true; try { current?.destroy(); } catch (_) {} current = null; };
   },
 };

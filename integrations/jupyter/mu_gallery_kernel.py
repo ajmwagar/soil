@@ -282,6 +282,7 @@ class MuGalleryKernel(Kernel):
             "source": source, "key": key, "parameters": bundle["parameters"],
             "outputs": bundle["outputs"], "widgets": {}, "display_ids": {},
             "started": time.monotonic(), "runs": 0,
+            "latest_request_id": -1, "last_applied_request_id": -1,
         }
         self._reactive_cells[key] = context
         if not silent:
@@ -291,6 +292,9 @@ class MuGalleryKernel(Kernel):
         return "mu-reactive-%s-%s" % (context["key"], output_id)
 
     def _apply_bundle(self, context, bundle, initial=False):
+        request_id = bundle.get("reactive_request_id")
+        if isinstance(request_id, (int, float)) and int(request_id) < context.get("last_applied_request_id", -1):
+            return
         parameters = bundle["parameters"]
         outputs = bundle["outputs"]
         context["parameters"] = parameters
@@ -341,6 +345,10 @@ class MuGalleryKernel(Kernel):
                 if not isinstance(scene, dict) or scene.get("schema") != "soil.field.scalar.animation.v1":
                     raise ValueError("animation output %s has no soil.field.scalar.animation.v1 scene" % output_id)
                 scene = dict(scene)
+                if "reactive_request_id" in bundle:
+                    scene["reactive_request_id"] = bundle["reactive_request_id"]
+                if isinstance(bundle.get("reactive_timing"), dict):
+                    scene["reactive_timing"] = bundle["reactive_timing"]
                 validate_scene(scene)
                 if first_plot:
                     scene["controls"] = controls
@@ -375,6 +383,8 @@ class MuGalleryKernel(Kernel):
                 self._display(display_id, data, metadata, update=not initial)
             else:
                 raise ValueError("unsupported reactive output kind %r" % kind)
+        if isinstance(request_id, (int, float)):
+            context["last_applied_request_id"] = max(context.get("last_applied_request_id", -1), int(request_id))
         for output_id, widget in context["widgets"].items():
             widget.status = "ready"
             widget.send_state()
@@ -406,6 +416,17 @@ class MuGalleryKernel(Kernel):
     def _reactive_event(self, context, event):
         if not isinstance(event, dict) or event.get("kind") != "parameter":
             return
+        if event.get("phase") == "input":
+            return
+        request_id = event.get("request_id")
+        if isinstance(request_id, bool) or not isinstance(request_id, (int, float)):
+            request_id = None
+        else:
+            request_id = int(request_id)
+            if request_id < context.get("latest_request_id", -1):
+                return
+            context["latest_request_id"] = max(context.get("latest_request_id", -1), request_id)
+        started = time.monotonic()
         parameter_id = str(event.get("parameter", ""))
         control = next((item for item in context["parameters"]
                         if str(item.get("id")) == parameter_id), None)
@@ -449,6 +470,18 @@ class MuGalleryKernel(Kernel):
         if not self._valid_reactive(bundle):
             self._mark_reactive_error(context, "reactive cell did not return its bundle")
             return
+        bundle = dict(bundle)
+        if request_id is not None:
+            bundle["reactive_request_id"] = request_id
+        finished = time.monotonic()
+        bundle["reactive_timing"] = {
+            "request_id": request_id,
+            "event_ts": event.get("ts"),
+            "sent_at": event.get("sent_at"),
+            "kernel_start_ms": round(started * 1000, 3),
+            "kernel_end_ms": round(finished * 1000, 3),
+            "compute_ms": round((finished - started) * 1000, 3),
+        }
         self._apply_bundle(context, bundle, initial=False)
 
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False, **_):
