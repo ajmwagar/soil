@@ -85,6 +85,7 @@ fn dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets() {
     write(&f.repo, "new-untracked.txt", "untracked change\n");
     write(&f.repo, ".env", "TOKEN=must-not-be-stored\n");
     write(&f.repo, "id_rsa", "PRIVATE KEY\n");
+    write(&f.repo, "target/generated.bin", "build output\n");
     let target = Target {
         name: "local-only-managed-harness".to_string(),
         path: f.repo.clone(),
@@ -116,6 +117,7 @@ fn dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets() {
     assert!(manifest.files["new-untracked.txt"].untracked);
     assert!(!manifest.files.contains_key(".env"));
     assert!(!manifest.files.contains_key("id_rsa"));
+    assert!(!manifest.files.contains_key("target/generated.bin"));
     assert!(manifest.git.refs.contains_key("refs/heads/master"));
     assert!(manifest.git.refs.contains_key("refs/heads/feat/alpha"));
 
