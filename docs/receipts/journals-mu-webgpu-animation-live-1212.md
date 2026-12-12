@@ -2,7 +2,8 @@
 
 Date: 2026-12-12  
 Marble: `journals-mu-webgpu-animation`  
-Worktree: `/home/ajmwagar/work/journals-mu-webgpu-animation-1212`
+Worktree: `/home/ajmwagar/work/journals-mu-webgpu-animation-1212`  
+Commit: `74a275c`
 
 ## Cached result
 

@@ -4,7 +4,7 @@ Date: 2026-12-12
 Marble: `journals-mu-webgpu-animation`  
 Branch: `feat/journals-mu-webgpu-animation-1212`  
 Base: `5300bcc` (`feat/journals-scientific-showcase-1212`)  
-Commit: `47b0337`  
+Commit: `74a275c`  
 Worktree: `/home/ajmwagar/work/journals-mu-webgpu-animation-1212`
 
 ## Step-limit resolution

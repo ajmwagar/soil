@@ -4,7 +4,7 @@
   "principal": "avery@fpl.dev",
   "desktop": "fpl",
   "contract": "soil.field.scalar.animation.v1",
-  "source_revision": "feat/journals-mu-webgpu-animation-1212",
+  "source_revision": "74a275c",
   "artifact_root": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/",
   "scopes": [
     "journal:WaveLabAnimation",
@@ -14,10 +14,10 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/RECEIPT.md",
       "role": "evidence",
-      "sha256": "26df6db18d461077abc1ffff71fc4a9050167757f06b43e0d8a0b05778de5648",
-      "content_id": "blake3:e5a352dec69b45d5d63bc851d093f7fddac36f9e87f7fb15e079e9eb622e846b",
+      "sha256": "e2dd48a59a70999db9c47b8fe910ac472f5e9e679e03524a22fd4540eea3c14e",
+      "content_id": "blake3:4f5fde8dfef0129d55e4f4713dcdd74b249f590d9901c311f5eb4347efb59779",
       "bytes": 11730,
-      "media_type": "text/plain"
+      "media_type": "text/markdown"
     },
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/browser-matrix.json",
@@ -38,10 +38,10 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/live/RECEIPT.md",
       "role": "evidence",
-      "sha256": "9d1c9f941659e7e8f3bceafae99b13f11c39b0a907f67952bf98bedf9fa3aa16",
-      "content_id": "blake3:f3d1315291ed1acf0028c72a23dd0a46136f52a8913aa28bb1b406371cdf1cef",
-      "bytes": 2797,
-      "media_type": "text/plain"
+      "sha256": "87e62d17a0a95337d424c57f603c17339d540a58e82f2000de1d5f6ffb167f8e",
+      "content_id": "blake3:0e49a9bb2963810dc03c4e414e611400099d9cf2f0a426a3971a96e04795c031",
+      "bytes": 2817,
+      "media_type": "text/markdown"
     },
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/live/executed/WaveLabLive.ipynb",
@@ -382,10 +382,10 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/source/RECEIPT.md",
       "role": "evidence",
-      "sha256": "26df6db18d461077abc1ffff71fc4a9050167757f06b43e0d8a0b05778de5648",
-      "content_id": "blake3:e5a352dec69b45d5d63bc851d093f7fddac36f9e87f7fb15e079e9eb622e846b",
+      "sha256": "e2dd48a59a70999db9c47b8fe910ac472f5e9e679e03524a22fd4540eea3c14e",
+      "content_id": "blake3:4f5fde8dfef0129d55e4f4713dcdd74b249f590d9901c311f5eb4347efb59779",
       "bytes": 11730,
-      "media_type": "text/plain"
+      "media_type": "text/markdown"
     },
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/source/WaveLabAnimation.ipynb",
