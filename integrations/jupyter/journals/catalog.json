@@ -22,6 +22,7 @@
       "workbench/Signal.ipynb",
       "workbench/SignalLab.ipynb",
       "workbench/WaveLab.ipynb",
+      "workbench/WaveLabAnimation.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
@@ -43,7 +44,8 @@
       "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
       "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
       "Experiments/ChaosLab.ipynb": "workbench/ChaosLab.ipynb",
-      "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb"
+      "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb",
+      "Experiments/WaveLabAnimation.ipynb": "workbench/WaveLabAnimation.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1044,7 +1046,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1194,6 +1196,51 @@
         "code_cells": 2,
         "browser": "authenticated live JupyterLab",
         "renderer": "MuPresent 0.6.0"
+      }
+    },
+    {
+      "id": "WaveLabAnimation",
+      "kind": "live-soil-scalar-animation",
+      "source": "integrations/jupyter/journals/WaveLabAnimation.ipynb",
+      "source_sha256": "e37e16fe2d24801c8a5de65c91b4e81b6a473b83900a731aad5766efe5216c6d",
+      "executed": "workbench/WaveLabAnimation.ipynb",
+      "executed_sha256": "152de46509971008d4f7e4c2217baf17ae5c5ef047ba851d7b1b743ea1d9b0dc",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb",
+      "cell_ids": [
+        "wavelab-animation-intro",
+        "wavelab-animation-poster",
+        "wavelab-animation-limits"
+      ],
+      "quality": {
+        "tier": "P1-first-cut",
+        "status": "pass_with_gap",
+        "data": "Soil waves/interference-field; 25\u00d725, 40 frames at 24 fps; typed float32 arrays in VFS",
+        "outputs": [
+          "image/png poster",
+          "text/html artifact links"
+        ],
+        "purpose": "Animated scalar-field WaveLab scene with local playback/scrub/hover and no kernel replay dependency.",
+        "run_policy": "explicit-run; no auto replay",
+        "prerequisites": [
+          "isolated scientific kernel for recompute",
+          "WebGPU browser or labeled Canvas2D fallback"
+        ],
+        "evidence": [
+          "artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json"
+        ],
+        "gap": "Isolated preview artifact; production workbench deployment and stable URL verification are not claimed."
+      },
+      "contract": "soil.field.scalar.animation.v1",
+      "renderer": "MuWaveLabAnimation 0.1.0",
+      "replay": "wavelab_replay.html (scene + fixed renderer embedded; no kernel)",
+      "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json",
+      "verified": {
+        "status": "preview",
+        "deployment": "isolated worktree/preview; not promoted to live Journals",
+        "gpu": "actual Chromium WebGPU adapter recorded in media receipt; Safari/WebKit actual mode labeled",
+        "fallback": "Canvas2D with explicit reason and device-loss handling",
+        "no_kernel_replay": true,
+        "evidence_manifest": "blake3:06b74326781a03493f287c1bf441f18cdfae17a1ad29a8b1b21ed33742624517"
       }
     }
   ],
