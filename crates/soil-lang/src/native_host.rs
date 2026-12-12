@@ -83,6 +83,21 @@ impl NativeHost {
                 "expected_lease_epoch": integer(args.get(3)),
                 "deadline_ms": integer(args.get(4)),
             }),
+            "load-handle" => serde_json::json!({
+                "op": "image-load-handle",
+                "handle": text(args.first()),
+                "path": text(args.get(1)),
+                "expected_generation": integer(args.get(2)),
+                "expected_lease_epoch": integer(args.get(3)),
+                "deadline_ms": integer(args.get(4)),
+            }),
+            "flush-handle" => serde_json::json!({
+                "op": "image-flush-handle",
+                "handle": text(args.first()),
+                "expected_generation": integer(args.get(1)),
+                "expected_lease_epoch": integer(args.get(2)),
+                "deadline_ms": integer(args.get(3)),
+            }),
             "detach" => serde_json::json!({
                 "op": "image-detach-handle",
                 "handle": text(args.first()),
@@ -260,6 +275,8 @@ impl Host for NativeHost {
                         function,
                         "attach-handle"
                             | "eval-handle-guarded"
+                            | "load-handle"
+                            | "flush-handle"
                             | "detach"
                             | "cancel-handle"
                             | "status-handle"
