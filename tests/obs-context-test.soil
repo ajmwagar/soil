@@ -1,2 +1,2 @@
-(println (str (tend/context-load "tend.lock.json" "sha256:fdf2e612a942a5d9824102e7dd51971580a547899cf406be7060567a0705cbf7")))
+(println (str (tend/context-load "tend.lock.json" "sha256:10938c7b57f3d07453d03bfbe80432b28050726ac80d8f42a306d247c798d433")))
 (println (str (observatory/version) " " (metrics/version) " " (metrics/query-url (metrics/default-endpoint) "sum(up)")))

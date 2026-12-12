@@ -1,0 +1,1028 @@
+{
+  "book": "fpl/avery/marbles",
+  "captured_at": "2026-12-12T08:15:15Z",
+  "captured_at_epoch": 1797063316,
+  "issue_count": 113,
+  "issues": [
+    {
+      "closed_at": null,
+      "created_at": 1796544861,
+      "id": "mycelium-program-ykpn",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Soil-first REPL patch -> source commit -> reviewed activation/rollback",
+      "updated_at": 1797045446
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796772600,
+      "id": "execution-silent-failure-observability-p0",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P0 restore agent execution and alert on silent failures",
+      "updated_at": 1796974184
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796774588,
+      "id": "fleet-inference-control-plane-spores",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Fleet-managed inference control plane and autonomous recovery",
+      "updated_at": 1796878486
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796852672,
+      "id": "mcp-05ca9a3c22e8a94e",
+      "project": "mycelium-program",
+      "status": "review",
+      "title": "P0: Restore native Theseus managed Git capability",
+      "updated_at": 1796857354
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855221,
+      "id": "mcp-4d367121df6a1874",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Director continuous capacity, exhaustion events and Chief of Staff backlog planning",
+      "updated_at": 1796991039
+    },
+    {
+      "closed_at": 1796859023,
+      "created_at": 1796857416,
+      "id": "mycelium-program-bqku",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node A: create scoped evidence file",
+      "updated_at": 1796859023
+    },
+    {
+      "closed_at": 1796859024,
+      "created_at": 1796857475,
+      "id": "mycelium-program-bak3",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial join: verify both node artifacts and write join receipt",
+      "updated_at": 1796859024
+    },
+    {
+      "closed_at": 1796859023,
+      "created_at": 1796857475,
+      "id": "mycelium-program-cv8g",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node B: create scoped evidence file",
+      "updated_at": 1796859023
+    },
+    {
+      "closed_at": 1796859025,
+      "created_at": 1796858470,
+      "id": "mycelium-program-6fmr",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node A2: evidence-only native worker",
+      "updated_at": 1796859025
+    },
+    {
+      "closed_at": 1796859025,
+      "created_at": 1796858471,
+      "id": "mycelium-program-az6i",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node B2: evidence-only native worker",
+      "updated_at": 1796859025
+    },
+    {
+      "closed_at": 1796859026,
+      "created_at": 1796858471,
+      "id": "mycelium-program-y6nc",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial join2: verify both accepted node receipts",
+      "updated_at": 1796859026
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796858779,
+      "id": "cos-telegram-live-1209",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P0 Chief of Staff: live paired Telegram conversation and proactive founder questions",
+      "updated_at": 1796877116
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796989226,
+      "id": "devex-soil-metrics-prom",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P0 DevEx: soil:metrics WIT and managed Prometheus",
+      "updated_at": 1796992778
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796991436,
+      "id": "mycelium-self-hosting-epic-1211",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Mycelium self-hosting: native development, delivery, operations and recovery",
+      "updated_at": 1797062918
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992975,
+      "id": "devex-metrics-fleet-discovery",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P0 Metrics: automatic fleet scrape discovery and per-instance exposure",
+      "updated_at": 1796993114
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992979,
+      "id": "devex-metrics-director-telemetry",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P0 Metrics: real Theseus, Loam and Director instrumentation",
+      "updated_at": 1796993003
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796536946,
+      "id": "mycelium-program-kqhd",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Mycelium program: cross-lane release and delivery coordination",
+      "updated_at": 1796597774
+    },
+    {
+      "closed_at": 1796536951,
+      "created_at": 1796536947,
+      "id": "mycelium-program-afb3",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Mycelium program: cross-lane release and delivery coordination",
+      "updated_at": 1796536951
+    },
+    {
+      "closed_at": 1796538124,
+      "created_at": 1796536977,
+      "id": "mycelium-program-utve",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Program status receipt: Soil/Loam, Workspace/Colony/Alpha, Theseus/Geode/MCP",
+      "updated_at": 1796538124
+    },
+    {
+      "closed_at": 1796538893,
+      "created_at": 1796538117,
+      "id": "mycelium-program-952s",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Program status receipt retry: canonical Mycelium receipt",
+      "updated_at": 1796538893
+    },
+    {
+      "closed_at": 1796539043,
+      "created_at": 1796538972,
+      "id": "mycelium-program-7c9j",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Lane identity and queue readback proof",
+      "updated_at": 1796539043
+    },
+    {
+      "closed_at": 1796545523,
+      "created_at": 1796540295,
+      "id": "mycelium-program-bkew",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Coverage gate: Director provisioning and concurrent isolation",
+      "updated_at": 1796545729
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540296,
+      "id": "mycelium-program-ydgh",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: Soil self-host Stage3/4 and Tend",
+      "updated_at": 1796540303
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540296,
+      "id": "mycelium-program-z694",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: #102 live activation and concise Mattermost",
+      "updated_at": 1796540302
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540297,
+      "id": "mycelium-program-vn35",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: Loam canonical WIT and signed Linux/macOS release",
+      "updated_at": 1797005205
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540299,
+      "id": "mycelium-program-7uep",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: Theseus stack, Geode browser, Telegram and managed bots",
+      "updated_at": 1796549458
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540301,
+      "id": "mycelium-program-9xp5",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Program graph maintenance: epic children, references, deps and ready queue",
+      "updated_at": 1796545634
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796542742,
+      "id": "mycelium-program-mbbr",
+      "project": "mycelium-program",
+      "status": "blocked",
+      "title": "Telegram parent and managed-bot acceptance",
+      "updated_at": 1796855230
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796542743,
+      "id": "mycelium-program-hx47",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Studio disk floor, Bob remote builds, and elastic admission",
+      "updated_at": 1796545634
+    },
+    {
+      "closed_at": 1796544354,
+      "created_at": 1796543790,
+      "id": "mycelium-program-4scn",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Elastic concurrency proof A: isolated worker receipt",
+      "updated_at": 1796544354
+    },
+    {
+      "closed_at": 1796544373,
+      "created_at": 1796543791,
+      "id": "mycelium-program-hs3e",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Elastic concurrency proof B: isolated worker receipt",
+      "updated_at": 1796544373
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796544858,
+      "id": "mycelium-program-nrc4",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DAG schema: versioned editable overlay over canonical Marbles",
+      "updated_at": 1796544863
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796544860,
+      "id": "mycelium-program-sqkz",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DAG integration join/merge queue against current main",
+      "updated_at": 1796544865
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796544862,
+      "id": "mycelium-program-mv9s",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Program acceptance: Soil-first dynamic DAG delivery",
+      "updated_at": 1796861854
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796544862,
+      "id": "mycelium-program-z6pk",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Bounded 3-node diamond dogfood: 2 parallel branches + join",
+      "updated_at": 1796861854
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796545556,
+      "id": "mycelium-program-zbfb",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Accept Soil-first lifecycle proof receipt",
+      "updated_at": 1796641183
+    },
+    {
+      "closed_at": 1796938410,
+      "created_at": 1796641365,
+      "id": "mycelium-program-86a5",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Worker turn budget arity regression",
+      "updated_at": 1796938410
+    },
+    {
+      "closed_at": 1796938860,
+      "created_at": 1796641365,
+      "id": "mycelium-program-md8k",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Elastic multi-skip regression",
+      "updated_at": 1796938860
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796643467,
+      "id": "mycelium-program-4jht",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Read-only audit: Theseus codemode, tool calls, and mush",
+      "updated_at": 1796645256
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796776782,
+      "id": "soil-native-browser-spaces-playground",
+      "project": "mycelium-program",
+      "status": "review",
+      "title": "Native Soil WASM browser runtime and shareable playground",
+      "updated_at": 1796972762
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855819,
+      "id": "mycelium-program-md87",
+      "project": "mycelium-program",
+      "status": "review",
+      "title": "FPL Sites: repository and deployment inventory (read-only)",
+      "updated_at": 1796856127
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855843,
+      "id": "mycelium-program-k3sv",
+      "project": "mycelium-program",
+      "status": "review",
+      "title": "FPL Sites: qualified disposable preview, edit/redeploy/rollback",
+      "updated_at": 1796856163
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855869,
+      "id": "mycelium-program-mfrq",
+      "project": "mycelium-program",
+      "status": "review",
+      "title": "FPL Sites: John Calloway inventory and isolated Desktop migration previews",
+      "updated_at": 1796857495
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855870,
+      "id": "mycelium-program-7ak7",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "FPL Sites: guest-scoped identity and cross-Desktop denial",
+      "updated_at": 1796855872
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855870,
+      "id": "mycelium-program-7vq6",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "FPL Sites: Wide Line analytics integration with per-site isolation",
+      "updated_at": 1796855872
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855871,
+      "id": "mycelium-program-rfxd",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "FPL Sites: restore Elmers deployment health",
+      "updated_at": 1796855872
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796855871,
+      "id": "mycelium-program-vtba",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "FPL Sites: seed Fab staging site registry and verify promotion",
+      "updated_at": 1796855872
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796856544,
+      "id": "mcp-47786b32be64014e",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Fab native convergence with Bob, Elmers and Mycelium execution fabric",
+      "updated_at": 1796856544
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796871872,
+      "id": "mcp-68c7ac5070365745",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Fab Sites interactive Theseus preview editor",
+      "updated_at": 1796871912
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796884311,
+      "id": "mcp-eaac4e287f84b170",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Unified ingress and scoped Cloudflare Loam IPC provider",
+      "updated_at": 1797029428
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796884704,
+      "id": "mcp-b6442244ec6943a5",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Surf native browser capabilities and Geode-isolated authentication",
+      "updated_at": 1796884704
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796905699,
+      "id": "mcp-fd292b18b9567f1a",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Margin \u2014 Universal annotation and agentic feedback substrate",
+      "updated_at": 1796906163
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796906345,
+      "id": "mcp-ffe0872feb2be628",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Presence-driven agent hierarchy and universal interaction routing",
+      "updated_at": 1796973507
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796979148,
+      "id": "soil-tend-portable-cas-1211",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Tend portable content-addressed dependency store and live-image module loading",
+      "updated_at": 1796981538
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796989208,
+      "id": "devex-observability-roadmap",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DevEx observability: metrics, logs, distributed tracing",
+      "updated_at": 1796992939
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796989229,
+      "id": "devex-soil-logs",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DevEx: soil:logs structured application logging",
+      "updated_at": 1796993047
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992981,
+      "id": "devex-metrics-ha-query",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P1 Metrics: independent Prometheus HA replicas and Thanos query",
+      "updated_at": 1796993006
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992984,
+      "id": "devex-metrics-edge-forwarding",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P1 Metrics: optional disconnected edge forwarding",
+      "updated_at": 1796993009
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796997538,
+      "id": "mycelium-api-key-ingress-1211",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Scoped teammate API keys for Mycelium MCP and managed Bifrost inference ingress",
+      "updated_at": 1796997538
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797004995,
+      "id": "devex-integrated-mu-apps",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Integrated Mycelium visualizations using Tend, Mu and Journals",
+      "updated_at": 1797004995
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797005380,
+      "id": "mycelium-program-fsk2",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Fleet Observatory first view: authorized PromQL with explicit denied/missing",
+      "updated_at": 1797062326
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797005385,
+      "id": "mycelium-program-57sm",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Integrate first-view evidence, portability and VFS/MCP manifest",
+      "updated_at": 1797062327
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797005385,
+      "id": "mycelium-program-azar",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Project Analytics extending FplScrum from canonical Marbles state",
+      "updated_at": 1797062326
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797059448,
+      "id": "mcp-c90a84dac6c752f5",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Pulse-driven managed worktree lifecycle, clocks and reclamation",
+      "updated_at": 1797059448
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797062505,
+      "id": "mcp-5746c1b4a8c3398c",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Canvas TV universal remote gaming and desktop streaming",
+      "updated_at": 1797062505
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796536951,
+      "id": "mycelium-program-6ujg",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Mycelium program Director cross-lane coordination",
+      "updated_at": 1796562501
+    },
+    {
+      "closed_at": 1796538191,
+      "created_at": 1796537124,
+      "id": "mycelium-program-n2mv",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DIRECTOR-TELEGRAM-BINDINGS: one managed bot per native Director",
+      "updated_at": 1796538191
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540298,
+      "id": "mycelium-program-aq5f",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: Workspace/Colony/spore composition",
+      "updated_at": 1796540306
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540299,
+      "id": "mycelium-program-iyek",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: MCP and native OCR",
+      "updated_at": 1796540308
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796540300,
+      "id": "mycelium-program-ruxr",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Coverage gate: Unibus wake and durable completion",
+      "updated_at": 1796645759
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796542223,
+      "id": "mycelium-program-zqcb",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "PRESENTATION-ACL: host-enforced Canvas/Loam presentation grants",
+      "updated_at": 1796549871
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796544859,
+      "id": "mycelium-program-s3pc",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DAG reviewed stage: exact-SHA independent OCR, remediation and CI",
+      "updated_at": 1796544864
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796547498,
+      "id": "mycelium-program-j94s",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Telegram UX: message reactions and typing lifecycle",
+      "updated_at": 1796648230
+    },
+    {
+      "closed_at": 1796688936,
+      "created_at": 1796688647,
+      "id": "mycelium-program-atxt",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Operation Swiss Watch: execution reliability",
+      "updated_at": 1796688936
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796849994,
+      "id": "mcp-aae1cfeb9e2894a3",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "FPL Sites \u2014 first customer-ready Mycelium product",
+      "updated_at": 1796858356
+    },
+    {
+      "closed_at": 1796859027,
+      "created_at": 1796858449,
+      "id": "mycelium-program-mpxr",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "zz-delete-me-desc-test",
+      "updated_at": 1796859027
+    },
+    {
+      "closed_at": 1796859027,
+      "created_at": 1796858493,
+      "id": "mycelium-program-mzp2",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "zz-delete-me-avail",
+      "updated_at": 1796859027
+    },
+    {
+      "closed_at": 1796859028,
+      "created_at": 1796858493,
+      "id": "mycelium-program-ye2r",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "zz-delete-me-prio",
+      "updated_at": 1796859028
+    },
+    {
+      "closed_at": 1796858624,
+      "created_at": 1796858503,
+      "id": "mycelium-program-bb7p",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node A3: evidence-only native worker",
+      "updated_at": 1796858624
+    },
+    {
+      "closed_at": 1796858839,
+      "created_at": 1796858504,
+      "id": "mycelium-program-dac8",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial join3: verify both accepted node receipts",
+      "updated_at": 1796858839
+    },
+    {
+      "closed_at": 1796858612,
+      "created_at": 1796858504,
+      "id": "mycelium-program-uv89",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial node B3: evidence-only native worker",
+      "updated_at": 1796858612
+    },
+    {
+      "closed_at": 1796858957,
+      "created_at": 1796858839,
+      "id": "mycelium-program-9uws",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "DAG trial join4: write join receipt after gated dispatch",
+      "updated_at": 1796858957
+    },
+    {
+      "closed_at": 1796859889,
+      "created_at": 1796859823,
+      "id": "mycelium-program-5aed",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG precursor A: commit independent branch change",
+      "updated_at": 1796859889
+    },
+    {
+      "closed_at": 1796860001,
+      "created_at": 1796859823,
+      "id": "mycelium-program-n43a",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG precursor B: commit independent branch change",
+      "updated_at": 1796860001
+    },
+    {
+      "closed_at": 1796860001,
+      "created_at": 1796859823,
+      "id": "mycelium-program-z9b6",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG join: Gitmycd exact-commit integration and replay",
+      "updated_at": 1796860001
+    },
+    {
+      "closed_at": 1796860102,
+      "created_at": 1796860001,
+      "id": "mycelium-program-wkcr",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG 2 node A: independent commit",
+      "updated_at": 1796860102
+    },
+    {
+      "closed_at": 1796860433,
+      "created_at": 1796860002,
+      "id": "mycelium-program-3utq",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG 2 node B: independent commit",
+      "updated_at": 1796860433
+    },
+    {
+      "closed_at": 1796860695,
+      "created_at": 1796860002,
+      "id": "mycelium-program-7dk2",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG 2 join: Gitmycd exact commits and replay",
+      "updated_at": 1796860695
+    },
+    {
+      "closed_at": 1796860645,
+      "created_at": 1796860582,
+      "id": "mycelium-program-vjjk",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Dynamic DAG join completion retry",
+      "updated_at": 1796860645
+    },
+    {
+      "closed_at": 1796861332,
+      "created_at": 1796861101,
+      "id": "mycelium-program-5pe4",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q3: automatic successor after both accepted",
+      "updated_at": 1796861332
+    },
+    {
+      "closed_at": 1796861845,
+      "created_at": 1796861101,
+      "id": "mycelium-program-9drr",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q4: future-ready refill without resume",
+      "updated_at": 1796861845
+    },
+    {
+      "closed_at": 1796861218,
+      "created_at": 1796861101,
+      "id": "mycelium-program-iiju",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q1: admission above old ceiling",
+      "updated_at": 1796861218
+    },
+    {
+      "closed_at": 1796861201,
+      "created_at": 1796861101,
+      "id": "mycelium-program-ymdi",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q2: admission above old ceiling",
+      "updated_at": 1796861201
+    },
+    {
+      "closed_at": 1796861845,
+      "created_at": 1796861364,
+      "id": "mycelium-program-9zcw",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q5: new ready work wakes scheduler",
+      "updated_at": 1796861845
+    },
+    {
+      "closed_at": 1796861845,
+      "created_at": 1796861489,
+      "id": "mycelium-program-hjvv",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q6: paused scheduler refuses admission",
+      "updated_at": 1796861845
+    },
+    {
+      "closed_at": 1796861775,
+      "created_at": 1796861733,
+      "id": "mycelium-program-hwwq",
+      "project": "mycelium-program",
+      "status": "closed",
+      "title": "Qualification Q7: accept existing refill evidence",
+      "updated_at": 1796861775
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796872058,
+      "id": "mcp-8dec040d655b0916",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Fab Sites URL ingestion, modernization and automated customer onboarding",
+      "updated_at": 1796872243
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796970502,
+      "id": "mycelium-program-3cqv",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "R1: concurrent yield per-task resume map regression",
+      "updated_at": 1796972814
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796970503,
+      "id": "mycelium-program-ha6w",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "R2: concurrent yield rejected request skip regression",
+      "updated_at": 1796972847
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796989231,
+      "id": "devex-soil-tracing",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "DevEx: soil:tracing distributed tracing and context propagation",
+      "updated_at": 1796989249
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992986,
+      "id": "devex-metrics-vfs-history",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P2 Metrics: immutable historical blocks and native storage evaluation",
+      "updated_at": 1796993012
+    },
+    {
+      "closed_at": null,
+      "created_at": 1796992990,
+      "id": "devex-metrics-tend-observability",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "P2 Metrics: Tend PromQL client and live operational Journals",
+      "updated_at": 1796993021
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000725,
+      "id": "mcp-dd6a90bced0169d0",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Managed Pi launch",
+      "updated_at": 1797000725
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000728,
+      "id": "mcp-e6fd5279260dfa6e",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Managed Codex launch",
+      "updated_at": 1797000728
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000731,
+      "id": "mcp-6c3eeaf8eb072682",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Managed Claude Code launch",
+      "updated_at": 1797000731
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000733,
+      "id": "mcp-b516ef0a146257ca",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Managed OpenCode launch",
+      "updated_at": 1797000733
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000735,
+      "id": "mcp-126c5597af87600b",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Loki Bifrost Geode harness integration",
+      "updated_at": 1797000735
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797000994,
+      "id": "mcp-ec200d692faf15ba",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Unified inference and managed harnesses \u2014 first vertical slice",
+      "updated_at": 1797004689
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797003497,
+      "id": "mycelium-program-6bd5",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Integration contract and actual authorized route receipts for Desktop -> provider discovery -> Bifrost -> managed Pi -> usage -> revoke",
+      "updated_at": 1797004068
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797004709,
+      "id": "mcp-dbec2f0074b7f2ff",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Managed MCP capability projection \u2014 second vertical slice",
+      "updated_at": 1797005478
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797005203,
+      "id": "mycelium-program-enaf",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Integration contract and actual MCP live-image canary for managed harness projection",
+      "updated_at": 1797005221
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797005270,
+      "id": "mcp-5ab46258cd3b473e",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Mycelium-native Pi tool profile and managed GitMyc worktrees",
+      "updated_at": 1797005270
+    },
+    {
+      "closed_at": null,
+      "created_at": 1797032799,
+      "id": "mcp-3993dd35e97420d8",
+      "project": "mycelium-program",
+      "status": "open",
+      "title": "Desktop-wide VFS repository projection and GitMyc worktree governance",
+      "updated_at": 1797032799
+    }
+  ],
+  "project": "mycelium-program",
+  "schema": "journals.marbles.project-analytics.snapshot.v1",
+  "source": "mb list --all --json (canonical Marbles)"
+}

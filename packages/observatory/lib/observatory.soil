@@ -45,8 +45,11 @@
     (lambda (issue) (= (field issue :project) project))
     (observatory/bodies (observatory/entries-of-schema entries "marbles.issue@1"))))
 
+(defun observatory/size (xs)
+  (if (nil? xs) 0 (length xs)))
+
 (defun observatory/count (pred xs)
-  (length (filter pred (or-empty xs))))
+  (observatory/size (filter pred (or-empty xs))))
 
 (defun observatory/status? (status issue)
   (= (field issue :status) status))
@@ -186,12 +189,50 @@
 (defun observatory/kpi-rows (project issues points)
   (list
     (list "project" project "canonical Marbles project")
-    (list "issues in book" (length issues) "marbles.issue@1 after project filter")
+    (list "issues in book" (observatory/size issues) "marbles.issue@1 after project filter")
     (list "open" (observatory/count 'observatory/open? issues) "status != closed")
     (list "window created" (reduce (lambda (a b) (+ a b)) 0 (map (lambda (point) (field point :created)) points)) "issue.created_at")
     (list "window completed" (reduce (lambda (a b) (+ a b)) 0 (map (lambda (point) (field point :completed)) points)) "issue.closed_at")
     (list "remaining at as-of" (field (last-of points) :remaining) "created_at/closed_at")
     (list "window days" (length points) "UTC day buckets")))
+
+(defun observatory/project-issues-from-list (project issues)
+  (filter
+    (lambda (issue) (= (field issue :project) project))
+    (or-empty issues)))
+
+(defun observatory/project-report-bundle (project as-of-seconds window issues source-note)
+  (let ((end (+ as-of-seconds 86400))
+        (start (- (+ as-of-seconds 86400) (* window 86400))))
+    (let ((points (observatory/day-points 0 window start issues nil)))
+      (mu/reactive
+        (str "Project Analytics · " project)
+        (list
+          (mu/control "window" "analytics/window" "window" "range" 7 90 1 window "days"))
+        (list
+          (mu/table-output "kpis" (list "metric" "value" "source")
+            (observatory/kpi-rows project issues points))
+          (mu/plot-output "status"
+            (observatory/bars-spec "Current issues by status"
+              (observatory/status-rows issues)
+              "canonical marbles.issue@1 records; current status"))
+          (mu/plot-output "remaining"
+            (observatory/line-spec "Remaining open issues" points :remaining
+              "canonical created_at/closed_at; UTC day buckets"))
+          (mu/table-output "days" (list "date" "created" "completed" "remaining")
+            (observatory/day-rows points))
+          (mu/table-output "recent" (list "issue" "status" "updated" "title")
+            (observatory/recent-rows issues 12))
+          (mu/table-output "provenance" (list "field" "value")
+            (list
+              (list "book" "fpl/avery/marbles")
+              (list "project" project)
+              (list "as-of" (date-string as-of-seconds))
+              (list "window-days" window)
+              (list "issues-in-scope" (observatory/size issues))
+              (list "reader" source-note)
+              (list "coverage" "created_at/closed_at from issue records; reopen history is not reconstructed"))))
+        "observatory/project-report: canonical Marbles state; no synthetic counts"))))
 
 (defun observatory/project-report (project as-of-seconds window)
   (if (or (nil? as-of-seconds) (<= as-of-seconds 0))
@@ -205,84 +246,152 @@
                   (list "book" "fpl/avery/marbles"))))
         "observatory/project-report refused an invalid as-of timestamp")
       (let ((scan (observatory/scan-all)))
-          (if (not (ok? scan))
-              (mu/reactive
-                "Project Analytics · records unavailable"
-                nil
-                (list
-                  (mu/table-output "status" (list "field" "value")
-                    (list (list "status" "denied-or-missing")
-                          (list "detail" (str (value scan)))
-                          (list "book" "fpl/avery/marbles"))))
-                "observatory/project-report: no data was synthesized")
-              (let ((entries (value scan)))
-                (let ((issues (observatory/project-issues project entries)))
-                  (let ((end (+ as-of-seconds 86400))
-                        (start (- (+ as-of-seconds 86400) (* window 86400))))
-                    (let ((points (observatory/day-points 0 window start issues nil)))
-                      (mu/reactive
-                        (str "Project Analytics · " project)
-                        (list
-                          (mu/control "window" "analytics/window" "window" "range" 7 90 1 window "days"))
-                        (list
-                          (mu/table-output "kpis" (list "metric" "value" "source")
-                            (observatory/kpi-rows project issues points))
-                          (mu/plot-output "status"
-                            (observatory/bars-spec "Current issues by status"
-                              (observatory/status-rows issues)
-                              "canonical marbles.issue@1 records; current status"))
-                          (mu/plot-output "remaining"
-                            (observatory/line-spec "Remaining open issues" points :remaining
-                              "canonical created_at/closed_at; UTC day buckets"))
-                          (mu/table-output "days" (list "date" "created" "completed" "remaining")
-                            (observatory/day-rows points))
-                          (mu/table-output "recent" (list "issue" "status" "updated" "title")
-                            (observatory/recent-rows issues 12))
-                          (mu/table-output "provenance" (list "field" "value")
-                            (list
-                              (list "book" "fpl/avery/marbles")
-                              (list "project" project)
-                              (list "as-of" (date-string as-of-seconds))
-                              (list "window-days" window)
-                              (list "records-scanned" (length entries))
-                              (list "issues-in-scope" (length issues))
-                              (list "reader" "soil:records/scan (read-only)")
-                              (list "coverage" "created_at/closed_at from issue records; reopen history is not reconstructed"))))
-                        "observatory/project-report: read-only canonical Marbles state; no synthetic counts")))))))))
+        (if (not (ok? scan))
+            (mu/reactive
+              "Project Analytics · records unavailable"
+              nil
+              (list
+                (mu/table-output "status" (list "field" "value")
+                  (list (list "status" "denied-or-missing")
+                        (list "detail" (str (value scan)))
+                        (list "book" "fpl/avery/marbles"))))
+              "observatory/project-report: no data was synthesized")
+            (let ((entries (value scan)))
+              (let ((issues (observatory/project-issues project entries)))
+                (observatory/project-report-bundle
+                  project as-of-seconds window issues
+                  (str "soil:records/scan read-only; entries=" (observatory/size entries)))))))))
+
+;;; Snapshot form for hosts whose image runtime cannot use soil:records.
+;;; SNAPSHOT is produced by scripts/capture-marbles-snapshot.sh from the
+;;; canonical `mb list --json` command; it is real Records data, not a fixture.
+(defun observatory/project-report-snapshot (project as-of-seconds window snapshot)
+  (if (nil? (field snapshot :issues))
+      (mu/reactive
+        "Project Analytics · snapshot unavailable"
+        nil
+        (list
+          (mu/table-output "status" (list "field" "value")
+            (list (list "status" "missing")
+                  (list "detail" "canonical Marbles snapshot has no issues array")
+                  (list "book" "fpl/avery/marbles"))))
+        "observatory/project-report-snapshot: no data was synthesized")
+      (let ((issues (observatory/project-issues-from-list project (field snapshot :issues))))
+        (observatory/project-report-bundle
+          project as-of-seconds window issues
+          (str "canonical Marbles snapshot " (field snapshot :captured_at)
+               " via " (field snapshot :source)
+               "; issues=" (observatory/size (field snapshot :issues)))))))
+
+(defun observatory/fleet-result-view (name endpoint query result captured-at)
+  (if (= (field result :kind) "ok")
+      (mu/reactive
+        (str "Fleet Observatory · " name)
+        (list
+          (mu/control "query" nil "PromQL" "text" nil nil nil query nil))
+        (list
+          (mu/table-output "provenance" (list "field" "value")
+            (list
+              (list "source" endpoint)
+              (list "query" query)
+              (list "result" (field result :result-type))
+              (list "series" (field result :series))
+              (list "observed" (field result :observed-at))
+              (list "captured" (if (nil? captured-at) "live" captured-at))
+              (list "transport" "captured Prometheus response; no token in notebook")))
+          (mu/table-output "series" (list "metric" "labels" "timestamp" "value")
+            (metrics/rows->table (field result :rows))))
+        "observatory/fleet-report: authorized PromQL response")
+      (mu/reactive
+        (str "Fleet Observatory · " name " · " (field result :kind))
+        (list
+          (mu/control "query" nil "PromQL" "text" nil nil nil query nil))
+        (list
+          (mu/table-output "provenance" (list "field" "value")
+            (list
+              (list "status" (field result :kind))
+              (list "source" (field result :source))
+              (list "query" (field result :query))
+              (list "detail" (field result :detail))
+              (list "observed" (field result :observed-at))
+              (list "captured" (if (nil? captured-at) "live" captured-at))
+              (list "policy" "no token, cookie or synthetic production series used"))))
+        "observatory/fleet-report: source denied/missing; no data synthesized")))
 
 (defun observatory/fleet-report (query credential)
   (let ((endpoint (metrics/default-endpoint)))
-    (let ((result (metrics/instant endpoint query credential)))
-      (if (= (field result :kind) "ok")
-          (let ((rows (field result :rows)))
-            (mu/reactive
-              (str "Fleet Observatory · " query)
-              (list
-                (mu/control "query" nil "PromQL" "text" nil nil nil query nil))
-              (list
-                (mu/table-output "provenance" (list "field" "value")
-                  (list
-                    (list "source" endpoint)
-                    (list "query" query)
-                    (list "result" (field result :result-type))
-                    (list "series" (field result :series))
-                    (list "observed" (field result :observed-at))
-                    (list "transport" "soil:http host-mediated; no token in notebook")))
-                (mu/table-output "series" (list "metric" "labels" "timestamp" "value")
-                  (metrics/rows->table rows)))
-              "observatory/fleet-report: authorized PromQL response"))
-          (mu/reactive
-            (str "Fleet Observatory · " (field result :kind))
-            (list
-              (mu/control "query" nil "PromQL" "text" nil nil nil query nil))
-            (list
-              (mu/table-output "provenance" (list "field" "value")
-                (list
-                  (list "status" (field result :kind))
-                  (list "source" (field result :source))
-                  (list "query" (field result :query))
-                  (list "detail" (field result :detail))
-                  (list "observed" (field result :observed-at))
-                  (list "book/config" "existing prom.fpl.dev SSO endpoint; no alternate registry")
-                  (list "policy" "no token, cookie or synthetic production series used"))))
-            "observatory/fleet-report: source denied/missing; no data synthesized")))))
+    (observatory/fleet-result-view
+      "prom.fpl.dev" endpoint query
+      (metrics/instant endpoint query credential) nil)))
+
+(defun observatory/fleet-report-snapshot (snapshot)
+  (observatory/fleet-result-view
+    (field snapshot :name)
+    (field snapshot :source)
+    (field snapshot :query)
+    (metrics/parse-snapshot snapshot)
+    (field snapshot :captured_at)))
+
+(defun observatory/fleet-pair (snapshot)
+  (list (list :snapshot snapshot) (list :result (metrics/parse-snapshot snapshot))))
+
+(defun observatory/fleet-pairs (snapshots)
+  (map 'observatory/fleet-pair (or-empty snapshots)))
+
+(defun observatory/fleet-source-row (pair)
+  (let ((snapshot (field pair :snapshot))
+        (result (field pair :result)))
+    (list
+      (field snapshot :name)
+      (field snapshot :source)
+      (field snapshot :query)
+      (field result :kind)
+      (if (nil? (field result :detail)) "" (field result :detail))
+      (if (nil? (field result :series)) 0 (field result :series))
+      (field snapshot :captured_at))))
+
+(defun observatory/fleet-source-rows (pairs)
+  (map 'observatory/fleet-source-row pairs))
+
+(defun observatory/fleet-count-row (pair)
+  (list
+    (field (field pair :snapshot) :name)
+    (if (nil? (field (field pair :result) :series)) 0 (field (field pair :result) :series))))
+
+(defun observatory/fleet-count-rows (pairs)
+  (map 'observatory/fleet-count-row pairs))
+
+(defun observatory/fleet-series-row (name row)
+  (list name (field row :name) (field row :labels) (field row :timestamp) (field row :value)))
+
+(defun observatory/fleet-series-rows-for (name result)
+  (if (= (field result :kind) "ok")
+      (map (lambda (row) (observatory/fleet-series-row name row))
+           (or-empty (field result :rows)))
+      nil))
+
+(defun observatory/fleet-series-rows (pairs)
+  (if (nil? pairs)
+      nil
+      (append
+        (observatory/fleet-series-rows-for
+          (field (field (first pairs) :snapshot) :name)
+          (field (first pairs) :result))
+        (observatory/fleet-series-rows (rest pairs)))))
+
+(defun observatory/fleet-summary-bundle (snapshots)
+  (let ((pairs (observatory/fleet-pairs snapshots)))
+    (mu/reactive
+      "Fleet Observatory · authorized sources"
+      (list)
+      (list
+        (mu/table-output "sources" (list "source" "endpoint" "query" "status" "detail" "series" "captured")
+          (observatory/fleet-source-rows pairs))
+        (mu/plot-output "series-bars"
+          (mu/bars "Observed series by source" (observatory/fleet-count-rows pairs)
+            (list :title "Observed series by source"
+                  :name "series"
+                  :source "captured Prometheus responses; zero means no series, not a sample")))
+        (mu/table-output "series-rows" (list "source" "metric" "labels" "timestamp" "value")
+          (observatory/fleet-series-rows pairs)))
+      "observatory/fleet-summary-bundle: denied/missing preserved; no synthetic samples")))

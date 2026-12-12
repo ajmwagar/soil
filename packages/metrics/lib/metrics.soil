@@ -10,6 +10,7 @@
 (defun metrics/version () "1.0.0")
 (defun metrics/provider () "journals:metrics@1.0.0")
 (defun metrics/default-endpoint () "https://prom.fpl.dev")
+(defun metrics/local-endpoint () "http://127.0.0.1:39091")
 (defun metrics/schema () "soil.metrics.promql.v1")
 
 (defun metrics/query-url (endpoint query)
@@ -81,31 +82,46 @@
 (defun metrics/series-count (results)
   (length (or-empty results)))
 
+;;; Parse one already-captured Prometheus HTTP response body. This is the pure
+;;; seam used by FleetLab snapshots; it never synthesizes a sample and keeps the
+;;; same typed denied/missing/http-error states as the live fetch path.
+(defun metrics/parse-body (http-status text source query)
+  (cond
+    ((or (= http-status 401) (= http-status 403) (= http-status 302))
+      (metrics/status "denied" source query
+        (str "HTTP " http-status "; an authorized SSO session is required; no redirect was followed")))
+    ((>= http-status 400)
+      (metrics/status "http-error" source query (str "HTTP " http-status)))
+    (else
+      (let ((parsed (json-decode text)))
+        (if (not (= (field parsed :status) "success"))
+            (metrics/status "query-error" source query
+              (str "status=" (field parsed :status) " error=" (field parsed :error)))
+            (let ((data (field parsed :data)))
+              (let ((results (field data :result)))
+                (if (or (nil? results) (= (length results) 0))
+                    (metrics/status "missing" source query
+                      "the query succeeded and returned no series")
+                    (list
+                      (list :schema (metrics/schema))
+                      (list :kind "ok")
+                      (list :source source)
+                      (list :query query)
+                      (list :observed-at (date-string (field (wasi:clocks/wall-clock.now) :seconds)))
+                      (list :result-type (field data :resultType))
+                      (list :series (metrics/series-count results))
+                      (list :rows (metrics/rows results)))))))))))
+
 (defun metrics/parse-response (response source query)
-  (let ((http-status (field response :status)))
-    (if (or (= http-status 401) (= http-status 403) (= http-status 302))
-        (metrics/status "denied" source query
-          (str "HTTP " http-status "; an authorized SSO session is required; no redirect was followed"))
-        (if (>= http-status 400)
-            (metrics/status "http-error" source query (str "HTTP " http-status))
-            (let ((parsed (json-decode (metrics/body-text response))))
-              (if (not (= (field parsed :status) "success"))
-                  (metrics/status "query-error" source query
-                    (str "status=" (field parsed :status) " error=" (field parsed :error)))
-                  (let ((data (field parsed :data)))
-                    (let ((results (field data :result)))
-                      (if (nil? results)
-                          (metrics/status "missing" source query
-                            "the query succeeded and returned no series")
-                          (list
-                            (list :schema (metrics/schema))
-                            (list :kind "ok")
-                            (list :source source)
-                            (list :query query)
-                            (list :observed-at (date-string (field (wasi:clocks/wall-clock.now) :seconds)))
-                            (list :result-type (field data :resultType))
-                            (list :series (metrics/series-count results))
-                            (list :rows (metrics/rows results))))))))))))
+  (metrics/parse-body (field response :status) (metrics/body-text response) source query))
+
+;;; Parse a FleetLab capture record:
+;;; { source, query, http_status, body_text, captured_at }.
+(defun metrics/parse-snapshot (snapshot)
+  (metrics/parse-body (field snapshot :http_status)
+                      (field snapshot :body_text)
+                      (field snapshot :source)
+                      (field snapshot :query)))
 
 (defun metrics/fetch (url query credential max-bytes timeout-ms)
   (let ((probe
