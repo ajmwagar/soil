@@ -1,0 +1,958 @@
+{
+  "schema": "fpl.vfs.root-audit-summary@1",
+  "generated_at": "2026-12-12T08:23:13Z",
+  "agora": {
+    "before": {
+      "index_entries": 844,
+      "unique_roots": 844,
+      "db_roots": 355,
+      "materialized_roots": 41,
+      "live_roots": 15,
+      "live": 15,
+      "unknown-unrecoverable": 208,
+      "disposable-metadata-candidate": 88,
+      "materialized": 18,
+      "metadata-only": 26,
+      "unknown-no-db": 4,
+      "missing": 485
+    },
+    "after": {
+      "index_entries": 847,
+      "unique_roots": 847,
+      "db_roots": 269,
+      "materialized_roots": 43,
+      "live_roots": 14,
+      "live": 14,
+      "unknown-unrecoverable": 208,
+      "missing": 574,
+      "materialized": 20,
+      "metadata-only": 27,
+      "unknown-no-db": 4
+    }
+  },
+  "batty": {
+    "before": {
+      "index_entries": 22,
+      "unique_roots": 22,
+      "db_roots": 6,
+      "materialized_roots": 2,
+      "live_roots": 0,
+      "unknown-unrecoverable": 3,
+      "metadata-only": 2,
+      "missing": 16,
+      "disposable-metadata-candidate": 1
+    }
+  },
+  "pris": {
+    "before": {
+      "index_entries": 288,
+      "unique_roots": 288,
+      "db_roots": 26,
+      "materialized_roots": 6,
+      "live_roots": 3,
+      "live": 3,
+      "missing": 262,
+      "metadata-only": 10,
+      "unknown-unrecoverable": 4,
+      "disposable-metadata-candidate": 8,
+      "materialized": 1
+    }
+  },
+  "reclaim": {
+    "applied_root_count": 88,
+    "failed_root_count": 0,
+    "candidate_db_bytes": 15458304,
+    "per_root_available_delta_sum": 15699968,
+    "canonical_metadata_backup_logical_bytes": 16244736,
+    "net_metadata_bytes": 786432,
+    "deleted_cas_objects": 0,
+    "root_index_entries_left_stale": 89,
+    "materialized_disposable_roots_reclaimed": 0,
+    "unknown_roots_reclaimed": 0
+  },
+  "remaining": {
+    "batty_candidates": 1,
+    "pris_candidates": 8,
+    "studio": "unreachable; APFS expected; all allocation unknown",
+    "materialized_roots_require_content_backup": true,
+    "confirmed_bulk_replica": "none"
+  },
+  "cas_after": {
+    "cas_root": "/home/ajmwagar/.local/share/fungos-vfs",
+    "roots_indexed": 275,
+    "roots_scanned": 65,
+    "unique_cids": 13623,
+    "unique_cid_logical_bytes": 3019580918,
+    "referenced_cid_logical_bytes": 3019580918,
+    "referenced_cid_physical_bytes": 3048128512,
+    "cas_unique_cid_logical_bytes": 6484595840,
+    "cas_object_files": 24916,
+    "cas_logical_bytes": 6484595840,
+    "cas_physical_bytes": 6562770944,
+    "cas_by_kind": {
+      "vfs_cas": {
+        "files": 24916,
+        "logical_bytes": 6484595840,
+        "physical_bytes": 6562770944,
+        "duplicate_files": 0,
+        "duplicate_logical_bytes": 0,
+        "duplicate_physical_bytes": 0,
+        "unknown_physical_files": 0
+      }
+    },
+    "cas_duplicate_physical_bytes": 0,
+    "unreferenced_cid_physical_bytes": 3514642432,
+    "missing_cid_objects": 3903,
+    "root_metadata": {
+      "by_kind": {
+        "vfs_metadata": {
+          "files": 3,
+          "logical_bytes": 4976640,
+          "physical_bytes": 4980736,
+          "duplicate_files": 0,
+          "duplicate_logical_bytes": 0,
+          "duplicate_physical_bytes": 0,
+          "unknown_physical_files": 0
+        }
+      }
+    },
+    "unknown_reference_reads": [
+      {
+        "path": "/tmp/prep-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-harness-d4593f7-release/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/ceil-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.local/share/fungos/worktree-backup-peer-source/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-image-attach-eval-1211/theseus-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pending-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/resume2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.JgG3h9x3vw/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2161540-f10d0e47efbe67e4794cf1a13a8bff7a/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test3/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/bob/tmp/.tmpKIzcqP/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-fix/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/resume3-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/avail-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3963736-729a512d0212de0a8d88e1b4c900fc4a/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-pi-tests/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3963736-9e21a405d5385b93153650cff005bb6c/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/dbg-dir/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3684782-673d233b79c45319ba4e71bcba2f23af/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-full2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-verify-f36/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4014774-fc673085d8d4bb9f6c2845564046ecea/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/director-leak-canary/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-native-verify/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/dyn-vfs2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/integrated-release-1211/theseus-test/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/cos-decision-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rq-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-bob-unit/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/resume-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-session-cid-remote/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-gitmyc-worker-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs3/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-session-remote/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rank2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test8/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-fix-full/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-remote-native-test/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4031862-c45ea163e6fed2ea87f3e6e28a0c3acc/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-full/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.li0kEh/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs5/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2712460-9fbeae4dc3e2abdc025a287c66e94bdc/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-agent-help-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-suptest/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-eng-session/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/86a5-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-agent-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/prompt2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rq3-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-receipt-session2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime-qual-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/stag-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.bOGn9n/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/md8k-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/h3hm-theseus-ws/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.QwEXJc/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-remote-native-test2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-ic-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/mush-wt.LlI4/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-receipt-session4/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-baseline/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-bob-full/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-doctor-canary/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-test-Dkh0yI/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-rec/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.IBago4waFO/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/loam-signed-two/vfs-bad/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-pi-time/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3714155-69f5944125c5469659e6016c2625caae/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/fungos/theseus-native-canary-work2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.LvHtcc8hOo/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4045529-f314b91dee9e11841187e5bce73163db/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/unique-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/retry-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/mush-wt.OZxS/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.7xveu2fmmi/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/control-probe/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3975700-ff9e202aee5cb5bd9e7d809efe77d189/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-bob-repl/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-smoke.BZix/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/fungos/theseus-3b6cda8-test/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.zYzFZ7/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/fungos/theseus-native-canary-work/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3997183-2aa23f2b22719ab95a7e5ea51cc4a533/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-pilot-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/dyn-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-j94s-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4015900-6de187fb46c62a13ace5a8a07ea39875/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/integrated-release-1211/server-smoke/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/integrated-release-1211/server-package-smoke/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/control-probe3/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test4/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/admit-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/control-probe2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-turncap-session/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/ceil-vfs4/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3975700-1c9f546827e3fd16e4b64d8e0ae1c22f/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/director-canary-final-20261212T030721Z/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3684782-9688b7f57143c998485544454f4591c1/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/short-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-native-op/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3714155-8f07492a73cef3b7df99a2f6e50a95ee/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test7/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-j94s-vfs2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-image-attach-eval-1211/vfs-a/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.ehn0tfxGnW/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.4XrKVx/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-native-pinned/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-dag-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/director-canary-20261212T025345Z/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/theseus-native-selfhost-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-receipt-session/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-bob-verify/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.cache/director-slice-proof/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/path-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4015900-247cf536f091ce201ecce2df663c29c5/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/fungos/theseus-candidate-3b6cda8-test/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime3-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test6/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-full3/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-invalid-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-verify/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3714155-9dd3e1af06a69b4e0b3013ff4f69e958/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test5/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3975700-a6c192096d693f335b869922702df21b/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/path2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/artifacts/fungos/theseus-bounded-smoke/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-harness-d4593f7/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-ic-error-vfs2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-load-test-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2712460-1b03eca2e67a91abc4192ea609e88ad2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime-live-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-receipt-vfs-1211/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-verify-cea/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-native-test/workspace/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-na-test/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2161540-cf3cba9cb7c666bb8677b0ceb29d13f3/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/perreq-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-package-verify/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-service-smoke-mw9D0E/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2712460-952144a9399f7514e388358900c7be5a/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-canary.FXK82v/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4015900-4956a07e45bd0ee95814b34bcf7826d1/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-image-flush-1211/vfs-replay/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-swap2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/perreq2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-receipt-session3/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3997183-fc52a059b4a85fd0b500076f5513b0c7/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test3/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test6/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-sched-test4/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-sup2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3997183-a19fabc021945ebe7b337c5369310a29/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/dsml-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs4/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-editor-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4045529-468aeee29e28e45111884cb617b00b14/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/loam-two-node/node-b2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-pr124-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/ack-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/dsml2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/.local/share/fungos/roots/ajmwagar-ffdefc12/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/prompt-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3963736-7faf86b7eb8b246758f68f2c41dad579/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4031862-2cb8bf9424f1ddd00981bb694ac5f8ff/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-verify-b6c/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-image-attach-eval-1211/vfs-b/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test9/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/ceil-vfs5/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rq4-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/h3hm-bundle-smoke-ws/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-test1/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/loam-two-node/node-b-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-swap/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.hvamr6T30X/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/loam-signed-two/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4014774-e1db7fa42326817c5de6e239d9050dc2/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4014774-25c57935cba8e61805bb4e77bda4a86f/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-shared-test5/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-oom-test2/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-image-flush-1211/theseus-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rq2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs6/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-3684782-5e417a3060218068ab4b1e3abddf670b/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-theseus-pi-smoke-session/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/session-scope-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4031862-809dd4b51e91aceadb1938743ec8da2e/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/home/ajmwagar/work/runtime-live2-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/tmp.prgDcTRLNW/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/pi-native-smoke.P2PZ/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-live-ic-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/native-receipt-vfs2-1211/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/scope-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-final/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-2161540-3f739b4736ac0a2c4c50e3ba74f82b01/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-ic-error-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/soil-gitmyc-pull-4045529-fb1a72ef7b4ee8a117904f2824f79f5b/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/theseus-na-final/vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      },
+      {
+        "path": "/tmp/rank-vfs/.vfs-state/vfs.sqlite3",
+        "reason": "sqlite read failed or sqlite3 unavailable"
+      }
+    ]
+  },
+  "df": {
+    "before": [
+      "Filesystem        1B-blocks         Used   Available Use% Mounted on",
+      "/dev/nvme0n1p2 983347249152 892440866816 40879558656  96% /",
+      "tmpfs           16246439936  11298471936  4947968000  70% /tmp"
+    ],
+    "after": [
+      "Filesystem        1B-blocks         Used   Available Use% Mounted on",
+      "/dev/nvme0n1p2 983347249152 893673668608 39646756864  96% /",
+      "tmpfs           16246439936  11285893120  4960546816  70% /tmp"
+    ]
+  }
+}
