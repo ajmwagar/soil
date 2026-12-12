@@ -70,6 +70,9 @@ Properties:
 - shallow/grafted repositories fall back to a current-branch or HEAD bundle;
   if Git cannot traverse even that, dirty files and the ref map are still
   preserved and the bundle error is reported per checkout;
+- restore tries the manifest head first, then bundled refs; a bundle whose
+  objects cannot materialize records `base_materialized=false` and a
+  `checkout_error` instead of claiming equality;
 - ACL: target and restore destination must be under an explicit authorized root;
   manifest `allow_nodes` gates restore;
 - secret exclusions: built-in globs for `.env`, keys, SSH/AWS/GnuPG, credentials,
