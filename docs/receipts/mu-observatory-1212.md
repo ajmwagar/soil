@@ -137,3 +137,12 @@ Verification: `integrations/jupyter/journals/evidence/mu-observatory-1212/mcp-vf
   live SSO connector is a separate release/infra step.
 - Canvas portability is not claimed in this receipt; the Mu/Present widget
   contract is portable, but no Canvas render was performed.
+
+## Canvas portability check
+
+The existing Canvas canary at `127.0.0.1:8898` is reachable but returned
+`{"error":"unauthorized"}` without an authorized SSO session. This lane did not
+bypass that identity boundary, so no Canvas render or screenshot is claimed.
+The typed Mu/Present contract is the portable surface; the isolated JupyterLab
+proof above is the qualified first-view evidence. A later authorized Canvas
+session can consume the same specs without a second renderer or data source.
