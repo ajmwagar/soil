@@ -259,6 +259,10 @@ pub struct Alert {
     // Snapshot/backup facts.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub backup_id: Option<String>,
+    pub backup_complete: bool,
+    pub bundle_partial: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bundle_error: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub manifest_path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1238,6 +1242,14 @@ pub fn alert_for_context(
     )
     .to_hex()
     .to_string();
+    let bundle = latest
+        .as_ref()
+        .and_then(|manifest| manifest.bundle.as_ref());
+    let bundle_error = latest
+        .as_ref()
+        .and_then(|manifest| manifest.bundle_error.clone());
+    let bundle_partial = bundle.is_some_and(|bundle| bundle.partial);
+    let backup_complete = bundle.is_some() && !bundle_partial && bundle_error.is_none();
     let acl_scope = latest
         .as_ref()
         .map(|manifest| {
@@ -1284,7 +1296,12 @@ pub fn alert_for_context(
         path: state.path.clone(),
         role,
         worktree_id: ctx.worktree_id.map(str::to_string),
-        backup_id: latest.as_ref().map(|manifest| manifest.backup_id.clone()),
+        backup_id: backup_complete
+            .then(|| latest.as_ref().map(|manifest| manifest.backup_id.clone()))
+            .flatten(),
+        backup_complete,
+        bundle_partial,
+        bundle_error,
         manifest_path: latest
             .as_ref()
             .map(|_| format!("backups/{}/latest.json", slug(&target.name))),

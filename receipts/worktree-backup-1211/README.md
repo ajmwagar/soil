@@ -78,6 +78,8 @@ Properties:
   `.cache`, `.next`, `vendor`, Python bytecode; these are reported separately
   from secret exclusions;
 - dirty alert: working tree has uncommitted content;
+- incomplete/partial bundle snapshots expose `backup_complete=false` and omit the
+  reclaim-authorizing `backup_id`, so lifecycle policy treats them as blocked;
 - unreplicated alert: no backup or backup older than the threshold;
 - stale alert: HEAD/branch/refs differ from the last backup;
 - `watch` emits only when the reason set changes; it does not back up, discard,
