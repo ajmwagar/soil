@@ -3,7 +3,7 @@
 ; command name means and refuses built-in shadowing before anything runs.
 
 (defun tend/builtins ()
-  (list "test" "bench" "lint" "doc" "build" "check"))
+  (list "test" "bench" "lint" "doc" "build" "check" "lock" "context" "api"))
 
 (defun tend/one-of? (value values)
   (if (nil? values)

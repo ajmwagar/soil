@@ -1,0 +1,152 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Generate API reference from the real exported source files in the package
+; context. This is a reader over source and the Tend lock, not a second docs
+; database and not hand-maintained prose.
+
+(defun tend/api-form-head (form)
+  (if (atom form) nil (first form)))
+
+(defun tend/api-name (form)
+  (if (atom form) nil (nth 1 form)))
+
+(defun tend/api-params (form)
+  (if (atom form) nil (nth 2 form)))
+
+(defun tend/api-doc (form)
+  (let ((value (nth 3 form)))
+    (if (string? value) value "")))
+
+(defun tend/api-entry (form)
+  (list
+    (list :name (tend/api-name form))
+    (list :params (tend/api-params form))
+    (list :doc (tend/api-doc form))
+    (list :kind (tend/api-form-head form))))
+
+(defun tend/api-entries (forms acc)
+  (if (nil? forms)
+      (tend/lock-sort-entries acc)
+      (let ((form (first forms)))
+        (let ((head (tend/api-form-head form)))
+          (if (or (= head 'defun) (= head 'defmacro))
+              (tend/api-entries (rest forms) (cons (tend/api-entry form) acc))
+              (tend/api-entries (rest forms) acc))))))
+
+(defun tend/lock-sort-entries (entries)
+  (if (nil? entries)
+      nil
+      (let ((item (first entries)))
+        (tend/lock-insert-entry item (tend/lock-sort-entries (rest entries))))))
+
+(defun tend/lock-insert-entry (item sorted)
+  (cond
+    ((nil? sorted) (list item))
+    ((<= (tend/lock-cmp (str (field item :name)) (str (field (first sorted) :name))) 0)
+      (cons item sorted))
+    (else (cons (first sorted) (tend/lock-insert-entry item (rest sorted))))))
+
+(defun tend/api-param-text (params)
+  (if (nil? params)
+      ""
+      (string-join (map (lambda (param) (str param)) params) " ")))
+
+(defun tend/api-entry-markdown (entry)
+  (str "## " (field entry :name) "\n\n"
+       (if (= (field entry :doc) "") "" (str (field entry :doc) "\n\n"))
+       "```soil\n(" (field entry :name)
+       (if (nil? (field entry :params))
+           ")"
+           (str " " (tend/api-param-text (field entry :params)) ")"))
+       "\n```\n\n"))
+
+(defun tend/api-entries-markdown (entries)
+  (if (nil? entries)
+      ""
+      (str (tend/api-entry-markdown (first entries))
+           (tend/api-entries-markdown (rest entries)))))
+
+(defun tend/api-file-name (path)
+  (tend/lock-basename path))
+
+(defun tend/api-doc-name (path)
+  (let ((name (tend/api-file-name path)))
+    (str name ".md")))
+
+(defun tend/api-file (path)
+  (let ((source (fs/read path)))
+    (if (not (ok? source))
+        (list 'err (str "cannot read API source " path))
+        (let ((forms (read (value source))))
+          (list 'ok
+            (list
+              (list :path path)
+              (list :name (tend/api-doc-name path))
+              (list :text
+                (str "# " (tend/api-file-name path) "\n\n"
+                     "Generated from `" path "` by `tend api`.\n\n"
+                     (tend/api-entries-markdown (tend/api-entries forms nil))))))))))
+
+(defun tend/api-files (paths acc)
+  (if (nil? paths)
+      (list 'ok (reverse acc))
+      (let ((one (tend/api-file (first paths))))
+        (if (not (ok? one))
+            one
+            (tend/api-files (rest paths) (cons (value one) acc))))))
+
+(defun tend/api-write-files (files)
+  (if (nil? files)
+      (list 'ok nil)
+      (let ((file (first files)))
+        (let ((written (fs/write (str "docs/api/" (field file :name))
+                                 (field file :text))))
+          (if (not (ok? written))
+              written
+              (tend/api-write-files (rest files)))))))
+
+(defun tend/api-index (files)
+  (str "# Generated API reference\n\n"
+       "Generated from the Tend package context. Run `tend api` to refresh.\n\n"
+       (tend/api-index-lines files)))
+
+(defun tend/api-index-lines (files)
+  (if (nil? files)
+      ""
+      (str "- [" (tend/api-file-name (field (first files) :path)) "]("
+           (field (first files) :name) ")\n"
+           (tend/api-index-lines (rest files)))))
+
+(defun tend/api-markdown (files)
+  (str (tend/api-index files)
+       "\n"
+       (tend/api-file-texts files)))
+
+(defun tend/api-file-texts (files)
+  (if (nil? files)
+      ""
+      (str (field (first files) :text) "\n"
+           (tend/api-file-texts (rest files)))))
+
+(defun tend/api (args)
+  (let ((manifest-path (tend/manifest-path)))
+    (let ((verified (tend/lock-verify manifest-path)))
+      (let ((lock (if (ok? verified)
+                      (value verified)
+                      (let ((written (tend/lock-write manifest-path #t)))
+                        (if (ok? written)
+                            (value (tend/lock-verify manifest-path))
+                            nil)))))
+        (if (nil? lock)
+            (tend/lock-err "cannot resolve package context for API generation")
+            (let ((files (tend/api-files (field lock :context) nil)))
+              (if (not (ok? files))
+                  files
+                  (let ((written (fs/write "API.generated.md"
+                                           (tend/api-markdown (value files)))))
+                    (if (not (ok? written))
+                        written
+                        (tend/lock-ok
+                          (list
+                            (list :schema "tend.api.v1")
+                            (list :files (length (value files)))
+                            (list :path "API.generated.md"))))))))))))

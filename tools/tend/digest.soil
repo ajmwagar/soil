@@ -1,0 +1,237 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; SHA-256 over source bytes, with a generic native seam and a portable fallback.
+;
+; The lock identity is SHA-256. A current Soil image exposes the host-free
+; `sha256-bytes` builtin; this module probes it once and uses it for source,
+; manifest and git-cache digests. Older bootstrap images keep the arithmetic
+; implementation below, so the same lock schema and digest spelling still work.
+; The fallback uses only division and remainder because the bootstrap numeric
+; core has no bit operations. No host capability, clock, network, or external
+; process is used by either path.
+
+(defun sha/idiv (a b)
+  (int (/ a b)))
+
+(defun sha/mod (a b)
+  (- a (* (sha/idiv a b) b)))
+
+(defun sha/mod32 (a)
+  (sha/mod a 4294967296))
+
+(defun sha/pow2 (n)
+  (nth n (list 1 2 4 8 16 32 64 128 256 512 1024 2048 4096 8192 16384
+               32768 65536 131072 262144 524288 1048576 2097152
+               4194304 8388608 16777216 33554432 67108864 134217728
+               268435456 536870912 1073741824 2147483648 4294967296)))
+
+;;; Return the 32-bit bitwise AND of two unsigned words.
+(defun sha/and-loop (a b place acc)
+  (if (or (= a 0) (= b 0))
+      acc
+      (let ((abit (sha/mod a 2))
+            (bbit (sha/mod b 2)))
+        (sha/and-loop (sha/idiv a 2) (sha/idiv b 2) (* place 2)
+          (if (and (= abit 1) (= bbit 1))
+              (+ acc place)
+              acc)))))
+
+(defun sha/and (a b)
+  (sha/and-loop a b 1 0))
+
+(defun sha/xor (a b)
+  (- (+ a b) (* 2 (sha/and a b))))
+
+(defun sha/or (a b)
+  (- (+ a b) (sha/and a b)))
+
+(defun sha/not (a)
+  (- 4294967295 a))
+
+(defun sha/add (a b)
+  (sha/mod32 (+ a b)))
+
+(defun sha/shl (a n)
+  (sha/mod32 (* a (sha/pow2 n))))
+
+(defun sha/shr (a n)
+  (sha/idiv a (sha/pow2 n)))
+
+(defun sha/rotr (a n)
+  (sha/or (sha/shl a (- 32 n)) (sha/shr a n)))
+
+(defun sha/big0 (x)
+  (sha/xor (sha/xor (sha/rotr x 2) (sha/rotr x 13)) (sha/rotr x 22)))
+
+(defun sha/big1 (x)
+  (sha/xor (sha/xor (sha/rotr x 6) (sha/rotr x 11)) (sha/rotr x 25)))
+
+(defun sha/small0 (x)
+  (sha/xor (sha/xor (sha/rotr x 7) (sha/rotr x 18)) (sha/shr x 3)))
+
+(defun sha/small1 (x)
+  (sha/xor (sha/xor (sha/rotr x 17) (sha/rotr x 19)) (sha/shr x 10)))
+
+(defun sha/ch (x y z)
+  (sha/xor (sha/and x y) (sha/and (sha/not x) z)))
+
+(defun sha/maj (x y z)
+  (sha/xor (sha/xor (sha/and x y) (sha/and x z)) (sha/and y z)))
+
+(defun sha/k ()
+  (list
+    1116352408 1899447441 3049323471 3921009573 961987163 1508970993
+    2453635748 2870763221 3624381080 310598401 607225278 1426881987
+    1925078388 2162078206 2614888103 3248222580 3835390401 4022224774
+    264347078 604807628 770255983 1249150122 1555081692 1996064986
+    2554220882 2821834349 2952996808 3210313671 3336571891 3584528711
+    113926993 338241895 666307205 773529912 1294757372 1396182291
+    1695183700 1986661051 2177026350 2456956037 2730485921 2820302411
+    3259730800 3345764771 3516065817 3600352804 4094571909 275423344
+    430227734 506948616 659060556 883997877 958139571 1322822218
+    1537002063 1747873779 1955562222 2024104815 2227730452 2361852424
+    2428436474 2756734187 3204031479 3329325298))
+
+(defun sha/h0 ()
+  (list 1779033703 3144134277 1013904242 2773480762
+        1359893119 2600822924 528734635 1541459225))
+
+(defun sha/byte-at (bytes index)
+  (nth index bytes))
+
+(defun sha/word (bytes offset)
+  (+ (* (sha/byte-at bytes offset) 16777216)
+     (* (sha/byte-at bytes (+ offset 1)) 65536)
+     (* (sha/byte-at bytes (+ offset 2)) 256)
+     (sha/byte-at bytes (+ offset 3))))
+
+(defun sha/w0 (block)
+  (list
+    (sha/word block 0) (sha/word block 4) (sha/word block 8) (sha/word block 12)
+    (sha/word block 16) (sha/word block 20) (sha/word block 24) (sha/word block 28)
+    (sha/word block 32) (sha/word block 36) (sha/word block 40) (sha/word block 44)
+    (sha/word block 48) (sha/word block 52) (sha/word block 56) (sha/word block 60)))
+
+(defun sha/w-next (w i)
+  (sha/add
+    (sha/add (sha/small1 (nth (- i 2) w))
+             (nth (- i 7) w))
+    (sha/add (sha/small0 (nth (- i 15) w))
+             (nth (- i 16) w))))
+
+(defun sha/w-loop (w i)
+  (if (>= i 64)
+      w
+      (sha/w-loop (append w (list (sha/w-next w i))) (+ i 1))))
+
+(defun sha/w (block)
+  (sha/w-loop (sha/w0 block) 16))
+
+(defun sha/round (state w k i)
+  (let ((a (nth 0 state)) (b (nth 1 state)) (c (nth 2 state)) (d (nth 3 state))
+        (e (nth 4 state)) (f (nth 5 state)) (g (nth 6 state)) (h (nth 7 state)))
+    (let ((t1 (sha/add (sha/add (sha/add (sha/add h (sha/big1 e)) (sha/ch e f g)) k) w))
+          (t2 (sha/add (sha/big0 a) (sha/maj a b c))))
+      (list (sha/add t1 t2) a b c (sha/add d t1) e f g))))
+
+(defun sha/rounds (state w ks i)
+  (if (>= i 64)
+      state
+      (sha/rounds (sha/round state (nth i w) (nth i ks) i) w ks (+ i 1))))
+
+(defun sha/add-state (left right)
+  (if (nil? left)
+      nil
+      (cons (sha/add (first left) (first right))
+            (sha/add-state (rest left) (rest right)))))
+
+(defun sha/block (hash block)
+  (sha/add-state hash (sha/rounds hash (sha/w block) (sha/k) 0)))
+
+(defun sha/blocks (hash blocks)
+  (if (nil? blocks)
+      hash
+      (sha/blocks (sha/block hash (first blocks)) (rest blocks))))
+
+(defun sha/len-bytes (bytes)
+  (length bytes))
+
+(defun sha/zero-pad (bytes count)
+  (if (<= count 0)
+      bytes
+      (sha/zero-pad (append bytes (list 0)) (- count 1))))
+
+(defun sha/length-bytes (length)
+  (list
+    0 0 0 0
+    (sha/mod32 (sha/idiv length 16777216))
+    (sha/mod32 (sha/idiv length 65536))
+    (sha/mod32 (sha/idiv length 256))
+    (sha/mod length 256)))
+
+(defun sha/pad (bytes)
+  (let ((length (length bytes)))
+    (let ((remainder (sha/mod length 64)))
+      (let ((zeros (if (< remainder 56)
+                       (- 55 remainder)
+                       (- 119 remainder))))
+        (sha/zero-pad
+          (append (append bytes (list 128)) (list))
+          zeros)))))
+
+(defun sha/chunks (bytes)
+  (if (nil? bytes)
+      nil
+      (cons (take 64 bytes) (sha/chunks (drop 64 bytes)))))
+
+(defun sha/digest-bytes (source)
+  (let ((bytes (string->bytes source)))
+    (let ((length (length bytes)))
+      (let ((padded (append (sha/pad bytes)
+                            (sha/length-bytes (* length 8)))))
+        (sha/blocks (sha/h0) (sha/chunks padded))))))
+
+(defun sha/hex-digits ()
+  (list "0" "1" "2" "3" "4" "5" "6" "7"
+        "8" "9" "a" "b" "c" "d" "e" "f"))
+
+(defun sha/hex-byte (n)
+  (str (nth (sha/idiv n 16) (sha/hex-digits))
+       (nth (sha/mod n 16) (sha/hex-digits))))
+
+(defun sha/hex-word (w)
+  (str
+    (sha/hex-byte (sha/mod (sha/idiv w 16777216) 256))
+    (sha/hex-byte (sha/mod (sha/idiv w 65536) 256))
+    (sha/hex-byte (sha/mod (sha/idiv w 256) 256))
+    (sha/hex-byte (sha/mod w 256))))
+
+(defun sha/hex (words)
+  (if (nil? words)
+      ""
+      (str (sha/hex-word (first words)) (sha/hex (rest words)))))
+
+;;; Return the lowercase SHA-256 hex digest of UTF-8 source text.
+(defun sha/pure-sha256 (source)
+  (sha/hex (sha/digest-bytes source)))
+
+;;; True when the image provides the generic native byte digest.
+(defun sha/native-digest? ()
+  (let ((probe (try-eval (sha256-bytes ""))))
+    (and (ok? probe)
+         (= (value probe)
+            "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"))))
+
+(defconst sha/native? (sha/native-digest?))
+
+;;; Return the lowercase SHA-256 hex digest of source text.
+;;;
+;;; The native path hashes the same UTF-8 bytes as the portable path, so a lock
+;;; written by one image is byte-identical on the other.
+(defun sha256 (source)
+  (if sha/native?
+      (sha256-bytes source)
+      (sha/pure-sha256 source)))
+
+;;; The lock spelling makes the algorithm explicit.
+(defun sha256-id (source)
+  (str "sha256:" (sha256 source)))

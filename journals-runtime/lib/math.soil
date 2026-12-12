@@ -1,0 +1,77 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Tend-facing wrapper and public contract for the bounded math Journal.
+;;;
+;;; The canonical engine lives behind the installed fpl:symbolic/math@0.1.0
+;;; provider. This library owns the stable typed values and provenance that a
+;;; notebook or REPL sees; it is host-free and contains no parser or CAS.
+;;; The Jupyter symbolic adapter mirrors these forms because the canonical Soil
+;;; image currently has no generic provider-call capability.
+
+(defun math/version () "1.0.0")
+(defun math/provider () "fpl:symbolic/math@0.1.0")
+
+(defun math/capabilities ()
+  (list "expression" "differentiate" "simplify" "substitute"
+        "evaluate" "sample" "plot" "explore" "latex"))
+
+(defun math/expr (expression variable)
+  (list (list :schema "soil.math.expr.v1")
+        (list :kind "expression")
+        (list :expression expression)
+        (list :variable variable)))
+
+(defun math/result (operation precision expression latex numeric)
+  (list (list :schema "soil.math.result.v1")
+        (list :provider (math/provider))
+        (list :operation operation)
+        (list :precision precision)
+        (list :expression expression)
+        (list :latex latex)
+        (list :numeric numeric)))
+
+(defun math/plot-request (expression variable start end count)
+  (list (list :schema "soil.math.plot.v1")
+        (list :provider (math/provider))
+        (list :expression expression)
+        (list :variable variable)
+        (list :start start)
+        (list :end end)
+        (list :count count)))
+
+(defun math/latex-forbidden (command)
+  (or (= command "href") (= command "url") (= command "html")
+      (= command "style") (= command "class") (= command "includegraphics")
+      (= command "require") (= command "newcommand") (= command "renewcommand")
+      (= command "def") (= command "input") (= command "include")
+      (= command "write") (= command "unicode") (= command "catcode")
+      (= command "csname") (= command "endcsname") (= command "special")
+      (= command "verb") (= command "begin") (= command "end")))
+
+;;; Conservative transport check for engine-derived TeX. The canonical renderer
+;;; additionally caps length and rejects raw HTML; this rejects active TeX
+;;; commands that could escape the math context.
+(defun math/latex-safe? (latex)
+  (and (not (nil? latex))
+       (not (string-contains? latex "<"))
+       (not (string-contains? latex ">"))
+       (not (string-contains? latex "\\href"))
+       (not (string-contains? latex "\\url"))
+       (not (string-contains? latex "\\html"))
+       (not (string-contains? latex "\\style"))
+       (not (string-contains? latex "\\class"))
+       (not (string-contains? latex "\\includegraphics"))
+       (not (string-contains? latex "\\require"))
+       (not (string-contains? latex "\\newcommand"))
+       (not (string-contains? latex "\\renewcommand"))
+       (not (string-contains? latex "\\def"))
+       (not (string-contains? latex "\\input"))
+       (not (string-contains? latex "\\include"))
+       (not (string-contains? latex "\\write"))
+       (not (string-contains? latex "\\unicode"))
+       (not (string-contains? latex "\\catcode"))
+       (not (string-contains? latex "\\csname"))
+       (not (string-contains? latex "\\endcsname"))
+       (not (string-contains? latex "\\special"))
+       (not (string-contains? latex "\\verb"))
+       (not (string-contains? latex "\\begin"))
+       (not (string-contains? latex "\\end"))))

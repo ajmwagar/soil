@@ -1,0 +1,318 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Small Mu preview library over the existing typed presentation renderer.
+; This is a Tend-compatible, host-free Soil library; the Jupyter frontend owns
+; typed controls and Comm transport.
+
+(defun mu/sample (mode amplitude frequency i)
+  (let ((value (audio/sine-sample i 8000 frequency 12000)))
+    (if (= mode "square")
+        (if (> value 0) amplitude (- 0 amplitude))
+        (* amplitude value))))
+
+(defun mu/values (mode amplitude frequency count)
+  (map (lambda (i) (mu/sample mode amplitude frequency i))
+       (range 0 count)))
+
+(defun mu/plot (mode amplitude frequency count inspect)
+  (presentation:plot* (mu/values mode amplitude frequency count) inspect))
+
+(defun mu/table (mode amplitude frequency count inspect)
+  (presentation:table*
+    (list "index" "value")
+    (map (lambda (i)
+           (list (str i) (str (mu/sample mode amplitude frequency i))))
+         (range 0 count))
+    inspect))
+
+(defun mu/points-from (i values)
+  (if (nil? values) nil
+      (cons (list (list :x i) (list :y (first values)))
+            (mu/points-from (+ i 1) (rest values)))))
+
+(defun mu/points (values)
+  (mu/points-from 0 values))
+
+(defun mu/function-spec (title amplitude frequency count)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "function")
+      (list :title title)
+      (list :x-label "sample")
+      (list :y-label "amplitude")
+      (list :series
+        (list (list (list :name "signal")
+                    (list :points (mu/points (mu/values "sine" amplitude frequency count))))))
+      (list :table
+        (map (lambda (i) (list (list :label (str "sample " i))
+                               (list :x i)
+                               (list :y (mu/sample "sine" amplitude frequency i))))
+             (range 0 8))))))
+
+(defun mu/series-spec (count)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "series")
+      (list :title "Two series")
+      (list :x-label "sample")
+      (list :y-label "value")
+      (list :series
+        (list (list (list :name "sine") (list :points (mu/points (mu/values "sine" 2 3 count))))
+              (list (list :name "square") (list :points (mu/points (mu/values "square" 1 5 count))))))
+      (list :legend #t))))
+
+(defun mu/scatter-spec ()
+  (let ((rows (list (list 1 2 "alpha" "A") (list 2 4 "beta" "A")
+                    (list 3 3 "gamma" "B") (list 5 7 "delta" "B")
+                    (list 7 5 "epsilon" "C"))))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "scatter")
+        (list :title "Linked scatter")
+        (list :x-label "x")
+        (list :y-label "y")
+        (list :series
+          (list (list (list :name "points")
+                      (list :points
+                        (map (lambda (row)
+                               (list (list :x (first row)) (list :y (nth 1 row))
+                                     (list :label (nth 2 row)) (list :group (nth 3 row))))
+                             rows)))))
+        (list :table
+          (map (lambda (row)
+                 (list (list :label (nth 2 row)) (list :group (nth 3 row))
+                       (list :x (first row)) (list :y (nth 1 row))))
+               rows))))))
+
+(defun mu/bars-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title "Bars")
+      (list :x-label "category")
+      (list :y-label "count")
+      (list :series
+        (list (list (list :name "counts")
+                    (list :points (list (list (list :x 0) (list :y 3) (list :label "open"))
+                                        (list (list :x 1) (list :y 5) (list :label "review"))
+                                        (list (list :x 2) (list :y 2) (list :label "closed"))))))))))
+
+(defun mu/histogram-spec ()
+  (let ((values (map (lambda (i) (audio/mod (* i 7) 11)) (range 0 64))))
+    (json-encode
+      (list
+        (list :schema "soil.mu.plot.v1")
+        (list :kind "histogram")
+        (list :title "Histogram")
+        (list :x-label "bucket")
+        (list :y-label "count")
+        (list :series
+          (list (list (list :name "samples")
+                      (list :points (map (lambda (i)
+                                           (list (list :x i)
+                                                 (list (list :y (length (filter (lambda (v) (= (audio/mod v 11) i)) values))))))
+                                         (range 0 11))))))))))
+
+
+;;; Gallery waveform helper: advance the sine phase per sample so the plot
+;;; shows several cycles instead of a near-linear ramp. The gallery data is
+;;; deterministic and labelled; it is computed in Soil, never pre-baked here.
+;;; Points use compact [x, y] arrays because the external image runtime has a
+;;; bounded response buffer; the renderer derives stable ids and labels.
+(defun mu/gallery-wave (frequency i)
+  (/ (audio/sine-sample i 8000 frequency 12000) 12000))
+
+(defun mu/gallery-values (mode amplitude frequency count)
+  (map (lambda (i)
+         (let ((value (mu/gallery-wave frequency i)))
+           (if (= mode "square")
+               (if (> value 0) amplitude (- 0 amplitude))
+               (* amplitude value))))
+       (range 0 count)))
+
+(defun mu/gallery-points-from (i values)
+  (if (nil? values)
+      nil
+      (cons (list i (first values))
+            (mu/gallery-points-from (+ i 1) (rest values)))))
+
+(defun mu/gallery-points (values)
+  (mu/gallery-points-from 0 values))
+
+(defun mu/gallery-xy-points-from (i count step offset frequency)
+  (if (>= i count)
+      nil
+      (cons (list (/ (+ (- i offset) 0) step)
+                  (* 12000 (mu/gallery-wave frequency i)))
+            (mu/gallery-xy-points-from (+ i 1) count step offset frequency))))
+
+(defun mu/gallery-line-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title "Two signals · 250 Hz")
+      (list :source "lib/mu.soil gallery-line; 96 samples per series at 8 kHz; 32 samples per 250 Hz cycle; ±12000 PCM")
+      (list :x-label "sample (8 kHz)")
+      (list :y-label "amplitude (PCM)")
+      (list :legend #t)
+      (list :series
+        (list
+          (list (list :name "sine") (list :color "#2f6fed")
+                (list :points (mu/gallery-points (mu/gallery-values "sine" 12000 250 96))))
+          (list (list :name "square") (list :color "#d97706")
+                (list :points (mu/gallery-points (mu/gallery-values "square" 12000 250 96)))))))))
+
+(defun mu/gallery-scatter-points-from (i count)
+  (if (>= i count)
+      nil
+      (cons (list i (audio/mod (+ (* i 17) (* i i)) 97))
+            (mu/gallery-scatter-points-from (+ i 1) count))))
+
+(defun mu/gallery-scatter-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "scatter")
+      (list :title "Linked sample scatter")
+      (list :source "lib/mu.soil gallery-scatter; 160 deterministic synthetic samples; journals-mu image")
+      (list :x-label "sample")
+      (list :y-label "value")
+      (list :legend #t)
+      (list :series
+        (list
+          (list (list :name "samples") (list :color "#0f766e")
+                (list :points (mu/gallery-scatter-points-from 0 160))))))))
+
+(defun mu/gallery-bars-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title "Status counts")
+      (list :source "lib/mu.soil gallery-bars; deterministic status fixture; journals-mu image")
+      (list :x-label "status")
+      (list :y-label "count")
+      (list :legend #t)
+      (list :series
+        (list
+          (list (list :name "issues") (list :color "#7c3aed")
+                (list :points
+                  (list (list (list :x 0) (list :y 554) (list :id "open") (list :label "open"))
+                        (list (list :x 1) (list :y 52) (list :id "review") (list :label "review"))
+                        (list (list :x 2) (list :y 16) (list :id "blocked") (list :label "blocked"))
+                        (list (list :x 3) (list :y 10) (list :id "progress") (list :label "in progress"))
+                        (list (list :x 4) (list :y 7) (list :id "queued") (list :label "queued"))
+                        (list (list :x 5) (list :y 4) (list :id "verify") (list :label "verify"))
+                        (list (list :x 6) (list :y 3) (list :id "done") (list :label "done"))
+                        (list (list :x 7) (list :y 2) (list :id "archive") (list :label "archive"))))))))))
+
+(defun mu/gallery-function-spec ()
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "function")
+      (list :title "Sampled sine · 250 Hz")
+      (list :source "lib/mu.soil gallery-function; 128 samples at 8 kHz; 32 samples per 250 Hz cycle")
+      (list :x-label "time (samples)")
+      (list :y-label "amplitude (PCM)")
+      (list :legend #t)
+      (list :series
+        (list
+          (list (list :name "signal") (list :color "#be123c")
+                (list :points
+                  (mu/gallery-xy-points-from 0 128 20 64 250))))))))
+
+;;; Reusable signal plots. The caller supplies already-sampled, already-computed
+;;; values; these helpers only attach honest axes and typed source text. Time is
+;;; in seconds and spectrum frequency is in Hz so zoom/readout do not imply
+;;; sample indices or normalized bins.
+(defun mu/time-series-points-from (i samples rate)
+  (if (nil? samples)
+      nil
+      (cons (list (/ i rate) (first samples))
+            (mu/time-series-points-from (+ i 1) (rest samples) rate))))
+
+(defun mu/time-series-spec (title samples rate source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title title)
+      (list :source source)
+      (list :x-label "time (s)")
+      (list :y-label "amplitude (PCM)")
+      (list :legend #t)
+      (list :series
+        (list (list (list :name "mixed signal") (list :color "#2f6fed")
+                    (list :points (mu/time-series-points-from 0 samples rate))))))))
+
+(defun mu/spectrum-points-from (i magnitudes rate bins)
+  (if (nil? magnitudes)
+      nil
+      (cons (list (/ (* i rate) bins) (/ (first magnitudes) 100))
+            (mu/spectrum-points-from (+ i 1) (rest magnitudes) rate bins))))
+
+(defun mu/spectrum-spec (title magnitudes rate bins source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title title)
+      (list :source source)
+      (list :x-label "frequency (Hz)")
+      (list :y-label "normalized magnitude (%)")
+      (list :legend #t)
+      (list :series
+        (list (list (list :name "FFT magnitude") (list :color "#be123c")
+                    (list :points (mu/spectrum-points-from 0 magnitudes rate bins))))))))
+
+;;; Opt-in reactive bundle. A cell that returns this schema is a pure,
+;;; parameterized view: the Jupyter Mu bridge may re-execute the same source
+;;; with the declared definition values changed. It never replays a mutating
+;;; cell. The renderer owns the typed controls and emits
+;;; mu.present.event.v1 parameter events; Soil owns all computation.
+(defun mu/control (id definition label kind min max step value unit)
+  (list (list :id id)
+        (list :definition definition)
+        (list :label label)
+        (list :kind kind)
+        (list :min min)
+        (list :max max)
+        (list :step step)
+        (list :value value)
+        (list :unit unit)))
+
+(defun mu/plot-output (id spec)
+  (list (list :id id) (list :kind "plot") (list :spec spec)))
+
+(defun mu/table-output (id columns rows)
+  (list (list :id id) (list :kind "table")
+        (list :columns columns) (list :rows rows)))
+
+(defun mu/audio-output (id data rate channels bits)
+  (list (list :id id) (list :kind "audio")
+        (list :media-type "audio/wav") (list :data data)
+        (list :rate rate) (list :channels channels) (list :bits bits)))
+
+(defun mu/reactive (title parameters outputs source)
+  (json-encode
+    (list
+      (list :schema "soil.mu.reactive.v1")
+      (list :title title)
+      (list :parameters parameters)
+      (list :outputs outputs)
+      (list :source source))))
+
+;;; Canonical package identity. The Jupyter bridge loads one stable library
+;;; path and verifies this value before rendering; version-suffixed copies are
+;;; release evidence, not the import path.
+(defun mu/version () "2.0.0")
+
+(defun mu/capabilities ()
+  (list "reactive-v1" "typed-controls-v1" "time-series-spec-v1" "spectrum-spec-v1"))
+
+(defun mu/provider () "soil:mu/present@2.0.0")

@@ -1,0 +1,10 @@
+{
+  "schema": "mycelium.journal.snapshot.v1",
+  "captured_at": "2026-12-11T16:54:27Z",
+  "commands": [
+    "mycelium resources --json",
+    "mycelium services --json",
+    "mycelium frontdoor status --json"
+  ],
+  "note": "Authorized live CLI snapshots; no secrets, credentials or private records are embedded."
+}
