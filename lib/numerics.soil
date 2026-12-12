@@ -193,3 +193,115 @@
                   (list "final separation" (str final))
                   (list "sigma" (str sigma)) (list "rho" (str rho))
                   (list "beta" (str beta)))))))))
+
+;;; Twin 3D Lorenz trails for a typed trajectory scene. The returned payload is
+;;; ordinary Soil data; the renderer builds compact buffers and never recomputes
+;;; the flow.
+(defun numerics/lorenz-trails (initial perturbation sigma rho beta dt steps)
+  (let ((near (list (+ (nth 0 initial) perturbation)
+                    (nth 1 initial) (nth 2 initial))))
+    (let ((a (numerics/lorenz-run initial sigma rho beta dt steps))
+          (b (numerics/lorenz-run near sigma rho beta dt steps)))
+      (list
+        (list :schema "soil.trajectory3d.lorenz.v1")
+        (list :provider (numerics/provider))
+        (list :model "lorenz-63")
+        (list :integrator "classical-rk4")
+        (list :parameters
+          (list (list :sigma sigma) (list :rho rho) (list :beta beta)
+                (list :perturbation perturbation) (list :dt dt) (list :steps steps)))
+        (list :trails
+          (list
+            (list (list :id "reference") (list :label "reference")
+                  (list :initial initial) (list :points (numerics/states a))
+                  (list :times (map (lambda (row) (nth 0 row)) a)))
+            (list (list :id "perturbed") (list :label "perturbed Δx")
+                  (list :initial near) (list :points (numerics/states b))
+                  (list :times (map (lambda (row) (nth 0 row)) b)))))
+        (list :probe
+          (list (list :indices (list 0 (numerics/idiv steps 4)
+                                     (numerics/idiv steps 2)
+                                     (numerics/idiv (* 3 steps) 4) steps))
+                (list :reference (map (lambda (i) (numerics/state-at a i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :perturbed (map (lambda (i) (numerics/state-at b i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :final_separation (numerics/distance
+                                          (numerics/state-at a steps)
+                                          (numerics/state-at b steps)))))))))
+
+;;; Declarative Lorenz trajectory experiment. The notebook declares only
+;;; scientific overrides; this library owns controls, scene clock, compact
+;;; trail records, probe and provenance.
+(defun numerics/opt (opts key fallback)
+  (if (nil? opts) fallback
+      (let ((value (field opts key)))
+        (if (nil? value) fallback value))))
+
+(defun numerics/lorenz-parameter (id definition label min max step value unit)
+  (list (list :id id) (list :name id) (list :definition definition) (list :label label)
+        (list :kind "range") (list :min min) (list :max max)
+        (list :step step) (list :value value) (list :unit unit)))
+
+(defun numerics/lorenz-parameters (opts)
+  (list
+    (numerics/lorenz-parameter "sigma" "lorenz/sigma" "σ" 4 18 0.5
+                               (numerics/opt opts :sigma 10) "dimensionless")
+    (numerics/lorenz-parameter "rho" "lorenz/rho" "ρ" 10 40 1
+                               (numerics/opt opts :rho 28) "dimensionless")
+    (numerics/lorenz-parameter "epsilon" "lorenz/epsilon" "initial Δx" 1e-6 1e-2 1e-6
+                               (numerics/opt opts :epsilon 0.001) "dimensionless")))
+
+(defun numerics/lorenz-live (opts)
+  (let ((sigma (numerics/opt opts :sigma 10))
+        (rho (numerics/opt opts :rho 28))
+        (beta (numerics/opt opts :beta (/ 8 3)))
+        (epsilon (numerics/opt opts :epsilon 0.001))
+        (dt (numerics/opt opts :dt 0.05))
+        (steps (numerics/opt opts :steps 350))
+        (fps (numerics/opt opts :fps 30)))
+    (let ((raw (numerics/lorenz-trails (list 1 1 1) epsilon sigma rho beta dt steps)))
+      (let ((trails (field raw :trails)))
+        (list
+          (list :controls (numerics/lorenz-parameters opts))
+          (list :scene
+            (list
+              (list :schema "soil.trajectory3d.scene.v1")
+              (list :provider (str "soil:numerics@1.0.0 · " (numerics/provider)))
+              (list :title "ChaosLab · twin Lorenz trails")
+              (list :subtitle "Lorenz-63, classical RK4, two nearby initial conditions")
+              (list :source "soil:numerics@1.0.0; numerics/lorenz-trails; classical RK4; no fitted Lyapunov exponent")
+              (list :units (list (list :x "dimensionless") (list :y "dimensionless")
+                                 (list :z "dimensionless") (list :t "dimensionless")))
+              (list :parameters (list (list :sigma sigma) (list :rho rho)
+                                      (list :beta beta) (list :epsilon epsilon)
+                                      (list :dt dt) (list :steps steps)))
+              (list :parameters-schema (numerics/lorenz-parameters opts))
+              (list :time (list (list :start 0.0) (list :duration (* dt steps))
+                                (list :dt dt) (list :fps fps) (list :loop #t)))
+              (list :camera (list (list :yaw 0.62) (list :pitch 0.36)
+                                  (list :distance 1.9) (list :zoom 1.0) (list :fov_deg 42)))
+              (list :trails
+                (list
+                  (list (list :id "reference") (list :label "reference")
+                        (list :color "#2f6fed") (list :t0 0.0) (list :dt dt)
+                        (list :point-count (+ steps 1))
+                        (list :points (field (nth 0 trails) :points)))
+                  (list (list :id "perturbed") (list :label "perturbed Δx")
+                        (list :color "#d97706") (list :t0 0.0) (list :dt dt)
+                        (list :point-count (+ steps 1))
+                        (list :points (field (nth 1 trails) :points)))))
+              (list :probe (field raw :probe))
+              (list :provenance
+                (list (list :schema "soil.trajectory3d.provenance.v1")
+                      (list :model "lorenz-63")
+                      (list :integrator "classical-rk4")
+                      (list :source "lib/numerics.soil")
+                      (list :provider (numerics/provider))
+                      (list :deterministic #t)))))
+          (list :source "soil:numerics@1.0.0; declarative lorenz-live; classical RK4; dimensionless")))))
+)

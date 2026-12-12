@@ -19,6 +19,8 @@ import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
 from mu_wavelab_animation_present import MU_WAVELAB_RENDERER_VERSION, MuWaveLabAnimation, validate_scene
+from mu_trajectory3d_present import MU_TRAJECTORY3D_RENDERER_VERSION, MuTrajectory3D
+from mu_trajectory3d_present import validate_scene as validate_trajectory_scene
 from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
@@ -172,10 +174,19 @@ class MuGalleryKernel(Kernel):
         if not result.ok:
             raise MuImageFailure(result)
         context_text = _result_text(result.data) or ""
-        if context_text.lstrip().startswith("(err"):
+        if not context_text.lstrip().startswith("(ok"):
             raise MuImageFailure(ImageResult(
                 False, kind="package-context",
-                error="Tend package context failed closed: " + context_text[:800]))
+                error="Tend package context did not report structured success: "
+                      + context_text[:800]))
+        # The loader receipt is not the package version probe. Verify the
+        # receipt shape/digest first, then require a separate two-version list.
+        # Comparing the receipt itself to "2.0.0"/"1.0.0" was the P0 bug.
+        if ':schema "tend.context.v1"' not in context_text:
+            raise MuImageFailure(ImageResult(
+                False, kind="package-context",
+                error="Tend loader returned success without tend.context.v1: "
+                      + context_text[:800]))
         version = execute_image("(list (mu/version) (journals-runtime:version))",
                                 image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
                                 loamd=LOAMD, allow_mutation=False, timeout=30)
@@ -184,15 +195,24 @@ class MuGalleryKernel(Kernel):
                 False, kind="stale-session",
                 error=("the loaded package context does not expose Mu and "
                        "journals-runtime versions; restart the kernel to reacquire "
-                       "the resolved Tend context. No cell was replayed.")))
+                       "the resolved Tend context. No cell was replayed. "
+                       + (version.error or ""))))
         text = _result_text(version.data) or ""
-        if LIBRARY_VERSION not in text or TEND_CONTEXT_VERSION not in text:
+        versions = re.findall(r'"([0-9][^"]*)"', text)
+        if text.lstrip().startswith("(ok") or len(versions) < 2:
             raise MuImageFailure(ImageResult(
                 False, kind="stale-session",
-                error=(f"loaded package context {text.strip()!r} does not match "
-                       f"Mu {LIBRARY_VERSION!r} / context {TEND_CONTEXT_VERSION!r}. "
-                       "Run `tend lock`, then use Kernel > Restart Kernel and Run All "
-                       "Cells. Image state is not replayed.")))
+                error=("the package-version probe returned a loader/context result "
+                       "instead of versions; the image/context is stale or the "
+                       "wrong image is bound. Loader receipt: "
+                       + context_text.strip()[:500] + "; probe: " + text.strip()[:500])))
+        if versions[0] != LIBRARY_VERSION or versions[1] != TEND_CONTEXT_VERSION:
+            raise MuImageFailure(ImageResult(
+                False, kind="stale-session",
+                error=(f"loaded package versions {versions[0]!r}/{versions[1]!r} "
+                       f"do not match Mu {LIBRARY_VERSION!r} / context {TEND_CONTEXT_VERSION!r}. "
+                       "Use the matching kernel/image/context; do not bypass digest "
+                       "verification. Restart this kernel after updating the context.")))
         self._library_ready = True
 
     @staticmethod
@@ -245,6 +265,18 @@ class MuGalleryKernel(Kernel):
             "application/json": {"schema": scene.get("schema"), "model": scene.get("model"), "cached-replay": cached},
         }
 
+    def _trajectory_data(self, scene, model_id, metadata):
+        return {
+            "application/vnd.jupyter.widget-view+json": {
+                "model_id": model_id, "version_major": 2, "version_minor": 0,
+            },
+            "text/html": ('<div class="mu-traj3d-live"><strong>Live Lorenz trajectory scene</strong>'
+                          '<p>Rho and initial-condition controls recompute through the host-owned '
+                          'typed trajectory bridge.</p></div>'),
+            "text/plain": "Live soil.trajectory3d.scene.v1 trajectory",
+            "application/json": {"schema": scene.get("schema"), "provider": scene.get("provider")},
+        }
+
     @staticmethod
     def _valid_reactive(bundle):
         if not isinstance(bundle, dict) or bundle.get("schema") != REACTIVE_SCHEMA:
@@ -270,7 +302,7 @@ class MuGalleryKernel(Kernel):
         for output in outputs:
             if not isinstance(output, dict) or not PARAM_ID_RE.match(str(output.get("id", ""))):
                 return False
-            if output.get("kind", "plot") not in ("plot", "table", "audio", "animation"):
+            if output.get("kind", "plot") not in ("plot", "table", "audio", "animation", "trajectory3d"):
                 return False
         return True
 
@@ -368,6 +400,36 @@ class MuGalleryKernel(Kernel):
                                        "contract": "soil.field.scalar.animation.v1"})
                 if initial:
                     self._display(display_id, self._animation_data(scene, model_id, metadata), metadata)
+            elif kind == "trajectory3d":
+                scene = output.get("spec")
+                if isinstance(scene, str):
+                    scene = json.loads(scene)
+                if not isinstance(scene, dict) or scene.get("schema") != "soil.trajectory3d.scene.v1":
+                    raise ValueError("trajectory output %s has no soil.trajectory3d.scene.v1 scene" % output_id)
+                scene = dict(scene)
+                if "reactive_request_id" in bundle:
+                    scene["reactive_request_id"] = bundle["reactive_request_id"]
+                if isinstance(bundle.get("reactive_timing"), dict):
+                    scene["reactive_timing"] = bundle["reactive_timing"]
+                validate_trajectory_scene(scene)
+                if first_plot:
+                    scene["controls"] = controls
+                    first_plot = False
+                widget = context["widgets"].get(output_id)
+                if widget is None:
+                    widget = MuTrajectory3D(scene=scene)
+                    context["widgets"][output_id] = widget
+                    widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                                   names="last_event")
+                    model_id = widget.model_id
+                else:
+                    widget.replace_scene(scene)
+                    model_id = widget.model_id
+                metadata["mu"].update({"renderer": "trajectory3d",
+                                       "version": MU_TRAJECTORY3D_RENDERER_VERSION,
+                                       "contract": "soil.trajectory3d.scene.v1"})
+                if initial:
+                    self._display(display_id, self._trajectory_data(scene, model_id, metadata), metadata)
             elif kind == "table":
                 columns = output.get("columns") or []
                 rows = output.get("rows") or []
@@ -393,7 +455,7 @@ class MuGalleryKernel(Kernel):
         detail = str(message)[:1000]
         controls = [dict(parameter) for parameter in context["parameters"]]
         for output_id, widget in context["widgets"].items():
-            if isinstance(widget, MuWaveLabAnimation):
+            if isinstance(widget, (MuWaveLabAnimation, MuTrajectory3D)):
                 # Keep the last good animated scene; only the status changes.
                 widget.status = "stale: " + detail
                 widget.send_state()

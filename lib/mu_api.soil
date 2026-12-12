@@ -215,3 +215,15 @@
     (field experiment :controls)
     (list (mu/animation-output "field" (field experiment :scene)))
     (field experiment :source)))
+
+;;; Generic 3D trajectory presentation. The experiment record owns controls,
+;;; the portable trajectory scene and provenance; Mu owns the reactive bundle.
+(defun mu/trajectory3d-output (id scene)
+  (list (list :id id) (list :kind "trajectory3d") (list :spec scene)))
+
+(defun mu/trajectory3d (title experiment)
+  (mu/reactive
+    title
+    (field experiment :controls)
+    (list (mu/trajectory3d-output "trails" (field experiment :scene)))
+    (field experiment :source)))

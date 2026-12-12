@@ -25,7 +25,8 @@
       "workbench/WaveLabAnimation.ipynb",
       "workbench/WaveLabLive.ipynb",
       "workbench/Workbench.ipynb",
-      "workbench/WorktreeImage.ipynb"
+      "workbench/WorktreeImage.ipynb",
+      "workbench/LorenzTrails.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -1155,6 +1156,58 @@
         "browser": "authenticated live JupyterLab",
         "renderer": "MuPresent 0.6.0"
       }
+    },
+    {
+      "id": "LorenzTrails",
+      "kind": "live-soil-numerics-3d-declarative",
+      "source": "integrations/jupyter/journals/LorenzTrails.ipynb",
+      "source_sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909",
+      "executed": "workbench/LorenzTrails.ipynb",
+      "executed_sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LorenzTrails.ipynb",
+      "cell_ids": [
+        "lorenz-intro",
+        "lorenz-method",
+        "lorenz-params",
+        "lorenz-experiment",
+        "lorenz-limits"
+      ],
+      "quality": {
+        "tier": "P0-live-fix",
+        "status": "pass",
+        "purpose": "Twin Lorenz-63 trajectories in a declarative Soil notebook using versioned numerics and generic mu/trajectory3d presentation; no Python cells.",
+        "prerequisites": [
+          "soil-mu-3d-1212 kernel",
+          "lorenz-3d-1212 isolated image",
+          "verified Tend context with lib/numerics.soil 1.0.0"
+        ],
+        "data": "deterministic Lorenz-63 initial states; classical RK4; no random seed; 350 steps dt=0.05",
+        "outputs": [
+          "typed soil.trajectory3d.scene.v1 MIME",
+          "deterministic SVG/PNG/text static fallback",
+          "live WebGPU trajectory widget"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-lorenz-p0-fix-1212.md"
+        ],
+        "test": "integrations/jupyter/tests/test_lorenz_trajectory_declarative.py, live Run All + rho change",
+        "renderer": "MuTrajectory3D 0.1.0 WebGPU + WebGL2/Canvas2D fallback",
+        "persistence": "Last-good typed scene and static fallback; host-owned bridge owns recompute."
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "kernel": "soil-mu-3d-1212",
+        "browser": "actual authenticated local JupyterLab preview",
+        "actual_mode": "webgpu",
+        "rho_change": "28 -> 35; final separation 0.20265554651861437 -> 4.302199011843561",
+        "cell_errors": 0,
+        "console_errors": 0,
+        "cold_reopen": "static SVG/PNG without kernel",
+        "saved_widget_state": false
+      },
+      "declarative_api": "numerics/lorenz-live + mu/trajectory3d"
     },
     {
       "id": "WaveLab",
