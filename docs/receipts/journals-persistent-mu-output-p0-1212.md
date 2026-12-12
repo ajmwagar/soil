@@ -1,119 +1,106 @@
-# P0 Journals persistent Mu output — 2026-12-12
+# P0 Journals persistent Mu/GPU output — 2026-12-12
 
 Marbles: `journals-persistent-mu-output-p0`  
 Branch: `feat/journals-persistent-mu-output-p0`  
-Code commit: `437386b`  
-Merge parent: `04fbea8` (science `da57b89` + observatory delivery `d13f43f`)  
-Base release: `bc9883e` (`release/tend-runtime-journals-1211`)  
-Coordinated lanes: release `262ea530…`, science `3114c95f…`  
-Status: **live preview delivered and browser-verified; local commits only, not pushed.**
+P0 code: `437386b`; GPU-scene persistence: `8b68c92`; GPU merge: `a2fcfc4`  
+Coordinated pins: science f0c49d8 via `53155d9`; GPU animation `c043d18` / evidence `865d80b`  
+Base release: `bc9883e`; lanes: release `262ea530…`, science `3114c95f…`, GPU `4dcb50ac…`  
+Status: **actual workbench delivery verified; local commits only, not pushed.**
 
-## Actual published workbench links
+## Actual public workbench URLs
 
 - https://jupyter.fpl.dev/lab/tree/workbench/WaveLab.ipynb
 - https://jupyter.fpl.dev/lab/tree/workbench/ChaosLab.ipynb
 - https://jupyter.fpl.dev/lab/tree/workbench/ProjectAnalytics.ipynb
+- https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb
 
-These are the actual `/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/`
-files, not isolated `_p0` copies. Existing WaveLab/ChaosLab files were backed
-up before atomic replacement; no user notebook was deleted and no broad Jupyter
-restart or shared-image reset was performed.
+These are the real files in
+`/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/`, not isolated copies.
+Existing files were backed up before atomic replacement. No broad Jupyter
+restart, shared-image reset, or user-session reset was performed.
 
-Deployed hashes:
+Actual deployed hashes:
 
 | notebook | sha256 |
 |---|---|
 | WaveLab | `e2418e507b2b31ff8c9d86b94281f5bcc9844cce359d410d560f468f21570430` |
 | ChaosLab | `ba1107332ed4a8288b5b5fc9d4fdba22ac1de4639bd01c36af52d4ee8d2736d5` |
 | ProjectAnalytics | `0e97f9af161a7e75c74a0642f0f523634c1457689050caf2d7d451fed6a2722e` |
+| WaveLabAnimation | `ab722cf64626b7cc52ec540f2b40cb65a2dcda7d4fc5428ffb3ae6d3223bc5a6` |
 
 ## Exact diagnosis
 
-1. **The published notebooks had live widget outputs but no cold-reopen MIME.**
-   WaveLab/ChaosLab saved only
-   `application/vnd.jupyter.widget-view+json`, `application/json` and
-   `text/plain`. JupyterLab preferred the widget view or JSON tree; the
-   `application/json` tree is what the founder saw as “nothing useful” when the
-   widget model was absent. The isolated executed copies
-   (`artifacts/journals-scientific-showcase-1212/executed/*.ipynb`) had metadata
-   keys only `kernelspec`, `language_info`, `soil_journal` — **no saved
-   `widgets` state**. The actual workbench copies matched those isolated bytes.
-2. **Saved anywidget state was incomplete even when materialized.** The
-   canonical Mu widget references an `IPY_MODEL_…` LayoutModel; the first
-   materialization omitted that model. The P0 materializer now saves both the
-   AnyModel and its LayoutModel.
-3. **Old gallery/scientific kernels logged unhandled Comm traffic.**
-   Recent server log before the P0 kernel:
-   `[IPKernelApp] WARNING | Unknown message type: 'comm_open'` and
-   `'comm_msg'`. The new `soil-mu-p0-1212` kernels start, attach and execute
-   without those warnings in the recent startup/attach log. The remaining
-   `debug_request NotImplementedError` is a non-fatal Jupyter debugger control
-   request, not a plot or Comm failure.
-4. **ProjectAnalytics was not actually deployed.** It existed only on the
-   observatory delivery branch; it is now merged, cataloged, executed and
-   deployed at the workbench path above.
+1. The old saved Mu outputs had widget-view + `application/json` + text, but no
+   static SVG/PNG fallback and no saved widget state/LayoutModel. JupyterLab
+   preferred the widget or JSON tree, so a disconnected reopen showed no plot.
+2. Saved anywidget state, when present, referenced a LayoutModel that was not
+   saved. The P0 materializer now saves both model and LayoutModel.
+3. Old gallery/scientific kernels logged
+   `[IPKernelApp] WARNING | Unknown message type: 'comm_open'` and `'comm_msg'`.
+   The new `soil-mu-p0-1212` kernels start/attach idle without those warnings in
+   the recent startup/attach log. A residual debugger
+   `debug_request NotImplementedError` is non-fatal and unrelated to rendering.
+4. ProjectAnalytics had never been deployed; it is now cataloged, executed and
+   live. The GPU-analytic WaveLabAnimation notebook had a poster/replay but no
+   typed scene embedded in the saved notebook output; P0 now embeds the compact
+   `soil.field.scalar.animation.v1` scene beside the saved poster.
 
-## What was fixed
+## Persistence contract
 
-- Every Mu plot now emits:
-  - typed `application/vnd.mu.present.v1+json` (`soil.mu.plot.v1`);
-  - deterministic `image/svg+xml`;
-  - deterministic `image/png` via the existing `rsvg-convert`;
-  - `text/plain`;
-  - the live `application/vnd.jupyter.widget-view+json`.
-- The plain `application/json` MIME is intentionally removed from Mu display
-  data so JupyterLab does not prefer its JSON tree over the saved image.
-- Static SVG/PNG are generated from the same canonical typed spec. No second
-  evaluator, resolver or interactive renderer was added.
-- Saved widget state includes the referenced LayoutModel. Interactive
-  pan/zoom/hover remains the canonical `MuPresent` widget when a kernel/widget
-  manager is attached.
-- Failed reactive recompute keeps the previous successful spec and static
-  fallback, sets widget status to `stale: …`, and emits an explicit visible
-  “Stale last-good output” note. Mutating cells are still refused before replay.
-- Deployment verifier checks the actual deployed notebooks for typed spec,
-  SVG/PNG/text fallback, saved widget model and LayoutModel.
+Every Mu plot now saves:
+- typed `application/vnd.mu.present.v1+json` (`soil.mu.plot.v1`);
+- deterministic `image/svg+xml`;
+- deterministic `image/png`;
+- `text/plain`;
+- live `application/vnd.jupyter.widget-view+json`;
+- saved widget + LayoutModel state.
 
-## Verified behavior
+WaveLabAnimation saves its poster PNG and the typed analytic GPU scene as
+`application/vnd.mu.scene.v1+json` plus metadata, while the VFS scene, standalone
+replay HTML and 1080p media remain authoritative. No second evaluator or
+interactive renderer was added. Failed reactive updates keep the last-good spec
+and display explicit stale status. Mutating cells are still never replayed.
 
-Actual authenticated links, live kernel attached:
+## Verified actual behavior
+
+Live authenticated workbench, kernel attached:
 
 | notebook | Mu cards | controls | errors | interaction proof |
 |---|---:|---:|---:|---|
-| WaveLab | 3 | 3 | 0 | wavelength 0.02→0.03 changed field fill `rgb(32,159,136)`→`rgb(34,146,139)` |
-| ChaosLab | 2 | 3 | 0 | rho 28→35 changed table; final separation `21.41134543117444` |
-| ProjectAnalytics | 2 | 1 | 0 | typed KPI/status/trend view rendered |
+| WaveLab | 3 | 3 | 0 | wavelength 0.02→0.03 changed field fill |
+| ChaosLab | 2 | 3 | 0 | rho 28→35 final separation `21.41134543117444` |
+| ProjectAnalytics | 2 | 1 | 0 | KPI/status/trend view rendered |
+| WaveLabAnimation | poster + replay links | — | 0 | saved GPU poster and standalone replay |
 
-Actual deployed bytes, cold reopen with **no kernel**:
+Actual deployed bytes, cold reopen with no kernel:
 
-| notebook | static images | SVG | cards | errors |
-|---|---:|---:|---:|---:|
-| WaveLab | 3 | 1 | 0 | 0 |
-| ChaosLab | 2 | 1 | 0 | 0 |
-| ProjectAnalytics | 2 | 0 | 0 | 0 |
+| notebook | saved visuals | errors |
+|---|---|---|
+| WaveLab | 3 PNGs | 0 |
+| ChaosLab | 2 PNGs | 0 |
+| ProjectAnalytics | 2 PNGs | 0 |
+| WaveLabAnimation | poster PNG + 4 artifact links | 0 |
 
-The cold screenshots show the heatmap, standing-wave/double-slit lines and
-ProjectAnalytics tables with no kernel. Interactive controls are not available
-without a widget manager; when a kernel is attached the canonical widget is
-used. This limitation is explicit rather than hidden.
+The GPU scene is 2 KB of compact analytic parameters, not per-frame arrays. The
+recorded Chromium run used an NVIDIA/ampere WebGPU adapter; WebKit fell back
+honestly to Canvas2D. The saved mode/reason and measured timings are in the GPU
+evidence. Production promotion/push remains release-owner work.
 
 ## Tests and receipts
 
-- `integrations/jupyter/journals/ci.sh`: **130 tests OK, 24 skipped**; static
-  verify **OK 20 journals, 19 inventory notebooks, 11 landing files**.
-- `verify_persistence.py --root …`: **OK 7 typed Mu outputs across 3 deployed
-  notebooks**.
-- Tend context check: OK; combined 17-source context with numerics, waves,
-  metrics and observatory packages.
-- `lib/tests/numerics.soil` → `true`; `lib/tests/waves.soil` → `true`.
-- New tests cover SVG/PNG/text fallback, typed spec retention, saved widget
-  state + LayoutModel, failure preserving last-good spec and visible stale
-  status.
+- `integrations/jupyter/journals/ci.sh`: **143 tests OK, 25 skipped**; static
+  verify **OK 21 journals, 20 inventory notebooks, 11 landing files**.
+- `verify_persistence.py --root …`: **OK 8 typed Mu/scene outputs across 4
+  deployed notebooks**.
+- Tend context check OK; numerics and waves contracts both `true`.
+- GPU animation tests: contract + browser tests OK; existing integration suite OK.
 
-Logs: `journals-ci.log`, `verify-persistence.log`, `tend-context-check.log`,
-`kernel-start-attach-recent.log`, `numerics-contract.log`, `waves-contract.log`.
+Logs: `journals-ci-final.log`, `verify-persistence-final.log`,
+`tend-context-check.log`, `kernel-start-attach-recent.log`, GPU worker evidence
+`vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json`
+(`blake3:5a0d21f1ca517a001a3b791d6b60dafb49b218f735d3b92175313ff43d7a5efb`).
 
-## VFS evidence (FPL, `avery@fpl.dev`)
+## VFS evidence
 
 Prefix: `artifacts/transcripts/journals-p0-persistent-output-1212/`
 
@@ -125,20 +112,18 @@ Prefix: `artifacts/transcripts/journals-p0-persistent-output-1212/`
 | cold-actual-WaveLab.png | `blake3:88cf8416b1fd0c91ac6e65278ea0ba50d9a377b9770b3e92127a22bf48de5bc6` |
 | cold-actual-ChaosLab.png | `blake3:9ea006f6246168f2e89cb15149361d31a8d25c7ac25f844feac890b5f3a0437d` |
 | cold-actual-ProjectAnalytics.png | `blake3:fc7afff5e677e41fc258bfe204f82a10936dc09775657d5f10b0354e38a239dc` |
+| gpu-actual-WaveLabAnimation.png | `blake3:879711f837f7d36c57334bf61143f323abed6a446ab3cd9dcef8f2f2cae93c0d` |
+| gpu-cold-WaveLabAnimation.png | `blake3:7082e3977ef6bcb70fd7b55dced787887973efb2d1bd5b910a39491ff47e9a00` |
 
-Full local evidence:
-`/home/ajmwagar/artifacts/journals-p0-persistent-output-1212/`.
+## Remaining blockers / honest limits
 
-## Remaining deployment blockers / honest limits
-
-- This lane has **no push credential**. `437386b` is a local commit; release
-  worker `262ea530…` must publish/integrate it. No public production promotion
-  is claimed.
-- The `soil-mu-p0-1212` kernelspec and `/tmp/loam-p0-1212` image root are a
-  host-local preview lane. They must be moved to an immutable versioned image
-  and owned spec before a durable production rollout.
-- `verify.py --root` still reports pre-existing deployed hash drift for unrelated
-  `Showcase` and `LiveImage` files; the P0 persistence verifier and the catalog
-  source gate pass.
-- No broad Jupyter restart, no shared `journals-mu-tend` reset, no secret was
-  written to a notebook, and no mutating cell was auto-replayed.
+- No push credential/PR. All commits are local; release worker `262ea530…`
+  must publish/integrate.
+- The `soil-mu-p0-1212` kernelspec and `/tmp/loam-p0-1212` image root are
+  host-local preview infrastructure, not immutable production deployment.
+- `verify.py --root` still reports pre-existing unrelated deployed hash drift for
+  `Showcase` and `LiveImage`; the catalog source gate and P0 persistence verifier
+  pass.
+- Cold reopen without a kernel shows saved static visuals; interactive
+  pan/zoom/hover requires the canonical widget manager/kernel. This is explicit,
+  not hidden.
