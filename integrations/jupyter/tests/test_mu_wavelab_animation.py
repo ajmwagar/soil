@@ -81,7 +81,8 @@ class WaveLabContractTest(unittest.TestCase):
             "device.lost", "Canvas2D fallback", "dataColor", "MAX_FRAMEBUFFER_DIM",
             "MAX_DPR", "readPixels", "setTime", "pickAt", "testHooks",
             "soil.field.scalar.animation.v1", "values-base64", "ANALYTIC_WGSL",
-            "wgsl-fragment", "validateProbe", "two-source-interference@1",
+            "wgsl-fragment", "validateProbe", "readbackQualification", "isFallbackAdapter",
+            "softwareAdapter", "plotFramebuffer", "two-source-interference@1",
         ):
             self.assertIn(marker, esm)
         self.assertIn("const FIELD_WGSL", esm)
@@ -119,6 +120,7 @@ class WaveLabContractTest(unittest.TestCase):
 
     def test_generated_scene_if_present_matches_contract(self):
         candidates = [
+            ROOT / "artifacts" / "journals-mu-webgpu-animation-gpu-1212" / "wavelab_scene.json",
             ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_gpu_scene.json",
             ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_scene.json",
         ]

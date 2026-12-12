@@ -323,7 +323,10 @@ async function createWebGpu(canvas, onLost) {
   });
 
   const rawInfo = adapter.info || {};
-  const info = { vendor: rawInfo.vendor || '', architecture: rawInfo.architecture || '', device: rawInfo.device || '', description: rawInfo.description || '', backend: rawInfo.backend || '' };
+  const isFallbackAdapter = !!adapter.isFallbackAdapter;
+  const adapterText = `${rawInfo.vendor || ''} ${rawInfo.architecture || ''} ${rawInfo.device || ''} ${rawInfo.description || ''}`;
+  const softwareAdapter = isFallbackAdapter || /swiftshader|llvmpipe|softpipe|software|mesa offscreen/i.test(adapterText);
+  const info = { vendor: rawInfo.vendor || '', architecture: rawInfo.architecture || '', device: rawInfo.device || '', description: rawInfo.description || '', backend: rawInfo.backend || '', isFallbackAdapter, software: softwareAdapter, class: softwareAdapter ? 'software' : 'hardware' };
   let state = null;
   device.lost.then((lost) => { onLost({ reason: lost.reason || 'unknown', message: lost.message || '' }); });
 
@@ -710,6 +713,47 @@ export async function mount(el, rawScene, opts = {}) {
     return { ok: maxError <= 1e-6, max_abs_error: maxError, count: nx * ny, t: finite(probe.t, state.time) };
   };
 
+  const readbackQualification = async () => {
+    const result = await renderFrame({ readPixels: true });
+    const pixels = result.pixels;
+    if (!pixels) return { ok: false, error: 'no WebGPU readback' };
+    const dims = { width: gpuCanvas.width, height: gpuCanvas.height };
+    const rect = plotRect();
+    const frame = frameAt(state.time);
+    const samples = [];
+    let maxDelta = 0, sumDelta = 0;
+    const nx = 7, ny = 7;
+    for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
+      const px = clamp(Math.round(rect.x + (i + 0.5) / nx * rect.w), 0, dims.width - 1);
+      const py = clamp(Math.round(rect.y + (j + 0.5) / ny * rect.h), 0, dims.height - 1);
+      const u = (px - rect.x) / Math.max(1, rect.w);
+      const v = (py - rect.y) / Math.max(1, rect.h);
+      const x = scene.grid.x0 + u * (scene.grid.x1 - scene.grid.x0);
+      const y = scene.grid.y1 - v * (scene.grid.y1 - scene.grid.y0);
+      let value;
+      if (scene.analytic) value = analyticValue(scene, x, y, state.time);
+      else {
+        const ix = clamp(Math.floor(u * scene.grid.nx), 0, scene.grid.nx - 1);
+        const iy = clamp(Math.floor(v * scene.grid.ny), 0, scene.grid.ny - 1);
+        value = frame.values[iy * scene.grid.nx + ix];
+      }
+      const t = clamp((value - scene.zMin) / (scene.zMax - scene.zMin || 1), 0, 1);
+      const expected = dataColor(t).match(/\d+/g).map(Number);
+      const offset = (py * dims.width + px) * 4;
+      const actual = [pixels[offset], pixels[offset + 1], pixels[offset + 2]];
+      const delta = Math.max(...expected.map((c, k) => Math.abs(c - actual[k])));
+      maxDelta = Math.max(maxDelta, delta); sumDelta += delta;
+      if (samples.length < 12) samples.push({ px, py, x, y, value, expected, actual, max_channel_delta: delta });
+    }
+    return {
+      schema: 'soil.wavelab.readback_qualification.v1',
+      ok: maxDelta <= 8,
+      mode, framebuffer: dims, plot: rect, time: state.time,
+      sample_count: nx * ny, max_channel_delta: maxDelta, mean_channel_delta: sumDelta / (nx * ny),
+      probe_validation: validateProbe(), samples,
+    };
+  };
+
   const api = {
     scene, state, canvas: gpuCanvas, overlay,
     get mode() { return mode; },
@@ -719,6 +763,7 @@ export async function mount(el, rawScene, opts = {}) {
     pickAt(clientX, clientY) { return pointerToCell(clientX, clientY); },
     analyticValue(x, y, time = state.time) { return analyticValue(scene, x, y, time); },
     validateProbe,
+    readbackQualification,
     async readPixels() { return (await renderFrame({ readPixels: true })).pixels; },
     readPixelsBase64() { return api.readPixels().then((pixels) => pixels ? base64Bytes(pixels) : null); },
     evidence() {
@@ -728,7 +773,7 @@ export async function mount(el, rawScene, opts = {}) {
       return {
         schema: 'soil.wavelab.gpu_evidence.v1', mode, backend: mode === 'webgpu' ? 'WebGPU' : 'Canvas2D',
         adapter: gpu?.adapterInfo || null, fallbackReason: mode === 'webgpu' ? null : fallbackReason,
-        deviceLost: state.deviceLost, highDpi: { cssWidth: gpuCanvas.parentElement.clientWidth, cssHeight: gpuCanvas.parentElement.clientHeight, framebufferWidth: gpuCanvas.width, framebufferHeight: gpuCanvas.height, devicePixelRatio: window.devicePixelRatio || 1, cap: MAX_FRAMEBUFFER_DIM },
+        deviceLost: state.deviceLost, highDpi: { cssWidth: gpuCanvas.parentElement.clientWidth, cssHeight: gpuCanvas.parentElement.clientHeight, framebufferWidth: gpuCanvas.width, framebufferHeight: gpuCanvas.height, framebufferBytes: gpuCanvas.width * gpuCanvas.height * 4, plotFramebuffer: plotRect(), devicePixelRatio: window.devicePixelRatio || 1, cap: MAX_FRAMEBUFFER_DIM },
         scene: { grid: scene.grid, frames: scene.frames.length, duration_s: scene.frames[scene.frames.length - 1].t, fps: scene.playback.fps, z_min: scene.zMin, z_max: scene.zMax, actual_z_min: scene.actualZMin, actual_z_max: scene.actualZMax, display_clipped: scene.displayClipped, analytic: !!scene.analytic, evaluation: scene.analytic ? 'wgsl-fragment' : 'texture-array', model_kind: scene.analytic?.kind || null, sources: scene.analytic?.sources?.length || 0, fallback_grid: scene.analytic ? [Math.min(scene.grid.nx, 128), Math.min(scene.grid.ny, 128)] : [scene.grid.nx, scene.grid.ny] },
         timing_ms: { p50, p95, samples: samples.length },
         probe_validation: validateProbe(),

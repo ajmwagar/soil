@@ -109,12 +109,54 @@ reopen result and the explicit handoff. No push credential is held by this lane.
   `logs/cold-reopen.json`, `logs/cold-reopen.log`.
 - Cold screenshots: `logs/cold-workbench.png`, `logs/actual-workbench.png`.
 
+
+## Browser WebGPU qualification (2026-12-12)
+
+Qualification harness: `qualification/qualification.json` and
+`qualification/QUALIFICATION.md`. It runs the shipped browser module at a
+1920×1080 viewport against both a hardware and a software WebGPU adapter.
+
+| run | actual backend | adapter | class | framebuffer | plot framebuffer | 60 Hz p50/p95 | 30 Hz p50/p95 |
+|---|---|---|---|---:|---:|---:|---:|
+| hardware | WebGPU | nvidia / ampere | hardware | 1918×995 | 1742×893 | 2.9 / 6.6 ms | 2.6 / 6.1 ms |
+| software | WebGPU | google / swiftshader | software | 1918×995 | 1742×893 | 41.3 / 50.1 ms | 37.6 / 43.5 ms |
+
+The hardware run is inside the 60 Hz and 30 Hz budgets. The software adapter is
+inside neither budget and is explicitly labeled `software`, not presented as
+hardware. WebKit remains an actual Canvas2D fallback because `navigator.gpu` is
+absent.
+
+GPU readback correctness was checked against the same analytic color mapping at
+49 plot samples:
+
+- hardware: `ok=true`, max channel delta **2**, mean **0.84**
+- software: `ok=true`, max channel delta **2**, mean **0.80**
+- Soil probe vs browser analytic evaluator: max abs error **1.63e-8** over 25 points
+
+Animated/parameter-change qualification captured actual screenshots and measured
+pixel changes:
+
+- wavelength `0.020 → 0.030 m`: **1,524,062 / 2,073,600** pixels changed on hardware
+- source separation `0.080 → 0.120 m`: **1,538,943 / 2,073,600** pixels changed
+- time `0.00 → 0.75 s`: **1,539,588 / 2,073,600** pixels changed
+- time `0.75 → 1.50 s`: **1,538,169 / 2,073,600** pixels changed
+- software adapter produced the same order of change; screenshots are preserved
+  under `qualification/screenshots/`
+
+Kernel-free saved replay qualification: playback advanced from `0.100 s` to
+`0.440 s` with no kernel attached, and 60/30 Hz scrub loops completed on both
+adapters. VFS media verification (`qualification.json → media_verification`)
+re-fetched the authorized MP4/WebM/GIF by content id, re-hashed the bytes, and
+checked dimensions/codecs with `ffprobe`: MP4 H.264 1920×1080 60 fps, WebM VP9
+1920×1080 60 fps, GIF 640×360; content ids and SHA-256 values all match the
+manifest.
+
 ## VFS evidence (FPL, `avery@fpl.dev`)
 
 - Manifest: `vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json`
   (final content id is recorded in `attachments.json`, which hashes the manifest).
 - Scene: `blake3:8e31deb8cfa6ed84fa17ed505c4f8076027607eff2d38c44c45861371f3556be`
-- Replay: `blake3:0fc7a432ac48b444f4c571ff855084fa0ac270646f569a2bd6bb86f48d89358f`
+- Replay: `blake3:96429e334e23a5d93fe6792f89f1a91ecd20b74bfa94c30789081307ffb1194f`
 - Poster: `blake3:bd1b36b7c54a2135402575eb27dd3e42b53161973c25d09747cf68534d10eef9`
 - Hover poster: `blake3:e3dff40f81cf689f42d02f6010238d2342b6a3125a46746ca54e1e3abd2adda6`
 - Notebook poster: `blake3:1abc688fc46b13ab9046611c2227112266402dd8c7c5c0086c3489dd2166569b`
@@ -124,6 +166,11 @@ reopen result and the explicit handoff. No push credential is held by this lane.
 - Executed notebook: `blake3:5cbe78079a37e51d05b0b7d78636b9fb431ba25e3b525c37f936a37fd90469a6`
 - Browser matrix: `blake3:cbeb724ab91b0c4af2f0610b08c6d327c7a1154a9a6b220534ed689deb959694`
 - Promotion candidate: `blake3:85ee07d5e55a11ea525e7855ed52d04317db7d94638cf2708b047f917f97f535`
+- Qualification JSON: `blake3:b835b3f75cfcf0d770117a88292fb02dca89cfb9f7d85386c43b9cc1342fe63a`
+- Qualification report: `blake3:64fb3ce4e3a6ce4c34a12b261053d2b1c144590e4a2916c7ab9eeaea7d5a90d7`
+- Hardware base screenshot: `blake3:61e31c4cea4c559e6a64cbec695cdbbfe6b709801b81f786a6e5bd31bd777d71`
+- Hardware wavelength-0.03 screenshot: `blake3:2e81242011b545291b6dc93fda45344f8e88677818f52be07ec9163075b15b6e`
+- Hardware separation-0.12 screenshot: `blake3:80d9c368f2a9272354085b27b0677f43ece2660cd1336bb173dfd3b28b56af2d`
 
 ## Honest limits
 

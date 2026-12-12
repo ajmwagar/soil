@@ -1,0 +1,920 @@
+{
+  "schema": "soil.wavelab.webgpu_qualification.v1",
+  "host": "agora-one",
+  "nvidia_smi": "NVIDIA GeForce RTX 3060, 595.99.02",
+  "viewport": [
+    1920,
+    1080
+  ],
+  "generated_at_utc": "2026-12-12T09:22:58Z",
+  "elapsed_s": 21.322,
+  "scene": {
+    "path": "wavelab_scene.json",
+    "bytes": 2053,
+    "sha256": "ced3291f7a2f159fa23429a895c9707fb04b2df5d3febfad550946ecc3c82e51",
+    "model": "two-source-interference@1",
+    "evaluation": "wgsl-fragment"
+  },
+  "runs": {
+    "hardware": {
+      "adapter_request": "hardware",
+      "variants": {
+        "base": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/base.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "nvidia",
+              "architecture": "ampere",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": false,
+              "class": "hardware"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 53.69999980926514,
+              "p95": 174.59999990463257,
+              "samples": 4
+            },
+            "probe_validation": {
+              "ok": true,
+              "max_abs_error": 1.6297809463106105e-08,
+              "count": 25,
+              "t": 0.75
+            },
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.02,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 314.1592653589793,
+              "angular_frequency_rad_s": 31.41592653589793,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 2,
+            "mean_channel_delta": 0.8367346938775511,
+            "probe_validation": {
+              "ok": true,
+              "max_abs_error": 1.6297809463106105e-08,
+              "count": 25,
+              "t": 0.75
+            }
+          },
+          "screenshot": {
+            "path": "hardware-base-t0750.png",
+            "bytes": 750464,
+            "sha256": "b4e6bc29dac3dcfbb0b6127cf412b93bb3993ec5067dd6e2640987b1c70044d7"
+          }
+        },
+        "wavelength-0.03": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/wavelength-0.03.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "nvidia",
+              "architecture": "ampere",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": false,
+              "class": "hardware"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 15.099999904632568,
+              "p95": 18.300000190734863,
+              "samples": 4
+            },
+            "probe_validation": null,
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.03,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 209.43951023931956,
+              "angular_frequency_rad_s": 20.943951023931955,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 2,
+            "mean_channel_delta": 0.5306122448979592,
+            "probe_validation": null
+          },
+          "screenshot": {
+            "path": "hardware-wavelength-0.03-t0750.png",
+            "bytes": 610725,
+            "sha256": "409c55e9a551a226d3b4c240c3976a6bc81d284d93f55e5a34559768f2b0f3d3"
+          }
+        },
+        "separation-0.12": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/separation-0.12.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "nvidia",
+              "architecture": "ampere",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": false,
+              "class": "hardware"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 19.200000286102295,
+              "p95": 27.800000190734863,
+              "samples": 4
+            },
+            "probe_validation": null,
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.02,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 314.1592653589793,
+              "angular_frequency_rad_s": 31.41592653589793,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 7,
+            "mean_channel_delta": 1.0408163265306123,
+            "probe_validation": null
+          },
+          "screenshot": {
+            "path": "hardware-separation-0.12-t0750.png",
+            "bytes": 758752,
+            "sha256": "681e5e187ffcc90901ffb480e7465ccd531b5aeb309907b1e70506200d5a561a"
+          }
+        }
+      },
+      "timeline": {
+        "t0000": {
+          "time": 0.0,
+          "screenshot": "hardware-base-t0000.png",
+          "sha256": "7bf03ab34762e78b8d70b2bb7a5761663827102e97e1859af7df9adca44f5888",
+          "bytes": 751405
+        },
+        "t0750": {
+          "time": 0.75,
+          "screenshot": "hardware-base-t0750.png",
+          "sha256": "1eebdb251f6944138940002a645b0cf9ea8660df6c8f50596e8a5d2a90c524ac",
+          "bytes": 750134
+        },
+        "t1500": {
+          "time": 1.5,
+          "screenshot": "hardware-base-t1500.png",
+          "sha256": "cf6d64d38eb05de02d05a064c315df204bdc5f5c4f5e9e5599788203ba0b5076",
+          "bytes": 753163
+        }
+      },
+      "kernel_free_replay": {
+        "before_s": 0.10000000000000009,
+        "after_s": 0.44319999990463255,
+        "advanced": true,
+        "kernel_required": false
+      },
+      "benchmark_60": {
+        "fps": 60,
+        "samples": 60,
+        "p50_ms": 2.9000000953674316,
+        "p95_ms": 6.599999904632568,
+        "max_ms": 7.700000286102295,
+        "budget_ms": 16.666666666666668,
+        "within_budget": true
+      },
+      "benchmark_30": {
+        "fps": 30,
+        "samples": 60,
+        "p50_ms": 2.6000003814697266,
+        "p95_ms": 6.099999904632568,
+        "max_ms": 7,
+        "budget_ms": 33.333333333333336,
+        "within_budget": true
+      }
+    },
+    "software": {
+      "adapter_request": "software",
+      "variants": {
+        "base": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/base.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "google",
+              "architecture": "swiftshader",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": true,
+              "class": "software"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 128.2000002861023,
+              "p95": 147.40000009536743,
+              "samples": 4
+            },
+            "probe_validation": {
+              "ok": true,
+              "max_abs_error": 1.6297809463106105e-08,
+              "count": 25,
+              "t": 0.75
+            },
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.02,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 314.1592653589793,
+              "angular_frequency_rad_s": 31.41592653589793,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 2,
+            "mean_channel_delta": 0.7959183673469388,
+            "probe_validation": {
+              "ok": true,
+              "max_abs_error": 1.6297809463106105e-08,
+              "count": 25,
+              "t": 0.75
+            }
+          },
+          "screenshot": {
+            "path": "software-base-t0750.png",
+            "bytes": 752709,
+            "sha256": "45ee9deb81fad3e88ed1bc7e462f699af80e7666bbebb97ba798230d42049f69"
+          }
+        },
+        "wavelength-0.03": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/wavelength-0.03.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "google",
+              "architecture": "swiftshader",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": true,
+              "class": "software"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 113.69999980926514,
+              "p95": 159.5,
+              "samples": 4
+            },
+            "probe_validation": null,
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.03,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 209.43951023931956,
+              "angular_frequency_rad_s": 20.943951023931955,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 2,
+            "mean_channel_delta": 0.5306122448979592,
+            "probe_validation": null
+          },
+          "screenshot": {
+            "path": "software-wavelength-0.03-t0750.png",
+            "bytes": 613567,
+            "sha256": "5b737251968f450ed5bd9191c8e976820b6c8f10d4afeef527f2b8241b0ea7f8"
+          }
+        },
+        "separation-0.12": {
+          "scene": "artifacts/journals-mu-webgpu-animation-gpu-1212/qualification/scenes/separation-0.12.json",
+          "evidence": {
+            "schema": "soil.wavelab.gpu_evidence.v1",
+            "mode": "webgpu",
+            "backend": "WebGPU",
+            "adapter": {
+              "vendor": "google",
+              "architecture": "swiftshader",
+              "device": "",
+              "description": "",
+              "backend": "",
+              "isFallbackAdapter": false,
+              "software": true,
+              "class": "software"
+            },
+            "fallbackReason": null,
+            "deviceLost": null,
+            "highDpi": {
+              "cssWidth": 1918,
+              "cssHeight": 995,
+              "framebufferWidth": 1918,
+              "framebufferHeight": 995,
+              "framebufferBytes": 7633640,
+              "plotFramebuffer": {
+                "x": 64,
+                "y": 44,
+                "w": 1742,
+                "h": 893
+              },
+              "devicePixelRatio": 1,
+              "cap": 4096
+            },
+            "scene": {
+              "grid": {
+                "nx": 128,
+                "ny": 128,
+                "x0": -0.15,
+                "x1": 0.15,
+                "y0": -0.15,
+                "y1": 0.15
+              },
+              "frames": 121,
+              "duration_s": 2,
+              "fps": 60,
+              "z_min": -0.55,
+              "z_max": 0.55,
+              "actual_z_min": -0.55,
+              "actual_z_max": 0.55,
+              "display_clipped": true,
+              "analytic": true,
+              "evaluation": "wgsl-fragment",
+              "model_kind": "two-source-interference@1",
+              "sources": 2,
+              "fallback_grid": [
+                128,
+                128
+              ]
+            },
+            "timing_ms": {
+              "p50": 98.19999980926514,
+              "p95": 145.89999961853027,
+              "samples": 4
+            },
+            "probe_validation": null,
+            "analytic_model": {
+              "kind": "two-source-interference@1",
+              "evaluation": "wgsl-fragment",
+              "sources": 2,
+              "wavelength_m": 0.02,
+              "speed_m_s": 0.1,
+              "wavenumber_rad_m": 314.1592653589793,
+              "angular_frequency_rad_s": 31.41592653589793,
+              "regularization_m": 0.005
+            }
+          },
+          "readback": {
+            "schema": "soil.wavelab.readback_qualification.v1",
+            "ok": true,
+            "mode": "webgpu",
+            "framebuffer": {
+              "width": 1918,
+              "height": 995
+            },
+            "plot": {
+              "x": 64,
+              "y": 44,
+              "w": 1742,
+              "h": 893
+            },
+            "time": 0.75,
+            "sample_count": 49,
+            "max_channel_delta": 7,
+            "mean_channel_delta": 1.0204081632653061,
+            "probe_validation": null
+          },
+          "screenshot": {
+            "path": "software-separation-0.12-t0750.png",
+            "bytes": 761224,
+            "sha256": "6e81803608a6ab89cda190a129b3fc39d78d062309693da1bb9674b4d58eaf7e"
+          }
+        }
+      },
+      "timeline": {
+        "t0000": {
+          "time": 0.0,
+          "screenshot": "software-base-t0000.png",
+          "sha256": "65a44d1188d6be5ed699487066fb351ca72c41258fff97e47a8dacab20136d3a",
+          "bytes": 753946
+        },
+        "t0750": {
+          "time": 0.75,
+          "screenshot": "software-base-t0750.png",
+          "sha256": "51d2f3a9d6f94209cf6ada4f2599c8fcaf85ae300d065f01efde7288bf418431",
+          "bytes": 752530
+        },
+        "t1500": {
+          "time": 1.5,
+          "screenshot": "software-base-t1500.png",
+          "sha256": "53cd1ebbc0cbd88544dec2e65cd834e597dc67426ad61889ae2a081ad7c2c31c",
+          "bytes": 755077
+        }
+      },
+      "kernel_free_replay": {
+        "before_s": 0.10000000000000009,
+        "after_s": 0.406960000190735,
+        "advanced": true,
+        "kernel_required": false
+      },
+      "benchmark_60": {
+        "fps": 60,
+        "samples": 10,
+        "p50_ms": 41.30000019073486,
+        "p95_ms": 50.09999990463257,
+        "max_ms": 50.09999990463257,
+        "budget_ms": 16.666666666666668,
+        "within_budget": false
+      },
+      "benchmark_30": {
+        "fps": 30,
+        "samples": 10,
+        "p50_ms": 37.59999990463257,
+        "p95_ms": 43.5,
+        "max_ms": 43.5,
+        "budget_ms": 33.333333333333336,
+        "within_budget": false
+      }
+    }
+  },
+  "pixel_changes": [
+    {
+      "left": "hardware-base-t0750.png",
+      "right": "hardware-wavelength-0.03-t0750.png",
+      "changed_pixels": 1524062,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        16,
+        1881,
+        1068
+      ],
+      "adapter": "hardware",
+      "variant": "wavelength-0.03"
+    },
+    {
+      "left": "hardware-base-t0750.png",
+      "right": "hardware-separation-0.12-t0750.png",
+      "changed_pixels": 1538943,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        16,
+        1881,
+        1068
+      ],
+      "adapter": "hardware",
+      "variant": "separation-0.12"
+    },
+    {
+      "left": "hardware-base-t0000.png",
+      "right": "hardware-base-t0750.png",
+      "changed_pixels": 1539588,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        88,
+        1868,
+        1068
+      ],
+      "adapter": "hardware",
+      "variant": "time 0.00 \u2192 0.75"
+    },
+    {
+      "left": "hardware-base-t0750.png",
+      "right": "hardware-base-t1500.png",
+      "changed_pixels": 1538169,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        88,
+        1881,
+        1068
+      ],
+      "adapter": "hardware",
+      "variant": "time 0.75 \u2192 1.50"
+    },
+    {
+      "left": "software-base-t0750.png",
+      "right": "software-wavelength-0.03-t0750.png",
+      "changed_pixels": 1520240,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        16,
+        1881,
+        1064
+      ],
+      "adapter": "software",
+      "variant": "wavelength-0.03"
+    },
+    {
+      "left": "software-base-t0750.png",
+      "right": "software-separation-0.12-t0750.png",
+      "changed_pixels": 1535788,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        16,
+        1881,
+        1064
+      ],
+      "adapter": "software",
+      "variant": "separation-0.12"
+    },
+    {
+      "left": "software-base-t0000.png",
+      "right": "software-base-t0750.png",
+      "changed_pixels": 1539297,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        88,
+        1881,
+        1068
+      ],
+      "adapter": "software",
+      "variant": "time 0.00 \u2192 0.75"
+    },
+    {
+      "left": "software-base-t0750.png",
+      "right": "software-base-t1500.png",
+      "changed_pixels": 1537620,
+      "total_pixels": 2073600,
+      "bbox": [
+        65,
+        88,
+        1881,
+        1068
+      ],
+      "adapter": "software",
+      "variant": "time 0.75 \u2192 1.50"
+    }
+  ],
+  "media_verification": {
+    "schema": "soil.wavelab.media_verification.v1",
+    "artifacts": {
+      "wavelab-animation-1080p.mp4": {
+        "content_id": "blake3:554e259f7ec2c3a786dd00be56badaddcc5bb85ef8f7a7d50cfb6af9a290f98f",
+        "manifest_content_id": "blake3:554e259f7ec2c3a786dd00be56badaddcc5bb85ef8f7a7d50cfb6af9a290f98f",
+        "sha256": "ef4dd5d0cfe02274a9f3734851fbdac39c26a8590128fdeb7732c943b77d5ecd",
+        "manifest_sha256": "ef4dd5d0cfe02274a9f3734851fbdac39c26a8590128fdeb7732c943b77d5ecd",
+        "bytes": 1210199,
+        "manifest_bytes": 1210199,
+        "width": 1920,
+        "height": 1080,
+        "codec": "h264",
+        "fps": "60/1",
+        "duration_s": 2.016667,
+        "content_id_matches": true,
+        "sha256_matches": true
+      },
+      "wavelab-animation-1080p.webm": {
+        "content_id": "blake3:ad8cf373cc94321b1856ba445a035770124f83af7f97db90e09a4da21c1b5f0a",
+        "manifest_content_id": "blake3:ad8cf373cc94321b1856ba445a035770124f83af7f97db90e09a4da21c1b5f0a",
+        "sha256": "c96f269d76956beb342145f4dda6a8aeddf3ccdc6bb617fa8afdfa54499b6ad8",
+        "manifest_sha256": "c96f269d76956beb342145f4dda6a8aeddf3ccdc6bb617fa8afdfa54499b6ad8",
+        "bytes": 482797,
+        "manifest_bytes": 482797,
+        "width": 1920,
+        "height": 1080,
+        "codec": "vp9",
+        "fps": "60/1",
+        "duration_s": 2.017,
+        "content_id_matches": true,
+        "sha256_matches": true
+      },
+      "wavelab-animation-640.gif": {
+        "content_id": "blake3:c030a613b639146d3cba96e01ec816542444f08f7ea4162daa0aa6bf41e35342",
+        "manifest_content_id": "blake3:c030a613b639146d3cba96e01ec816542444f08f7ea4162daa0aa6bf41e35342",
+        "sha256": "26cd57d6655b98af7615a4e30e184aaf0795ad9710d34d8eacbd9364429f1edc",
+        "manifest_sha256": "26cd57d6655b98af7615a4e30e184aaf0795ad9710d34d8eacbd9364429f1edc",
+        "bytes": 2190659,
+        "manifest_bytes": 2190659,
+        "width": 640,
+        "height": 360,
+        "codec": "gif",
+        "fps": "25/2",
+        "duration_s": 2.0,
+        "content_id_matches": true,
+        "sha256_matches": true
+      }
+    },
+    "ok": true
+  },
+  "qualification_limits": [
+    "Hardware adapter is a real NVIDIA RTX 3060 in Chromium headless Vulkan/ANGLE.",
+    "Software adapter is Chromium SwiftShader WebGPU; it is labeled software and is not a hardware claim.",
+    "WebKit has no navigator.gpu in this environment, so its honest result is Canvas2D fallback."
+  ]
+}
