@@ -4,7 +4,7 @@
   "principal": "avery@fpl.dev",
   "desktop": "fpl",
   "contract": "soil.field.scalar.animation.v1",
-  "source_revision": "feat/journals-mu-webgpu-animation-1212",
+  "source_revision": "47b0337",
   "artifact_root": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/",
   "scopes": [
     "journal:WaveLabAnimation",
@@ -14,10 +14,10 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/RECEIPT.md",
       "role": "evidence",
-      "sha256": "ae04b4abf8ab102878afc970ba0a288e91b1b3f700a55183c39ae934ed06bc55",
-      "content_id": "blake3:8d0ece73fc9586dcf2bd6669bdb1d1526968b76750cf00bdee62c6bb82c86282",
+      "sha256": "f1e37fd5d59e4554c66286f8b15995c7789beac23e76b1c19980f564499c98a3",
+      "content_id": "blake3:fc152f17f4124ceeddf3256abec782dc93e8dbe950fe17a87296400035a52da1",
       "bytes": 9509,
-      "media_type": "text/plain"
+      "media_type": "text/markdown"
     },
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/browser-matrix.json",
@@ -286,10 +286,10 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/source/RECEIPT.md",
       "role": "evidence",
-      "sha256": "ae04b4abf8ab102878afc970ba0a288e91b1b3f700a55183c39ae934ed06bc55",
-      "content_id": "blake3:8d0ece73fc9586dcf2bd6669bdb1d1526968b76750cf00bdee62c6bb82c86282",
+      "sha256": "f1e37fd5d59e4554c66286f8b15995c7789beac23e76b1c19980f564499c98a3",
+      "content_id": "blake3:fc152f17f4124ceeddf3256abec782dc93e8dbe950fe17a87296400035a52da1",
       "bytes": 9509,
-      "media_type": "text/plain"
+      "media_type": "text/markdown"
     },
     {
       "path": "artifacts/journals-mu-webgpu-animation-gpu-1212/source/WaveLabAnimation.ipynb",
