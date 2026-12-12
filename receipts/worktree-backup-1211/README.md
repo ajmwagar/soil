@@ -78,6 +78,24 @@ Properties:
 
 No auto-discard, no auto-publish, no force push, no credential extraction.
 
+## Projection join fields
+
+The alert record now carries the projection identity and snapshot/event fields
+requested in review, while keeping the original fields:
+
+```text
+desktop, project (owner/repo or path:<abs>), path, role, worktree_id
+backup_id, manifest_path, last_backup_at_ms, last_replicated_at_ms, lag_ms,
+replicas, acl_scope
+excluded_count, excluded_reasons, excluded_patterns_digest
+preserve.staged, preserve.untracked, preserve.refs
+event_id, dedupe_key, severity, kind, first_seen_ms, last_seen_ms, message
+```
+
+Projection keys on `(device, desktop, project, path)` and reads the record from
+the existing Records collection; no projection file or second alert store is
+created by this crate. See `profile-alert.json` for the actual local-only case.
+
 ## Actual qualification
 
 Dirty fixture test (`tests/backup.rs`):

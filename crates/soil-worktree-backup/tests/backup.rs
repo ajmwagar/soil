@@ -229,6 +229,15 @@ fn incremental_backup_and_alerts_use_existing_stores() {
     assert!(alert.dirty.dirty());
     assert!(alert.reasons.iter().any(|reason| reason == "dirty"));
     assert!(!alert.unreplicated, "a fresh backup is replicated");
+    assert_eq!(alert.desktop, "fpl");
+    assert!(alert.project.starts_with("path:"));
+    assert_eq!(alert.role, "primary");
+    assert!(alert.manifest_path.is_some());
+    assert!(!alert.excluded_patterns_digest.is_empty());
+    assert!(!alert.event_id.is_empty());
+    assert!(!alert.dedupe_key.is_empty());
+    assert_eq!(alert.severity, "warning");
+    assert!(alert.preserve.refs.contains_key("refs/heads/master"));
     let request = emit_alert(&alert, &f.records, "worktree-backup", None).unwrap();
     assert!(request.is_none());
 

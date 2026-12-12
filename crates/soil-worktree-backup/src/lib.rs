@@ -134,6 +134,10 @@ pub struct Manifest {
     pub previous: Option<String>,
     pub files: BTreeMap<String, FileRecord>,
     pub excluded: Vec<ExcludedPath>,
+    #[serde(default)]
+    pub excluded_patterns_digest: String,
+    #[serde(default)]
+    pub replicas: Vec<String>,
     pub bundle: Option<GitBundle>,
     pub stats: Stats,
 }
@@ -185,6 +189,13 @@ pub struct RestoreReport {
     pub bundle: bool,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, Default)]
+pub struct Preserve {
+    pub staged: usize,
+    pub untracked: usize,
+    pub refs: BTreeMap<String, String>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Alert {
     pub schema: String,
@@ -200,6 +211,54 @@ pub struct Alert {
     pub unreplicated: bool,
     pub stale: bool,
     pub emitted_at_ms: u64,
+
+    // Join keys for the Desktop repository projection. It keys on
+    // (device, desktop, project, path) and reads this record; no second store.
+    pub desktop: String,
+    pub project: String,
+    pub path: PathBuf,
+    pub role: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub worktree_id: Option<String>,
+
+    // Snapshot/backup facts.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub backup_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub manifest_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_backup_at_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub last_replicated_at_ms: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub lag_ms: Option<u64>,
+    pub replicas: Vec<String>,
+    pub acl_scope: String,
+
+    // Exclusion summary; never the excluded contents.
+    pub excluded_count: usize,
+    pub excluded_reasons: Vec<String>,
+    pub excluded_patterns_digest: String,
+
+    pub preserve: Preserve,
+
+    // Event envelope for Unibus/projection.
+    pub event_id: String,
+    pub dedupe_key: String,
+    pub severity: String,
+    pub kind: String,
+    pub first_seen_ms: u64,
+    pub last_seen_ms: u64,
+    pub message: String,
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct AlertContext<'a> {
+    pub desktop: &'a str,
+    pub project: Option<&'a str>,
+    pub role: Option<&'a str>,
+    pub worktree_id: Option<&'a str>,
+    pub replicas: &'a [String],
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -735,6 +794,7 @@ pub fn backup(
     }
 
     let backup_id = format!("{}-{}", state.head.as_deref().unwrap_or("noh"), now_ms());
+    let excluded_patterns_digest = patterns_digest(extra_excludes);
     let manifest = Manifest {
         schema: MANIFEST_SCHEMA.to_string(),
         backup_id: backup_id.clone(),
@@ -752,6 +812,8 @@ pub fn backup(
         previous: previous.as_ref().map(|manifest| manifest.backup_id.clone()),
         files,
         excluded: excluded.clone(),
+        excluded_patterns_digest,
+        replicas: Vec::new(),
         bundle,
         stats: stats.clone(),
     };
@@ -892,6 +954,71 @@ pub fn restore(
     })
 }
 
+fn project_id(state: &WorktreeState) -> String {
+    let Some(remote) = state.remote.as_deref() else {
+        return format!("path:{}", state.path.display());
+    };
+    let remote = remote.trim().trim_end_matches(".git");
+    if !remote.contains("://") {
+        if let Some((_, path)) = remote.split_once(':') {
+            return path.trim_start_matches('/').to_string();
+        }
+    }
+    if let Some((_, rest)) = remote.split_once("://") {
+        if let Some((_, path)) = rest.split_once('/') {
+            return path.trim_start_matches('/').to_string();
+        }
+    }
+    format!("path:{}", state.path.display())
+}
+
+fn role_for(state: &WorktreeState) -> String {
+    if let Some(repo) = &state.repo {
+        if let Ok(listing) = git(repo, &["worktree", "list", "--porcelain"]) {
+            if let Some(first) = listing
+                .lines()
+                .find_map(|line| line.strip_prefix("worktree "))
+            {
+                if canonical(Path::new(first)).ok() == canonical(&state.path).ok() {
+                    return "primary".to_string();
+                }
+            }
+        }
+    }
+    "worktree".to_string()
+}
+
+fn patterns_digest(extra: &[String]) -> String {
+    let mut hasher = blake3::Hasher::new();
+    for pattern in SECRET_GLOBS
+        .iter()
+        .copied()
+        .chain(extra.iter().map(String::as_str))
+    {
+        hasher.update(pattern.as_bytes());
+        hasher.update(b"\n");
+    }
+    hasher.finalize().to_hex().to_string()
+}
+
+fn bounded_message(alert: &Alert) -> String {
+    let mut text = format!(
+        "{} {}: {} (head {}, branch {}, lag {} ms)",
+        alert.target,
+        alert.state,
+        if alert.reasons.is_empty() {
+            "current".to_string()
+        } else {
+            alert.reasons.join(",")
+        },
+        alert.head.as_deref().unwrap_or("none"),
+        alert.branch.as_deref().unwrap_or("detached"),
+        alert.lag_ms.unwrap_or(0)
+    );
+    text.truncate(512);
+    text
+}
+
 /// Compute an alert from the current worktree and the latest backup.
 pub fn alert_for(
     target: &Target,
@@ -899,6 +1026,28 @@ pub fn alert_for(
     cas: Option<&Path>,
     node: &str,
     stale_after_ms: u64,
+) -> Result<Alert> {
+    alert_for_context(
+        target,
+        vfs_root,
+        cas,
+        node,
+        stale_after_ms,
+        &AlertContext {
+            desktop: "fpl",
+            ..AlertContext::default()
+        },
+    )
+}
+
+/// Alert with the projection identity explicitly named.
+pub fn alert_for_context(
+    target: &Target,
+    vfs_root: &Path,
+    cas: Option<&Path>,
+    node: &str,
+    stale_after_ms: u64,
+    ctx: &AlertContext<'_>,
 ) -> Result<Alert> {
     let state = worktree_state(target)?;
     let mut vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
@@ -913,12 +1062,13 @@ pub fn alert_for(
     if dirty.dirty() {
         reasons.push("dirty".to_string());
     }
-    let (last_backup, age) = match latest.as_ref() {
+    let (last_backup, backup_at, age) = match latest.as_ref() {
         Some(manifest) => (
             Some(manifest.backup_id.clone()),
+            Some(manifest.created_at_ms),
             Some(now_ms().saturating_sub(manifest.created_at_ms)),
         ),
-        None => (None, None),
+        None => (None, None, None),
     };
     let unreplicated = age.is_none_or(|age| age > stale_after_ms);
     if unreplicated {
@@ -932,7 +1082,80 @@ pub fn alert_for(
     if stale {
         reasons.push("stale".to_string());
     }
-    Ok(Alert {
+    let (excluded_count, excluded_reasons, digest, preserve) = latest
+        .as_ref()
+        .map(|manifest| {
+            let mut reasons: Vec<String> = manifest
+                .excluded
+                .iter()
+                .map(|entry| entry.reason.clone())
+                .collect::<BTreeSet<_>>()
+                .into_iter()
+                .collect();
+            reasons.sort();
+            let preserve = Preserve {
+                staged: manifest.files.values().filter(|file| file.staged).count(),
+                untracked: manifest
+                    .files
+                    .values()
+                    .filter(|file| file.untracked)
+                    .count(),
+                refs: manifest.git.refs.clone(),
+            };
+            (
+                manifest.excluded.len(),
+                reasons,
+                if manifest.excluded_patterns_digest.is_empty() {
+                    patterns_digest(&[])
+                } else {
+                    manifest.excluded_patterns_digest.clone()
+                },
+                preserve,
+            )
+        })
+        .unwrap_or_else(|| (0, Vec::new(), patterns_digest(&[]), Preserve::default()));
+    let emitted = now_ms();
+    let event_kind = reasons
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "current".to_string());
+    let dedupe = blake3::hash(
+        format!(
+            "{}|{}|{}|{}|{}",
+            node,
+            ctx.desktop,
+            target.name,
+            state.path.display(),
+            reasons.join(",")
+        )
+        .as_bytes(),
+    )
+    .to_hex()
+    .to_string();
+    let acl_scope = latest
+        .as_ref()
+        .map(|manifest| {
+            format!(
+                "owner={};allow_nodes={}",
+                manifest.acl.owner,
+                manifest.acl.allow_nodes.join(",")
+            )
+        })
+        .unwrap_or_else(|| "owner=unknown;allow_nodes=".to_string());
+    let project = ctx
+        .project
+        .map(str::to_string)
+        .unwrap_or_else(|| project_id(&state));
+    let severity = if reasons.is_empty() {
+        "info"
+    } else {
+        "warning"
+    };
+    let role = ctx
+        .role
+        .map(str::to_string)
+        .unwrap_or_else(|| role_for(&state));
+    let mut alert = Alert {
         schema: ALERT_SCHEMA.to_string(),
         target: target.name.clone(),
         node: node.to_string(),
@@ -949,8 +1172,35 @@ pub fn alert_for(
         backup_age_ms: age,
         unreplicated,
         stale,
-        emitted_at_ms: now_ms(),
-    })
+        emitted_at_ms: emitted,
+        desktop: ctx.desktop.to_string(),
+        project,
+        path: state.path.clone(),
+        role,
+        worktree_id: ctx.worktree_id.map(str::to_string),
+        backup_id: latest.as_ref().map(|manifest| manifest.backup_id.clone()),
+        manifest_path: latest
+            .as_ref()
+            .map(|_| format!("backups/{}/latest.json", slug(&target.name))),
+        last_backup_at_ms: backup_at,
+        last_replicated_at_ms: None,
+        lag_ms: age,
+        replicas: ctx.replicas.to_vec(),
+        acl_scope,
+        excluded_count,
+        excluded_reasons,
+        excluded_patterns_digest: digest,
+        preserve,
+        event_id: format!("{}-{}", dedupe, emitted),
+        dedupe_key: dedupe,
+        severity: severity.to_string(),
+        kind: event_kind,
+        first_seen_ms: emitted,
+        last_seen_ms: emitted,
+        message: String::new(),
+    };
+    alert.message = bounded_message(&alert);
+    Ok(alert)
 }
 
 /// Write an alert into the existing Records book and optionally publish it.

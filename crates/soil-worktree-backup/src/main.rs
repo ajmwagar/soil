@@ -4,8 +4,8 @@ use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
 use serde::Serialize;
 use soil_worktree_backup::{
-    Alert, BackupReport, InventoryReport, Manifest, RestoreReport, Target, alert_for, backup,
-    emit_alert, inventory, read_manifest, restore,
+    Alert, AlertContext, BackupReport, InventoryReport, Manifest, RestoreReport, Target,
+    alert_for_context, backup, emit_alert, inventory, read_manifest, restore,
 };
 
 #[derive(Parser, Debug)]
@@ -97,6 +97,16 @@ enum Command {
         unibus_config: Option<PathBuf>,
         #[arg(long, default_value = "agora-one")]
         node: String,
+        #[arg(long, default_value = "fpl")]
+        desktop: String,
+        #[arg(long)]
+        project: Option<String>,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long)]
+        worktree_id: Option<String>,
+        #[arg(long = "replica")]
+        replicas: Vec<String>,
         #[arg(long, default_value_t = 24 * 60 * 60 * 1000)]
         stale_after_ms: u64,
         #[arg(long)]
@@ -120,6 +130,16 @@ enum Command {
         unibus_config: Option<PathBuf>,
         #[arg(long, default_value = "agora-one")]
         node: String,
+        #[arg(long, default_value = "fpl")]
+        desktop: String,
+        #[arg(long)]
+        project: Option<String>,
+        #[arg(long)]
+        role: Option<String>,
+        #[arg(long)]
+        worktree_id: Option<String>,
+        #[arg(long = "replica")]
+        replicas: Vec<String>,
         #[arg(long, default_value_t = 24 * 60 * 60 * 1000)]
         stale_after_ms: u64,
         #[arg(long, default_value_t = 30_000)]
@@ -279,6 +299,11 @@ fn main() -> Result<()> {
             book,
             unibus_config,
             node,
+            desktop,
+            project,
+            role,
+            worktree_id,
+            replicas,
             stale_after_ms,
             out,
         } => {
@@ -288,8 +313,21 @@ fn main() -> Result<()> {
                 path: target.clone(),
                 repo: Some(target),
             };
-            let alert: Alert =
-                alert_for(&target, &vfs_root, cas.as_deref(), &node, stale_after_ms)?;
+            let ctx = AlertContext {
+                desktop: &desktop,
+                project: project.as_deref(),
+                role: role.as_deref(),
+                worktree_id: worktree_id.as_deref(),
+                replicas: &replicas,
+            };
+            let alert: Alert = alert_for_context(
+                &target,
+                &vfs_root,
+                cas.as_deref(),
+                &node,
+                stale_after_ms,
+                &ctx,
+            )?;
             let request = emit_alert(&alert, &records_root, &book, unibus_config.as_deref())?;
             write(
                 &serde_json::json!({"alert": alert, "unibus_request_id": request}),
@@ -305,6 +343,11 @@ fn main() -> Result<()> {
             book,
             unibus_config,
             node,
+            desktop,
+            project,
+            role,
+            worktree_id,
+            replicas,
             stale_after_ms,
             interval_ms,
             once,
@@ -315,9 +358,23 @@ fn main() -> Result<()> {
                 path: target.clone(),
                 repo: Some(target),
             };
+            let ctx = AlertContext {
+                desktop: &desktop,
+                project: project.as_deref(),
+                role: role.as_deref(),
+                worktree_id: worktree_id.as_deref(),
+                replicas: &replicas,
+            };
             let mut previous: Option<String> = None;
             loop {
-                let alert = alert_for(&target, &vfs_root, cas.as_deref(), &node, stale_after_ms)?;
+                let alert = alert_for_context(
+                    &target,
+                    &vfs_root,
+                    cas.as_deref(),
+                    &node,
+                    stale_after_ms,
+                    &ctx,
+                )?;
                 let fingerprint = format!("{}|{}", alert.state, alert.reasons.join(","));
                 if previous.as_deref() != Some(&fingerprint) {
                     let request =
