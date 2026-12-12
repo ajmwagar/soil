@@ -1,0 +1,82 @@
+{
+  "schema": "mycelium.vfs.attachments.v1",
+  "generated_at": "2026-12-12T10:40:44Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "transcript": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/",
+  "manifest": "artifacts/journals/wavelab-p0-interaction-1212/VFS-MANIFEST.json",
+  "manifest_content_id": "blake3:4557fb19c3a8fd1bdaae5507500852e90a91bd3dfd8efe91bc5cc33ccac642ff",
+  "notebook": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
+  "attachments": [
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/before-drag.png",
+      "content_id": "blake3:546b08cc9ced66ce71e7ea0a2308fb2983c995b94ea9a7d8be0e19a82b424ab0",
+      "bytes": 443799,
+      "media_type": "image/png",
+      "sha256": "49d80282cccf4d38ba8fcb3a66d7336fdc26c855474b92add631251416ad18ad"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/after-drag.png",
+      "content_id": "blake3:d0d027f1eca70be2455f3e347a3fd60cc6807aac82f9e03c8ba0d2650174877b",
+      "bytes": 276330,
+      "media_type": "image/png",
+      "sha256": "d54c5874a6733af47668ca3229dcd0857e281f3a0e65c066f6149bee3e615a5e"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/comparison-frame.png",
+      "content_id": "blake3:a0e820cb7c8e64d7b84e3d0e4f0aed46fe649c7458ab138e738beaf822c3f5cc",
+      "bytes": 287244,
+      "media_type": "image/png",
+      "sha256": "410f044695897b80a891c7ea540260269a040d8b75478fd9495540864b6aaf8b"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/before-interaction.mp4",
+      "content_id": "blake3:b73de3fe220e232d7a98566d70ab1ee92c885e1672385e6925844558c2bbe1d9",
+      "bytes": 335973,
+      "media_type": "video/mp4",
+      "sha256": "891edfe531b828115b7e9fa052ef1dd89d7adb461e77891b8e0edd06b2650a50"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/after-interaction.mp4",
+      "content_id": "blake3:87484165405a82725a3e01ac2a22073c7ce4f7104d4c3dcefd7a9f3adcd6ef9f",
+      "bytes": 263227,
+      "media_type": "video/mp4",
+      "sha256": "19ba975695a43a20b98dac5b461b5490add43ff41349060156986d89d17f17f5"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/before-after-interaction.mp4",
+      "content_id": "blake3:e5126783ca4499782e2f050b9b7961a9364015483dfd7f131138af886db0b7fa",
+      "bytes": 154836,
+      "media_type": "video/mp4",
+      "sha256": "20ca314715005aae6b9aa488192b20d4ac1c0db0fac027348a76194cb454bb2f"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/before-after-interaction.gif",
+      "content_id": "blake3:b4dc886bf2f9d39ba79eb662e499fd4306bed4206beb9ba24306ab0f2d4a3287",
+      "bytes": 513678,
+      "media_type": "image/gif",
+      "sha256": "8cc23aa54741ab620ceb79129d07ea9d39a02df59e3f2f4967234cb573873b73"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/before-metrics.json",
+      "content_id": "blake3:09c8f73406fde7ed4f8c1628771e1a4b32cfb44f6506bce3835a6a7a04b94af2",
+      "bytes": 1724,
+      "media_type": "application/json",
+      "sha256": "23977eca16ec32f95647d634afff58b7cd251f72782b83757fb9f1fe8f1aacd6"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/after-webgpu-metrics.json",
+      "content_id": "blake3:0fddf66698859c45820ca9ac4a3a178832e5644e67744ab79b637d4ecb6a5a9c",
+      "bytes": 4444,
+      "media_type": "application/json",
+      "sha256": "f54e89050cb105f2ef40a27cd526c0f89007bf42c7406df0767984893b936b1d"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-p0-interaction-1212/after-webkit-metrics.json",
+      "content_id": "blake3:aeb2c97734eabebc047312556525c7a76bda45937ec1601fe70ef48bc0b10ca3",
+      "bytes": 3328,
+      "media_type": "application/json",
+      "sha256": "537d95ea41ccadad4695f41210aec423a9d335ef46193ad79d59573d05a88174"
+    }
+  ]
+}

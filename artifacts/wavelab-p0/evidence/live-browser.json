@@ -1,0 +1,332 @@
+{
+  "schema": "soil.wavelab.p0_interaction_evidence.v1",
+  "generated_at": "2026-12-12T10:40:28Z",
+  "browser": {
+    "chromium": "Chrome for Testing 159.0.8154.6",
+    "webkit": "WebKit 2388 (Playwright)",
+    "host": "agora-one",
+    "gpu": "NVIDIA RTX 3060 ampere hardware, WebGPU; WebKit selected Canvas2D fallback because navigator.gpu is absent"
+  },
+  "before": {
+    "renderer_evidence": null,
+    "inputs": 5,
+    "input_phase": 4,
+    "change_phase": 1,
+    "dom_rebuilds": 2,
+    "input_to_paint_ms": {
+      "n": 4,
+      "p50": 16.5,
+      "p95": 17,
+      "p99": 17,
+      "max": 17
+    },
+    "frame_intervals_ms": {
+      "n": 682,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000291,
+      "max": 100.09999999999854
+    },
+    "long_tasks_all_ms": {
+      "n": 15,
+      "total": 1712,
+      "max": 346
+    },
+    "status_changes": 658
+  },
+  "after_webgpu": {
+    "renderer_evidence": {
+      "schema": "soil.wavelab.gpu_evidence.v1",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "fallbackReason": null,
+      "deviceLost": null,
+      "highDpi": {
+        "cssWidth": 953,
+        "cssHeight": 360,
+        "framebufferWidth": 953,
+        "framebufferHeight": 360,
+        "framebufferBytes": 1372320,
+        "plotFramebuffer": {
+          "x": 64,
+          "y": 44,
+          "w": 777,
+          "h": 258
+        },
+        "devicePixelRatio": 1,
+        "cap": 4096
+      },
+      "scene": {
+        "grid": {
+          "nx": 128,
+          "ny": 128,
+          "x0": -0.15,
+          "x1": 0.15,
+          "y0": -0.15,
+          "y1": 0.15
+        },
+        "frames": 121,
+        "duration_s": 2,
+        "fps": 60,
+        "z_min": -0.55,
+        "z_max": 0.55,
+        "actual_z_min": -0.55,
+        "actual_z_max": 0.55,
+        "display_clipped": true,
+        "analytic": true,
+        "evaluation": "wgsl-fragment",
+        "model_kind": "two-source-interference@1",
+        "sources": 2,
+        "fallback_grid": [
+          128,
+          128
+        ]
+      },
+      "timing_ms": {
+        "p50": 0.10000038146972656,
+        "p95": 0.40000009536743164,
+        "samples": 60
+      },
+      "interaction": {
+        "local_input_to_paint_ms": {
+          "n": 31,
+          "p50": 16.800000190734863,
+          "p95": 17.90000009536743,
+          "p99": 18,
+          "max": 18
+        },
+        "frame_intervals_ms": {
+          "n": 240,
+          "p50": 16.69999999999709,
+          "p95": 16.700000000004366,
+          "p99": 16.80000000000291,
+          "max": 16.80000000000291
+        },
+        "remote_latency_ms": {
+          "n": 1,
+          "p50": 378.90000009536743,
+          "p95": 378.90000009536743,
+          "p99": 378.90000009536743,
+          "max": 378.90000009536743
+        },
+        "long_tasks": {
+          "n": 9,
+          "total_ms": 1064,
+          "p95": 230,
+          "max": 230
+        },
+        "local_updates": 31,
+        "remote_requests": 1,
+        "remote_applied": 1,
+        "stale_ignored": 0,
+        "remote_pending": false,
+        "local_revision": 31
+      },
+      "probe_validation": {
+        "ok": true,
+        "max_abs_error": 4.234862127638905e-09,
+        "count": 25,
+        "t": 0.75
+      },
+      "analytic_model": {
+        "kind": "two-source-interference@1",
+        "evaluation": "wgsl-fragment",
+        "sources": 2,
+        "wavelength_m": 0.04,
+        "speed_m_s": 0.1,
+        "wavenumber_rad_m": 157.07963267948966,
+        "angular_frequency_rad_s": 15.707963267948966,
+        "regularization_m": 0.005
+      }
+    },
+    "inputs": 32,
+    "input_phase": 31,
+    "change_phase": 1,
+    "dom_rebuilds": 0,
+    "input_to_paint_ms": {
+      "n": 31,
+      "p50": 16.59999990463257,
+      "p95": 17.799999713897705,
+      "p99": 17.90000009536743,
+      "max": 17.90000009536743
+    },
+    "frame_intervals_ms": {
+      "n": 523,
+      "p50": 16.69999999999709,
+      "p95": 16.700000000004366,
+      "p99": 16.80000000000291,
+      "max": 33.400000000001455
+    },
+    "long_tasks_all_ms": {
+      "n": 9,
+      "total": 1064,
+      "max": 230
+    },
+    "long_tasks_during_drag_ms": {
+      "n": 0,
+      "total": 0,
+      "p95": null,
+      "max": null
+    },
+    "long_tasks_after_release_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    }
+  },
+  "after_webkit": {
+    "renderer_evidence": {
+      "schema": "soil.wavelab.gpu_evidence.v1",
+      "mode": "fallback",
+      "backend": "Canvas2D",
+      "adapter": null,
+      "fallbackReason": "navigator.gpu is absent",
+      "deviceLost": {
+        "reason": "unavailable",
+        "message": "navigator.gpu is absent"
+      },
+      "highDpi": {
+        "cssWidth": 953,
+        "cssHeight": 360,
+        "framebufferWidth": 953,
+        "framebufferHeight": 360,
+        "framebufferBytes": 1372320,
+        "plotFramebuffer": {
+          "x": 64,
+          "y": 44,
+          "w": 777,
+          "h": 258
+        },
+        "devicePixelRatio": 1,
+        "cap": 4096
+      },
+      "scene": {
+        "grid": {
+          "nx": 128,
+          "ny": 128,
+          "x0": -0.15,
+          "x1": 0.15,
+          "y0": -0.15,
+          "y1": 0.15
+        },
+        "frames": 121,
+        "duration_s": 2,
+        "fps": 60,
+        "z_min": -0.55,
+        "z_max": 0.55,
+        "actual_z_min": -0.55,
+        "actual_z_max": 0.55,
+        "display_clipped": true,
+        "analytic": true,
+        "evaluation": "wgsl-fragment",
+        "model_kind": "two-source-interference@1",
+        "sources": 2,
+        "fallback_grid": [
+          128,
+          128
+        ]
+      },
+      "timing_ms": {
+        "p50": 6,
+        "p95": 7,
+        "samples": 60
+      },
+      "interaction": {
+        "local_input_to_paint_ms": {
+          "n": 31,
+          "p50": 28,
+          "p95": 30,
+          "p99": 38,
+          "max": 38
+        },
+        "frame_intervals_ms": {
+          "n": 240,
+          "p50": 16,
+          "p95": 17,
+          "p99": 17,
+          "max": 18
+        },
+        "remote_latency_ms": {
+          "n": 1,
+          "p50": 400,
+          "p95": 400,
+          "p99": 400,
+          "max": 400
+        },
+        "long_tasks": {
+          "n": 0,
+          "total_ms": 0,
+          "p95": null,
+          "max": null
+        },
+        "local_updates": 31,
+        "remote_requests": 1,
+        "remote_applied": 1,
+        "stale_ignored": 0,
+        "remote_pending": false,
+        "local_revision": 31
+      },
+      "probe_validation": {
+        "ok": true,
+        "max_abs_error": 4.234862127638905e-09,
+        "count": 25,
+        "t": 0.75
+      },
+      "analytic_model": {
+        "kind": "two-source-interference@1",
+        "evaluation": "wgsl-fragment",
+        "sources": 2,
+        "wavelength_m": 0.04,
+        "speed_m_s": 0.1,
+        "wavenumber_rad_m": 157.07963267948966,
+        "angular_frequency_rad_s": 15.707963267948966,
+        "regularization_m": 0.005
+      }
+    },
+    "inputs": 32,
+    "input_phase": 31,
+    "change_phase": 1,
+    "dom_rebuilds": 0,
+    "input_to_paint_ms": {
+      "n": 31,
+      "p50": 27,
+      "p95": 30,
+      "p99": 37,
+      "max": 37
+    },
+    "frame_intervals_ms": {
+      "n": 456,
+      "p50": 16,
+      "p95": 17,
+      "p99": 19,
+      "max": 58
+    },
+    "long_tasks_all_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    },
+    "long_tasks_during_drag_ms": {
+      "n": 0,
+      "total": 0,
+      "p95": null,
+      "max": null
+    },
+    "long_tasks_after_release_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    }
+  },
+  "note": "Before = actual deployed WaveLabLive via authenticated local proxy using the existing shared soil-wavelab-live kernel and old renderer. After = isolated authenticated JupyterLab using the new worktree/kernelspec soil-wavelab-p0 and the fixed renderer/kernel. No shared kernel restart or user session reset."
+}

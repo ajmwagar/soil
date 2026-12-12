@@ -1,0 +1,20 @@
+test_failed_update_keeps_last_good_then_reconnect_applies (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_failed_update_keeps_last_good_then_reconnect_applies) ... 127.0.0.1 - - [12/Dec/2026 02:37:25] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:37:25] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_pause_resume_and_local_change_while_paused (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_pause_resume_and_local_change_while_paused) ... 127.0.0.1 - - [12/Dec/2026 02:37:26] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:37:26] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded) ... 127.0.0.1 - - [12/Dec/2026 02:37:27] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:37:27] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_remote_scene_is_incremental_and_stale_response_is_ignored (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_remote_scene_is_incremental_and_stale_response_is_ignored) ... 127.0.0.1 - - [12/Dec/2026 02:37:29] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:37:29] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_webkit_fallback_keeps_local_control_updates_responsive (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_webkit_fallback_keeps_local_control_updates_responsive) ... 127.0.0.1 - - [12/Dec/2026 02:37:31] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:37:31] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 7.050s
+
+OK

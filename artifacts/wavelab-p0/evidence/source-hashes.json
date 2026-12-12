@@ -1,0 +1,22 @@
+[
+  {
+    "path": "artifacts/journals/wavelab-p0-interaction-1212/source/measure-wavelab-interaction.py",
+    "sha256": "8ac56d0eb69e5965b669b0f6ee436b72fc2b699bb95910b5c1fac8e543f36f83",
+    "bytes": 7891
+  },
+  {
+    "path": "artifacts/journals/wavelab-p0-interaction-1212/source/mu_gallery_kernel.py",
+    "sha256": "5371552955b5a3a86398f07f526451813b137f47d675ce73c9f4540471771516",
+    "bytes": 25282
+  },
+  {
+    "path": "artifacts/journals/wavelab-p0-interaction-1212/source/mu_wavelab_animation.js",
+    "sha256": "12d12932f2b095ec281364d5bd83e543c757ee8cc6a0c1155f8c55a4b881f8b4",
+    "bytes": 61222
+  },
+  {
+    "path": "artifacts/journals/wavelab-p0-interaction-1212/source/test_mu_wavelab_interaction_browser.py",
+    "sha256": "edf90c27f975aa5b38f8156dfcc91aee3404fc16abf186ebcced8b74f045f8da",
+    "bytes": 11403
+  }
+]

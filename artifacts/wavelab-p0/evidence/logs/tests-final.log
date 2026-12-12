@@ -1,0 +1,45 @@
+test_failed_update_keeps_last_good_then_reconnect_applies (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_failed_update_keeps_last_good_then_reconnect_applies) ... 127.0.0.1 - - [12/Dec/2026 02:38:30] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:30] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_pause_resume_and_local_change_while_paused (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_pause_resume_and_local_change_while_paused) ... 127.0.0.1 - - [12/Dec/2026 02:38:31] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:31] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded) ... 127.0.0.1 - - [12/Dec/2026 02:38:32] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:32] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_remote_scene_is_incremental_and_stale_response_is_ignored (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_remote_scene_is_incremental_and_stale_response_is_ignored) ... 127.0.0.1 - - [12/Dec/2026 02:38:34] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:34] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_webkit_fallback_keeps_local_control_updates_responsive (integrations.jupyter.tests.test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_webkit_fallback_keeps_local_control_updates_responsive) ... 127.0.0.1 - - [12/Dec/2026 02:38:36] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:36] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_analytic_scene_requires_compact_bounded_parameters (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_analytic_scene_requires_compact_bounded_parameters) ... ok
+test_esm_has_real_gpu_fallback_loss_and_bounded_framebuffer (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_esm_has_real_gpu_fallback_loss_and_bounded_framebuffer) ... ok
+test_float32_base64_payload_is_accepted (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_float32_base64_payload_is_accepted) ... ok
+test_generated_scene_if_present_matches_contract (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_generated_scene_if_present_matches_contract) ... skipped 'generated scene not present in this checkout'
+test_python_widget_preserves_typed_scene (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_python_widget_preserves_typed_scene) ... ok
+test_schema_is_versioned_and_bounded (integrations.jupyter.tests.test_mu_wavelab_animation.WaveLabContractTest.test_schema_is_versioned_and_bounded) ... ok
+test_analytic_scene_is_evaluated_in_gpu_shader_and_changes_with_time (integrations.jupyter.tests.test_mu_wavelab_animation_browser.WaveLabBrowserTest.test_analytic_scene_is_evaluated_in_gpu_shader_and_changes_with_time) ... 127.0.0.1 - - [12/Dec/2026 02:38:37] "GET /index.html?kind=analytic HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:37] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_chromium_reports_actual_webgpu_adapter_and_bounded_high_dpi (integrations.jupyter.tests.test_mu_wavelab_animation_browser.WaveLabBrowserTest.test_chromium_reports_actual_webgpu_adapter_and_bounded_high_dpi) ... 127.0.0.1 - - [12/Dec/2026 02:38:38] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:38] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_playback_scrub_hover_and_device_loss_fallback (integrations.jupyter.tests.test_mu_wavelab_animation_browser.WaveLabBrowserTest.test_playback_scrub_hover_and_device_loss_fallback) ... 127.0.0.1 - - [12/Dec/2026 02:38:40] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:40] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_webkit_feature_detection_labels_actual_mode (integrations.jupyter.tests.test_mu_wavelab_animation_browser.WaveLabBrowserTest.test_webkit_feature_detection_labels_actual_mode) ... 127.0.0.1 - - [12/Dec/2026 02:38:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:38:42] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+ok
+test_animation_reactive_output_is_typed (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_animation_reactive_output_is_typed) ... ok
+test_live_notebook_uses_existing_image_and_no_frame_arrays (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_live_notebook_uses_existing_image_and_no_frame_arrays) ... ok
+test_mutating_reactive_source_is_recognized (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_mutating_reactive_source_is_recognized) ... ok
+test_parameter_values_are_bounded_and_never_boolean (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_parameter_values_are_bounded_and_never_boolean) ... ok
+test_schema_and_parameter_bounds_are_typed (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_schema_and_parameter_bounds_are_typed) ... ok
+test_signal_lab_has_real_controls_and_no_fake_note (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_signal_lab_has_real_controls_and_no_fake_note) ... ok
+test_symbol_and_string_literals_are_safe_transport (integrations.jupyter.tests.test_mu_reactive.MuReactiveTest.test_symbol_and_string_literals_are_safe_transport) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 13.175s
+
+OK (skipped=1)
