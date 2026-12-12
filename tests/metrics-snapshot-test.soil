@@ -1,0 +1,20 @@
+; Host-free Fleet Observatory parsing test: a 302 is denied, a successful empty
+; vector is missing, and a successful one-series vector is typed rows.
+(defun metrics-snapshot-test/entry (source query status body)
+  (list (list :source source) (list :query query)
+        (list :http_status status) (list :body_text body)))
+
+(let ((denied (metrics/parse-snapshot
+                (metrics-snapshot-test/entry "https://prom.fpl.dev" "sum(up)" 302 "302 Found")))
+      (missing (metrics/parse-snapshot
+                 (metrics-snapshot-test/entry "http://127.0.0.1:39091" "sum(up)" 200
+                   "{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":[]}}")))
+      (ok (metrics/parse-snapshot
+            (metrics-snapshot-test/entry "http://127.0.0.1:39091" "up" 200
+              "{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":[{\"metric\":{\"__name__\":\"up\",\"job\":\"soil\"},\"value\":[1797033600,\"1\"]}]}}"))))
+  (println
+    (str (field denied :kind) " "
+         (field missing :kind) " "
+         (field ok :kind) " "
+         (field ok :series) " "
+         (field (first (field ok :rows)) :value))))
