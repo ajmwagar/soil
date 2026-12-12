@@ -25,7 +25,8 @@
       "workbench/WaveLabAnimation.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb",
-      "workbench/ProjectAnalytics.ipynb"
+      "workbench/ProjectAnalytics.ipynb",
+      "workbench/LorenzTrails.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -1158,6 +1159,55 @@
         "renderer": "MuPresent 0.6.0",
         "cold_reopen": "static plot without kernel",
         "saved_widget_state": true
+      }
+    },
+    {
+      "id": "LorenzTrails",
+      "kind": "live-soil-numerics-3d",
+      "source": "integrations/jupyter/journals/LorenzTrails.ipynb",
+      "source_sha256": "249c34e1e2c316a03634b2edd924a1c52fb1fd0335750d0863a358d00f38eee8",
+      "executed": "workbench/LorenzTrails.ipynb",
+      "executed_sha256": "249c34e1e2c316a03634b2edd924a1c52fb1fd0335750d0863a358d00f38eee8",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/LorenzTrails.ipynb",
+      "cell_ids": [
+        "trajectory3d-intro",
+        "trajectory3d-method",
+        "trajectory3d-setup",
+        "trajectory3d-recompute",
+        "trajectory3d-limits"
+      ],
+      "quality": {
+        "tier": "P1-first-cut",
+        "status": "pass",
+        "purpose": "Twin Lorenz-63 trajectories in a generic typed 3D Mu scene with WebGPU orbit/pan/zoom/play/scrub and labeled fallbacks.",
+        "prerequisites": [
+          "canonical Soil kernel",
+          "Tend context with lib/numerics.soil",
+          "MuTrajectory3D 0.1.0 preview module"
+        ],
+        "data": "deterministic Lorenz-63 initial states; classical RK4; no random seed",
+        "outputs": [
+          "typed soil.trajectory3d.scene.v1 MIME",
+          "deterministic SVG/PNG/text static fallback",
+          "standalone replay and short video"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-chaoslab-3d-webgpu-1212.md",
+          "artifacts/journals-chaoslab-3d-webgpu-1212/media-receipt.json",
+          "vfs://fpl/artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/attachments.json"
+        ],
+        "test": "test_mu_trajectory3d.py, test_mu_trajectory3d_browser.py, test_mu_trajectory3d_bridge.py, lib/tests/numerics.soil",
+        "renderer": "MuTrajectory3D 0.1.0 WebGPU + WebGL2/Canvas2D fallback",
+        "persistence": "Last-good typed scene + deterministic SVG/PNG/text; failed/cancelled recompute keeps previous scene and marks it stale."
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "browser": "authenticated live JupyterLab preview",
+        "renderer": "MuTrajectory3D 0.1.0",
+        "cold_reopen": "static SVG/PNG without kernel",
+        "saved_widget_state": false
       }
     },
     {
