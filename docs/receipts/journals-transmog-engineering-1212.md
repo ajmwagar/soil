@@ -1,105 +1,134 @@
-# Transmog engineering workbench — first bounded CAD/DFM integration
+# Transmog engineering workbench — rich DFM first cut
 
 Date: 2026-12-12
 Task: `journals-transmog-engineering-workbench` (parent `journals-scientific-showcase`)
-Lane: Journals engineering
 Branch: `feat/journals-transmog-engineering-1212`
-Base: `e959f68` (`journals-chaoslab-3d-webgpu-1212`, which includes the persistent Mu and typed 3D scene work)
+Base: `e959f68` plus the earlier engineering commit, revised after founder clarification.
 
-## Delivered
+## Direction change
 
-1. **Actual Transmog bracket geometry.** Two authored `DesignDocument` variants
-   (`bracket-6.ron`, `bracket-8.ron`) build a single benign Al 6061 mounting
-   bracket: an 80 × 50 × 8 mm base and an 8 × 50 × 52 mm upright, four base
-   clearance holes and two upright clearance holes. The only difference is the
-   clearance diameter (6 mm vs 8 mm).
-2. **Actual mass/geometric properties** from the existing Transmog kernel:
-   exact B-rep volume (`ExactBrep`), centroid, volume inertia, bounding box and
-   surface area. Mass is `rho * V` at 2700 kg/m³ from
-   `black_book::materials::density_kg_per_m3`.
-3. **Actual DFM report** from `transmog-dfm` over its existing recovery/view
-   path, Taig tooling profile and MTK 2026.6.0 compatibility process defaults.
-4. **Actual wall field** from `transmog-dfm::wall::analyse` (ray method, both
-   directions, nearest exit), sampled per triangle and averaged to mesh vertices.
-5. **Reusable Soil wrapper** `lib/engineering.soil` and contract test
-   `lib/tests/engineering.soil`; wrapper output is available to Tend/Journal
-   callers without reimplementing any CAD/DFM code.
-6. **Typed generic mesh/field scene** `soil.mesh3d.scene.v1`, implemented by
-   extending the existing `mu_trajectory3d` 3D engine with a mesh pipeline and
-   the same camera/orbit/pan/zoom/WebGL2/Canvas2D fallbacks. No second renderer
-   engine and no Python scientific calculation were introduced.
-7. **Live notebook** `workbench/EngineeringLab.ipynb`, with cached PNG poster
-   for cold reopen and a dropdown that switches between the two cached variants.
-   URL: `https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLab.ipynb`
-8. **Real browser evidence** from the mesh engine and the live Jupyter notebook.
+The first cut created a separate `lib/engineering.soil`, `packages/engineering`
+and a bracket-specific validation formula. That was the wrong shape. This
+revision removes those libraries and treats **Transmog as the canonical
+engineering SDK**.
 
-## Measured results
+- One package: `packages/transmog` → `journals-transmog@0.1.0`.
+- It is a reader/composition package only; it contains no CAD, mesh, DFM, CAM,
+  FEA or CFD algorithm.
+- It consumes the actual cached Transmog JSON; it does not invent a new schema or
+  provider interface.
+- No Transmog-specific WIT/Spore/IPC exists in the inspected source. The only
+  generated capability bindings in this workspace are Soil VFS/records/HTTP, so
+  the package uses the existing filesystem/VFS seam and ordinary JSON.
+- The generic Mu adapter stays inside the existing `mu_trajectory3d` 3D engine;
+  the only addition is marker/selection presentation.
 
-| Variant | Volume mm³ | Mass g | Fidelity | DFM | Blockers | Wall field mm | Triangles |
-|---|---:|---:|---|---|---:|---|---:|
-| d6 | 51442.832 | 138.90 | ExactBrep | makeable | 0 | 6.665–14.017 | 2352 |
-| d8 | 50387.257 | 136.05 | ExactBrep | makeable | 0 | 6.804–14.162 | 2352 |
+## Actual Transmog source calls
 
-The single DFM finding on each variant is `setup-count` (Note): two setups from
-four access directions, with the profile explicitly saying the grouping is a
-lower bound. No blocker or warning was reported. The DFM process limits are
-practice/compatibility defaults, not published standards.
+The export harness is retained in the VFS evidence tree. It calls:
 
-Independent numerical check: both volumes match the closed-form
-two-prism-minus-through-holes formula to `< 1e-6 mm³` in
-`lib/tests/engineering.soil`. This validates the measured B-rep volume; it does
-not validate a structural or thermal solution.
+- `DesignDocument::from_ron` / `doc.validate()`
+- `transmog_kernel::assembly::assemble`
+- `Solid::geometric_properties` (exact B-rep when available)
+- `transmog_pipeline::rollback::recognize`
+- `transmog_pipeline::manufacturing::ManufacturingView::from_recovered`
+- `transmog_dfm::analyse_process_with_view` with
+  `ToolingProfile::taig_default()` and
+  `ProcessProfiles::mtk_2026_6_0_without_turning()`
+- `transmog_dfm::rule_family`
+- `transmog_dfm::wall::analyse` with `WallMethod::Ray`
+- `Recovered.steps[].surfaces` for face/patch/role/kind/radius/centroid/normal/area
+- `black_book::materials::density_kg_per_m3` + `mass_kg`
 
-## Commands and receipts
+The actual **process-specific** DFM passes are inside
+`analyse_process_with_view`; this report exercised the drilling, milling and
+access families. Turning was not applicable to this part.
 
-- Transmog build (on `pris`, Ubuntu 24.04 container, copied OCCT 7.9 runtime):
-  `cargo build --release -p transmog-engineering-export`
-- Export:
-  `bracket-export bracket-6.ron <out>/6 bracket-dia-6`
-  and the same for 8 mm.
-- Soil contract:
-  `wasmtime run ... lib/numerics.soil lib/engineering.soil lib/tests/engineering.soil tests/engineering-contract.soil`
-  → `true` (`logs/engineering-soil-contract.log`).
-- Python contract/static tests: **9 tests OK** (`logs/python-contract-tests.log`).
-- Chromium mesh engine test: **1 test OK** (`logs/browser-mesh-test.log`),
-  screenshot `engineering-mesh-browser.png`.
-- Live Jupyter notebook screenshot: `notebook-live-poster.png`.
+## Benign enclosure coupon
 
-## Capability gaps, stated rather than filled
+A single Al 6061 enclosure/mounting coupon, 60 × 60 × 10 mm base with a raised
+boss, two through bores, a blind bore and a rectangular wiring pocket:
 
-- **No FEA solver installed or invoked.** No stress, deflection, modal or
-  fatigue result is claimed. The next bounded step is a cantilever/coupon
-  benchmark against a closed-form solution only when a real solver is available.
-- **No CFD/thermal solver installed or invoked.** No heat-sink result is claimed.
-- **No CAM toolpath generated.** Transmog has CAM types but this slice does not
-  claim a toolpath visualization or postprocessor.
-- **Black Book provider gap remains.** The Rust crate has useful math, but no
-  installed Black Book Spore/WIT/IPC provider; this slice does not invent one.
-- The wall field is measured on the tessellated closed boundary; it is a DFM
-  geometric field, not a solver field.
-- DFM setup grouping and process limits are profile/practice data, not standards.
-- No weapon design, weapon manufacturing, targeting or terminal-effects workflow
-  exists in this slice.
+| Feature | Recovered kind | Summary | Surfaces |
+|---|---|---|---:|
+| `feature-0` | boss | ⌀16.00 × 5.00 | 1 |
+| `feature-1` | bore | ⌀12.00 × 10.00 through | 0 |
+| `feature-2` | pocket | 12.00 × 20.00 × 4.00 deep | 5 |
+| `feature-3` | bore | ⌀5.50 × 7.00 blind | 1 |
+| `feature-4` | bore | ⌀4.00 × 10.00 through | 0 |
 
-## Provenance boundary
+Measured geometry: **34622.364526613404 mm³**, **0.0934803842218562 kg**,
+`ExactBrep`, 1764 triangles, 880 vertices, bbox 60 × 60 × 15 mm. The ray wall
+field is 3.454–15.793 mm at vertices (triangle samples 3.0–60.0 mm).
 
-The Transmog source used for the export was the current local canonical snapshot
-`tm-build-oXxDH8`; its pinned `black_book` revision `f5a7c0b` was used for the
-build. The export harness is a one-off build-host tool, not a new Transmog
-product surface. The checked-in artifacts are the actual output files produced
-by that run; `scene-cache.json` only selects between cached variants.
+## Real DFM results
+
+Verdict: **blocked**. 1 blocker, 2 warnings, 1 note.
+
+| Rule | Severity | Family | Feature | Measured | Limit | Basis |
+|---|---|---|---|---:|---:|---|
+| `sharp-internal-corner` | blocker | milling | `feature-2` pocket | 0.000 | 0.500 mm | geometric |
+| `non-standard-hole-diameter` | warning | drilling | `feature-3` blind bore | 5.500 | 5.000 mm | MTK practice default |
+| `flat-bottom-hole` | warning | drilling | `feature-3` blind bore | 0.000 | 0.000 mm | geometric |
+| `setup-count` | note | access | — | 2 | 1 setup | practice lower bound |
+
+The first three findings carry an exact recovered feature reference. The pocket
+has 5 recovered surfaces; the blind bore has 1. These are Transmog's own
+`face`/`patch`/`role`/`kind` handles, carried into the cached report and the
+Mu marker overlay for interactive selection.
+
+## Showcase
+
+- Live notebook: `https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLab.ipynb`
+- The notebook displays the real findings table, a cached 3D field-colored mesh
+  poster, and a DFM feature selector. Selecting a finding sets the selected
+  marker on the existing Mu 3D engine; no second renderer or scientific Python
+  implementation is used.
+- A cold reopen shows the cached PNG poster; the interactive widget is available
+  when the kernel/widget manager is running.
+
+## Coverage and explicit gaps
+
+Covered by this slice:
+
+- actual Transmog geometry and exact B-rep properties;
+- actual core DFM rules plus drilling/milling/access process passes;
+- severity, rule family, measured value, limit, basis and assumption;
+- recovered feature/face references and surface geometry;
+- real ray wall-thickness field;
+- one coherent versioned Tend package and generic Mu mesh/marker presentation.
+
+Not covered / not claimed:
+
+- no FEA solve, no CFD/thermal solve, no CAM toolpath generation;
+- no manufacturing release or inspection report;
+- no Transmog WIT/Spore/provider interface was invented;
+- Black Book remains audited as a Rust math source without an installed provider;
+- no weapon design, manufacturing, targeting or terminal-effects workflow.
+
+Follow-on gap tasks: `journals-transmog-cam-visualization`,
+`journals-transmog-fea-benchmark`, `journals-transmog-heatsink-thermal-cfd`.
+
+## Verification
+
+- `packages/transmog` contract: **true** (`logs/transmog-contract.log`).
+- Python/static Mu tests: **9 tests OK**.
+- Chromium mesh/marker browser test: **1 test OK**.
+- Existing trajectory browser tests remain **3 tests OK**.
+- Heavy Transmog build/export ran on `pris` in an Ubuntu 24.04 container with
+  copied OCCT 7.9. Agora-One was used only for small artifact/presenter work;
+  cleanup-worker headroom was verified at root ~57G free.
 
 ## VFS evidence
 
-The evidence tree is `vfs://fpl/artifacts/journals-transmog-engineering-1212/`.
-Manifest and attachment CIDs are recorded in Marbles; the images below are
-content-addressed and independently retrievable.
+Root: `vfs://fpl/artifacts/journals-transmog-enclosure-1212/`.
 
 | Evidence | VFS content id | SHA-256 |
 |---|---|---|
-| `notebook-live-poster.png` (live Jupyter mesh poster) | `blake3:6f1a285f4b78f734b1d32a1449c6be2e6ba2d972ca411aa315e40748d908d7ff` | `f03c98b116e26f59f74275267ed48ef7a7acf9806792a1c56133b851b082e294` |
-| `notebook-live.png` (live Jupyter top) | `blake3:a1c1696567d3968706dcef4ea18ac77a3f0e7b9c39e8347ed5681017b753434c` | `5b17dcb103433f3f7b9011141188e194bf5821611dd7be2fbe9788c94027740a` |
-| `engineering-mesh-browser.png` (actual mesh engine) | `blake3:dd85de7148406fc04a108780aabd9df6f77c63c6943da17bc9cdd730bcb81333` | `d71bafa7f5030e311f08d8acd4b611ea53a0387d86c4981f92031f0e3bf4b521` |
+| `notebook-live-poster.png` | `blake3:3f0a22dd9fb4282767e6baab5d8ed7da0951f8f3448ae444dd995ba1a2e20671` | `caaa71250556dc349d152245eb37e1751602365f773b403389a4549ec662e0c7` |
+| `engineering-mesh-browser.png` | `blake3:020cf803ee081df68418d8ee61389c395cfda171bbfb5d11625ba868c90c6c67` | `661ccb7d2c97b4a04deaa08de375e29b2e31e685c9ac2909ac9fb61eb037d56d` |
+| `executed-EngineeringLab.ipynb` | `blake3:93cd62046dc4911b9980ac27bb71505f46ed75279db68af65a6cffca45b71e35` | `c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc` |
 
-The executed notebook and the actual geometry/DFM/scene files are in the same
-VFS prefix. No image was generated from a mock or from a non-running renderer.
+The manifest and attachments content ids are recorded in Marbles. Images were
+captured from the actual running Jupyter notebook and the actual Chromium mesh
+engine; no mock or non-running renderer image is used.

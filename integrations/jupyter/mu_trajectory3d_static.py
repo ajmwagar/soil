@@ -210,6 +210,21 @@ def _mesh_svg(scene: dict) -> str:
         parts.append(f'<text x="{px - 34:.2f}" y="{py + 4:.2f}" text-anchor="end" class="mu-tick">{_esc(_fmt(tick))}</text>')
     for _, pa, pb, pc, color in tris:
         parts.append(f'<path d="M{pa[0]:.2f},{pa[1]:.2f} L{pb[0]:.2f},{pb[1]:.2f} L{pc[0]:.2f},{pc[1]:.2f} Z" fill="{color}" stroke="{color}" stroke-width="0.4"/>')
+    selected_marker = str(scene.get("selected_marker") or "")
+    for marker in (scene.get("markers") or [])[:64]:
+        if not isinstance(marker, dict):
+            continue
+        position = marker.get("position") or [0, 0, 0]
+        if not isinstance(position, (list, tuple)) or len(position) < 3:
+            continue
+        px, py, _ = project((_num(position[0]), _num(position[1]), _num(position[2])))
+        color = _esc(marker.get("color") or "#2f6fed")
+        selected = str(marker.get("id") or "") == selected_marker
+        radius = 6.5 if selected else 4.5
+        parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="{radius}" fill="{color}" stroke="{"#0f172a" if selected else "#ffffff"}" stroke-width="{2.2 if selected else 1.2}"/>')
+        label = str(marker.get("label") or marker.get("id") or "")
+        if selected and label:
+            parts.append(f'<text x="{px + 9:.2f}" y="{py + 4:.2f}" class="mu-marker-label">{_esc(label[:64])}</text>')
     title = _esc(scene.get("title") or "3D mesh field")
     provider = _esc(scene.get("provider") or "")
     units = scene.get("units") or {}
@@ -224,7 +239,7 @@ def _mesh_svg(scene: dict) -> str:
     note = _esc(f"static mesh poster · {tc} triangles · {provider} · {scene.get('source') or ''}")
     svg = (
         f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{title}" viewBox="0 0 {W} {H}" width="{W}" height="{H}" data-mu-schema="{MESH_SCHEMA}">'
-        '<style>.mu-tick{font:10.5px ui-sans-serif,system-ui,sans-serif;fill:#6b7280}.mu-legend{font:11px ui-sans-serif,system-ui,sans-serif;fill:#334155}.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}.mu-note{font:10.5px ui-monospace,monospace;fill:#64748b}</style>'
+        '<style>.mu-tick{font:10.5px ui-sans-serif,system-ui,sans-serif;fill:#6b7280}.mu-legend{font:11px ui-sans-serif,system-ui,sans-serif;fill:#334155}.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}.mu-marker-label{font:11px ui-monospace,monospace;fill:#0f172a;paint-order:stroke;stroke:#ffffff;stroke-width:3px}.mu-note{font:10.5px ui-monospace,monospace;fill:#64748b}</style>'
         + "".join(parts) +
         f'<text x="{L}" y="24" font-size="16" font-weight="650" fill="#0f172a">{title}</text>'
         f'<text x="{L}" y="40" font-size="11" fill="#64748b">{_esc(scene.get("subtitle") or "")}</text>'
@@ -302,7 +317,7 @@ def trajectory_svg(scene: dict) -> str:
         '<style>'
         '.mu-tick{font:10.5px ui-sans-serif,system-ui,sans-serif;fill:#6b7280}'
         '.mu-legend{font:11px ui-sans-serif,system-ui,sans-serif;fill:#334155}'
-        '.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}'
+        '.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}.mu-marker-label{font:11px ui-monospace,monospace;fill:#0f172a;paint-order:stroke;stroke:#ffffff;stroke-width:3px}'
         '.mu-note{font:10.5px ui-monospace,monospace;fill:#64748b}'
         '</style>'
         f'{parts[0]}'

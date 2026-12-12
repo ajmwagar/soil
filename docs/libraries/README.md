@@ -14,7 +14,7 @@ or copies a package body.
 | `lib/numerics.soil` | 1.0.0 | `packages/numerics/tend.soil` | gap-fill RK4/Lorenz/phase/sensitivity; not a black_book replacement |
 | `lib/waves.soil` | 1.0.0 | `packages/waves/tend.soil` | gap-fill analytic fields; no black_book wave module exists |
 | `lib/mycelium.soil` | 1.0.0 | `packages/mycelium/tend.soil` | reusable Mycelium fleet/resource/service client and Mu widgets |
-| `lib/engineering.soil` | 0.1.0 | `packages/engineering/tend.soil` | cached Transmog geometry/DFM/mass reader and volume validator; no CAD or solver |
+| `packages/transmog` | 0.1.0 | `packages/transmog/tend.soil` | one coherent Transmog report reader/composition package; no CAD/DFM/solver implementation |
 
 The deployed manifest is `journals-runtime.tend.soil`; `tend lock` writes
 `tend.lock.json` and a data-only `tend.context.soil`. Both the canonical Loam
@@ -29,7 +29,7 @@ docs/libraries/data.md
 docs/libraries/numerics.md
 docs/libraries/waves.md
 docs/libraries/mycelium.md
-docs/libraries/engineering.md
+docs/libraries/transmog.md
 
 `black_book` is audited separately in
 [`docs/receipts/black-book-capability-audit-1212.md`](../receipts/black-book-capability-audit-1212.md).

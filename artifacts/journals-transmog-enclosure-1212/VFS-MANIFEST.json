@@ -1,0 +1,186 @@
+{
+  "schema": "mycelium.vfs.manifest.v1",
+  "generated_at": "2026-12-12T13:42:00Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "root": "vfs://fpl/artifacts/journals-transmog-enclosure-1212/",
+  "note": "Transmog enclosure rich-DFM evidence: authored coupon, actual geometry/DFM/feature-surface report, export harness, one Tend package, executed notebook, real browser screenshots, tests and receipt.",
+  "entries": [
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/EngineeringLab.ipynb",
+      "bytes": 7842,
+      "version": 1,
+      "content_id": "blake3:e52fb3228e280fda62292fae74dd5c10783f3c18769f6b18da8915902cbaa021",
+      "sha256": "485f4f836758ecdce9f390f40795a52b8c61d4279aa9c39a1b4ae5515bee3c58",
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/RECEIPT.md",
+      "bytes": 6465,
+      "version": 3,
+      "content_id": "blake3:878f7af1dd314d69d7b4effc0a6ea7eb79d95b67827440b1c7aa528ce56a6a0e",
+      "sha256": "9fcd2351119d5f084e7fb6ef586fddeaa52665f130a2a808c422da2ee4ea5b61",
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/build/Cargo.toml",
+      "bytes": 472,
+      "version": 1,
+      "content_id": "blake3:79fe60206e149be9d5d9181573ab9f90e5e8d4a9797bd685b113e1b0c1832eb6",
+      "sha256": "5882a9edad73274f5397a41b8aca331fb8a06ab3c6d654056e74807d365a8b0c",
+      "media_type": "application/toml"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/build/README.md",
+      "bytes": 501,
+      "version": 1,
+      "content_id": "blake3:dc9f04ed32ee7071dee9519346e39f3ec1fcc546a0123e31f01f26492c763290",
+      "sha256": "abd730e0ad01499b7c2e6e65114c3df9ef4f96a4381d7ce6817cb1cd7ef252cf",
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/build/bracket-export.rs",
+      "bytes": 15613,
+      "version": 1,
+      "content_id": "blake3:a4d2c184e3247a1e1cc863cce5ddc33604edbc30664697dbbef241b74feac93f",
+      "sha256": "fe5b78e3acfc82ce0c1c6ea347fb02509627f0d8465bce113c183497a06530e5",
+      "media_type": "text/rust"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-coupon.ron",
+      "bytes": 4047,
+      "version": 1,
+      "content_id": "blake3:41c82b8ca154f11c0abe9c50f2347ef6c68594a2e8b90b27d334c729653adb8c",
+      "sha256": "e7612248ede67aab57b25f19d9a5d7901de1da235a86aeed0e0d1f9a96054e5a",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-dfm.json",
+      "bytes": 3522,
+      "version": 1,
+      "content_id": "blake3:972c1f409074bb9f88e60d58bc799a8e2c936fabc21a2832d1696ffab7d5a924",
+      "sha256": "646d80f2901ab0cf0e3cb1ffa82fbeb82c759ffe23e057c4c08ce049131dbffd",
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-geometry.json",
+      "bytes": 11389,
+      "version": 1,
+      "content_id": "blake3:7cc90ce61df7f7fef8f2454f5984ef404c9657168c0b063986e04d7a59fca545",
+      "sha256": "258c7914aa567ac21745c0fd5ef9a68832f60ea757c39ef07d3d93fc7dc6e198",
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-scene.json",
+      "bytes": 53231,
+      "version": 1,
+      "content_id": "blake3:078008cf5fc52cf95ae2fcdab831ffa15a6d6d3634a688b83252813a39308ab7",
+      "sha256": "e0e7cd79b9e956aade51d143c9466768c1a9eb3a30eccfd553e2c80eb62cdde0",
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/engineering-mesh-browser.png",
+      "bytes": 98580,
+      "version": 1,
+      "content_id": "blake3:020cf803ee081df68418d8ee61389c395cfda171bbfb5d11625ba868c90c6c67",
+      "sha256": "661ccb7d2c97b4a04deaa08de375e29b2e31e685c9ac2909ac9fb61eb037d56d",
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/executed-EngineeringLab.ipynb",
+      "bytes": 278458,
+      "version": 2,
+      "content_id": "blake3:93cd62046dc4911b9980ac27bb71505f46ed75279db68af65a6cffca45b71e35",
+      "sha256": "c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc",
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/browser-mesh-test.log",
+      "bytes": 322,
+      "version": 1,
+      "content_id": "blake3:07c9eaa156fc3968c0ef8a2365f2f9ea4caf011b05d7f50c766fd9d275387ab8",
+      "sha256": "568b2360a05b750bf872be6b26fcda6f473aa4872335dd41946c1d257bd94dbf",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/js-syntax.log",
+      "bytes": 0,
+      "version": 1,
+      "content_id": "blake3:af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/python-contract-tests.log",
+      "bytes": 107,
+      "version": 1,
+      "content_id": "blake3:9df507a6a06e53b059eb2af6e18a63bdfcb7036840d255e86bd61ff810e2d0cb",
+      "sha256": "ebdd7797445ad6c4095d2650eefd1880e019056a76520bc7438f0ebb8957158c",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/transmog-contract.log",
+      "bytes": 5,
+      "version": 1,
+      "content_id": "blake3:d86dcf5de5c68c55a2c56a73f0e7e0cd0cd7c83582ca42a64ddc2d313203362d",
+      "sha256": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/mu_trajectory3d.js",
+      "bytes": 53692,
+      "version": 1,
+      "content_id": "blake3:05d5705a98caf848f8ebb20809b881f38ba492a7b54e001e8eb0c44eadc9fb7e",
+      "sha256": "447015660a4f2cab551630bb62d7bacc88b75f49f8311623367e1cc0dfda5ee9",
+      "media_type": "text/javascript"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/mu_trajectory3d_present.py",
+      "bytes": 7581,
+      "version": 1,
+      "content_id": "blake3:70016abdcbfca7bbe92561f477804f0dc20da2bd70bbe0d9ba8e75bc50f2a568",
+      "sha256": "126ff6682a27b8d7d76ae0a4012091f212c8bf2d1b32f261ddd4b68e358200e6",
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/mu_trajectory3d_static.py",
+      "bytes": 18653,
+      "version": 1,
+      "content_id": "blake3:c326b2dfa55db3cc1e0717754f9b389d9e339c5c7b833a9761a8202ed5981323",
+      "sha256": "f868fa8e22f9ce41fccf3d753ef4c41bea10edcc6add37b2515045ce20ad22d2",
+      "media_type": "text/x-python"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/notebook-live-poster.png",
+      "bytes": 828253,
+      "version": 1,
+      "content_id": "blake3:3f0a22dd9fb4282767e6baab5d8ed7da0951f8f3448ae444dd995ba1a2e20671",
+      "sha256": "caaa71250556dc349d152245eb37e1751602365f773b403389a4549ec662e0c7",
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/scene-cache.json",
+      "bytes": 64121,
+      "version": 1,
+      "content_id": "blake3:f38fbffba563b5dcaf00ffe1b2806e882437b75f28cbdcf91d9bc70420ea1508",
+      "sha256": "bd30698b84d586cdb784a9366042a31586b46c2be7292c737359011488431792",
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/transmog-tests.soil",
+      "bytes": 1794,
+      "version": 1,
+      "content_id": "blake3:b8b8e42eb62d6d38bd0908173252c254cde7b668dd97f7ccabefc162eb27a317",
+      "sha256": "0181c64f1379b1b65e6043fc27e957eabe861bdf4c54869b8377ca6ef1fdf4dc",
+      "media_type": "text/x-soil"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/transmog.soil",
+      "bytes": 3889,
+      "version": 1,
+      "content_id": "blake3:01472f3fafdbfc97fb3055b9c00da9ea9c1c286e6121790be566352626977df5",
+      "sha256": "3093fd1e9f1e15323530d188be89c74f2cc31d55d50d1d23455d204e360b41f7",
+      "media_type": "text/x-soil"
+    }
+  ]
+}

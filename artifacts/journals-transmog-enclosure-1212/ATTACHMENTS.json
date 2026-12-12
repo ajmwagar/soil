@@ -1,0 +1,92 @@
+{
+  "schema": "soil.journals.attachments.v1",
+  "principal": "avery@fpl.dev",
+  "desktop": "fpl",
+  "journal": "EngineeringLab",
+  "manifest": {
+    "path": "vfs://fpl/artifacts/journals-transmog-enclosure-1212/VFS-MANIFEST.json",
+    "content_id": "blake3:638ff76c9a86ec7f01ed1a75b92324267b5f0fd0d9b7bdea30ae303de3b9ba79"
+  },
+  "attachments": [
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/notebook-live-poster.png",
+      "role": "live-notebook-rich-dfm-poster",
+      "sha256": "caaa71250556dc349d152245eb37e1751602365f773b403389a4549ec662e0c7",
+      "content_id": "blake3:3f0a22dd9fb4282767e6baab5d8ed7da0951f8f3448ae444dd995ba1a2e20671",
+      "bytes": 828253,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/engineering-mesh-browser.png",
+      "role": "actual-browser-mesh-marker-selection",
+      "sha256": "661ccb7d2c97b4a04deaa08de375e29b2e31e685c9ac2909ac9fb61eb037d56d",
+      "content_id": "blake3:020cf803ee081df68418d8ee61389c395cfda171bbfb5d11625ba868c90c6c67",
+      "bytes": 98580,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/executed-EngineeringLab.ipynb",
+      "role": "executed-notebook",
+      "sha256": "c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc",
+      "content_id": "blake3:93cd62046dc4911b9980ac27bb71505f46ed75279db68af65a6cffca45b71e35",
+      "bytes": 278458,
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-geometry.json",
+      "role": "actual-geometry-and-feature-surfaces",
+      "sha256": "258c7914aa567ac21745c0fd5ef9a68832f60ea757c39ef07d3d93fc7dc6e198",
+      "content_id": "blake3:7cc90ce61df7f7fef8f2454f5984ef404c9657168c0b063986e04d7a59fca545",
+      "bytes": 11389,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/enclosure-dfm.json",
+      "role": "actual-dfm-report",
+      "sha256": "646d80f2901ab0cf0e3cb1ffa82fbeb82c759ffe23e057c4c08ce049131dbffd",
+      "content_id": "blake3:972c1f409074bb9f88e60d58bc799a8e2c936fabc21a2832d1696ffab7d5a924",
+      "bytes": 3522,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/scene-cache.json",
+      "role": "cached-selection-and-scene",
+      "sha256": "bd30698b84d586cdb784a9366042a31586b46c2be7292c737359011488431792",
+      "content_id": "blake3:f38fbffba563b5dcaf00ffe1b2806e882437b75f28cbdcf91d9bc70420ea1508",
+      "bytes": 64121,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/RECEIPT.md",
+      "role": "evidence-receipt",
+      "sha256": "9fcd2351119d5f084e7fb6ef586fddeaa52665f130a2a808c422da2ee4ea5b61",
+      "content_id": "blake3:878f7af1dd314d69d7b4effc0a6ea7eb79d95b67827440b1c7aa528ce56a6a0e",
+      "bytes": 6465,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/transmog-contract.log",
+      "role": "tend-package-contract",
+      "sha256": "a17fcf0a2f50e2d495e4f90ce263410edc183add6c62699a2facbccf60410f74",
+      "content_id": "blake3:d86dcf5de5c68c55a2c56a73f0e7e0cd0cd7c83582ca42a64ddc2d313203362d",
+      "bytes": 5,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/python-contract-tests.log",
+      "role": "python-contract-tests",
+      "sha256": "ebdd7797445ad6c4095d2650eefd1880e019056a76520bc7438f0ebb8957158c",
+      "content_id": "blake3:9df507a6a06e53b059eb2af6e18a63bdfcb7036840d255e86bd61ff810e2d0cb",
+      "bytes": 107,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-transmog-enclosure-1212/logs/browser-mesh-test.log",
+      "role": "browser-mesh-test",
+      "sha256": "568b2360a05b750bf872be6b26fcda6f473aa4872335dd41946c1d257bd94dbf",
+      "content_id": "blake3:07c9eaa156fc3968c0ef8a2365f2f9ea4caf011b05d7f50c766fd9d275387ab8",
+      "bytes": 322,
+      "media_type": "text/plain"
+    }
+  ]
+}

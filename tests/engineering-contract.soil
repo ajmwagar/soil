@@ -1,3 +1,0 @@
-; SPDX-License-Identifier: Apache-2.0 OR MIT
-;;; Standalone contract runner for the engineering wrappers.
-(defun main () (println (str (test/engineering-public-contract))))

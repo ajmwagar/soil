@@ -136,6 +136,7 @@ class MuTrajectory3D(anywidget.AnyWidget):
     status = traitlets.Unicode(default_value="").tag(sync=True)
     renderer = traitlets.Unicode(default_value="").tag(sync=True)
     fallback_reason = traitlets.Unicode(default_value="").tag(sync=True)
+    selected_marker = traitlets.Unicode(default_value="").tag(sync=True)
     last_event = traitlets.Dict(default_value={}).tag(sync=True)
     pending_parameters = traitlets.Dict(default_value={}).tag(sync=True)
 
@@ -156,6 +157,9 @@ class MuTrajectory3D(anywidget.AnyWidget):
     def replace_scene(self, scene: dict) -> None:
         validate_scene(scene)
         self.scene = scene
+
+    def select_marker(self, marker_id: str | None) -> None:
+        self.selected_marker = "" if marker_id is None else str(marker_id)
 
 
 class MuMesh3D(MuTrajectory3D):

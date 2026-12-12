@@ -1,0 +1,69 @@
+DesignDocument(
+    schema_version: 1,
+    bodies: [
+        DesignBody(
+            id: BodyId(0),
+            name: Some("Benign enclosure mounting coupon"),
+            intent: ManufacturingIntent(
+                material: Some(IntentText(text: "Al6061")),
+                finish: None,
+                surface_texture_ra_um: None,
+                target_process: None,
+            ),
+        ),
+    ],
+    features: [
+        DesignFeature(
+            id: FeatureId(1), name: Some("Enclosure base plate"), body: BodyId(0), enabled: true,
+            op: Manufactured(Block(
+                size: (DesignValue(value_mm: 60.0, provenance: Authored), DesignValue(value_mm: 60.0, provenance: Authored), DesignValue(value_mm: 10.0, provenance: Authored)),
+                placement: Placement(origin: DVec3(0.0, 0.0, 0.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Add, provenance: Authored, surfaces: [],
+        ),
+        DesignFeature(
+            id: FeatureId(2), name: Some("Raised boss"), body: BodyId(0), enabled: true,
+            op: Manufactured(Boss(
+                diameter: DesignValue(value_mm: 16.0, provenance: Authored),
+                height: DesignValue(value_mm: 15.0, provenance: Authored),
+                cap: Flat,
+                placement: Placement(origin: DVec3(-18.0, -18.0, 0.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Add, provenance: Authored, surfaces: [],
+        ),
+        DesignFeature(
+            id: FeatureId(3), name: Some("Large through bore"), body: BodyId(0), enabled: true,
+            op: Manufactured(Bore(
+                diameter: DesignValue(value_mm: 12.0, provenance: Authored), depth: DesignValue(value_mm: 10.0, provenance: Authored),
+                cap_height: None, cap: Flat, blind: false,
+                placement: Placement(origin: DVec3(18.0, 18.0, 0.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Remove, provenance: Authored, surfaces: [],
+        ),
+        DesignFeature(
+            id: FeatureId(4), name: Some("Small through bore"), body: BodyId(0), enabled: true,
+            op: Manufactured(Bore(
+                diameter: DesignValue(value_mm: 4.0, provenance: Authored), depth: DesignValue(value_mm: 10.0, provenance: Authored),
+                cap_height: None, cap: Flat, blind: false,
+                placement: Placement(origin: DVec3(-18.0, 18.0, 0.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Remove, provenance: Authored, surfaces: [],
+        ),
+        DesignFeature(
+            id: FeatureId(5), name: Some("Rectangular wiring pocket"), body: BodyId(0), enabled: true,
+            op: Manufactured(Pocket(
+                width: DesignValue(value_mm: 12.0, provenance: Authored),
+                length: DesignValue(value_mm: 20.0, provenance: Authored),
+                depth: DesignValue(value_mm: 4.0, provenance: Authored),
+                placement: Placement(origin: DVec3(0.0, 0.0, 6.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Remove, provenance: Authored, surfaces: [],
+        ),
+        DesignFeature(
+            id: FeatureId(6), name: Some("Non-standard blind flat-bottom hole"), body: BodyId(0), enabled: true,
+            op: Manufactured(Bore(
+                diameter: DesignValue(value_mm: 5.5, provenance: Authored), depth: DesignValue(value_mm: 7.0, provenance: Authored),
+                cap_height: None, cap: Flat, blind: true,
+                placement: Placement(origin: DVec3(0.0, -18.0, 0.0), axis: DVec3(0.0, 0.0, 1.0), ref_dir: DVec3(1.0, 0.0, 0.0)),
+            )), effect: Remove, provenance: Authored, surfaces: [],
+        ),
+    ],
+    intent: ManufacturingIntent(material: Some(IntentText(text: "Al6061")), finish: None, surface_texture_ra_um: None, target_process: None),
+    sources: [],
+    validation: DesignValidation(volume_rel_error: None, hausdorff_mm: None, residual_regions: 0, warnings: []),
+)

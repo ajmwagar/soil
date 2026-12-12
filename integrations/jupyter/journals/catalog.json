@@ -1372,11 +1372,11 @@
     },
     {
       "id": "EngineeringLab",
-      "kind": "cached-transmog-engineering",
+      "kind": "cached-transmog-dfm",
       "source": "integrations/jupyter/journals/EngineeringLab.ipynb",
-      "source_sha256": "903baa11d3792dfc3eb68ee82989f16595aea3e96c33d3649284f093b5e99a56",
+      "source_sha256": "485f4f836758ecdce9f390f40795a52b8c61d4279aa9c39a1b4ae5515bee3c58",
       "executed": "workbench/EngineeringLab.ipynb",
-      "executed_sha256": "ce85de047f95aa9de81c7a2bcc422946d01bb5966946ec9c42a20c986b37262f",
+      "executed_sha256": "c013a48d62b4ed832fa7800b5a75bbe9d455781b713d35587cc3ce53f47984bc",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLab.ipynb",
       "cell_ids": [
         "engineering-intro",
@@ -1388,39 +1388,39 @@
       "quality": {
         "tier": "P1-first-cut",
         "status": "pass",
-        "purpose": "Benign parametric Transmog mounting bracket with exact B-rep mass properties, actual DFM and ray wall-thickness field.",
+        "purpose": "Benign Transmog enclosure coupon with actual rich DFM: rule, severity, family, feature/face references, process passes and ray wall field.",
         "prerequisites": [
-          "cached Transmog artifacts",
-          "MuMesh3D (existing 3D engine, mesh mode)",
-          "Python 3 presenter kernel"
+          "cached Transmog CLI/service JSON",
+          "packages/transmog (journals-transmog@0.1.0)",
+          "MuMesh3D existing 3D engine with marker selection"
         ],
-        "data": "two authored DesignDocument variants; exact Transmog kernel output; deterministic",
+        "data": "actual Transmog enclosure report; 5 recovered features; 4 DFM findings; deterministic",
         "outputs": [
-          "typed soil.mesh3d.scene.v1 mesh/field scene",
+          "typed soil.mesh3d.scene.v1 mesh/field/marker scene",
           "cached PNG poster",
-          "interactive dropdown + WebGPU/WebGL2/Canvas2D mesh view"
+          "DFM findings table + feature selector linked to Mu markers"
         ],
         "run_policy": "safe",
         "evidence": [
           "docs/receipts/journals-transmog-engineering-1212.md",
-          "artifacts/journals-transmog-engineering-1212/notebook-live-poster.png",
-          "vfs://fpl/artifacts/journals-transmog-engineering-1212/VFS-MANIFEST.json"
+          "artifacts/journals-transmog-enclosure-1212/notebook-live-poster.png",
+          "vfs://fpl/artifacts/journals-transmog-enclosure-1212/VFS-MANIFEST.json"
         ],
-        "test": "lib/tests/engineering.soil, test_mu_mesh3d.py, test_mu_mesh3d_browser.py",
-        "renderer": "MuMesh3D (existing mu_trajectory3d engine, mesh mode)",
-        "persistence": "Cached variant scenes + deterministic PNG/SVG/text; no kernel required for the poster."
+        "test": "packages/transmog/tests/transmog.soil, test_mu_mesh3d.py, test_mu_mesh3d_browser.py",
+        "renderer": "MuMesh3D (existing mu_trajectory3d engine, mesh + marker selection)",
+        "persistence": "Cached report + deterministic PNG/SVG/text; no kernel required for the poster."
       },
       "verified": {
         "status": "ok",
         "code_cells": 2,
         "browser": "authenticated live JupyterLab preview",
-        "renderer": "MuMesh3D mesh mode",
+        "renderer": "MuMesh3D mesh + marker selection",
         "cold_reopen": "cached PNG poster without kernel",
         "actual": [
-          "transmog-kernel exact B-rep volume",
-          "transmog-dfm report",
-          "ray wall thickness",
-          "black_book density/mass"
+          "Transmog exact B-rep geometry",
+          "transmog-dfm milling/drilling/access rules",
+          "recovered feature surfaces",
+          "ray wall thickness"
         ],
         "not_claimed": [
           "FEA",
