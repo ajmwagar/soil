@@ -6,6 +6,7 @@
 // projected by a fixed module shader, and drawn by WebGPU, WebGL2 or Canvas2D.
 // A scene can never supply shader text, URLs, credentials or executable code.
 const SCHEMA = 'soil.trajectory3d.scene.v1';
+const MESH_SCHEMA = 'soil.mesh3d.scene.v1';
 const MAX_TRAILS = 8;
 const MAX_POINTS = 4096;
 const MAX_FRAMEBUFFER_DIM = 4096;
@@ -39,6 +40,33 @@ struct Uniforms { mvp: mat4x4<f32>, color: vec4<f32> };
 @fragment fn fs_main() -> @location(0) vec4<f32> { return u.color; }
 `;
 
+const MESH_WGSL = `
+struct Uniforms { mvp: mat4x4<f32>, light: vec4<f32>, range: vec4<f32> };
+@group(0) @binding(0) var<uniform> u: Uniforms;
+struct VIn { @location(0) p: vec3<f32>, @location(1) n: vec3<f32>, @location(2) v: f32 };
+struct VOut { @builtin(position) pos: vec4<f32>, @location(0) n: vec3<f32>, @location(1) v: f32 };
+@vertex fn vs_main(x: VIn) -> VOut {
+  var o: VOut;
+  o.pos = u.mvp * vec4<f32>(x.p, 1.0);
+  o.n = x.n; o.v = x.v; return o;
+}
+fn ramp(t: f32) -> vec3<f32> {
+  let c0 = vec3<f32>(0.188,0.071,0.231); let c1 = vec3<f32>(0.275,0.420,0.890);
+  let c2 = vec3<f32>(0.157,0.733,0.922); let c3 = vec3<f32>(0.631,0.988,0.235);
+  let c4 = vec3<f32>(1.000,0.780,0.149); let c5 = vec3<f32>(0.812,0.165,0.078);
+  if (t < 0.2) { return mix(c0,c1,t/0.2); }
+  if (t < 0.4) { return mix(c1,c2,(t-0.2)/0.2); }
+  if (t < 0.6) { return mix(c2,c3,(t-0.4)/0.2); }
+  if (t < 0.8) { return mix(c3,c4,(t-0.6)/0.2); }
+  return mix(c4,c5,(t-0.8)/0.2);
+}
+@fragment fn fs_main(x: VOut) -> @location(0) vec4<f32> {
+  let t = clamp((x.v-u.range.x)/max(1e-9,u.range.y-u.range.x),0.0,1.0); t = 0.15+0.85*t;
+  let l = 0.40 + 0.60*abs(dot(normalize(x.n), normalize(u.light.xyz)));
+  return vec4<f32>(ramp(t)*l, 1.0);
+}
+`;
+
 function ensureStyle(){ if(document.getElementById('mu-traj3d-style')) return; const s=document.createElement('style'); s.id='mu-traj3d-style'; s.textContent=STYLE; document.head.appendChild(s); }
 function esc(v){ return String(v ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function finite(v, fallback=0){ const n=Number(v); return Number.isFinite(n)?n:fallback; }
@@ -56,7 +84,70 @@ function decodeBase64F32(text, expected, label){
   return values;
 }
 
+function decodeBase64U32(text, expected, label){
+  const binary=atob(String(text||'')); const bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i+=1) bytes[i]=binary.charCodeAt(i);
+  if(bytes.byteLength%4!==0) throw new Error(`${label} is not aligned uint32`);
+  const values=new Uint32Array(bytes.buffer);
+  if(values.length!==expected) throw new Error(`${label} has ${values.length} values, expected ${expected}`);
+  return values;
+}
+
+function normalizeMeshScene(raw){
+  if(!raw||typeof raw!=='object') throw new Error('scene is not an object');
+  if(raw.schema!==MESH_SCHEMA) throw new Error(`scene schema ${raw.schema||'(missing)'} is not ${MESH_SCHEMA}`);
+  const mesh=raw.mesh||{};
+  const vc=Math.floor(finite(mesh['vertex-count'],0)), tc=Math.floor(finite(mesh['triangle-count'],0));
+  if(!(vc>=3&&vc<=250000)) throw new Error('mesh vertex-count is outside 3..250000');
+  if(!(tc>=1&&tc<=500000)) throw new Error('mesh triangle-count is outside 1..500000');
+  if(typeof mesh['positions-base64']!=='string'||typeof mesh['indices-base64']!=='string') throw new Error('mesh has no typed positions/indices');
+  const pos=decodeBase64F32(mesh['positions-base64'],vc*3,'mesh positions');
+  const idx=decodeBase64U32(mesh['indices-base64'],tc*3,'mesh indices');
+  for(let i=0;i<idx.length;i+=1) if(idx[i]>=vc) throw new Error(`mesh index ${idx[i]} is outside ${vc} vertices`);
+  const rawFields=Array.isArray(raw.fields)?raw.fields:[];
+  const field=rawFields[0]||null;
+  let vals=null, fieldMin=0, fieldMax=1;
+  if(field){
+    if(typeof field['values-base64']!=='string') throw new Error('field has no typed values');
+    vals=decodeBase64F32(field['values-base64'],vc,`field ${field.id||'values'}`);
+    fieldMin=finite(field.min,Math.min(...vals)); fieldMax=finite(field.max,Math.max(...vals));
+    if(!(fieldMax>fieldMin)) fieldMax=fieldMin+1;
+  }
+  // Expand indexed triangles to face records once, with normals for honest shading.
+  const verts=new Float32Array(tc*21);
+  for(let t=0;t<tc;t+=1){
+    const ia=idx[t*3], ib=idx[t*3+1], ic=idx[t*3+2];
+    const ax=pos[ia*3],ay=pos[ia*3+1],az=pos[ia*3+2];
+    const bx=pos[ib*3],by=pos[ib*3+1],bz=pos[ib*3+2];
+    const cx=pos[ic*3],cy=pos[ic*3+1],cz=pos[ic*3+2];
+    const ux=bx-ax,uy=by-ay,uz=bz-az, vx=cx-ax,vy=cy-ay,vz=cz-az;
+    let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx;
+    const nl=Math.hypot(nx,ny,nz)||1; nx/=nl;ny/=nl;nz/=nl;
+    const ids=[ia,ib,ic], pts=[ax,ay,az,bx,by,bz,cx,cy,cz];
+    for(let k=0;k<3;k+=1){ const o=t*21+k*7; verts[o]=pts[k*3];verts[o+1]=pts[k*3+1];verts[o+2]=pts[k*3+2];verts[o+3]=nx;verts[o+4]=ny;verts[o+5]=nz;verts[o+6]=vals?vals[ids[k]]:0; }
+  }
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity,z0=Infinity,z1=-Infinity;
+  for(let i=0;i<vc;i+=1){ const x=pos[i*3],y=pos[i*3+1],z=pos[i*3+2]; x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);z0=Math.min(z0,z);z1=Math.max(z1,z); }
+  const b=raw.bounds||{}; const bounds={x:[finite(b.x?.[0],x0),finite(b.x?.[1],x1)],y:[finite(b.y?.[0],y0),finite(b.y?.[1],y1)],z:[finite(b.z?.[0],z0),finite(b.z?.[1],z1)]};
+  for(const k of ['x','y','z']) if(!(bounds[k][1]>bounds[k][0])) bounds[k]=[bounds[k][0]-0.5,bounds[k][1]+0.5];
+  const camera=raw.camera||{};
+  const scene={
+    schema:MESH_SCHEMA, kind:'mesh', provider:String(raw.provider||'unknown'), title:String(raw.title||'3D mesh field'), subtitle:String(raw.subtitle||''), source:String(raw.source||''),
+    units:{x:String((raw.units||{}).x||''),y:String((raw.units||{}).y||''),z:String((raw.units||{}).z||''),t:String((raw.units||{}).t||'')},
+    provenance:raw.provenance||{}, parameters:raw.parameters||{}, parametersSchema:[],
+    mesh:{vertexCount:vc,triangleCount:tc,vertices:verts,positions:pos,indices:idx,field:field?{id:String(field.id||'field'),label:String(field.label||field.id||'value'),unit:String(field.unit||''),min:fieldMin,max:fieldMax,method:String(field.method||''),source:String(field.source||''),approximation:!!field.approximation}:null},
+    trails:[], bounds, time:{start:0,duration:1,dt:1,fps:1,loop:false},
+    camera:{yaw:finite(camera.yaw,0.72),pitch:finite(camera.pitch,0.32),distance:finite(camera.distance,1.85),zoom:clamp(finite(camera.zoom,1),0.2,12),target:[finite(camera.target?.[0],(bounds.x[0]+bounds.x[1])/2),finite(camera.target?.[1],(bounds.y[0]+bounds.y[1])/2),finite(camera.target?.[2],(bounds.z[0]+bounds.z[1])/2)],fov:clamp(finite(camera.fov_deg,42),20,80)},
+    probe:null,
+  };
+  return scene;
+}
 function normalizeScene(raw){
+  if(!raw||typeof raw!=='object') throw new Error('scene is not an object');
+  if(raw.schema===MESH_SCHEMA) return normalizeMeshScene(raw);
+  return normalizeTrajectoryScene(raw);
+}
+function normalizeTrajectoryScene(raw){
   if(!raw||typeof raw!=='object') throw new Error('scene is not an object');
   if(raw.schema!==SCHEMA) throw new Error(`scene schema ${raw.schema||'(missing)'} is not ${SCHEMA}`);
   const rawTrails=Array.isArray(raw.trails)?raw.trails:[];
@@ -142,25 +233,41 @@ async function createWebGpu(canvas, scene, onLost){
   const context=canvas.getContext('webgpu'); if(!context) throw new Error('no WebGPU canvas context');
   const format=navigator.gpu.getPreferredCanvasFormat();
   context.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
-  const module=device.createShaderModule({code:LINE_WGSL});
-  const pipeline=device.createRenderPipeline({
-    layout:'auto', vertex:{module,entryPoint:'vs_main',buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
-    fragment:{module,entryPoint:'fs_main',targets:[{format}]},primitive:{topology:'line-strip'},
+  const lineModule=device.createShaderModule({code:LINE_WGSL});
+  const linePipeline=device.createRenderPipeline({
+    layout:'auto', vertex:{module:lineModule,entryPoint:'vs_main',buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
+    fragment:{module:lineModule,entryPoint:'fs_main',targets:[{format}]},primitive:{topology:'line-strip'},
+    depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'},
+  });
+  const meshModule=device.createShaderModule({code:MESH_WGSL});
+  const meshPipeline=device.createRenderPipeline({
+    layout:'auto', vertex:{module:meshModule,entryPoint:'vs_main',buffers:[{arrayStride:28,attributes:[
+      {shaderLocation:0,offset:0,format:'float32x3'},{shaderLocation:1,offset:12,format:'float32x3'},{shaderLocation:2,offset:24,format:'float32'}]}]},
+    fragment:{module:meshModule,entryPoint:'fs_main',targets:[{format}]},primitive:{topology:'triangle-list',cullMode:'none'},
     depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'},
   });
   const rawInfo=adapter.info||{}; const isFallback=!!adapter.isFallbackAdapter; const text=`${rawInfo.vendor||''} ${rawInfo.architecture||''} ${rawInfo.device||''} ${rawInfo.description||''}`;
   const software=isFallback||/swiftshader|llvmpipe|softpipe|software|mesa offscreen/i.test(text);
   const info={vendor:rawInfo.vendor||'',architecture:rawInfo.architecture||'',device:rawInfo.device||'',description:rawInfo.description||'',backend:rawInfo.backend||'',isFallbackAdapter:isFallback,software,class:software?'software':'hardware'};
   let resources=null, depth=null, depthSize='';
+  function destroyResources(){ if(!resources) return; try{ if(resources.kind==='mesh'){resources.vertex.destroy();resources.uniform.destroy();} else {for(const r of resources.trails){r.positions.destroy();r.uniform.destroy();}} }catch(_){} resources=null; }
   function configure(scene){
-    if(resources){ for(const r of resources){ try{r.positions.destroy();r.uniform.destroy();}catch(_){}} }
-    resources=scene.trails.map(t=>{
-      const positions=device.createBuffer({size:t.positions.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
-      device.queue.writeBuffer(positions,0,t.positions);
-      const uniform=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-      const bindGroup=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniform}}]});
-      return {positions,uniform,bindGroup,count:t.points,color:hexColor(t.color)};
-    });
+    destroyResources();
+    if(scene.kind==='mesh'){
+      const vertex=device.createBuffer({size:scene.mesh.vertices.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+      device.queue.writeBuffer(vertex,0,scene.mesh.vertices);
+      const uniform=device.createBuffer({size:96,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+      const bindGroup=device.createBindGroup({layout:meshPipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniform}}]});
+      resources={kind:'mesh',vertex,uniform,bindGroup,count:scene.mesh.triangleCount*3,field:scene.mesh.field};
+    } else {
+      resources={kind:'trails',trails:scene.trails.map(t=>{
+        const positions=device.createBuffer({size:t.positions.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+        device.queue.writeBuffer(positions,0,t.positions);
+        const uniform=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+        const bindGroup=device.createBindGroup({layout:linePipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniform}}]});
+        return {positions,uniform,bindGroup,count:t.points,color:hexColor(t.color)};
+      })};
+    }
   }
   function ensureDepth(width,height){ const key=`${width}x${height}`; if(depth&&depthSize===key) return; if(depth) try{depth.destroy();}catch(_){}; depth=device.createTexture({size:[width,height,1],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT}); depthSize=key; }
   function render(scene,progress,wantRead=false){
@@ -170,12 +277,18 @@ async function createWebGpu(canvas, scene, onLost){
     const encoder=device.createCommandEncoder();
     const texture=context.getCurrentTexture();
     const pass=encoder.beginRenderPass({colorAttachments:[{view:texture.createView(),clearValue:{r:0.985,g:0.99,b:1,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
-    pass.setPipeline(pipeline);
-    for(const r of resources){
-      const n=Math.max(2,Math.min(r.count,Math.floor(progress*(r.count-1))+1));
-      const bytes=new Float32Array(20); bytes.set(mvp,0); bytes.set(r.color,16);
-      device.queue.writeBuffer(r.uniform,0,bytes);
-      pass.setBindGroup(0,r.bindGroup); pass.setVertexBuffer(0,r.positions); pass.draw(n);
+    if(resources.kind==='mesh'){
+      const u=new Float32Array(24); u.set(mvp,0); u.set([0.45,0.72,0.53,0],16); u.set([resources.field?resources.field.min:0,resources.field?resources.field.max:1,0,0],20);
+      device.queue.writeBuffer(resources.uniform,0,u);
+      pass.setPipeline(meshPipeline);pass.setBindGroup(0,resources.bindGroup);pass.setVertexBuffer(0,resources.vertex);pass.draw(resources.count);
+    } else {
+      pass.setPipeline(linePipeline);
+      for(const r of resources.trails){
+        const n=Math.max(2,Math.min(r.count,Math.floor(progress*(r.count-1))+1));
+        const bytes=new Float32Array(20); bytes.set(mvp,0); bytes.set(r.color,16);
+        device.queue.writeBuffer(r.uniform,0,bytes);
+        pass.setBindGroup(0,r.bindGroup); pass.setVertexBuffer(0,r.positions); pass.draw(n);
+      }
     }
     pass.end();
     let readback=null;
@@ -195,20 +308,32 @@ async function createWebGpu(canvas, scene, onLost){
     readback.buffer.unmap(); readback.buffer.destroy(); return packed;
   }
   device.lost.then(lost=>onLost({reason:lost.reason||'unknown',message:lost.message||''}));
-  return {kind:'webgpu',adapterInfo:info,device,configure,render,finish,destroy(){ try{for(const r of resources||[]){r.positions.destroy();r.uniform.destroy();}}catch(_){}; try{depth?.destroy();}catch(_){}; device.destroy(); }};
+  return {kind:'webgpu',adapterInfo:info,device,configure,render,finish,destroy(){ destroyResources(); try{depth?.destroy();}catch(_){} device.destroy(); }};
 }
 
 function createWebGl(canvas,scene){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true}); if(!gl) throw new Error('no WebGL2 context');
-  const vs=`#version 300 es\nin vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);}`;
-  const fs=`#version 300 es\nprecision mediump float;uniform vec4 color;out vec4 outColor;void main(){outColor=color;}`;
+  const vsLine=`#version 300 es\nin vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);}`;
+  const fsLine=`#version 300 es\nprecision mediump float;uniform vec4 color;out vec4 outColor;void main(){outColor=color;}`;
+  const vsMesh=`#version 300 es\nin vec3 p;in vec3 n;in float v;uniform mat4 mvp;out vec3 vn;out float vv;void main(){vn=n;vv=v;gl_Position=mvp*vec4(p,1.0);}`;
+  const fsMesh=`#version 300 es\nprecision mediump float;in vec3 vn;in float vv;uniform vec2 range;out vec4 outColor;
+  vec3 ramp(float t){vec3 c0=vec3(0.188,0.071,0.231),c1=vec3(0.275,0.420,0.890),c2=vec3(0.157,0.733,0.922),c3=vec3(0.631,0.988,0.235),c4=vec3(1.0,0.780,0.149),c5=vec3(0.812,0.165,0.078);if(t<0.2)return mix(c0,c1,t/0.2);if(t<0.4)return mix(c1,c2,(t-0.2)/0.2);if(t<0.6)return mix(c2,c3,(t-0.4)/0.2);if(t<0.8)return mix(c3,c4,(t-0.6)/0.2);return mix(c4,c5,(t-0.8)/0.2);}void main(){float t=clamp((vv-range.x)/max(1e-9,range.y-range.x),0.0,1.0);t=0.15+0.85*t;float l=0.40+0.60*abs(dot(normalize(vn),normalize(vec3(0.45,0.72,0.53))));outColor=vec4(ramp(t)*l,1.0);}`;
   function shader(type,src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)||'shader compile failed'); return s; }
-  const program=gl.createProgram(); gl.attachShader(program,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(program); if(!gl.getProgramParameter(program,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program)||'program link failed');
-  const locP=gl.getAttribLocation(program,'p'), locM=gl.getUniformLocation(program,'mvp'), locC=gl.getUniformLocation(program,'color');
-  let buffers=[]; function configure(scene){ for(const b of buffers) gl.deleteBuffer(b.buffer); buffers=scene.trails.map(t=>{ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); return {buffer,count:t.points,color:hexColor(t.color)}; }); }
-  function render(scene,progress){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); gl.clearColor(0.985,0.99,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.useProgram(program); gl.enableVertexAttribArray(locP); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height); gl.uniformMatrix4fv(locM,false,mvp); for(const b of buffers){ const n=Math.max(2,Math.min(b.count,Math.floor(progress*(b.count-1))+1)); gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer); gl.vertexAttribPointer(locP,3,gl.FLOAT,false,0,0); gl.uniform4fv(locC,b.color); gl.drawArrays(gl.LINE_STRIP,0,n); } }
+  function program(vs,fs){ const p=gl.createProgram(); gl.attachShader(p,shader(gl.VERTEX_SHADER,vs)); gl.attachShader(p,shader(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)||'program link failed'); return p; }
+  const lineProgram=program(vsLine,fsLine), meshProgram=program(vsMesh,fsMesh);
+  const locLineP=gl.getAttribLocation(lineProgram,'p'), locLineM=gl.getUniformLocation(lineProgram,'mvp'), locLineC=gl.getUniformLocation(lineProgram,'color');
+  const locMeshP=gl.getAttribLocation(meshProgram,'p'), locMeshN=gl.getAttribLocation(meshProgram,'n'), locMeshV=gl.getAttribLocation(meshProgram,'v'), locMeshM=gl.getUniformLocation(meshProgram,'mvp'), locMeshR=gl.getUniformLocation(meshProgram,'range');
+  let resources=null;
+  function configure(scene){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails) gl.deleteBuffer(b.buffer); }
+    if(scene.kind==='mesh'){ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,scene.mesh.vertices,gl.STATIC_DRAW); resources={kind:'mesh',buffer,count:scene.mesh.triangleCount*3,field:scene.mesh.field}; }
+    else resources={kind:'trails',trails:scene.trails.map(t=>{ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); return {buffer,count:t.points,color:hexColor(t.color)}; })};
+  }
+  function render(scene,progress){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); gl.clearColor(0.985,0.99,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height);
+    if(resources.kind==='mesh'){ gl.useProgram(meshProgram);gl.uniformMatrix4fv(locMeshM,false,mvp);gl.uniform2f(locMeshR,resources.field?resources.field.min:0,resources.field?resources.field.max:1);gl.bindBuffer(gl.ARRAY_BUFFER,resources.buffer);gl.enableVertexAttribArray(locMeshP);gl.vertexAttribPointer(locMeshP,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(locMeshN);gl.vertexAttribPointer(locMeshN,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(locMeshV);gl.vertexAttribPointer(locMeshV,1,gl.FLOAT,false,28,24);gl.drawArrays(gl.TRIANGLES,0,resources.count); }
+    else { gl.useProgram(lineProgram);gl.enableVertexAttribArray(locLineP);gl.uniformMatrix4fv(locLineM,false,mvp);for(const b of resources.trails){const n=Math.max(2,Math.min(b.count,Math.floor(progress*(b.count-1))+1));gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.uniform4fv(locLineC,b.color);gl.drawArrays(gl.LINE_STRIP,0,n);} }
+  }
   function readPixels(){ const width=canvas.width,height=canvas.height; const raw=new Uint8Array(width*height*4); gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,raw); const flipped=new Uint8Array(raw.length); for(let y=0;y<height;y+=1) flipped.set(raw.subarray((height-1-y)*width*4,(height-y)*width*4),y*width*4); return flipped; }
-  return {kind:'webgl',adapterInfo:{vendor:'',architecture:'',class:'webgl2'},configure,render,readPixels,destroy(){ for(const b of buffers) gl.deleteBuffer(b.buffer); gl.deleteProgram(program); }};
+  return {kind:'webgl',adapterInfo:{vendor:'',architecture:'',class:'webgl2'},configure,render,readPixels,destroy(){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails) gl.deleteBuffer(b.buffer); } gl.deleteProgram(lineProgram); gl.deleteProgram(meshProgram); }};
 }
 
 function base64Bytes(bytes){ let binary=''; const chunk=0x8000; for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk)); return btoa(binary); }
@@ -224,16 +349,23 @@ export async function mount(el,rawScene,opts={}){
   const onParameterChange=typeof opts.onParameterChange==='function'?opts.onParameterChange:null;
   let scene=normalizeScene(rawScene);
   let gpu=null,gl=null,mode='canvas',fallbackReason='',destroyed=false,raf=0,lastTick=0;
-  const state={time:clamp(finite(opts.time,0),0,scene.time.duration),playing:opts.autoplay!==false,lastRenderMs:null,renderSamples:[],startupMs:null,interactionSamples:[],hover:null,drag:null,deviceLost:null,lastEvent:null};
+  const state={time:clamp(finite(opts.time,0),0,scene.time.duration),playing:scene.kind==='mesh'?false:opts.autoplay!==false,lastRenderMs:null,renderSamples:[],startupMs:null,interactionSamples:[],hover:null,drag:null,deviceLost:null,lastEvent:null};
   const size=()=>{ const rect=gpuCanvas.parentElement.getBoundingClientRect(); const cssW=Math.max(320,rect.width),cssH=Math.max(320,rect.height); let dpr=clamp(window.devicePixelRatio||1,1,MAX_DPR),w=Math.round(cssW*dpr),h=Math.round(cssH*dpr); if(w>MAX_FRAMEBUFFER_DIM||h>MAX_FRAMEBUFFER_DIM){ const s=Math.min(MAX_FRAMEBUFFER_DIM/w,MAX_FRAMEBUFFER_DIM/h); w=Math.floor(w*s);h=Math.floor(h*s);dpr=w/cssW; } for(const c of [gpuCanvas,glCanvas,overlay]){ c.width=w;c.height=h;c.style.width='100%';c.style.height='100%'; } return {cssW,cssH,w,h,dpr}; };
   const activeCanvas=()=>mode==='webgpu'?gpuCanvas:mode==='webgl'?glCanvas:overlay;
   const progress=()=>clamp((state.time-scene.time.start)/scene.time.duration,0,1);
   const emit=(kind,extra={})=>{ const event={schema:'soil.trajectory3d.event.v1',kind,time:state.time,progress:progress(),...extra,ts:Date.now()}; state.lastEvent=event; onEvent(event); return event; };
-  const updateChrome=()=>{ range.max=String(scene.time.duration); range.value=String(clamp(state.time,0,scene.time.duration)); const t=state.time; clock.textContent=`t=${t.toFixed(3)} / ${scene.time.duration.toFixed(3)} ${scene.units.t||'s'}`; const a=gpu?.adapterInfo||{}; const at=a.vendor||a.architecture?` · ${a.vendor||''} ${a.architecture||''}`.trimEnd():''; status.textContent=`${mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D fallback'}${at} · ${scene.trails.reduce((n,x)=>n+x.points,0).toLocaleString()} pts · ${state.lastRenderMs==null?'—':state.lastRenderMs.toFixed(2)} ms`; status.classList.toggle('mt-fallback',mode==='canvas'); el.querySelector('[data-a=play]').textContent=state.playing?'Pause':'Play'; el.querySelector('.mt-title').textContent=scene.title; el.querySelector('.mt-mode').innerHTML=`<b>${esc(scene.provider)}</b> · ${esc(scene.schema)} · ${scene.trails.length} trails · ${esc(scene.parameters?.model||scene.provenance?.model||'trajectory')}`; if(state.deviceLost) status.textContent=`WebGPU device lost (${state.deviceLost.reason}); ${mode==='webgl'?'WebGL2':'Canvas2D'} fallback`; };
+  const fieldRamp=(t)=>{ t=clamp(finite(t,0),0,1); t=0.15+0.85*t; const stops=[[48,18,59],[70,107,227],[40,187,235],[56,231,153],[161,252,60],[255,199,38],[255,99,31],[207,42,20],[122,4,3]].map(c=>c.map(x=>x/255)); const u=t*8, i=Math.min(7,Math.floor(u)), a=stops[i], b=stops[i+1], k=u-i; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]; };
+  const updateChrome=()=>{ const mesh=scene.kind==='mesh'; const count=mesh?scene.mesh.triangleCount:scene.trails.reduce((n,x)=>n+x.points,0); range.style.display=mesh?'none':''; clock.style.display=mesh?'none':''; for(const k of ['play','start','step-back','step']) el.querySelector(`[data-a=${k}]`).style.display=mesh?'none':''; if(!mesh){ range.max=String(scene.time.duration); range.value=String(clamp(state.time,0,scene.time.duration)); const t=state.time; clock.textContent=`t=${t.toFixed(3)} / ${scene.time.duration.toFixed(3)} ${scene.units.t||'s'}`; } const a=gpu?.adapterInfo||{}; const at=a.vendor||a.architecture?` · ${a.vendor||''} ${a.architecture||''}`.trimEnd():''; status.textContent=`${mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D fallback'}${at} · ${count.toLocaleString()} ${mesh?'tris':'pts'} · ${state.lastRenderMs==null?'—':state.lastRenderMs.toFixed(2)} ms`; status.classList.toggle('mt-fallback',mode==='canvas'); el.querySelector('[data-a=play]').textContent=state.playing?'Pause':'Play'; el.querySelector('.mt-title').textContent=scene.title; el.querySelector('.mt-mode').innerHTML=`<b>${esc(scene.provider)}</b> · ${esc(scene.schema)} · ${mesh?`${scene.mesh.vertexCount} verts / ${scene.mesh.triangleCount} tris`:`${scene.trails.length} trails`} · ${esc(scene.parameters?.model||scene.provenance?.model||(mesh?(scene.mesh.field?.label||'mesh'):'trajectory'))}`; if(state.deviceLost) status.textContent=`WebGPU device lost (${state.deviceLost.reason}); ${mode==='webgl'?'WebGL2':'Canvas2D'} fallback`; };
   const drawOverlay=()=>{
-    const {w,h}=overlay, matrices=cameraMatrices(scene,w/h); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
+    const w=overlay.width, h=overlay.height, matrices=cameraMatrices(scene,w/h); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
     const scale=w/Math.max(1,gpuCanvas.parentElement.clientWidth); const f=(n)=>n*scale;
-    if(mode==='canvas'){
+    if(mode==='canvas'&&scene.kind==='mesh'){
+      const verts=scene.mesh.vertices, field=scene.mesh.field, light=[0.45,0.72,0.53], ll=Math.hypot(...light)||1;
+      const tris=[];
+      for(let t=0;t<scene.mesh.triangleCount;t+=1){ const o=t*7; const n=[verts[o+3],verts[o+4],verts[o+5]]; const p0=projectPoint(matrices.mvp,[verts[o],verts[o+1],verts[o+2]],w,h); const o1=o+7,p1=projectPoint(matrices.mvp,[verts[o1],verts[o1+1],verts[o1+2]],w,h); const o2=o+14,p2=projectPoint(matrices.mvp,[verts[o2],verts[o2+1],verts[o2+2]],w,h); if(!p0||!p1||!p2) continue; const depth=(p0.w+p1.w+p2.w)/3; const t0=field?clamp((verts[o+6]-field.min)/Math.max(1e-9,field.max-field.min),0,1):0.5; const c=fieldRamp(t0); const shade=0.40+0.60*Math.abs((n[0]*light[0]+n[1]*light[1]+n[2]*light[2])/ll); tris.push({depth,p0,p1,p2,color:`rgb(${Math.round(c[0]*shade*255)},${Math.round(c[1]*shade*255)},${Math.round(c[2]*shade*255)})`}); }
+      tris.sort((a,b)=>b.depth-a.depth);
+      for(const tri of tris){ ctx.beginPath();ctx.moveTo(tri.p0.x,tri.p0.y);ctx.lineTo(tri.p1.x,tri.p1.y);ctx.lineTo(tri.p2.x,tri.p2.y);ctx.closePath();ctx.fillStyle=tri.color;ctx.fill();ctx.strokeStyle=tri.color;ctx.lineWidth=Math.max(0.35,f(0.5));ctx.stroke(); }
+    } else if(mode==='canvas'){
       for(const trail of scene.trails){ ctx.beginPath(); let started=false; for(let i=0;i<trail.points;i+=1){ const p=projectPoint(matrices.mvp,[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]],w,h); if(!p){started=false;continue;} if(!started){ctx.moveTo(p.x,p.y);started=true;} else ctx.lineTo(p.x,p.y); } ctx.strokeStyle=trail.color; ctx.lineWidth=Math.max(1.2,f(1.5)); ctx.stroke(); }
     }
     // Bounding box and axes in the same projection.
@@ -243,10 +375,11 @@ export async function mount(el,rawScene,opts={}){
     for(const tick of niceTicks(scene.bounds.z[0],scene.bounds.z[1],5)){ const p=projectPoint(matrices.mvp,[scene.bounds.x[0],scene.bounds.y[0],tick],w,h); if(p) ctx.fillText(fmt(tick),p.x-40*scale,p.y+3*scale); }
     ctx.fillStyle='#334155'; ctx.font=`${Math.round(f(12))}px ui-sans-serif,system-ui`;
     const legendY=f(18); let legendX=f(16);
-    for(const trail of scene.trails){ ctx.fillStyle=trail.color;ctx.fillRect(legendX,legendY-9*scale,10*scale,10*scale);ctx.fillStyle='#334155';ctx.fillText(`${trail.label} · ${trail.points} pts`,legendX+15*scale,legendY);legendX+=f(170); }
+    if(scene.kind==='mesh'){ const field=scene.mesh.field; if(field){ const grad=ctx.createLinearGradient(legendX,0,legendX+110*scale,0); for(let i=0;i<=5;i+=1){const c=fieldRamp(i/5);grad.addColorStop(i/5,`rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`);} ctx.fillStyle=grad;ctx.fillRect(legendX,legendY-9*scale,110*scale,10*scale);ctx.fillStyle='#334155';ctx.fillText(`${field.label} ${fmt(field.min)}–${fmt(field.max)} ${field.unit}`,legendX+118*scale,legendY); } }
+    else for(const trail of scene.trails){ ctx.fillStyle=trail.color;ctx.fillRect(legendX,legendY-9*scale,10*scale,10*scale);ctx.fillStyle='#334155';ctx.fillText(`${trail.label} · ${trail.points} pts`,legendX+15*scale,legendY);legendX+=f(170); }
     // Current point marker and hover readout.
-    for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const p=projectPoint(matrices.mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],w,h); if(p){ ctx.fillStyle=trail.color;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,f(3)),0,Math.PI*2);ctx.fill(); } }
-    const params=scene.parametersSchema.length?scene.parametersSchema.map(p=>`${p.name}=${fmt(p.value)}${p.unit?' '+p.unit:''}`).join(' · '):'';
+    if(scene.kind!=='mesh') for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const p=projectPoint(matrices.mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],w,h); if(p){ ctx.fillStyle=trail.color;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,f(3)),0,Math.PI*2);ctx.fill(); } }
+    const params=scene.kind==='mesh'?(scene.mesh.field?`${scene.mesh.field.method||'field'} · ${scene.mesh.field.source||''}`:''):(scene.parametersSchema.length?scene.parametersSchema.map(p=>`${p.name}=${fmt(p.value)}${p.unit?' '+p.unit:''}`).join(' · '):'');
     ctx.fillStyle='#475569'; ctx.font=`${Math.round(f(10.5))}px ui-monospace,monospace`; ctx.fillText(params, f(16), h-f(18)); ctx.textAlign='right'; ctx.fillText(`orbit: drag · pan: shift+drag · zoom: wheel · ${scene.units.x||'x'}, ${scene.units.y||'y'}, ${scene.units.z||'z'}`,w-f(16),h-f(18));ctx.textAlign='left';
   };
   const pointerData=(event)=>{ const box=activeCanvas().getBoundingClientRect(); return {x:event.clientX-box.left,y:event.clientY-box.top,w:box.width,h:box.height}; };
@@ -271,12 +404,12 @@ export async function mount(el,rawScene,opts={}){
     renderFrame,setTime,play,pause,
     resetView(){ scene.camera={...scene.camera,target:[(scene.bounds.x[0]+scene.bounds.x[1])/2,(scene.bounds.y[0]+scene.bounds.y[1])/2,(scene.bounds.z[0]+scene.bounds.z[1])/2],yaw:0.62,pitch:0.36,distance:1.9,zoom:1}; emit('reset-view'); return renderFrame(); },
     async replaceScene(next,options={}){ const preserve=options.preserve||{}; scene=normalizeScene(next); if(preserve.time!=null) state.time=clamp(preserve.time,scene.time.start,scene.time.start+scene.time.duration); if(preserve.camera) scene.camera={...scene.camera,...preserve.camera}; if(mode==='webgpu'&&gpu) gpu.configure(scene); else if(mode==='webgl'&&gl) gl.configure(scene); syncParameters(); await renderFrame(); return scene; },
-    pickAt(clientX,clientY){ const p=pointerData({clientX,clientY}); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); let best=null,bd=18*Math.max(1,overlay.width/Math.max(1,p.w)); for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const q=projectPoint(mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],overlay.width,overlay.height); if(!q) continue; const d=Math.hypot(q.x-p.x*overlay.width/p.w,q.y-p.y*overlay.height/p.h); if(d<bd){bd=d;best={trail:trail.id,label:trail.label,index:idx,time:trail.t0+idx*trail.dt,point:[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]]};} } return best?{hit:best,ms:0}:{hit:null,ms:0}; },
-    screenPoint(trailId,index){ const trail=scene.trails.find(t=>t.id===trailId); if(!trail) return null; const i=clamp(Math.floor(index),0,trail.points-1); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); return projectPoint(mvp,[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]],overlay.width,overlay.height); },
+    pickAt(clientX,clientY){ if(scene.kind==='mesh') return {hit:null,ms:0}; const p=pointerData({clientX,clientY}); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); let best=null,bd=18*Math.max(1,overlay.width/Math.max(1,p.w)); for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const q=projectPoint(mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],overlay.width,overlay.height); if(!q) continue; const d=Math.hypot(q.x-p.x*overlay.width/p.w,q.y-p.y*overlay.height/p.h); if(d<bd){bd=d;best={trail:trail.id,label:trail.label,index:idx,time:trail.t0+idx*trail.dt,point:[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]]};} } return best?{hit:best,ms:0}:{hit:null,ms:0}; },
+    screenPoint(trailId,index){ if(scene.kind==='mesh') return null; const trail=scene.trails.find(t=>t.id===trailId); if(!trail) return null; const i=clamp(Math.floor(index),0,trail.points-1); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); return projectPoint(mvp,[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]],overlay.width,overlay.height); },
     validateProbe,
     async readPixels(){ return (await renderFrame({readPixels:true})).pixels; },
     readPixelsBase64(){ return api.readPixels().then(p=>p?base64Bytes(p):null); },
-    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,trails:scene.trails.length,points:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
+    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
     destroy(){ destroyed=true;cancelAnimationFrame(raf);try{gpu?.destroy();}catch(_){}try{gl?.destroy();}catch(_){}gpu=null;gl=null; },
     testHooks:opts.testHooks?{loseDevice(){gpu?.device.destroy();},get gpu(){return gpu;},get gl(){return gl;}}:undefined,
   };
@@ -300,7 +433,7 @@ export async function mount(el,rawScene,opts={}){
   el.querySelector('[data-a=step-back]').onclick=()=>{setTime(state.time-scene.time.dt||1/scene.time.fps).catch(fallback);};
   el.querySelector('[data-a=step]').onclick=()=>{setTime(state.time+scene.time.dt||1/scene.time.fps).catch(fallback);};
   await renderFrame(); state.startupMs=performance.now()-started;
-  if(state.playing) play();
+  if(state.playing&&scene.kind!=='mesh') play();
   el._mtApi=api; updateChrome(); return api;
 }
 

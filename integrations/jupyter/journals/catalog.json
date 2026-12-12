@@ -26,7 +26,8 @@
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb",
       "workbench/ProjectAnalytics.ipynb",
-      "workbench/LorenzTrails.ipynb"
+      "workbench/LorenzTrails.ipynb",
+      "workbench/EngineeringLab.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -1049,7 +1050,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1362,12 +1363,73 @@
         "preview_assets": "workbench/journals-mu-webgpu-animation-gpu-1212/",
         "preview_verified": true,
         "production_promoted": false,
-        "release_owner": "262ea530… (P0 receipt reference)"
+        "release_owner": "262ea530\u2026 (P0 receipt reference)"
       },
       "evidence": [
         "artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
         "artifacts/journals-mu-webgpu-animation-gpu-1212/promotion-candidate.json"
       ]
+    },
+    {
+      "id": "EngineeringLab",
+      "kind": "cached-transmog-engineering",
+      "source": "integrations/jupyter/journals/EngineeringLab.ipynb",
+      "source_sha256": "903baa11d3792dfc3eb68ee82989f16595aea3e96c33d3649284f093b5e99a56",
+      "executed": "workbench/EngineeringLab.ipynb",
+      "executed_sha256": "ce85de047f95aa9de81c7a2bcc422946d01bb5966946ec9c42a20c986b37262f",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLab.ipynb",
+      "cell_ids": [
+        "engineering-intro",
+        "engineering-method",
+        "engineering-cache",
+        "engineering-interactive",
+        "engineering-limits"
+      ],
+      "quality": {
+        "tier": "P1-first-cut",
+        "status": "pass",
+        "purpose": "Benign parametric Transmog mounting bracket with exact B-rep mass properties, actual DFM and ray wall-thickness field.",
+        "prerequisites": [
+          "cached Transmog artifacts",
+          "MuMesh3D (existing 3D engine, mesh mode)",
+          "Python 3 presenter kernel"
+        ],
+        "data": "two authored DesignDocument variants; exact Transmog kernel output; deterministic",
+        "outputs": [
+          "typed soil.mesh3d.scene.v1 mesh/field scene",
+          "cached PNG poster",
+          "interactive dropdown + WebGPU/WebGL2/Canvas2D mesh view"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-transmog-engineering-1212.md",
+          "artifacts/journals-transmog-engineering-1212/notebook-live-poster.png",
+          "vfs://fpl/artifacts/journals-transmog-engineering-1212/VFS-MANIFEST.json"
+        ],
+        "test": "lib/tests/engineering.soil, test_mu_mesh3d.py, test_mu_mesh3d_browser.py",
+        "renderer": "MuMesh3D (existing mu_trajectory3d engine, mesh mode)",
+        "persistence": "Cached variant scenes + deterministic PNG/SVG/text; no kernel required for the poster."
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "browser": "authenticated live JupyterLab preview",
+        "renderer": "MuMesh3D mesh mode",
+        "cold_reopen": "cached PNG poster without kernel",
+        "actual": [
+          "transmog-kernel exact B-rep volume",
+          "transmog-dfm report",
+          "ray wall thickness",
+          "black_book density/mass"
+        ],
+        "not_claimed": [
+          "FEA",
+          "CFD",
+          "toolpath",
+          "manufacturing release",
+          "weapon design"
+        ]
+      }
     }
   ],
   "not_published": [

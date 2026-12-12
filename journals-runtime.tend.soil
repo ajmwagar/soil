@@ -1,6 +1,6 @@
 (tend
   (version 1)
-  (members "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/numerics.soil" "lib/waves.soil" "lib/mu_api.soil" "lib/data.soil" "lib/mycelium.soil"
+  (members "lib/mu.soil" "lib/engineering.soil" "lib/math.soil" "lib/signal.soil" "lib/numerics.soil" "lib/waves.soil" "lib/mu_api.soil" "lib/data.soil" "lib/mycelium.soil"
            "core/url.soil" "core/json.soil"
            "std/bindings/wasi-clocks.generated.soil"
            "std/bindings/soil-records.soil" "std/soil/records.soil"

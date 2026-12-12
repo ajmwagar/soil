@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Executable contract tests for lib/engineering.soil over the cached artifacts.
+
+(defun test/engineering-cache ()
+  (json-decode (value (fs/read "artifacts/journals-transmog-engineering-1212/scene-cache.json"))))
+
+(defun test/engineering-public-contract ()
+  (let ((cache (test/engineering-cache)))
+    (let ((d6 (engineering/cache-variant cache "d6"))
+          (d8 (engineering/cache-variant cache "d8")))
+      (let ((analytic6 (engineering/bracket-volume 80 50 8 8 50 52 6 4 2))
+            (analytic8 (engineering/bracket-volume 80 50 8 8 50 52 8 4 2)))
+        (and
+          (= (engineering/version) "0.1.0")
+          (= (engineering/provider) "soil:engineering@0.1.0")
+          (= (length (field cache :variants)) 2)
+          (= (engineering/dfm-verdict d6) "makeable")
+          (= (engineering/dfm-blockers d6) 0)
+          (= (engineering/dfm-warnings d6) 0)
+          (= (engineering/dfm-notes d6) 1)
+          (= (engineering/scene-schema d6) "soil.mesh3d.scene.v1")
+          (= (engineering/scene-vertices d6) 1166)
+          (= (engineering/scene-triangles d6) 2352)
+          (= (engineering/scene-vertices d8) 1166)
+          (= (engineering/scene-triangles d8) 2352)
+          (> (engineering/field-min-mm d6) 5)
+          (< (engineering/field-min-mm d6) 7)
+          (= (field (engineering/volume-check (engineering/volume-mm3 d6)
+                                              analytic6 1e-6) :pass) #t)
+          (= (field (engineering/volume-check (engineering/volume-mm3 d8)
+                                              analytic8 1e-6) :pass) #t)
+          (> (engineering/volume-mm3 d6) (engineering/volume-mm3 d8))
+          (< (engineering/mass-kg d6) 0.14)
+          (> (engineering/mass-kg d6) 0.13))))))
+
+;; The cached volume is independently reproduced by the two-prism-minus-holes
+;; formula; no value is copied from the artifact into the expected expression.
+(test/engineering-public-contract)

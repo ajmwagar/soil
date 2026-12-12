@@ -1,0 +1,114 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil wrappers for Transmog engineering artifacts.
+;;;
+;;; This library consumes actual cached Transmog output: geometry/mass properties,
+;;; the existing transmog-dfm report, and a typed soil.mesh3d.scene.v1 mesh/field
+;;; record. It performs no CAD, meshing, DFM or solver computation and creates no
+;;; second geometry engine. Callers can inspect, select a cached variant and
+;;; validate the measured volume against an independent analytic value.
+
+(defun engineering/version () "0.1.0")
+(defun engineering/provider () "soil:engineering@0.1.0")
+(defun engineering/capabilities ()
+  (list "transmog-geometry-v1" "transmog-dfm-v1" "mesh3d-scene-v1"
+        "mass-properties" "wall-field" "analytic-volume-check"))
+
+(defun engineering/close? (a b tol)
+  (<= (numerics/abs (- a b)) tol))
+
+(defun engineering/geometry-record (variant) (field variant :geometry))
+(defun engineering/dfm-record (variant) (field variant :dfm))
+(defun engineering/scene-record (variant) (field variant :scene))
+
+(defun engineering/volume-mm3 (variant)
+  (field (field (engineering/geometry-record variant) :geometry) :volume_mm3))
+(defun engineering/mass-kg (variant)
+  (field (field (engineering/geometry-record variant) :material) :mass_kg))
+(defun engineering/property-fidelity (variant)
+  (field (field (engineering/geometry-record variant) :geometry) :property_fidelity))
+(defun engineering/bbox-size-mm (variant)
+  (field (field (field (engineering/geometry-record variant) :geometry) :bbox_mm) :size))
+
+(defun engineering/dfm-verdict (variant)
+  (field (engineering/dfm-record variant) :verdict))
+(defun engineering/dfm-blockers (variant)
+  (field (field (engineering/dfm-record variant) :summary) :blockers))
+(defun engineering/dfm-warnings (variant)
+  (field (field (engineering/dfm-record variant) :summary) :warnings))
+(defun engineering/dfm-notes (variant)
+  (field (field (engineering/dfm-record variant) :summary) :notes))
+
+(defun engineering/scene-schema (variant)
+  (field (engineering/scene-record variant) :schema))
+(defun engineering/scene-vertices (variant)
+  (field (field (engineering/scene-record variant) :mesh) :vertex-count))
+(defun engineering/scene-triangles (variant)
+  (field (field (engineering/scene-record variant) :mesh) :triangle-count))
+(defun engineering/scene-field (variant)
+  (first (field (engineering/scene-record variant) :fields)))
+(defun engineering/field-min-mm (variant)
+  (field (engineering/scene-field variant) :min))
+(defun engineering/field-max-mm (variant)
+  (field (engineering/scene-field variant) :max))
+(defun engineering/field-method (variant)
+  (field (engineering/scene-field variant) :method))
+
+(defun engineering/variant-summary (variant)
+  (list
+    (list :id (field variant :id))
+    (list :label (field variant :label))
+    (list :hole-diameter-mm (field variant :hole_diameter_mm))
+    (list :volume-mm3 (engineering/volume-mm3 variant))
+    (list :mass-kg (engineering/mass-kg variant))
+    (list :bbox-mm (engineering/bbox-size-mm variant))
+    (list :property-fidelity (engineering/property-fidelity variant))
+    (list :dfm-verdict (engineering/dfm-verdict variant))
+    (list :dfm-blockers (engineering/dfm-blockers variant))
+    (list :dfm-warnings (engineering/dfm-warnings variant))
+    (list :dfm-notes (engineering/dfm-notes variant))
+    (list :scene-schema (engineering/scene-schema variant))
+    (list :vertices (engineering/scene-vertices variant))
+    (list :triangles (engineering/scene-triangles variant))
+    (list :wall-field-mm (list (engineering/field-min-mm variant)
+                               (engineering/field-max-mm variant)))
+    (list :wall-field-method (engineering/field-method variant))))
+
+(defun engineering/cache-variant (cache id)
+  (if (nil? (field cache :variants)) nil
+      (let ((variant (first (field cache :variants))))
+        (if (= (field variant :id) id) variant
+            (engineering/cache-variant (list (list :variants (rest (field cache :variants)))) id)))))
+
+(defun engineering/summaries (variants out)
+  (if (nil? variants) (reverse out)
+      (engineering/summaries (rest variants)
+        (cons (engineering/variant-summary (first variants)) out))))
+(defun engineering/cache-summary (cache)
+  (list
+    (list :schema (field cache :schema))
+    (list :provider (field cache :provider))
+    (list :variant-count (length (field cache :variants)))
+    (list :variants (engineering/summaries (field cache :variants) nil))))
+
+;;; Independent analytic volume for the two-block bracket family used by the
+;;; Journal. Both blocks are rectangular prisms that touch but do not overlap;
+;;; every hole is a through cylinder. This is arithmetic, not a CAD kernel.
+(defun engineering/bracket-volume
+    (base-x base-y base-z upright-x upright-y upright-z
+     hole-diameter base-holes upright-holes)
+  (let ((hole-area (* (numerics/pi)
+                      (* (/ hole-diameter 2) (/ hole-diameter 2)))))
+    (- (+ (* base-x base-y base-z)
+          (* upright-x upright-y upright-z))
+       (* hole-area base-z (+ base-holes upright-holes)))))
+
+(defun engineering/volume-check (measured expected tolerance-mm3)
+  (let ((error (- measured expected)))
+    (list
+      (list :schema "soil.engineering.volume_check.v1")
+      (list :measured-mm3 measured)
+      (list :expected-mm3 expected)
+      (list :error-mm3 error)
+      (list :relative-error (if (= expected 0) nil (/ (numerics/abs error) expected)))
+      (list :tolerance-mm3 tolerance-mm3)
+      (list :pass (<= (numerics/abs error) tolerance-mm3)))))

@@ -20,6 +20,7 @@ import traitlets
 
 MU_TRAJECTORY3D_RENDERER_VERSION = "0.1.0"
 SCHEMA = "soil.trajectory3d.scene.v1"
+MESH_SCHEMA = "soil.mesh3d.scene.v1"
 MAX_TRAILS = 8
 MAX_POINTS = 4096
 _ESM = Path(__file__).with_name("mu_trajectory3d.js").read_text(encoding="utf-8")
@@ -44,12 +45,59 @@ def _decode_positions(text, expected, name):
     return values
 
 
+def _decode_f32(text, expected, name):
+    try:
+        raw = base64.b64decode(str(text), validate=True)
+    except Exception as error:  # noqa: BLE001
+        raise ValueError(f"{name} is not valid base64") from error
+    if len(raw) != expected * 4:
+        raise ValueError(f"{name} has {len(raw)} bytes, expected {expected * 4}")
+    values = struct.unpack("<%df" % expected, raw)
+    if any(value != value or abs(value) == float("inf") for value in values):
+        raise ValueError(f"{name} contains a non-finite value")
+    return values
+
+
+def _decode_u32(text, expected, name):
+    try:
+        raw = base64.b64decode(str(text), validate=True)
+    except Exception as error:  # noqa: BLE001
+        raise ValueError(f"{name} is not valid base64") from error
+    if len(raw) != expected * 4:
+        raise ValueError(f"{name} has {len(raw)} bytes, expected {expected * 4}")
+    return struct.unpack("<%dI" % expected, raw)
+
+
 def validate_scene(scene: dict) -> dict:
     """Validate the bounded portable contract without running a renderer."""
     if not isinstance(scene, dict):
         raise ValueError("scene must be an object")
+    if scene.get("schema") == MESH_SCHEMA:
+        mesh = scene.get("mesh")
+        if not isinstance(mesh, dict):
+            raise ValueError("mesh scene requires a mesh object")
+        vc, tc = mesh.get("vertex-count"), mesh.get("triangle-count")
+        if not isinstance(vc, int) or not (3 <= vc <= 250000):
+            raise ValueError("mesh vertex-count is outside 3..250000")
+        if not isinstance(tc, int) or not (1 <= tc <= 500000):
+            raise ValueError("mesh triangle-count is outside 1..500000")
+        _decode_positions(mesh.get("positions-base64"), vc, "mesh positions")
+        indices = _decode_u32(mesh.get("indices-base64"), tc * 3, "mesh indices")
+        if any(index >= vc for index in indices):
+            raise ValueError("mesh index is outside the vertex buffer")
+        fields = scene.get("fields")
+        if fields is not None:
+            if not isinstance(fields, list) or len(fields) > 8:
+                raise ValueError("fields must be an array of at most 8 entries")
+            for index, field in enumerate(fields):
+                if not isinstance(field, dict):
+                    raise ValueError(f"field {index} is not an object")
+                values = _decode_f32(field.get("values-base64"), vc, f"field {index}")
+                if not values:
+                    raise ValueError(f"field {index} is empty")
+        return scene
     if scene.get("schema") != SCHEMA:
-        raise ValueError(f"scene schema must be {SCHEMA}")
+        raise ValueError(f"scene schema must be {SCHEMA} or {MESH_SCHEMA}")
     trails = scene.get("trails")
     if not isinstance(trails, list) or not (1 <= len(trails) <= MAX_TRAILS):
         raise ValueError(f"scene trails must contain 1..{MAX_TRAILS} entries")
@@ -80,7 +128,7 @@ def validate_scene(scene: dict) -> dict:
 
 
 class MuTrajectory3D(anywidget.AnyWidget):
-    """Anywidget view for a typed 3D trajectory scene."""
+    """Anywidget view for a typed 3D trajectory or mesh-field scene."""
 
     _esm = _ESM
 
@@ -108,3 +156,14 @@ class MuTrajectory3D(anywidget.AnyWidget):
     def replace_scene(self, scene: dict) -> None:
         validate_scene(scene)
         self.scene = scene
+
+
+class MuMesh3D(MuTrajectory3D):
+    """Typed mesh/field scene using the same bounded 3D renderer engine."""
+
+    @classmethod
+    def from_json_path(cls, path: str | Path, **kwargs):
+        scene = json.loads(Path(path).read_text(encoding="utf-8"))
+        if scene.get("schema") != MESH_SCHEMA:
+            raise ValueError(f"expected a {MESH_SCHEMA} scene")
+        return cls(scene=scene, **kwargs)
