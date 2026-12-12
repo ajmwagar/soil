@@ -72,15 +72,23 @@ class MuReactiveTest(unittest.TestCase):
         bad = self.bundle(outputs=[{"id": "field", "kind": "video", "spec": {}}])
         self.assertFalse(gallery.MuGalleryKernel._valid_reactive(bad))
 
-    def test_live_notebook_uses_existing_image_and_no_frame_arrays(self):
+    def test_live_notebook_is_declarative_and_hides_runtime_internals(self):
         path = ROOT / "integrations/jupyter/journals/WaveLabLive.ipynb"
         nb = json.loads(path.read_text())
         source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
-        self.assertIn("(mu/reactive", source)
-        self.assertIn('(list :kind "animation")', source)
+        self.assertIn("(mu/field", source)
+        self.assertIn("(waves/interference-live", source)
+        self.assertIn("(wavelab/wavelength)", source)
         self.assertIn("wavelab_replay.html", source)
-        self.assertIn("wavelab/wavelength", source)
+        self.assertNotIn("(mu/reactive", source)
+        self.assertNotIn("soil.field.scalar.animation.v1", source)
+        self.assertNotIn(":evaluation", source)
+        self.assertNotIn(":probe", source)
+        self.assertNotIn("wavenumber", source)
         self.assertNotIn("values-base64", source)
+        code_lines = sum(len([line for line in "".join(cell.get("source", [])).splitlines() if line.strip()])
+                         for cell in nb["cells"] if cell["cell_type"] == "code")
+        self.assertLessEqual(code_lines, 12)
         self.assertEqual(nb["metadata"]["kernelspec"]["name"], "soil-wavelab-live")
 
     def test_signal_lab_has_real_controls_and_no_fake_note(self):

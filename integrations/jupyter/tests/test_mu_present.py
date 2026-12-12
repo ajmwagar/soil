@@ -111,14 +111,16 @@ class MuPresentTest(unittest.TestCase):
         ):
             self.assertIn(marker, numerics)
         for marker in (
-            '(defun waves/version () "1.0.0")',
+            '(defun waves/version () "1.1.0")',
             "(defun waves/interference-field (sources nx ny x0 x1 y0 y1 wavelength speed t)",
             "(defun waves/standing-field (amplitude kx ky omega nx ny x0 x1 y0 y1 t)",
+            "(defun waves/interference-live (opts)",
+            "(defun waves/interference-sum-with (sources x y t k omega regularization)",
             "soil.field.scalar.v1",
-            "soil:waves@1.0.0",
+            "soil:waves@1.1.0",
         ):
             self.assertIn(marker, waves)
-        for marker in ("(defun mu/heatmap (field opts)", "(defun mu/xy-lines (title series opts)", '"heatmap"'):
+        for marker in ("(defun mu/heatmap (field opts)", "(defun mu/xy-lines (title series opts)", "(defun mu/field (title experiment)", "(defun mu/animation-output (id scene)", '"heatmap"'):
             self.assertIn(marker, api)
         esm = MuPresent._esm
         for marker in ("FIELD_STOPS", "normalizeField", "drawField", "mu-field", "scalar field; hover cells"):

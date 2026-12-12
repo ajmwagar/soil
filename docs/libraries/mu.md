@@ -1,4 +1,4 @@
-# Mu presentation API (`lib/mu.soil` 2.1.0, `lib/mu_api.soil` 1.1.0)
+# Mu presentation API (`lib/mu.soil` 2.1.0, `lib/mu_api.soil` 1.2.0)
 
 `lib/mu.soil` owns the canonical typed specs consumed by the Mu Present Jupyter
 renderer. `lib/mu_api.soil` is the concise facade over typed signals and
@@ -9,8 +9,8 @@ spectra; callers should prefer it for ordinary Journals.
 ```soil
 (mu/version)       ; "2.1.0"
 (mu/provider)      ; "soil:mu/present@2.1.0"
-(mu/api-version)   ; "1.1.0"
-(mu/api-provider)  ; "soil:mu/api@1.1.0"
+(mu/api-version)   ; "1.2.0"
+(mu/api-provider)  ; "soil:mu/api@1.2.0"
 ```
 
 ```text
@@ -26,6 +26,8 @@ soil.mu.reactive.v1   ; schema, title, parameters, outputs, source
 (mu/histogram typed-histogram opts)
 (mu/xy-lines title series opts)
 (mu/heatmap typed-field opts)
+(mu/field title experiment)
+(mu/animation-output id scene)
 (mu/signal-lab title signals controls source)
 (mu/control id definition label kind min max step value unit)
 (mu/plot-output id spec)
@@ -33,6 +35,12 @@ soil.mu.reactive.v1   ; schema, title, parameters, outputs, source
 (mu/audio-output id data rate channels bits)
 (mu/reactive title parameters outputs source)
 ```
+
+`(mu/field title experiment)` is the generic animated-field presenter. The
+experiment record is produced by `waves/interference-live` (or another typed
+experiment library) and carries `:controls`, `:scene` and `:source`; Mu emits
+the `soil.mu.reactive.v1` bundle and one `animation` output. Notebooks do not
+build controls, route events or write renderer/buffer code.
 
 `opts` accepts `:title`, `:x-label`, `:y-label`, `:source`, `:legend`. The
 facade infers series names, title, units, domain, and default colors from the

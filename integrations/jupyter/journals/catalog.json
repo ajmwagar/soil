@@ -1048,7 +1048,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1254,7 +1254,7 @@
         "preview_assets": "workbench/journals-mu-webgpu-animation-gpu-1212/",
         "preview_verified": true,
         "production_promoted": false,
-        "release_owner": "262ea530\u2026 (P0 receipt reference)"
+        "release_owner": "262ea530… (P0 receipt reference)"
       },
       "evidence": [
         "artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
@@ -1266,7 +1266,7 @@
       "id": "WaveLabLive",
       "kind": "live-soil-scalar-animation-demo",
       "source": "integrations/jupyter/journals/WaveLabLive.ipynb",
-      "source_sha256": "7e50852195e8657b8e4bc70f5d855a872bba400f3fd449c2241786fa7c7e3bdf",
+      "source_sha256": "0413d0656cad837c997c569a797ffbbbc429a7299539ab18aef2caf7e915b618",
       "executed": "workbench/WaveLabLive.ipynb",
       "executed_sha256": "a64c2e84ffa971e60c7747d199488d002a7cc60eb4aae0e18519c5f2c452d196",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
@@ -1274,7 +1274,7 @@
         "wavelab-live-cached",
         "wavelab-live-intro",
         "wavelab-live-params",
-        "wavelab-live-reactive",
+        "wavelab-live-experiment",
         "wavelab-live-limits"
       ],
       "quality": {
@@ -1286,7 +1286,7 @@
           "journals-sci-1212 Loam image",
           "secure-context browser for WebGPU"
         ],
-        "data": "Compact analytic scene recomputed from typed Soil definitions; no frame arrays.",
+        "data": "Declarative typed wave experiment; compact analytic scene recomputed from visible parameter overrides; no frame arrays or notebook runtime code.",
         "outputs": [
           "cached poster/replay links",
           "live WebGPU animation widget",
@@ -1302,7 +1302,7 @@
       "renderer": "MuWaveLabAnimation 0.2.0",
       "contract": "soil.field.scalar.animation.v1",
       "cached_result": "workbench/WaveLabAnimation.ipynb",
-      "live_recompute": "existing Loam typed image via pure reactive cell",
+      "live_recompute": "library-owned waves/interference-live + generic mu/field through existing Loam typed image",
       "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
       "verified": {
         "status": "preview-public-workbench",
@@ -1314,8 +1314,8 @@
           "samples": 60
         },
         "parameter_changes": [
-          "wavelength 0.020\u21920.030 m",
-          "separation 0.080\u21920.120 m"
+          "wavelength 0.020→0.030 m",
+          "separation 0.080→0.120 m"
         ],
         "cold_no_kernel": {
           "images": 1,
@@ -1324,8 +1324,9 @@
           "errors": 0
         },
         "production_promoted": false,
-        "release_owner": "262ea530\u2026 (P0 receipt reference)"
-      }
+        "release_owner": "262ea530… (P0 receipt reference)"
+      },
+      "declarative_api": "waves/interference-live 1.1.0 + mu/field 1.2.0"
     }
   ],
   "not_published": [

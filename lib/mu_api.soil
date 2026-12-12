@@ -6,8 +6,8 @@
 ;;; from typed values; callers can override any field with a keyword record.
 ;;; The low-level Mu functions remain public for advanced or custom plots.
 
-(defun mu/api-version () "1.1.0")
-(defun mu/api-provider () "soil:mu/api@1.1.0")
+(defun mu/api-version () "1.2.0")
+(defun mu/api-provider () "soil:mu/api@1.2.0")
 
 (defun mu/api-opt (opts key fallback)
   (if (nil? opts)
@@ -202,3 +202,16 @@
       (list :y-label (mu/api-opt opts :y-label "y (m)"))
       (list :z-label (mu/api-opt opts :z-label (if (nil? (field field :unit)) "value" (field field :unit))))
       (list :field field))))
+
+;;; Generic animated-field presentation. The experiment record owns typed
+;;; controls, the portable scene and source/provenance text; Mu owns the reactive
+;;; bundle and output routing. No notebook-specific renderer or event code.
+(defun mu/animation-output (id scene)
+  (list (list :id id) (list :kind "animation") (list :spec scene)))
+
+(defun mu/field (title experiment)
+  (mu/reactive
+    title
+    (field experiment :controls)
+    (list (mu/animation-output "field" (field experiment :scene)))
+    (field experiment :source)))

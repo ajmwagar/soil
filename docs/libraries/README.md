@@ -8,11 +8,11 @@ or copies a package body.
 |---|---|---|---|
 | `lib/signal.soil` | 1.0.0 | root member | typed signals, deterministic sampling, bounded FFT, analysis rows, WAV |
 | `lib/mu.soil` | 2.1.0 | root member | canonical `soil.mu.plot.v1`, reactive and scalar-field contracts |
-| `lib/mu_api.soil` | 1.1.0 | root member | concise typed-signal/spectrum/XY/heatmap composition over Mu |
+| `lib/mu_api.soil` | 1.2.0 | root member | concise typed-signal/spectrum/XY/heatmap/field composition over Mu |
 | `lib/math.soil` | 1.0.0 | root member | typed symbolic wrapper, engine-derived LaTeX safety |
 | `lib/data.soil` | 1.0.0 | `packages/data/tend.soil` | descriptive statistics, summary rows, histograms |
 | `lib/numerics.soil` | 1.0.0 | `packages/numerics/tend.soil` | RK4, Lorenz, phase portraits, convergence and initial-condition sensitivity |
-| `lib/waves.soil` | 1.0.0 | `packages/waves/tend.soil` | analytic interference/standing waves and typed scalar fields |
+| `lib/waves.soil` | 1.1.0 | `packages/waves/tend.soil` | analytic interference/standing waves, typed scalar fields and declarative live experiments |
 | `lib/mycelium.soil` | 1.0.0 | `packages/mycelium/tend.soil` | reusable Mycelium fleet/resource/service client and Mu widgets |
 
 The deployed manifest is `journals-runtime.tend.soil`; `tend lock` writes
