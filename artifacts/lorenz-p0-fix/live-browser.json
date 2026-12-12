@@ -1,0 +1,16 @@
+{
+  "url": "http://localhost:8890/lab/tree/workbench/LorenzTrails.ipynb",
+  "server": "real authenticated JupyterLab preview",
+  "kernel": "soil-mu-3d-1212",
+  "notebook_sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909",
+  "run_all_trajectory_widgets": 1,
+  "cell_errors": 0,
+  "console_errors": 0,
+  "mode": "webgpu",
+  "adapter": "nvidia ampere",
+  "rho_before": 28,
+  "rho_after": 35,
+  "final_separation_before": 0.20265554651861437,
+  "final_separation_after": 4.302199011843561,
+  "status_after": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 5.30 ms"
+}

@@ -1,0 +1,211 @@
+{
+  "schema": "mycelium.vfs.manifest.v1",
+  "generated_at": "2026-12-12T11:31:11Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "root": "vfs://fpl/artifacts/journals/lorenz-p0-fix-1212/",
+  "notebook_url": "https://jupyter.fpl.dev/lab/tree/workbench/LorenzTrails.ipynb",
+  "note": "LorenzTrails P0 kernel/context fix: root cause, corrected pure-Soil notebook, kernel/context sources, actual live Run All + rho-change screenshot/evidence, tests. Manifest excludes itself, attachments and final receipt.",
+  "entries": [
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/root-cause.json",
+      "bytes": 3444,
+      "version": 1,
+      "content_id": "blake3:fdd6957e8dacde46e7915560b973f2e1016d1157e6df852ff343e802aef0e1ae",
+      "media_type": "application/json",
+      "sha256": "e558980ff51429dcf398a4a47f4d19d26938af63d574b3463ee31405c6be9a27"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/live-browser.json",
+      "bytes": 591,
+      "version": 1,
+      "content_id": "blake3:fb5aaf2cf7d2b261b431e3030f0a485940355954b837f11d577323d491db1fb2",
+      "media_type": "application/json",
+      "sha256": "baaa9592bf5ac4ba0b8fcd2057c715cf3e0a7d1a23debda14d546271603ea667"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/live-actual-rho35.png",
+      "bytes": 167412,
+      "version": 1,
+      "content_id": "blake3:7c872a5c3eec4686d93ff3b70ec56e5fee8bf01e51cfba1a15fd2747d5af9e50",
+      "media_type": "image/png",
+      "sha256": "d58f87c03c3336881bc0801ab66a7bfbffd5d56e55c7edf4787e6b55e6178990"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/runall-rho35.png",
+      "bytes": 99725,
+      "version": 1,
+      "content_id": "blake3:67941e3c6891715bf20cce9e3882aacd0697aca30e1eae81a2ee794e9e805d11",
+      "media_type": "image/png",
+      "sha256": "1c3f56b499919449f088c63a4c9dda7893bc68ba6fc738676b150405df4d91b5"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/test-declarative.log",
+      "bytes": 980,
+      "version": 1,
+      "content_id": "blake3:582ffa689c2b8b91511633416ba017d270d3d25284675d6d17fe5220c6a9da12",
+      "media_type": "text/plain",
+      "sha256": "0b105c4bc2f76ee9b9f8f66539312d7286603a30e61b39d19fdb98279b63e593"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/LorenzTrails.ipynb",
+      "bytes": 277646,
+      "version": 1,
+      "content_id": "blake3:aaaa2f9f7de65cb8bf09ab259038d805233058c2314f9a626d727e00c1a8106e",
+      "media_type": "application/x-ipynb+json",
+      "sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/kernel-soil-mu-3d-1212.json",
+      "bytes": 959,
+      "version": 1,
+      "content_id": "blake3:e975ddc4c3642baffccb278bff275675003377f779e1de9733d7099e62ee13a7",
+      "media_type": "application/json",
+      "sha256": "b01ed496442402d0a72d2f18e9cb92625cfe107728aad38b4632769cfd067efd"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/mu_api.soil",
+      "bytes": 9612,
+      "version": 1,
+      "content_id": "blake3:e64689ac8c5f8c636d7d99b7330f66b6618e8a38b5fd2b36050c6375e7442b1f",
+      "media_type": "text/plain",
+      "sha256": "60e6131a1ddd0fb1c13c82705e21a8f206cbb133f9b8cf7cc68c9309d44e4469"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/mu_gallery_kernel.py",
+      "bytes": 29103,
+      "version": 1,
+      "content_id": "blake3:3c483ae0047a45a5677ad6511ca064103a3aa726690a2baed8bc2ef824afdbe0",
+      "media_type": "text/x-python",
+      "sha256": "d4e4002d34a62609f78af90e61106f19c788c6a1840faf56a2175a2dcf0e4a2d"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/mu_trajectory3d.js",
+      "bytes": 39642,
+      "version": 1,
+      "content_id": "blake3:3814eeddb033336f8401f1a64f77730ab8440fa2cd88068c6a3b0f57e1a9b8c4",
+      "media_type": "text/javascript",
+      "sha256": "93b73aee806366fc4f88832f56316758c0a426ef112603e478415370a560bbed"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/mu_trajectory3d_present.py",
+      "bytes": 4577,
+      "version": 1,
+      "content_id": "blake3:70a1e6c65d52161dcde289601b19cf48ecdb8b6a874d29fd575bdd2c5d4274df",
+      "media_type": "text/x-python",
+      "sha256": "e594d090d5e5b639ae33a8deacbed2b8cf134553c93c72141e9f3af274c2774e"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/numerics.soil",
+      "bytes": 15951,
+      "version": 1,
+      "content_id": "blake3:9a047bb96dfd8685a77977ef7d2b38f7b7f32508a0216eb66af5b1b9987e22de",
+      "media_type": "text/plain",
+      "sha256": "08f438be8edb539779a8573cb4703eed6f7a683183a013b3f78e564975049ca6"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/tend.context.soil",
+      "bytes": 177,
+      "version": 1,
+      "content_id": "blake3:f2f161c4f813bbfa9ac5cf1e54c11fec7769a754e84cf5c3a0ab80903d7ff1c3",
+      "media_type": "text/plain",
+      "sha256": "192d226a7ae72ec1dbd88704fa829deeea252224a3e2fade7e7e2310a93d5536"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/source/tend.lock.json",
+      "bytes": 1875,
+      "version": 1,
+      "content_id": "blake3:70d584ae8ca674e23770ac42f8554afaa19bf0346ef4412fcac4d0fd6b80ad65",
+      "media_type": "application/json",
+      "sha256": "421704ffe488f9b1f73cef5887f29c61ad100b6403843d3a1eae23d798ffa015"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/tend-check.log",
+      "bytes": 1922,
+      "version": 1,
+      "content_id": "blake3:9630290edddaf2126ea534306550753ac9301090329c2b53fc577518444ced55",
+      "media_type": "text/plain",
+      "sha256": "05f539f041f3960fbcfccea12ade116cf57834affec0234c6cb7e41561e71841"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/test-declarative.log",
+      "bytes": 980,
+      "version": 1,
+      "content_id": "blake3:582ffa689c2b8b91511633416ba017d270d3d25284675d6d17fe5220c6a9da12",
+      "media_type": "text/plain",
+      "sha256": "0b105c4bc2f76ee9b9f8f66539312d7286603a30e61b39d19fdb98279b63e593"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/tests-all-first.log",
+      "bytes": 5407,
+      "version": 1,
+      "content_id": "blake3:077634772cb27415a6f28d91ee5b84a0b1fa909fd6ffec8b1a122cf8e38b7480",
+      "media_type": "text/plain",
+      "sha256": "400e013eb4f121308587a2236c9194523faa9cbf4e4072cbe8302c5a564ba73c"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/tests-all-rerun.log",
+      "bytes": 4713,
+      "version": 1,
+      "content_id": "blake3:83e21aa26d9e9b754d9cf8f8bca225ae86f33b45e5e74233d3a6b85fd51acce6",
+      "media_type": "text/plain",
+      "sha256": "5a414535765a73b7608aad197f37a0bf7562df144699d4b750d41a709603c5ed"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/tests-all.log",
+      "bytes": 5407,
+      "version": 1,
+      "content_id": "blake3:077634772cb27415a6f28d91ee5b84a0b1fa909fd6ffec8b1a122cf8e38b7480",
+      "media_type": "text/plain",
+      "sha256": "400e013eb4f121308587a2236c9194523faa9cbf4e4072cbe8302c5a564ba73c"
+    },
+    {
+      "path": "artifacts/journals/lorenz-p0-fix-1212/logs/verify.log",
+      "bytes": 57,
+      "version": 1,
+      "content_id": "blake3:83b9eab8244c93c2f451333cf60a46df797ca1263786ed53555eb08526ffa46a",
+      "media_type": "text/plain",
+      "sha256": "dfba226aeddcee32636db70f6bbef056b3db0734000cb61b6d490a7f0fa83178"
+    },
+    {
+      "path": "artifacts/transcripts/journals-lorenz-p0-fix-1212/live-actual-rho35.png",
+      "bytes": 167412,
+      "version": 1,
+      "content_id": "blake3:7c872a5c3eec4686d93ff3b70ec56e5fee8bf01e51cfba1a15fd2747d5af9e50",
+      "media_type": "image/png",
+      "sha256": "d58f87c03c3336881bc0801ab66a7bfbffd5d56e55c7edf4787e6b55e6178990"
+    },
+    {
+      "path": "artifacts/transcripts/journals-lorenz-p0-fix-1212/runall-rho35.png",
+      "bytes": 99725,
+      "version": 1,
+      "content_id": "blake3:67941e3c6891715bf20cce9e3882aacd0697aca30e1eae81a2ee794e9e805d11",
+      "media_type": "image/png",
+      "sha256": "1c3f56b499919449f088c63a4c9dda7893bc68ba6fc738676b150405df4d91b5"
+    },
+    {
+      "path": "artifacts/transcripts/journals-lorenz-p0-fix-1212/root-cause.json",
+      "bytes": 3444,
+      "version": 1,
+      "content_id": "blake3:fdd6957e8dacde46e7915560b973f2e1016d1157e6df852ff343e802aef0e1ae",
+      "media_type": "application/json",
+      "sha256": "e558980ff51429dcf398a4a47f4d19d26938af63d574b3463ee31405c6be9a27"
+    },
+    {
+      "path": "artifacts/transcripts/journals-lorenz-p0-fix-1212/live-browser.json",
+      "bytes": 591,
+      "version": 1,
+      "content_id": "blake3:fb5aaf2cf7d2b261b431e3030f0a485940355954b837f11d577323d491db1fb2",
+      "media_type": "application/json",
+      "sha256": "baaa9592bf5ac4ba0b8fcd2057c715cf3e0a7d1a23debda14d546271603ea667"
+    },
+    {
+      "path": "artifacts/transcripts/journals-lorenz-p0-fix-1212/test-declarative.log",
+      "bytes": 980,
+      "version": 1,
+      "content_id": "blake3:582ffa689c2b8b91511633416ba017d270d3d25284675d6d17fe5220c6a9da12",
+      "media_type": "text/plain",
+      "sha256": "0b105c4bc2f76ee9b9f8f66539312d7286603a30e61b39d19fdb98279b63e593"
+    }
+  ]
+}
