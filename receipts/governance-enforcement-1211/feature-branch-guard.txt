@@ -1,0 +1,13 @@
+branch_guard_binary=/home/ajmwagar/work/governance-target/debug/gitmycd
+denied_status=1
+head_before=6cb58e692439105be47b6078828d99fd042f42f1
+head_after_denied=6cb58e692439105be47b6078828d99fd042f42f1
+content_after_denied=base
+allowed_head=57a166f2dfcc827f93ce568ee671755c1035f40e
+content_allowed=changed
+denied_output:
+Error: managed Git write denied: `apply` on protected branch `master`; use a feature branch
+allowed_output:
+[feat/managed 57a166f] managed feature write
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+57a166f2dfcc827f93ce568ee671755c1035f40e

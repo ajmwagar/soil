@@ -139,14 +139,89 @@ function readGitMycRefs(file) {
   } catch { return { repos: {}, refs: [] }; }
 }
 
-export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs = path.join(home, "gitmyc/refs.sqlite3") } = {}) {
+export function alertKey(alert, fallbackDevice = "") {
+  const device = alert.node || alert.device || fallbackDevice;
+  const project = alert.project || "";
+  const target = alert.path ? path.resolve(alert.path) : "";
+  return `${device}\0${alert.desktop || ""}\0${project}\0${target}`;
+}
+
+function lookupAlert(alerts, row, device) {
+  const exact = alerts.get(alertKey({ ...row, node: device }, device));
+  if (exact) return exact;
+  // Desktop rows are not guaranteed for every scanned checkout; fall back to
+  // the stable (device, project, path) portion rather than dropping the alert.
+  for (const alert of alerts.values()) {
+    if ((alert.node || alert.device || device) !== device) continue;
+    if (alert.project !== row.project) continue;
+    if (!alert.path || path.resolve(alert.path) !== path.resolve(row.path)) continue;
+    return alert;
+  }
+  return null;
+}
+
+function parseAlertValue(value) {
+  if (!value || typeof value !== "object") return null;
+  return value.alert && typeof value.alert === "object" ? value.alert : value;
+}
+
+function readAlertFile(file, out) {
+  let stat;
+  try { stat = fs.statSync(file); } catch { return; }
+  if (stat.isDirectory()) {
+    for (const name of fs.readdirSync(file)) {
+      if (name.endsWith(".json")) readAlertFile(path.join(file, name), out);
+    }
+    return;
+  }
+  try {
+    const value = parseAlertValue(JSON.parse(fs.readFileSync(file, "utf8")));
+    if (value && value.schema === "fpl.worktree-alert/v1") out.push(value);
+  } catch { /* a receipt directory may contain non-alert JSON */ }
+}
+
+export function readAlertRecords({ alertPaths = [], recordsDb = null, book = null } = {}) {
+  const alerts = [];
+  for (const file of alertPaths) readAlertFile(file, alerts);
+  if (recordsDb && fs.existsSync(recordsDb)) {
+    try {
+      const where = book
+        ? `schema_id='fpl.worktree-alert/v1' and deleted=0 and book_id='${String(book).replaceAll("'", "''")}'`
+        : "schema_id='fpl.worktree-alert/v1' and deleted=0";
+      const text = execFileSync("sqlite3", ["-json", recordsDb, `select fields from records where ${where}`], { encoding: "utf8" });
+      if (text.trim()) for (const row of JSON.parse(text)) {
+        try {
+          const value = parseAlertValue(typeof row.fields === "string" ? JSON.parse(row.fields) : row.fields);
+          if (value && value.schema === "fpl.worktree-alert/v1") alerts.push(value);
+        } catch { /* ignore one malformed record; never fail the whole projection */ }
+      }
+    } catch { /* sqlite3 absent or not a records DB */ }
+  }
+  const byKey = new Map();
+  for (const alert of alerts) {
+    const key = alertKey(alert);
+    const previous = byKey.get(key);
+    const stamp = Number(alert.last_seen_ms || alert.emitted_at_ms || 0);
+    const previousStamp = Number(previous?.last_seen_ms || previous?.emitted_at_ms || 0);
+    if (!previous || stamp >= previousStamp) byKey.set(key, alert);
+  }
+  return byKey;
+}
+
+export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs = path.join(home, "gitmyc/refs.sqlite3"), alertPaths = [], recordsDb = null, book = null } = {}) {
   const canonical = readGitMycRefs(gitmycRefs);
+  const alerts = readAlertRecords({ alertPaths, recordsDb, book });
+  const device = process.env.MYCELIUM_DEVICE || os.hostname();
   const desktops = readDesktopRows(home);
   const repoRoots = new Set();
   for (const root of roots) for (const found of findGitRoots(root, maxDepth)) repoRoots.add(found);
   for (const desktop of desktops) for (const row of desktop.projects) if (row.path) {
     const resolved = path.resolve(row.path.replace(/^~(?=\/|$)/, home));
     if (fs.existsSync(resolved)) for (const found of findGitRoots(resolved, 0)) repoRoots.add(found);
+  }
+  const desktopByPath = new Map();
+  for (const desktop of desktops) for (const project of desktop.projects) {
+    if (project.path) desktopByPath.set(path.resolve(project.path), desktop.id);
   }
   const rows = [];
   const tops = new Set();
@@ -165,7 +240,7 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
       const normalized = normalizeRemote(remote);
       const mapped = normalized ? canonical.repos[normalized.project] : null;
       const policy = branchPolicy(branch);
-      rows.push({
+      const row = {
         project: normalized?.project || `path:${path.resolve(wt.path)}`,
         host: normalized?.host || null,
         mapping: mapped ? { source: "gitmyc", repo: normalized.project, refs: mapped.length } : normalized ? { source: "remote-unmapped" } : { source: "local-only" },
@@ -178,13 +253,16 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
         dirty: status.staged + status.unstaged + status.untracked + status.conflicted > 0,
         ...status,
         remote: redactRemote(remote),
-      });
+      };
+      row.desktop = desktopByPath.get(resolvedPath) || null;
+      row.alert = lookupAlert(alerts, row, device);
+      rows.push(row);
     }
   }
   const summary = {
     schema: SCHEMA,
     generated_at: new Date().toISOString(),
-    device: process.env.MYCELIUM_DEVICE || os.hostname(),
+    device,
     roots,
     gitmyc_refs: gitmycRefs,
     desktops,
@@ -198,6 +276,10 @@ export function inventory({ roots, home = os.homedir(), maxDepth = 4, gitmycRefs
       conflicted: rows.reduce((n, row) => n + row.conflicted, 0),
       protected: rows.filter((row) => row.policy === "protected").length,
       local_only: rows.filter((row) => row.mapping.source === "local-only").length,
+      alerts: rows.filter((row) => row.alert).length,
+      alert_dirty: rows.filter((row) => row.alert?.kind === "dirty").length,
+      alert_unreplicated: rows.filter((row) => row.alert?.unreplicated === true).length,
+      alert_stale: rows.filter((row) => row.alert?.stale === true).length,
     },
     repositories: rows,
   };
@@ -218,7 +300,11 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const out = take(args, "--out");
   const maxDepth = Number(take(args, "--max-depth", "4"));
   const refs = take(args, "--gitmyc-refs", path.join(os.homedir(), "gitmyc/refs.sqlite3"));
-  const summary = inventory({ roots, maxDepth, gitmycRefs: refs });
+  const alertPaths = [];
+  while (args.includes("--alerts")) alertPaths.push(take(args, "--alerts"));
+  const recordsDb = take(args, "--records-db");
+  const book = take(args, "--book");
+  const summary = inventory({ roots, maxDepth, gitmycRefs: refs, alertPaths, recordsDb, book });
   const text = `${JSON.stringify(summary, null, 2)}\n`;
   if (out) { fs.mkdirSync(path.dirname(out), { recursive: true }); fs.writeFileSync(out, text); }
   process.stdout.write(text);

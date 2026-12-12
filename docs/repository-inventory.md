@@ -43,3 +43,22 @@ node tools/repo-inventory.test.mjs
 
 The test covers remote normalization, status counting, protected/feature
 classification, local-only mapping, and a real temporary git worktree.
+
+
+## Alert join and refresh
+
+Pass existing alert records without creating a second store:
+
+```sh
+node tools/repo-inventory.mjs --root "$HOME/work" \
+  --records-db "$HOME/.local/share/fungos/records/records.sqlite3" \
+  --book worktree-backup --out receipts/REPO-INVENTORY.json --json
+
+node tools/repo-inventory-watch.mjs --root "$HOME/work" \
+  --records-db "$HOME/.local/share/fungos/records/records.sqlite3" \
+  --book worktree-backup --out receipts/REPO-INVENTORY.json
+```
+
+The join key is `(device/node, desktop, project, path)`. The watcher refreshes
+on alert-record changes; it does not create a second Unibus client. The backup
+crate remains the owner of Unibus publication.

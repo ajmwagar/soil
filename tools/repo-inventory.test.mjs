@@ -37,4 +37,16 @@ assert.equal(result.counts.untracked, 1);
 assert.equal(result.repositories[0].mapping.source, "local-only");
 assert.equal(result.repositories[0].policy, "feature");
 assert.equal(result.repositories[0].managed_write, "allow");
+
+const alertFile = path.join(root, "alert.json");
+fs.writeFileSync(alertFile, JSON.stringify({ alert: {
+  schema: "fpl.worktree-alert/v1", node: os.hostname(), desktop: "fpl",
+  project: result.repositories[0].project, path: repo, role: "primary",
+  branch: "feat/demo", state: "dirty", reasons: ["dirty"], kind: "dirty",
+  severity: "warning", event_id: "e1", dedupe_key: "d1", last_seen_ms: 1,
+}}));
+const joined = inventory({ roots: [root], home: path.join(root, "home"), maxDepth: 2, gitmycRefs: path.join(root, "missing.sqlite3"), alertPaths: [alertFile] });
+assert.equal(joined.counts.alerts, 1);
+assert.equal(joined.repositories[0].alert.kind, "dirty");
+assert.equal(joined.repositories[0].alert.event_id, "e1");
 console.log("repo-inventory: ok");

@@ -23,6 +23,42 @@ pub struct LocalEntry {
     pub size: u64,
 }
 
+/// Managed agents write through local Git projections too, not only the forge
+/// edge. When this env is set, the local apply/commit/join path refuses a
+/// protected or non-feature branch before it touches the index or worktree.
+const MANAGED_FEATURE_ENV: [&str; 2] = [
+    "GITMYC_MANAGED_FEATURE_BRANCH",
+    "MUSH_MANAGED_FEATURE_BRANCH",
+];
+
+fn is_feature_branch(branch: &str) -> bool {
+    ["feat/", "fix/", "pi/", "release/", "integration/"]
+        .iter()
+        .any(|prefix| branch.starts_with(prefix))
+}
+
+/// The policy is pure so the CLI and tests cannot drift.
+#[must_use]
+pub fn feature_branch_denial(action: &str, branch: &str) -> Option<String> {
+    if branch == "main" || branch == "master" {
+        return Some(format!(
+            "managed Git write denied: `{action}` on protected branch `{branch}`; use a feature branch"
+        ));
+    }
+    if !is_feature_branch(branch) {
+        return Some(format!(
+            "managed Git write denied: `{action}` on non-feature branch `{branch}`; use feat/, fix/, pi/, release/ or integration/"
+        ));
+    }
+    None
+}
+
+fn managed_feature_required() -> bool {
+    MANAGED_FEATURE_ENV
+        .iter()
+        .any(|name| std::env::var(name).ok().as_deref() == Some("1"))
+}
+
 impl LocalRepo {
     pub fn open(root: impl AsRef<Path>) -> Result<Self> {
         let root = root
@@ -37,6 +73,37 @@ impl LocalRepo {
 
     pub fn head(&self) -> Result<String> {
         self.resolve("HEAD")
+    }
+
+    pub fn branch(&self) -> Result<String> {
+        let output = Command::new("git")
+            .args([
+                "-C",
+                self.root.to_str().unwrap(),
+                "rev-parse",
+                "--abbrev-ref",
+                "HEAD",
+            ])
+            .output()
+            .context("run git rev-parse --abbrev-ref")?;
+        if !output.status.success() {
+            bail!(
+                "git branch: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
+        }
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+    }
+
+    fn guard_managed_feature_branch(&self, action: &str) -> Result<()> {
+        if !managed_feature_required() {
+            return Ok(());
+        }
+        let branch = self.branch()?;
+        if let Some(detail) = feature_branch_denial(action, &branch) {
+            bail!("{detail}");
+        }
+        Ok(())
     }
 
     pub fn resolve(&self, reference: &str) -> Result<String> {
@@ -334,6 +401,7 @@ impl LocalRepo {
 
     /// Apply a patch and stage it, without committing.
     pub fn apply_staged(&self, patch: &Path, expected: Option<&str>) -> Result<String> {
+        self.guard_managed_feature_branch("apply")?;
         let head = self.head()?;
         if let Some(expected) = expected {
             if head != expected {
@@ -368,6 +436,7 @@ impl LocalRepo {
 
     /// Commit the staged worktree after a CAS check.
     pub fn commit(&self, expected: Option<&str>, message: &str) -> Result<String> {
+        self.guard_managed_feature_branch("commit")?;
         let head = self.head()?;
         if let Some(expected) = expected {
             if head != expected {
@@ -394,6 +463,7 @@ impl LocalRepo {
         expected: Option<&str>,
         message: &str,
     ) -> Result<String> {
+        self.guard_managed_feature_branch("join")?;
         let head = self.head()?;
         if let Some(expected) = expected {
             if head != expected {
@@ -463,6 +533,7 @@ impl LocalRepo {
         message: &str,
         dry_run: bool,
     ) -> Result<String> {
+        self.guard_managed_feature_branch("apply")?;
         let head = self.head()?;
         if let Some(expected) = expected {
             if head != expected {
@@ -687,4 +758,14 @@ mod tests {
         );
         assert!(local.apply(&patch, Some(&head), "stale", false).is_err());
     }
+
+    #[test]
+    fn managed_feature_branch_policy_denies_protected_and_non_feature() {
+        assert!(feature_branch_denial("commit", "main").is_some());
+        assert!(feature_branch_denial("commit", "master").is_some());
+        assert!(feature_branch_denial("commit", "tmp-work").is_some());
+        assert!(feature_branch_denial("commit", "feat/managed").is_none());
+        assert!(feature_branch_denial("commit", "pi/managed").is_none());
+    }
+
 }

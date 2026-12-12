@@ -1,0 +1,52 @@
+{
+  "alert": {
+    "acl_scope": "owner=owner:avery;allow_nodes=agora-one",
+    "backup_age_ms": 14,
+    "backup_id": "cc2fe6edb1c6e6f98cd67a4a3c873abd19d9d3f4-1797059706763",
+    "branch": "master",
+    "dedupe_key": "c5c85fe42c22d85cd46f55c552bb70f803b43388a45682828a62e04695bac34f",
+    "desktop": "fpl",
+    "dirty": {
+      "conflicts": 0,
+      "staged": 0,
+      "unstaged": 1,
+      "untracked": 1
+    },
+    "emitted_at_ms": 1797059706777,
+    "event_id": "c5c85fe42c22d85cd46f55c552bb70f803b43388a45682828a62e04695bac34f-1797059706777",
+    "excluded_count": 0,
+    "excluded_patterns_digest": "08f41fb43340e3f333e6f681a9a6dc456a9125b176cf320ae80081378d53a026",
+    "excluded_reasons": [],
+    "first_seen_ms": 1797059706777,
+    "head": "cc2fe6edb1c6e6f98cd67a4a3c873abd19d9d3f4",
+    "kind": "dirty",
+    "lag_ms": 14,
+    "last_backup": "cc2fe6edb1c6e6f98cd67a4a3c873abd19d9d3f4-1797059706763",
+    "last_backup_at_ms": 1797059706763,
+    "last_seen_ms": 1797059706777,
+    "manifest_path": "backups/projection-case/latest.json",
+    "message": "projection-case dirty: dirty (head cc2fe6edb1c6e6f98cd67a4a3c873abd19d9d3f4, branch master, lag 14 ms)",
+    "node": "agora-one",
+    "path": "/tmp/mcp3993-projection.x5u2oT/repo",
+    "preserve": {
+      "refs": {
+        "refs/heads/master": "cc2fe6edb1c6e6f98cd67a4a3c873abd19d9d3f4"
+      },
+      "staged": 0,
+      "untracked": 1
+    },
+    "project": "path:/tmp/mcp3993-projection.x5u2oT/repo",
+    "reasons": [
+      "dirty"
+    ],
+    "replicas": [],
+    "role": "primary",
+    "schema": "fpl.worktree-alert/v1",
+    "severity": "warning",
+    "stale": false,
+    "state": "dirty",
+    "target": "projection-case",
+    "unreplicated": false
+  },
+  "unibus_request_id": null
+}
