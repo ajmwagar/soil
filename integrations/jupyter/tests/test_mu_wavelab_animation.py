@@ -80,25 +80,62 @@ class WaveLabContractTest(unittest.TestCase):
             "navigator.gpu", "requestAdapter", "requestDevice", "createShaderModule",
             "device.lost", "Canvas2D fallback", "dataColor", "MAX_FRAMEBUFFER_DIM",
             "MAX_DPR", "readPixels", "setTime", "pickAt", "testHooks",
-            "soil.field.scalar.animation.v1", "values-base64",
+            "soil.field.scalar.animation.v1", "values-base64", "ANALYTIC_WGSL",
+            "wgsl-fragment", "validateProbe", "two-source-interference@1",
         ):
             self.assertIn(marker, esm)
         self.assertIn("const FIELD_WGSL", esm)
+        self.assertIn("const ANALYTIC_WGSL", esm)
         self.assertNotIn("scene.wgsl", esm)
         self.assertNotIn("scene.shader", esm)
         self.assertNotIn("eval(", esm)
         self.assertNotIn("fetch(", esm)
 
+    def test_analytic_scene_requires_compact_bounded_parameters(self):
+        scene = {
+            "schema": SCHEMA,
+            "provider": "soil:waves@test",
+            "units": {"x": "m", "y": "m", "z": "amplitude", "t": "s"},
+            "grid": {"nx": 128, "ny": 128, "x0": -1, "x1": 1, "y0": -1, "y1": 1},
+            "playback": {"fps": 60, "loop": True, "duration_s": 2},
+            "model": {
+                "kind": "two-source-interference@1",
+                "evaluation": "wgsl-fragment",
+                "sources": [
+                    {"x": -0.04, "y": 0, "amplitude": 0.012, "phase": 0},
+                    {"x": 0.04, "y": 0, "amplitude": 0.012, "phase": 0},
+                ],
+                "wavelength_m": 0.02,
+                "speed_m_s": 0.1,
+                "regularization_m": 0.005,
+                "time": {"start_s": 0, "duration_s": 2},
+                "display": {"z-min": -0.55, "z-max": 0.55},
+            },
+        }
+        validate_scene(scene)
+        scene["model"]["sources"] = []
+        with self.assertRaises(ValueError):
+            validate_scene(scene)
+
     def test_generated_scene_if_present_matches_contract(self):
-        path = ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_scene.json"
-        if not path.exists():
+        candidates = [
+            ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_gpu_scene.json",
+            ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_scene.json",
+        ]
+        path = next((p for p in candidates if p.exists()), None)
+        if path is None:
             self.skipTest("generated scene not present in this checkout")
         scene = json.loads(path.read_text(encoding="utf-8"))
         validate_scene(scene)
         self.assertEqual(scene["schema"], SCHEMA)
-        self.assertGreaterEqual(len(scene["frames"]), 1)
-        self.assertIn("z-min", scene)
-        self.assertIn("z-max", scene)
+        if scene.get("model"):
+            self.assertEqual(scene["model"]["evaluation"], "wgsl-fragment")
+            self.assertLessEqual(len(scene["model"]["sources"]), 8)
+            self.assertNotIn("frames", scene)
+        else:
+            self.assertGreaterEqual(len(scene["frames"]), 1)
+            self.assertIn("z-min", scene)
+            self.assertIn("z-max", scene)
 
 
 if __name__ == "__main__":

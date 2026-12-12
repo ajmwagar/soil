@@ -7,6 +7,52 @@ SVG-first Mu/Present renderer. It does not change `mu_present.py`, the shared
 kernel, the Mu gallery kernel, or any live deployment. Soil still owns the wave
 model and scientific arrays; the browser owns presentation only.
 
+
+## Next milestone: analytic GPU evaluation (2026-12-12)
+
+The first cut sampled every frame in Soil and hit the interpreter step limit.
+The next cut keeps the scene **compact**:
+
+```text
+model.kind          "two-source-interference@1"
+model.evaluation    "wgsl-fragment"
+model.sources[]     x, y, amplitude, phase (<= 8)
+model.time          start_s, duration_s
+model.wavelength_m  speed_m_s  regularization_m
+model.probe         one bounded 5x5 Soil reference field
+```
+
+The scene is ~2 KB. It contains no per-frame float32 arrays and no frame images.
+The fixed module WGSL evaluates the analytic field per fragment at the current
+time; the Canvas2D fallback evaluates the same typed parameters locally. The
+5×5 probe is retained only to cross-check Soil's `waves/interference-sum`
+against the browser evaluator (maximum observed error ~1.6e-8).
+
+Black Book was audited before choosing this path: the pinned Rust checkout has
+rich numerical/robotics APIs but **no installed Spore, WIT or typed IPC
+provider**, so there is no supported Black Book call surface to use here. The
+scientific lane recorded that gap in
+`docs/receipts/black-book-capability-audit-1212.md`.
+
+The analytic generator uses `waves/interference-sum` with an explicit
+`omega = k * speed` value because the current `waves/angular-frequency` helper
+ignores its speed argument. That helper bug should be fixed by the science
+library owner; this scene does not depend on the buggy helper.
+
+### Measured second-cut evidence
+
+- Chromium: actual WebGPU, NVIDIA RTX 3060 / `ampere`.
+- 1080p scene benchmark: 60 Hz p50 ≈ 4.0 ms (p95 ≈ 9.9 ms); 30 Hz p50 ≈
+  5.1 ms. Both are inside their frame budgets.
+- 121 actual 1080p browser captures at 60 fps; MP4/WebM/GIF encoded with the
+  existing ffmpeg path.
+- Soil probe vs browser analytic evaluator: `ok`, max absolute error
+  `1.63e-8` over 25 points.
+- WebKit/Safari engine: actual `Canvas2D` fallback because `navigator.gpu` is
+  absent.
+- Cold replay works from the embedded scene without a kernel; public workbench
+  copy is verified separately.
+
 ## Typed portable contract
 
 `soil.field.scalar.animation.v1` is a bounded JSON document:

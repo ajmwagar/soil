@@ -20,8 +20,8 @@ import time
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
-DEFAULT_SCENE = ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_scene.json"
-DEFAULT_REPLAY = ROOT / "artifacts" / "wavelab-animation-1212" / "wavelab_replay.html"
+DEFAULT_SCENE = ROOT / "artifacts" / "journals-mu-webgpu-animation-gpu-1212" / "wavelab_scene.json"
+DEFAULT_REPLAY = ROOT / "artifacts" / "journals-mu-webgpu-animation-gpu-1212" / "wavelab_replay.html"
 
 
 def run(cmd, **kwargs):
@@ -48,7 +48,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scene", default=str(DEFAULT_SCENE))
     parser.add_argument("--replay", default=str(DEFAULT_REPLAY))
-    parser.add_argument("--output", default=str(ROOT / "artifacts" / "wavelab-animation-1212"))
+    parser.add_argument("--output", default=str(ROOT / "artifacts" / "journals-mu-webgpu-animation-gpu-1212"))
     parser.add_argument("--width", type=int, default=1920)
     parser.add_argument("--height", type=int, default=1080)
     args = parser.parse_args()
@@ -59,15 +59,20 @@ def main() -> int:
     frames_dir = output / "frames"
     frames_dir.mkdir(parents=True, exist_ok=True)
     scene = json.loads(pathlib.Path(args.scene).read_text(encoding="utf-8"))
-    frame_times = [float(f["t"]) for f in scene["frames"]]
+    if scene.get("model"):
+        fps = int(scene["playback"]["fps"])
+        duration = float(scene["model"]["time"]["duration_s"])
+        frame_times = [i / fps for i in range(round(duration * fps) + 1)]
+    else:
+        frame_times = [float(f["t"]) for f in scene["frames"]]
 
     server = http.server.ThreadingHTTPServer(
         ("127.0.0.1", 0),
         functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT)),
     )
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    replay = pathlib.Path(args.replay)
-    url = f"http://127.0.0.1:{server.server_port}/{replay.relative_to(ROOT)}"
+    replay = pathlib.Path(args.replay).resolve()
+    url = f"http://127.0.0.1:{server.server_port}/{replay.relative_to(ROOT.resolve())}"
     started = time.time()
     try:
         with sync_playwright() as playwright:
@@ -88,6 +93,29 @@ def main() -> int:
             page.evaluate(f"window.wavelab.setTime({frame_times[0]})")
             page.evaluate("window.wavelab.renderFrame()")
             initial = page.evaluate("window.wavelab.evidence()")
+            probe_validation = page.evaluate("window.wavelab.validateProbe()")
+            benchmarks = {}
+            for benchmark_fps in (60, 30):
+                benchmarks[str(benchmark_fps)] = page.evaluate("""async ({fps, samples}) => {
+                  const api = window.wavelab;
+                  api.pause();
+                  const times = [];
+                  for (let i = 0; i < samples; i += 1) {
+                    const start = performance.now();
+                    await api.setTime(i / fps);
+                    times.push(performance.now() - start);
+                  }
+                  times.sort((a, b) => a - b);
+                  return {
+                    fps, samples,
+                    p50_ms: times[Math.floor(times.length * 0.5)],
+                    p95_ms: times[Math.min(times.length - 1, Math.floor(times.length * 0.95))],
+                    max_ms: times[times.length - 1],
+                    budget_ms: 1000 / fps,
+                    within_budget: times[Math.floor(times.length * 0.5)] <= 1000 / fps,
+                  };
+                }""", {"fps": benchmark_fps, "samples": 60})
+                page.evaluate(f"window.wavelab.setTime({frame_times[0]})")
             samples = []
             for index, t in enumerate(frame_times):
                 page.evaluate(f"window.wavelab.setTime({t!r})")
@@ -141,6 +169,8 @@ def main() -> int:
         "scene_schema": scene["schema"],
         "scene_bytes": pathlib.Path(args.scene).stat().st_size,
         "renderer_evidence": initial,
+        "probe_validation": probe_validation,
+        "benchmarks": benchmarks,
         "final_evidence": evidence,
         "events": events,
         "poster": {"path": "poster.png", "bytes": (output / "poster.png").stat().st_size, "time_s": poster_t},

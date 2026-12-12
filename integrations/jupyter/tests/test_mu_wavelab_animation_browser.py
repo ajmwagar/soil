@@ -32,6 +32,17 @@ html,body{margin:0;background:#fff}#root{width:960px;height:540px}
 </style></head><body><div id="root"></div><script type="module">
 import { mount } from './mu_wavelab_animation.js';
 function scene(){
+  const kind = new URLSearchParams(location.search).get('kind') || 'array';
+  if(kind==='analytic'){
+    return {schema:'soil.field.scalar.animation.v1',provider:'soil:waves@test',title:'Analytic browser field',
+      units:{x:'m',y:'m',z:'amplitude',t:'s'},grid:{nx:128,ny:128,x0:-0.15,x1:0.15,y0:-0.15,y1:0.15},
+      playback:{fps:60,loop:true,duration_s:2},field:{schema:'soil.field.scalar.v1'},
+      model:{kind:'two-source-interference@1',evaluation:'wgsl-fragment',
+        sources:[{x:-0.04,y:0,amplitude:0.012,phase:0},{x:0.04,y:0,amplitude:0.012,phase:0}],
+        wavelength_m:0.02,speed_m_s:0.1,regularization_m:0.005,
+        time:{start_s:0,duration_s:2},display:{'z-min':-0.55,'z-max':0.55,
+          rule:'explicit symmetric display clipping'}}};
+  }
   const nx=12, ny=10, frames=8;
   return {schema:'soil.field.scalar.animation.v1',provider:'soil:waves@test',title:'Browser field',
     units:{x:'m',y:'m',z:'amplitude',t:'s'},grid:{nx,ny,x0:-1,x1:1,y0:-1,y1:1},
@@ -71,14 +82,14 @@ class WaveLabBrowserTest(unittest.TestCase):
         if getattr(cls, "tmp", None):
             cls.tmp.cleanup()
 
-    def chromium_page(self):
+    def chromium_page(self, kind="array"):
         browser = self.playwright.chromium.launch(headless=True, args=[
             "--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan",
             "--disable-vulkan-surface",
         ])
         context = browser.new_context(viewport={"width": 1100, "height": 700}, device_scale_factor=2)
         page = context.new_page()
-        page.goto(self.url, wait_until="load")
+        page.goto(f"{self.url}?kind={kind}", wait_until="load")
         page.wait_for_function("window.api !== undefined", timeout=30000)
         return browser, context, page
 
@@ -131,6 +142,32 @@ class WaveLabBrowserTest(unittest.TestCase):
                 page.evaluate("window.api.setTime(0.2)")
                 page.wait_for_timeout(100)
                 self.assertEqual(page.evaluate("window.api.state.frameIndex >= 0"), True)
+        finally:
+            browser.close()
+
+    def test_analytic_scene_is_evaluated_in_gpu_shader_and_changes_with_time(self):
+        browser, context, page = self.chromium_page("analytic")
+        try:
+            evidence = page.evaluate("window.initialEvidence")
+            self.assertEqual(evidence["mode"], "webgpu")
+            self.assertTrue(evidence["scene"]["analytic"])
+            self.assertEqual(evidence["scene"]["evaluation"], "wgsl-fragment")
+            self.assertEqual(evidence["scene"]["model_kind"], "two-source-interference@1")
+            self.assertEqual(evidence["scene"]["fps"], 60)
+            self.assertEqual(evidence["scene"]["frames"], 121)
+            self.assertIsNone(evidence["scene"].get("frame_values"))
+            if evidence.get("probe_validation"):
+                self.assertTrue(evidence["probe_validation"]["ok"])
+            first = page.evaluate("window.api.readPixelsBase64()")
+            page.evaluate("window.api.setTime(0.75)")
+            second = page.evaluate("window.api.readPixelsBase64()")
+            self.assertNotEqual(first, second)
+            self.assertGreaterEqual(len(second), 1000)
+            hover = page.evaluate("""() => { const r=window.api.canvas.getBoundingClientRect();
+              return window.api.pickAt(r.left+r.width*0.5, r.top+r.height*0.5); }""")
+            self.assertIsNotNone(hover)
+            value = page.evaluate("window.api.analyticValue(0.0, 0.0, 0.75)")
+            self.assertTrue(isinstance(value, (int, float)))
         finally:
             browser.close()
 

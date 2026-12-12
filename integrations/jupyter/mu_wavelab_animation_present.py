@@ -3,9 +3,11 @@
 """Typed WaveLab scalar-field animation presenter.
 
 The widget ships ``soil.field.scalar.animation.v1`` data to the browser module
-``mu_wavelab_animation.js``. Soil owns the scientific arrays; the browser only
-presents them. No kernel call is needed to replay a scene that is already loaded
-in the widget or in the standalone replay HTML.
+``mu_wavelab_animation.js``. The supported analytic variant carries compact wave
+parameters; the browser evaluates the field in the fixed WGSL fragment shader.
+The bounded sampled-array variant remains accepted for older scenes. No kernel
+call is needed to replay a scene that is already loaded in the widget or in the
+standalone replay HTML.
 
 WebGPU is feature-detected in the browser. If ``navigator.gpu``, the adapter,
 the context or the device is unavailable (including device loss), the same scene
@@ -20,7 +22,7 @@ from pathlib import Path
 import anywidget
 import traitlets
 
-MU_WAVELAB_RENDERER_VERSION = "0.1.0"
+MU_WAVELAB_RENDERER_VERSION = "0.2.0"
 SCHEMA = "soil.field.scalar.animation.v1"
 _ESM = Path(__file__).with_name("mu_wavelab_animation.js").read_text(encoding="utf-8")
 
@@ -35,6 +37,26 @@ def validate_scene(scene: dict) -> dict:
     nx, ny = int(grid.get("nx", 0)), int(grid.get("ny", 0))
     if not (1 <= nx <= 256 and 1 <= ny <= 256):
         raise ValueError("scene grid is outside 1..256")
+    model = scene.get("model")
+    if model:
+        if model.get("kind") != "two-source-interference@1":
+            raise ValueError("unsupported analytic model kind")
+        if model.get("evaluation") != "wgsl-fragment":
+            raise ValueError("analytic model must use the fixed wgsl-fragment evaluator")
+        sources = model.get("sources")
+        if not isinstance(sources, list) or not (1 <= len(sources) <= 8):
+            raise ValueError("analytic source count is outside 1..8")
+        for index, source in enumerate(sources):
+            if not isinstance(source, dict):
+                raise ValueError(f"source {index} is not an object")
+            for key in ("x", "y", "amplitude", "phase"):
+                if not isinstance(source.get(key), (int, float)):
+                    raise ValueError(f"source {index} {key} is not numeric")
+        if not (float(model.get("wavelength_m", 0)) > 0):
+            raise ValueError("analytic wavelength must be positive")
+        if not (float(model.get("regularization_m", 0)) > 0):
+            raise ValueError("analytic regularization must be positive")
+        return scene
     frames = scene.get("frames")
     if not isinstance(frames, list) or not (1 <= len(frames) <= 256):
         raise ValueError("scene frames must contain 1..256 frames")

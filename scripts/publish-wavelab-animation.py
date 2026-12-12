@@ -16,7 +16,7 @@ from pathlib import Path
 
 VFS = Path('/home/ajmwagar/.local/bin/fungos-vfs')
 ROOT = Path('/home/ajmwagar/.local/share/fungos/desktops/fpl')
-BASE = 'artifacts/journals-mu-webgpu-animation-1212'
+DEFAULT_BASE = 'artifacts/journals-mu-webgpu-animation-1212'
 
 ROLES = {
     'wavelab_scene.json': 'typed-scene-and-scientific-arrays',
@@ -54,8 +54,10 @@ def put(path: Path, target: str, media_type='application/octet-stream'):
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument('--dir', default='artifacts/wavelab-animation-1212')
+    parser.add_argument('--base', default=DEFAULT_BASE)
     args = parser.parse_args()
     base = Path(args.dir).resolve()
+    BASE = args.base
     artifacts = []
     for path in sorted(base.rglob('*')):
         if not path.is_file():

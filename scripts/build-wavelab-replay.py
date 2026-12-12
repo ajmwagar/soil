@@ -46,11 +46,22 @@ def main() -> int:
     source = re.sub(r"^export default\s*\{[^}]*\};\s*$", "", source, flags=re.MULTILINE)
     source = re.sub(r"^export\s+", "", source, flags=re.MULTILINE)
     source = re.sub(r"^default\s*\{[^}]*\};\s*$", "", source, flags=re.MULTILINE)
-    note = (
-        f"{scene.get('title','WaveLab animation')} · {scene.get('provider','')} · "
-        f"{scene['grid']['nx']}×{scene['grid']['ny']} × {len(scene['frames'])} frames · "
-        "typed scene embedded; WebGPU feature-detected with Canvas2D fallback; no kernel required."
-    )
+    if scene.get("model"):
+        model = scene["model"]
+        playback = scene.get("playback", {})
+        note = (
+            f"{scene.get('title','WaveLab animation')} · {scene.get('provider','')} · "
+            f"{model.get('kind','analytic')} · {len(model.get('sources', []))} sources · "
+            f"{playback.get('fps', 60)} fps · {model.get('time', {}).get('duration_s', 2)} s · "
+            "compact analytic parameters embedded; fixed WGSL fragment evaluation; "
+            "WebGPU feature-detected with Canvas2D fallback; no kernel required."
+        )
+    else:
+        note = (
+            f"{scene.get('title','WaveLab animation')} · {scene.get('provider','')} · "
+            f"{scene['grid']['nx']}×{scene['grid']['ny']} × {len(scene['frames'])} frames · "
+            "typed scene embedded; WebGPU feature-detected with Canvas2D fallback; no kernel required."
+        )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(HTML.format(

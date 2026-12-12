@@ -10,6 +10,8 @@ const SCHEMA = 'soil.field.scalar.animation.v1';
 const FIELD_SCHEMA = 'soil.field.scalar.v1';
 const MAX_GRID = 256;
 const MAX_FRAMES = 256;
+const MAX_SOURCES = 8;
+const ANALYTIC_KIND = 'two-source-interference@1';
 const MAX_FRAMEBUFFER_DIM = 4096;
 const MAX_DPR = 2;
 const MARGIN = { left: 64, right: 112, top: 44, bottom: 58 };
@@ -62,6 +64,64 @@ fn fs_main(in: VOut) -> @location(0) vec4<f32> {
   let uv = clamp(in.uv, vec2<f32>(0.0, 0.0), vec2<f32>(0.999999, 0.999999));
   let xy = vec2<i32>(uv * vec2<f32>(dims));
   let raw = textureLoad(field_tex, xy, 0).r;
+  let span = max(params.z1 - params.z0, 1e-12);
+  return vec4<f32>(viridis((raw - params.z0) / span), 1.0);
+}
+`;
+
+
+const ANALYTIC_WGSL = `
+struct WaveParams {
+  domain: vec4<f32>,
+  time: f32,
+  wavelength: f32,
+  speed: f32,
+  count: u32,
+  z0: f32,
+  z1: f32,
+  regularization: f32,
+  pad: f32,
+  sources: array<vec4<f32>, 8>,
+};
+@group(0) @binding(0) var<uniform> params: WaveParams;
+
+fn viridis(t: f32) -> vec3<f32> {
+  let x = clamp(t, 0.0, 1.0);
+  let r = clamp(-0.014 + 1.44 * x - 1.00 * x * x + 0.11 * x * x * x, 0.0, 1.0);
+  let g = clamp(0.09 + 1.28 * x - 2.10 * x * x + 1.20 * x * x * x, 0.0, 1.0);
+  let b = clamp(0.30 + 1.10 * x - 3.80 * x * x + 2.90 * x * x * x, 0.0, 1.0);
+  return vec3<f32>(r, g, b);
+}
+fn two_source_field(x: f32, y: f32) -> f32 {
+  let k = 6.283185307179586 / max(params.wavelength, 1e-12);
+  let omega = k * params.speed;
+  var sum = 0.0;
+  for (var i: u32 = 0u; i < 8u; i = i + 1u) {
+    if (i >= params.count) { break; }
+    let src = params.sources[i];
+    let dx = x - src.x;
+    let dy = y - src.y;
+    let r = max(sqrt(dx * dx + dy * dy), params.regularization);
+    sum = sum + (src.z / r) * sin(k * r - omega * params.time + src.w);
+  }
+  return sum;
+}
+struct VOut { @builtin(position) pos: vec4<f32>, @location(0) uv: vec2<f32> };
+@vertex
+fn vs_main(@builtin(vertex_index) vi: u32) -> VOut {
+  var p = array<vec2<f32>, 3>(vec2<f32>(-1.0, -3.0), vec2<f32>(-1.0, 1.0), vec2<f32>(3.0, 1.0));
+  var uv = array<vec2<f32>, 3>(vec2<f32>(0.0, 2.0), vec2<f32>(0.0, 0.0), vec2<f32>(2.0, 0.0));
+  var out: VOut;
+  out.pos = vec4<f32>(p[vi], 0.0, 1.0);
+  out.uv = uv[vi];
+  return out;
+}
+@fragment
+fn fs_main(in: VOut) -> @location(0) vec4<f32> {
+  let uv = clamp(in.uv, vec2<f32>(0.0, 0.0), vec2<f32>(1.0, 1.0));
+  let x = mix(params.domain.x, params.domain.y, uv.x);
+  let y = mix(params.domain.w, params.domain.z, uv.y);
+  let raw = two_source_field(x, y);
   let span = max(params.z1 - params.z0, 1e-12);
   return vec4<f32>(viridis((raw - params.z0) / span), 1.0);
 }
@@ -124,32 +184,75 @@ export function normalizeScene(raw) {
   if (!raw || typeof raw !== 'object') throw new Error('scene is not an object');
   if (raw.schema !== SCHEMA) throw new Error(`scene schema ${raw.schema || '(missing)'} is not ${SCHEMA}`);
   const grid = raw.grid || raw.field || {};
-  const nx = Math.floor(finite(grid.nx));
-  const ny = Math.floor(finite(grid.ny));
+  const nx = Math.floor(finite(grid.nx, 128));
+  const ny = Math.floor(finite(grid.ny, 128));
   if (!(nx >= 1 && ny >= 1 && nx <= MAX_GRID && ny <= MAX_GRID)) throw new Error('field grid is outside the bound');
   const x0 = finite(grid.x0, -1), x1 = finite(grid.x1, 1);
   const y0 = finite(grid.y0, -1), y1 = finite(grid.y1, 1);
   if (!(x1 > x0) || !(y1 > y0)) throw new Error('field domain must be increasing');
-  const frames = raw.frames;
-  if (!Array.isArray(frames) || frames.length < 1 || frames.length > MAX_FRAMES) throw new Error('frame count is outside the bound');
   const fps = clamp(finite((raw.playback || {}).fps, 24), 1, 60);
-  const decoded = frames.map((frame, index) => {
-    const values = normalizeValues(frame || {}, nx * ny, index);
-    let lo = Infinity, hi = -Infinity;
-    for (const value of values) if (Number.isFinite(value)) { lo = Math.min(lo, value); hi = Math.max(hi, value); }
-    return {
-      index,
-      t: finite(frame.t, index / fps),
-      values,
-      zMin: Number.isFinite(lo) ? lo : 0,
-      zMax: Number.isFinite(hi) ? hi : 1,
+  const model = raw.model;
+  let decoded = [];
+  let analytic = null;
+  if (model) {
+    if (model.kind !== ANALYTIC_KIND) throw new Error(`model kind ${model.kind || '(missing)'} is not ${ANALYTIC_KIND}`);
+    if (model.evaluation && model.evaluation !== 'wgsl-fragment') throw new Error('analytic model evaluation must be wgsl-fragment');
+    const sources = Array.isArray(model.sources) ? model.sources : [];
+    if (!(sources.length >= 1 && sources.length <= MAX_SOURCES)) throw new Error(`source count is outside 1..${MAX_SOURCES}`);
+    const parsedSources = sources.map((source, index) => {
+      const item = { x: finite(source.x), y: finite(source.y), amplitude: finite(source.amplitude), phase: finite(source.phase) };
+      if (!Object.values(item).every(Number.isFinite)) throw new Error(`source ${index} has a non-finite parameter`);
+      if (Math.abs(item.amplitude) > 100) throw new Error(`source ${index} amplitude is outside the bound`);
+      return item;
+    });
+    const wavelength = finite(model.wavelength_m, NaN);
+    const speed = finite(model.speed_m_s, NaN);
+    const regularization = finite(model.regularization_m, 0.005);
+    const duration = finite(model.time?.duration_s, 2);
+    const startTime = finite(model.time?.start_s, 0);
+    if (!(wavelength > 0) || !(speed >= 0) || !(regularization > 0)) throw new Error('analytic wave parameters are invalid');
+    if (!(duration > 0 && duration <= 60) || startTime < 0) throw new Error('analytic timebase is outside the bound');
+    const display = model.display || raw.display || {};
+    const zMin = finite(display['z-min'], -1), zMax = finite(display['z-max'], 1);
+    if (!(zMax > zMin)) throw new Error('analytic display range must be increasing');
+    const frameCount = Math.max(2, Math.min(MAX_FRAMES, Math.round(duration * fps) + 1));
+    decoded = Array.from({ length: frameCount }, (_, index) => ({ index, t: startTime + index / fps, zMin, zMax }));
+    analytic = {
+      kind: model.kind,
+      evaluation: 'wgsl-fragment',
+      sources: parsedSources,
+      wavelength,
+      speed,
+      regularization,
+      startTime,
+      duration,
+      frameCount,
+      wavenumber: 2 * Math.PI / wavelength,
+      angularFrequency: 2 * Math.PI * speed / wavelength,
+      displayRule: String(display.rule || 'explicit display clipping'),
+      probe: model.probe || null,
     };
-  });
-  const zMin = Number.isFinite(Number(raw['z-min'])) ? Number(raw['z-min']) : Math.min(...decoded.map((f) => f.zMin));
-  const zMax = Number.isFinite(Number(raw['z-max'])) ? Number(raw['z-max']) : Math.max(...decoded.map((f) => f.zMax));
-  const display = raw.display || {};
-  const displayMin = Number.isFinite(Number(display['z-min'])) ? Number(display['z-min']) : zMin;
-  const displayMax = Number.isFinite(Number(display['z-max'])) ? Number(display['z-max']) : zMax;
+  } else {
+    const frames = raw.frames;
+    if (!Array.isArray(frames) || frames.length < 1 || frames.length > MAX_FRAMES) throw new Error('frame count is outside the bound');
+    decoded = frames.map((frame, index) => {
+      const values = normalizeValues(frame || {}, nx * ny, index);
+      let lo = Infinity, hi = -Infinity;
+      for (const value of values) if (Number.isFinite(value)) { lo = Math.min(lo, value); hi = Math.max(hi, value); }
+      return {
+        index,
+        t: finite(frame.t, index / fps),
+        values,
+        zMin: Number.isFinite(lo) ? lo : 0,
+        zMax: Number.isFinite(hi) ? hi : 1,
+      };
+    });
+  }
+  const zMin = analytic ? finite((model.display || raw.display || {})['z-min'], -1) : (Number.isFinite(Number(raw['z-min'])) ? Number(raw['z-min']) : Math.min(...decoded.map((f) => f.zMin)));
+  const zMax = analytic ? finite((model.display || raw.display || {})['z-max'], 1) : (Number.isFinite(Number(raw['z-max'])) ? Number(raw['z-max']) : Math.max(...decoded.map((f) => f.zMax)));
+  const display = raw.display || (model && model.display) || {};
+  const displayMin = analytic ? zMin : (Number.isFinite(Number(display['z-min'])) ? Number(display['z-min']) : zMin);
+  const displayMax = analytic ? zMax : (Number.isFinite(Number(display['z-max'])) ? Number(display['z-max']) : zMax);
   return {
     schema: SCHEMA,
     provider: String(raw.provider || 'unknown'),
@@ -160,14 +263,29 @@ export function normalizeScene(raw) {
     grid: { nx, ny, x0, x1, y0, y1 },
     playback: { fps, loop: (raw.playback || {}).loop !== false, frameCount: decoded.length },
     frames: decoded,
+    analytic,
     zMin: Math.min(displayMin, displayMax - 1e-12),
     zMax: Math.max(displayMax, displayMin + 1e-12),
     actualZMin: Math.min(zMin, zMax - 1e-12),
     actualZMax: Math.max(zMax, zMin + 1e-12),
-    displayClipped: displayMin !== zMin || displayMax !== zMax || !!display.rule,
-    displayRule: String(display.rule || ''),
+    displayClipped: !!analytic || displayMin !== zMin || displayMax !== zMax || !!display.rule,
+    displayRule: String(display.rule || (analytic ? analytic.displayRule : '')),
     fieldSchema: String((raw.field || {}).schema || FIELD_SCHEMA),
   };
+}
+
+function analyticValue(scene, x, y, time) {
+  const model = scene.analytic;
+  if (!model) return NaN;
+  const k = 2 * Math.PI / model.wavelength;
+  const omega = k * model.speed;
+  let sum = 0;
+  for (const source of model.sources) {
+    const dx = x - source.x, dy = y - source.y;
+    const r = Math.max(Math.hypot(dx, dy), model.regularization);
+    sum += (source.amplitude / r) * Math.sin(k * r - omega * time + source.phase);
+  }
+  return sum;
 }
 
 function dataColor(t) {
@@ -188,73 +306,121 @@ async function createWebGpu(canvas, onLost) {
   if (!context) throw new Error('no WebGPU canvas context');
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
-  const module = device.createShaderModule({ code: FIELD_WGSL });
-  const pipeline = device.createRenderPipeline({
+
+  const arrayModule = device.createShaderModule({ code: FIELD_WGSL });
+  const arrayPipeline = device.createRenderPipeline({
     layout: 'auto',
-    vertex: { module, entryPoint: 'vs_main' },
-    fragment: { module, entryPoint: 'fs_main', targets: [{ format }] },
+    vertex: { module: arrayModule, entryPoint: 'vs_main' },
+    fragment: { module: arrayModule, entryPoint: 'fs_main', targets: [{ format }] },
     primitive: { topology: 'triangle-list' },
   });
+  const analyticModule = device.createShaderModule({ code: ANALYTIC_WGSL });
+  const analyticPipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: { module: analyticModule, entryPoint: 'vs_main' },
+    fragment: { module: analyticModule, entryPoint: 'fs_main', targets: [{ format }] },
+    primitive: { topology: 'triangle-list' },
+  });
+
   const rawInfo = adapter.info || {};
   const info = { vendor: rawInfo.vendor || '', architecture: rawInfo.architecture || '', device: rawInfo.device || '', description: rawInfo.description || '', backend: rawInfo.backend || '' };
   let state = null;
   device.lost.then((lost) => { onLost({ reason: lost.reason || 'unknown', message: lost.message || '' }); });
-  return {
-    kind: 'webgpu', adapterInfo: info, device, context, pipeline,
-    configure(scene) {
+
+  const uniformBytes = 176;
+  function configure(scene) {
+    if (state) {
+      try { state.texture?.destroy(); } catch (_) {}
+      try { state.uniform?.destroy(); } catch (_) {}
+    }
+    if (scene.analytic) {
+      const uniform = device.createBuffer({ size: uniformBytes, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+      const bindGroup = device.createBindGroup({ layout: analyticPipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: uniform } }] });
+      state = { mode: 'analytic', uniform, bindGroup, bytes: new ArrayBuffer(uniformBytes) };
+    } else {
       const { nx, ny } = scene.grid;
       const texture = device.createTexture({ size: [nx, ny, 1], format: 'r32float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
       const uniform = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      const bindGroup = device.createBindGroup({ layout: pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: { buffer: uniform } }] });
-      state = { texture, uniform, bindGroup, nx, ny };
-    },
-    upload(frame, zMin, zMax) {
-      if (!state) throw new Error('GPU scene is not configured');
-      device.queue.writeTexture({ texture: state.texture }, frame.values, { bytesPerRow: state.nx * 4, rowsPerImage: state.ny }, [state.nx, state.ny, 1]);
-      device.queue.writeBuffer(state.uniform, 0, new Float32Array([zMin, zMax, 0, 0]));
-    },
-    render(rect, wantRead = false) {
-      if (!state) throw new Error('GPU scene is not configured');
-      const encoder = device.createCommandEncoder();
-      const texture = context.getCurrentTexture();
-      const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), clearValue: { r: 0.985, g: 0.99, b: 1, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
-      pass.setViewport(rect.x, rect.y, Math.max(1, rect.w), Math.max(1, rect.h), 0, 1);
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, state.bindGroup);
-      pass.draw(3);
-      pass.end();
-      let readback = null;
-      if (wantRead) {
-        const width = canvas.width, height = canvas.height;
-        const aligned = Math.ceil(width * 4 / 256) * 256;
-        readback = { buffer: device.createBuffer({ size: aligned * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), width, height, aligned, format };
-        encoder.copyTextureToBuffer({ texture }, { buffer: readback.buffer, bytesPerRow: aligned, rowsPerImage: height }, [width, height, 1]);
+      const bindGroup = device.createBindGroup({ layout: arrayPipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: texture.createView() }, { binding: 1, resource: { buffer: uniform } }] });
+      state = { mode: 'array', texture, uniform, bindGroup, nx, ny };
+    }
+  }
+  function writeAnalytic(scene, time) {
+    const bytes = state.bytes;
+    const f = new Float32Array(bytes);
+    const view = new DataView(bytes);
+    const model = scene.analytic;
+    f[0] = scene.grid.x0; f[1] = scene.grid.x1; f[2] = scene.grid.y0; f[3] = scene.grid.y1;
+    f[4] = time;
+    f[5] = model.wavelength;
+    f[6] = model.speed;
+    view.setUint32(28, model.sources.length, true);
+    f[8] = scene.zMin; f[9] = scene.zMax; f[10] = model.regularization; f[11] = 0;
+    for (let i = 0; i < MAX_SOURCES; i += 1) {
+      const source = model.sources[i] || { x: 0, y: 0, amplitude: 0, phase: 0 };
+      const offset = 12 + i * 4;
+      f[offset] = source.x; f[offset + 1] = source.y; f[offset + 2] = source.amplitude; f[offset + 3] = source.phase;
+    }
+    device.queue.writeBuffer(state.uniform, 0, bytes);
+  }
+  let currentScene = null;
+  function uploadScene(scene, time) {
+    if (!state) throw new Error('GPU scene is not configured');
+    if (state.mode === 'analytic') writeAnalytic(scene, time);
+  }
+  function uploadFrame(frame, zMin, zMax) {
+    if (!state) throw new Error('GPU scene is not configured');
+    if (state.mode === 'analytic') return;
+    device.queue.writeTexture({ texture: state.texture }, frame.values, { bytesPerRow: state.nx * 4, rowsPerImage: state.ny }, [state.nx, state.ny, 1]);
+    device.queue.writeBuffer(state.uniform, 0, new Float32Array([zMin, zMax, 0, 0]));
+  }
+  function render(rect, wantRead = false) {
+    if (!state) throw new Error('GPU scene is not configured');
+    const encoder = device.createCommandEncoder();
+    const texture = context.getCurrentTexture();
+    const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), clearValue: { r: 0.985, g: 0.99, b: 1, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+    pass.setViewport(rect.x, rect.y, Math.max(1, rect.w), Math.max(1, rect.h), 0, 1);
+    pass.setPipeline(state.mode === 'analytic' ? analyticPipeline : arrayPipeline);
+    pass.setBindGroup(0, state.bindGroup);
+    pass.draw(3);
+    pass.end();
+    let readback = null;
+    if (wantRead) {
+      const width = canvas.width, height = canvas.height;
+      const aligned = Math.ceil(width * 4 / 256) * 256;
+      readback = { buffer: device.createBuffer({ size: aligned * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), width, height, aligned, format };
+      encoder.copyTextureToBuffer({ texture }, { buffer: readback.buffer, bytesPerRow: aligned, rowsPerImage: height }, [width, height, 1]);
+    }
+    device.queue.submit([encoder.finish()]);
+    return readback;
+  }
+  async function finish(readback) {
+    await device.queue.onSubmittedWorkDone();
+    if (!readback) return null;
+    await readback.buffer.mapAsync(GPUMapMode.READ);
+    const mapped = new Uint8Array(readback.buffer.getMappedRange());
+    const packed = new Uint8Array(readback.width * readback.height * 4);
+    const swap = String(readback.format).startsWith('bgra');
+    for (let y = 0; y < readback.height; y += 1) {
+      const src = y * readback.aligned, dst = y * readback.width * 4;
+      for (let x = 0; x < readback.width; x += 1) {
+        const s = src + x * 4, d = dst + x * 4;
+        packed[d] = mapped[s + (swap ? 2 : 0)];
+        packed[d + 1] = mapped[s + 1];
+        packed[d + 2] = mapped[s + (swap ? 0 : 2)];
+        packed[d + 3] = mapped[s + 3];
       }
-      device.queue.submit([encoder.finish()]);
-      return readback;
-    },
-    async finish(readback) {
-      await device.queue.onSubmittedWorkDone();
-      if (!readback) return null;
-      await readback.buffer.mapAsync(GPUMapMode.READ);
-      const mapped = new Uint8Array(readback.buffer.getMappedRange());
-      const packed = new Uint8Array(readback.width * readback.height * 4);
-      const swap = String(readback.format).startsWith('bgra');
-      for (let y = 0; y < readback.height; y += 1) {
-        const src = y * readback.aligned, dst = y * readback.width * 4;
-        for (let x = 0; x < readback.width; x += 1) {
-          const s = src + x * 4, d = dst + x * 4;
-          packed[d] = mapped[s + (swap ? 2 : 0)];
-          packed[d + 1] = mapped[s + 1];
-          packed[d + 2] = mapped[s + (swap ? 0 : 2)];
-          packed[d + 3] = mapped[s + 3];
-        }
-      }
-      readback.buffer.unmap();
-      readback.buffer.destroy();
-      return packed;
-    },
-    destroy() { state?.texture.destroy(); device.destroy(); },
+    }
+    readback.buffer.unmap();
+    readback.buffer.destroy();
+    return packed;
+  }
+  return {
+    kind: 'webgpu', adapterInfo: info, device, context,
+    configure(scene) { currentScene = scene; configure(scene); },
+    uploadScene, uploadFrame, render, finish,
+    get mode() { return state?.mode || null; },
+    destroy() { try { state?.texture?.destroy(); } catch (_) {}; try { state?.uniform?.destroy(); } catch (_) {}; device.destroy(); },
   };
 }
 
@@ -333,7 +499,7 @@ export async function mount(el, rawScene, opts = {}) {
     timeLabel.textContent = `${state.time.toFixed(3)} / ${duration.toFixed(3)} ${scene.units.t || 's'} · frame ${state.frameIndex + 1}/${scene.frames.length}`;
     const adapter = gpu?.adapterInfo || {};
     const adapterText = adapter.vendor || adapter.architecture ? ` · ${adapter.vendor || ''} ${adapter.architecture || ''}`.trimEnd() : '';
-    status.textContent = `${mode === 'webgpu' ? 'WebGPU' : 'Canvas2D fallback'}${adapterText} · ${scene.grid.nx}×${scene.grid.ny} · ${state.lastRenderMs == null ? '—' : state.lastRenderMs.toFixed(2) + ' ms'}`;
+    status.textContent = `${mode === 'webgpu' ? 'WebGPU' : 'Canvas2D fallback'}${adapterText} · ${scene.analytic ? 'analytic WGSL' : scene.grid.nx + '×' + scene.grid.ny} · ${state.lastRenderMs == null ? '—' : state.lastRenderMs.toFixed(2) + ' ms'}`;
     status.classList.toggle('wl-fallback', mode !== 'webgpu');
     el.querySelector('[data-a=play]').textContent = state.playing ? 'Pause' : 'Play';
     el.querySelector('.wl-mode').innerHTML = `<b>${esc(scene.provider)}</b> · ${esc(scene.fieldSchema)} · z ${fmt(scene.zMin)}…${fmt(scene.zMax)}`;
@@ -352,11 +518,15 @@ export async function mount(el, rawScene, opts = {}) {
     const rect = plotRect();
     const frame = scene.frames[state.frameIndex];
     if (mode !== 'webgpu') {
-      // Canvas2D fallback paints the same bounded cells, not a blank placeholder.
-      for (let j = 0; j < scene.grid.ny; j += 1) for (let i = 0; i < scene.grid.nx; i += 1) {
-        const value = frame.values[j * scene.grid.nx + i];
+      // Canvas2D fallback paints the same bounded field, not a blank placeholder.
+      const nx = scene.analytic ? Math.min(scene.grid.nx, 128) : scene.grid.nx;
+      const ny = scene.analytic ? Math.min(scene.grid.ny, 128) : scene.grid.ny;
+      for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
+        const x = scene.grid.x0 + (i + 0.5) / nx * (scene.grid.x1 - scene.grid.x0);
+        const y = scene.grid.y1 - (j + 0.5) / ny * (scene.grid.y1 - scene.grid.y0);
+        const value = scene.analytic ? analyticValue(scene, x, y, state.time) : frame.values[j * nx + i];
         const t = Number.isFinite(value) ? (value - scene.zMin) / (scene.zMax - scene.zMin || 1) : 0;
-        const cw = rect.w / scene.grid.nx, ch = rect.h / scene.grid.ny;
+        const cw = rect.w / nx, ch = rect.h / ny;
         ctx2d.fillStyle = dataColor(t);
         ctx2d.fillRect(rect.x + i * cw, rect.y + j * ch, Math.ceil(cw), Math.ceil(ch));
       }
@@ -409,7 +579,7 @@ export async function mount(el, rawScene, opts = {}) {
     if (!state.hover) { tip.style.display = 'none'; return; }
     const frame = scene.frames[state.frameIndex];
     const idx = state.hover.j * scene.grid.nx + state.hover.i;
-    const value = frame.values[idx];
+    const value = scene.analytic ? analyticValue(scene, state.hover.x, state.hover.y, state.time) : frame.values[idx];
     tip.style.display = 'block';
     tip.style.left = `${state.hover.cssX + 12}px`;
     tip.style.top = `${state.hover.cssY + 12}px`;
@@ -438,7 +608,8 @@ export async function mount(el, rawScene, opts = {}) {
     const start = performance.now();
     let readback = null;
     if (mode === 'webgpu' && gpu) {
-      gpu.upload(frame, scene.zMin, scene.zMax);
+      if (scene.analytic) gpu.uploadScene(scene, state.time);
+      else gpu.uploadFrame(frame, scene.zMin, scene.zMax);
       readback = gpu.render(plotRect(), !!options.readPixels);
     }
     drawOverlay();
@@ -522,6 +693,23 @@ export async function mount(el, rawScene, opts = {}) {
   el.querySelector('[data-a=step-back]').onclick = () => step(-1);
   el.querySelector('[data-a=step]').onclick = () => step(1);
 
+  const validateProbe = () => {
+    const probe = scene.analytic?.probe;
+    if (!probe || !Array.isArray(probe.values)) return null;
+    const nx = Math.max(1, Math.floor(finite(probe.nx, 1)));
+    const ny = Math.max(1, Math.floor(finite(probe.ny, 1)));
+    if (probe.values.length !== nx * ny) return { ok: false, error: 'probe length mismatch' };
+    let maxError = 0;
+    for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
+      const x = finite(probe.x0, scene.grid.x0) + (nx <= 1 ? 0 : i / (nx - 1)) * (finite(probe.x1, scene.grid.x1) - finite(probe.x0, scene.grid.x0));
+      const y = finite(probe.y0, scene.grid.y0) + (ny <= 1 ? 0 : j / (ny - 1)) * (finite(probe.y1, scene.grid.y1) - finite(probe.y0, scene.grid.y0));
+      const expected = Number(probe.values[j * nx + i]);
+      const actual = analyticValue(scene, x, y, finite(probe.t, state.time));
+      if (Number.isFinite(expected) && Number.isFinite(actual)) maxError = Math.max(maxError, Math.abs(expected - actual));
+    }
+    return { ok: maxError <= 1e-6, max_abs_error: maxError, count: nx * ny, t: finite(probe.t, state.time) };
+  };
+
   const api = {
     scene, state, canvas: gpuCanvas, overlay,
     get mode() { return mode; },
@@ -529,6 +717,8 @@ export async function mount(el, rawScene, opts = {}) {
     get adapterInfo() { return gpu?.adapterInfo || null; },
     renderFrame, setTime, play, pause,
     pickAt(clientX, clientY) { return pointerToCell(clientX, clientY); },
+    analyticValue(x, y, time = state.time) { return analyticValue(scene, x, y, time); },
+    validateProbe,
     async readPixels() { return (await renderFrame({ readPixels: true })).pixels; },
     readPixelsBase64() { return api.readPixels().then((pixels) => pixels ? base64Bytes(pixels) : null); },
     evidence() {
@@ -539,8 +729,10 @@ export async function mount(el, rawScene, opts = {}) {
         schema: 'soil.wavelab.gpu_evidence.v1', mode, backend: mode === 'webgpu' ? 'WebGPU' : 'Canvas2D',
         adapter: gpu?.adapterInfo || null, fallbackReason: mode === 'webgpu' ? null : fallbackReason,
         deviceLost: state.deviceLost, highDpi: { cssWidth: gpuCanvas.parentElement.clientWidth, cssHeight: gpuCanvas.parentElement.clientHeight, framebufferWidth: gpuCanvas.width, framebufferHeight: gpuCanvas.height, devicePixelRatio: window.devicePixelRatio || 1, cap: MAX_FRAMEBUFFER_DIM },
-        scene: { grid: scene.grid, frames: scene.frames.length, duration_s: scene.frames[scene.frames.length - 1].t, fps: scene.playback.fps, z_min: scene.zMin, z_max: scene.zMax, actual_z_min: scene.actualZMin, actual_z_max: scene.actualZMax, display_clipped: scene.displayClipped },
+        scene: { grid: scene.grid, frames: scene.frames.length, duration_s: scene.frames[scene.frames.length - 1].t, fps: scene.playback.fps, z_min: scene.zMin, z_max: scene.zMax, actual_z_min: scene.actualZMin, actual_z_max: scene.actualZMax, display_clipped: scene.displayClipped, analytic: !!scene.analytic, evaluation: scene.analytic ? 'wgsl-fragment' : 'texture-array', model_kind: scene.analytic?.kind || null, sources: scene.analytic?.sources?.length || 0, fallback_grid: scene.analytic ? [Math.min(scene.grid.nx, 128), Math.min(scene.grid.ny, 128)] : [scene.grid.nx, scene.grid.ny] },
         timing_ms: { p50, p95, samples: samples.length },
+        probe_validation: validateProbe(),
+        analytic_model: scene.analytic ? { kind: scene.analytic.kind, evaluation: scene.analytic.evaluation, sources: scene.analytic.sources.length, wavelength_m: scene.analytic.wavelength, speed_m_s: scene.analytic.speed, wavenumber_rad_m: scene.analytic.wavenumber, angular_frequency_rad_s: scene.analytic.angularFrequency, regularization_m: scene.analytic.regularization } : null,
       };
     },
     destroy() { destroyed = true; cancelAnimationFrame(raf); ro.disconnect(); try { gpu?.destroy(); } catch (_) {} gpu = null; },
