@@ -5,14 +5,14 @@
   "journal": "WaveLabAnimation",
   "manifest": {
     "path": "vfs://fpl/artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json",
-    "content_id": "blake3:a4802057461641b863f27c281960d55b9d071c838e03f949f4ffa7058903f8e4"
+    "content_id": "blake3:420169f9c9f51a0fc82385b6cb8bcc382e39a74cd8078a5bcb4a55021a0a5b04"
   },
   "attachments": [
     {
       "path": "artifacts/journals-mu-webgpu-animation-1212/RECEIPT.md",
       "role": "evidence",
-      "sha256": "88ebb57bab911707ca6e87687c5c212029786cd983887e12311de40952c5daf8",
-      "content_id": "blake3:5e35fae19cffc35dbb6ae11293c8f809a2b9d084374d09b35f779dd9282a714d",
+      "sha256": "8e002d47d74267b583b6801a7ee754d77d2673a2d1e85539a04ea8cff162ae8b",
+      "content_id": "blake3:6b040849c26c187b87b844cb949b3d925b61a2c72e79f326c8ffc7c97efe2248",
       "bytes": 6903,
       "media_type": "text/markdown"
     },
@@ -99,8 +99,8 @@
     {
       "path": "artifacts/journals-mu-webgpu-animation-1212/source/RECEIPT.md",
       "role": "evidence",
-      "sha256": "88ebb57bab911707ca6e87687c5c212029786cd983887e12311de40952c5daf8",
-      "content_id": "blake3:5e35fae19cffc35dbb6ae11293c8f809a2b9d084374d09b35f779dd9282a714d",
+      "sha256": "8e002d47d74267b583b6801a7ee754d77d2673a2d1e85539a04ea8cff162ae8b",
+      "content_id": "blake3:6b040849c26c187b87b844cb949b3d925b61a2c72e79f326c8ffc7c97efe2248",
       "bytes": 6903,
       "media_type": "text/markdown"
     },
