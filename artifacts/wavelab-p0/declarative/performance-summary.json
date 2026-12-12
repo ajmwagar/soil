@@ -1,0 +1,190 @@
+{
+  "schema": "soil.waves.declarative_evidence.v1",
+  "browser": {
+    "chromium": "159.0.8154.6",
+    "webkit": "2388",
+    "gpu": "NVIDIA RTX 3060 ampere WebGPU hardware; WebKit Canvas2D fallback"
+  },
+  "before": {
+    "inputs": 5,
+    "input_phase": 4,
+    "change_phase": 1,
+    "dom_rebuilds": 2,
+    "input_to_paint_ms": {
+      "n": 4,
+      "p50": 16.5,
+      "p95": 17,
+      "p99": 17,
+      "max": 17
+    },
+    "frame_intervals_ms": {
+      "n": 682,
+      "p50": 16.69999999999891,
+      "p95": 16.700000000000728,
+      "p99": 16.80000000000291,
+      "max": 100.09999999999854
+    },
+    "long_tasks_all_ms": {
+      "n": 15,
+      "total": 1712,
+      "max": 346
+    },
+    "long_tasks_during_drag_ms": {
+      "n": 0,
+      "total": 0,
+      "p95": null,
+      "max": null
+    },
+    "long_tasks_after_release_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    }
+  },
+  "after_webgpu": {
+    "mode": "webgpu",
+    "inputs": 32,
+    "input_phase": 31,
+    "change_phase": 1,
+    "dom_rebuilds": 0,
+    "input_to_paint_ms": {
+      "n": 31,
+      "p50": 16.59999990463257,
+      "p95": 17.199999809265137,
+      "p99": 17.90000009536743,
+      "max": 17.90000009536743
+    },
+    "frame_intervals_ms": {
+      "n": 475,
+      "p50": 16.69999999999709,
+      "p95": 16.700000000004366,
+      "p99": 16.799999999999272,
+      "max": 16.80000000000291
+    },
+    "long_tasks_all_ms": {
+      "n": 12,
+      "total": 1275,
+      "max": 260
+    },
+    "long_tasks_during_drag_ms": {
+      "n": 0,
+      "total": 0,
+      "p95": null,
+      "max": null
+    },
+    "long_tasks_after_release_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 31,
+        "p50": 16.800000190734863,
+        "p95": 17.399999618530273,
+        "p99": 18.09999990463257,
+        "max": 18.09999990463257
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.69999999999709,
+        "p95": 16.700000000004366,
+        "p99": 16.799999999999272,
+        "max": 16.80000000000291
+      },
+      "remote_latency_ms": {
+        "n": 1,
+        "p50": 111.19999980926514,
+        "p95": 111.19999980926514,
+        "p99": 111.19999980926514,
+        "max": 111.19999980926514
+      },
+      "long_tasks": {
+        "n": 12,
+        "total_ms": 1275,
+        "p95": 260,
+        "max": 260
+      },
+      "local_updates": 31,
+      "remote_requests": 1,
+      "remote_applied": 1,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 31
+    }
+  },
+  "after_webkit": {
+    "mode": "fallback",
+    "backend": "Canvas2D",
+    "inputs": 32,
+    "input_phase": 31,
+    "change_phase": 1,
+    "dom_rebuilds": 0,
+    "input_to_paint_ms": {
+      "n": 31,
+      "p50": 31,
+      "p95": 45,
+      "p99": 51,
+      "max": 51
+    },
+    "frame_intervals_ms": {
+      "n": 433,
+      "p50": 16,
+      "p95": 24,
+      "p99": 27,
+      "max": 85
+    },
+    "long_tasks_all_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    },
+    "long_tasks_during_drag_ms": {
+      "n": 0,
+      "total": 0,
+      "p95": null,
+      "max": null
+    },
+    "long_tasks_after_release_ms": {
+      "n": 0,
+      "total": 0,
+      "max": null
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 31,
+        "p50": 32,
+        "p95": 45,
+        "p99": 52,
+        "max": 52
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16,
+        "p95": 17,
+        "p99": 18,
+        "max": 21
+      },
+      "remote_latency_ms": {
+        "n": 1,
+        "p50": 94,
+        "p95": 94,
+        "p99": 94,
+        "max": 94
+      },
+      "long_tasks": {
+        "n": 0,
+        "total_ms": 0,
+        "p95": null,
+        "max": null
+      },
+      "local_updates": 31,
+      "remote_requests": 1,
+      "remote_applied": 1,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 31
+    }
+  },
+  "note": "Before = deployed WaveLabLive old per-tick path; after = declarative WaveLabLive in isolated authenticated JupyterLab with new context/image and fixed P0 interaction runtime. No shared restart."
+}

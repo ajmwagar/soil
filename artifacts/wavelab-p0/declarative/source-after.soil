@@ -1,0 +1,9 @@
+(defun wavelab/wavelength () 0.02)
+(defun wavelab/separation () 0.08)
+(defun wavelab/speed () 0.10)(mu/field
+  "WaveLab · live GPU analytic field"
+  (waves/interference-live
+    (list
+      (list :wavelength (wavelab/wavelength))
+      (list :separation (wavelab/separation))
+      (list :speed (wavelab/speed)))))

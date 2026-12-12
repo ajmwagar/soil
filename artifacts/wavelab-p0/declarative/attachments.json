@@ -1,0 +1,61 @@
+{
+  "schema": "mycelium.vfs.attachments.v1",
+  "generated_at": "2026-12-12T11:00:54Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "transcript": "artifacts/transcripts/journals-wavelab-declarative-1212/",
+  "manifest": "artifacts/journals/wavelab-declarative-1212/VFS-MANIFEST.json",
+  "manifest_content_id": "blake3:12b35b387dbdb9f9f39a605e845b5cdb47e8683d4c9e938172ea985b4ee38527",
+  "notebook": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
+  "attachments": [
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/after-declarative-before-drag.png",
+      "content_id": "blake3:6cd5fae093f904ffa744f601bb6d25e693774973295e5821275c36b71c00f2b4",
+      "bytes": 287819,
+      "media_type": "image/png",
+      "sha256": "2db6b9f5d8534301cfc011372958880180026bc9505d33c1502b54acdb3b528d"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/after-declarative-after-drag.png",
+      "content_id": "blake3:01b0725c967414751c37094068a07dc1437156f5865106893f0af4ab4084ca8b",
+      "bytes": 248781,
+      "media_type": "image/png",
+      "sha256": "bebfb7d81d0d6f8956f6ad670229a0e14a9bff6286f7af9f93265cc06fe956a2"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/after-declarative-interaction.mp4",
+      "content_id": "blake3:cb70ed795b4aec020bab043046d53f22d20bbb921d523b45ca2f436ae83a0c47",
+      "bytes": 194055,
+      "media_type": "video/mp4",
+      "sha256": "ad914bb6e6c89933a0ab79c1d9ee75f8a9502dffd2f2fa40bcb9de4311eb8660"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/after-declarative-interaction.webm",
+      "content_id": "blake3:7d05b9b98df27a84e639085e3c5325136cac679f91211e077064f9da8ec569fb",
+      "bytes": 7243161,
+      "media_type": "video/webm",
+      "sha256": "cbdf66b6b26307cd8febaf1fb24eb300d32c3f36c1faa3808d87d5231d471975"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/line-counts.json",
+      "content_id": "blake3:8ef80b23ddc80ef16154a47c8da07a15b5a411b4be2f243afb4113f9f8e2b415",
+      "bytes": 509,
+      "media_type": "application/json",
+      "sha256": "b0105c4f97d415691328e2f45b443b6cd3ee9f60da5df79445da42807c77c535"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/numerical-equivalence.json",
+      "content_id": "blake3:9bd6042e36bea7fe966ae29fb3c43968f58b08297febd3eb8c2d7daf1a960466",
+      "bytes": 2250,
+      "media_type": "application/json",
+      "sha256": "6c50bf6f8475521edbe21a1348154095b1647cc7402734ea225c72315dc3ff16"
+    },
+    {
+      "path": "artifacts/transcripts/journals-wavelab-declarative-1212/performance-summary.json",
+      "content_id": "blake3:63ecff8e9c0fb57017ebb8d32f2129ba4216acadf4938fadfcab91d942c9fa21",
+      "bytes": 4165,
+      "media_type": "application/json",
+      "sha256": "ca0823cfabac06ff69a7558e20723a8f94ad7f673d0c7ee343fcfb6225985756"
+    }
+  ]
+}
