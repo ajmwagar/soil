@@ -1,0 +1,69 @@
+{
+  "schema": "fpl.worktree-lifecycle-state@1",
+  "policy": {
+    "lease_ms": 900000,
+    "wall_warn_ms": 86400000,
+    "wall_escalate_ms": 259200000,
+    "idle_warn_ms": 1800000,
+    "idle_escalate_ms": 7200000,
+    "progress_stale_ms": 2700000,
+    "dirty_warn_ms": 3600000,
+    "backup_stale_ms": 3600000,
+    "review_stale_ms": 86400000,
+    "bytes_warn": 5368709120,
+    "gb_hours_warn": 24
+  },
+  "worktrees": {
+    "fpl\u0000path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo\u0000/tmp/mcp-c90a-lifecycle4.gOSjIy/repo": {
+      "desktop": "fpl",
+      "project": "path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "path": "/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "clocks": {
+        "created_at_ms": 1800000000000,
+        "last_seen_ms": 1800000002000,
+        "last_active_ms": 1800000000000,
+        "active_ms": 0,
+        "last_dirty_ms": 1800000000000
+      },
+      "backup": {
+        "verified": false
+      },
+      "storage": {},
+      "review": {},
+      "owner": {
+        "principal": "owner:avery",
+        "session": "canary",
+        "host": null,
+        "lease_id": "8ee4af95-774f-48f3-bc79-981891b29adb",
+        "acquired_at_ms": 1800000000000
+      },
+      "lease": {
+        "state": "expired",
+        "expires_at_ms": 1
+      },
+      "role": "primary",
+      "branch": "master",
+      "head": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f",
+      "path_exists": false,
+      "dirty": {
+        "staged": 0,
+        "unstaged": 1,
+        "untracked": 1,
+        "conflicted": 0
+      },
+      "alert": {
+        "kind": "dirty",
+        "state": "dirty",
+        "severity": "warning",
+        "message": "pulse-case dirty: dirty (head 3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f, branch master, lag 14 ms)",
+        "event_id": "a377ef12b52e1d25701f6cf5a0aaaf7175b7fc31c2d2fa23eaebf4a9cd501c64-1797060064324"
+      },
+      "preserve": {
+        "refs": true
+      },
+      "state": "reclaimed",
+      "reclaimed_at_ms": 1797060065120
+    }
+  },
+  "last_reconcile_ms": 1800000002000
+}

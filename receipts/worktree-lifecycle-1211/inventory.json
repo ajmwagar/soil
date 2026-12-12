@@ -1,0 +1,121 @@
+{
+  "schema": "fpl.desktop.repo-inventory@1",
+  "generated_at": "2026-12-12T07:21:04.463Z",
+  "device": "agora-one",
+  "roots": [
+    "/tmp/mcp-c90a-lifecycle4.gOSjIy"
+  ],
+  "gitmyc_refs": "/home/ajmwagar/gitmyc/refs.sqlite3",
+  "desktops": [
+    {
+      "id": "fpl",
+      "projects": [
+        {
+          "path": "/home/ajmwagar/src/fpl"
+        }
+      ]
+    },
+    {
+      "id": "mycelium",
+      "projects": []
+    },
+    {
+      "id": "personal-jm",
+      "projects": []
+    },
+    {
+      "id": "personal-nick",
+      "projects": []
+    },
+    {
+      "id": "personal",
+      "projects": []
+    }
+  ],
+  "counts": {
+    "repositories": 1,
+    "checkouts": 1,
+    "dirty": 1,
+    "staged": 0,
+    "unstaged": 1,
+    "untracked": 1,
+    "conflicted": 0,
+    "protected": 1,
+    "local_only": 1,
+    "alerts": 1,
+    "alert_dirty": 1,
+    "alert_unreplicated": 0,
+    "alert_stale": 0
+  },
+  "repositories": [
+    {
+      "project": "path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "host": null,
+      "mapping": {
+        "source": "local-only"
+      },
+      "path": "/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+      "role": "primary",
+      "branch": "master",
+      "head": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f",
+      "policy": "protected",
+      "managed_write": "deny",
+      "dirty": true,
+      "staged": 0,
+      "unstaged": 1,
+      "untracked": 1,
+      "conflicted": 0,
+      "remote": null,
+      "desktop": null,
+      "alert": {
+        "acl_scope": "owner=owner:avery;allow_nodes=agora-one",
+        "backup_age_ms": 14,
+        "backup_id": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f-1797060064310",
+        "branch": "master",
+        "dedupe_key": "a377ef12b52e1d25701f6cf5a0aaaf7175b7fc31c2d2fa23eaebf4a9cd501c64",
+        "desktop": "fpl",
+        "dirty": {
+          "conflicts": 0,
+          "staged": 0,
+          "unstaged": 1,
+          "untracked": 1
+        },
+        "emitted_at_ms": 1797060064324,
+        "event_id": "a377ef12b52e1d25701f6cf5a0aaaf7175b7fc31c2d2fa23eaebf4a9cd501c64-1797060064324",
+        "excluded_count": 0,
+        "excluded_patterns_digest": "08f41fb43340e3f333e6f681a9a6dc456a9125b176cf320ae80081378d53a026",
+        "excluded_reasons": [],
+        "first_seen_ms": 1797060064324,
+        "head": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f",
+        "kind": "dirty",
+        "lag_ms": 14,
+        "last_backup": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f-1797060064310",
+        "last_backup_at_ms": 1797060064310,
+        "last_seen_ms": 1797060064324,
+        "manifest_path": "backups/pulse-case/latest.json",
+        "message": "pulse-case dirty: dirty (head 3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f, branch master, lag 14 ms)",
+        "node": "agora-one",
+        "path": "/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+        "preserve": {
+          "refs": {
+            "refs/heads/master": "3f2fa5f8c862dae1d5c8814b9882ab87daba5e0f"
+          },
+          "staged": 0,
+          "untracked": 1
+        },
+        "project": "path:/tmp/mcp-c90a-lifecycle4.gOSjIy/repo",
+        "reasons": [
+          "dirty"
+        ],
+        "replicas": [],
+        "role": "primary",
+        "schema": "fpl.worktree-alert/v1",
+        "severity": "warning",
+        "stale": false,
+        "state": "dirty",
+        "target": "pulse-case",
+        "unreplicated": false
+      }
+    }
+  ]
+}
