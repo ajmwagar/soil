@@ -1,5 +1,12 @@
 (tend
   (version 1)
-  (members "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/mu_api.soil" "lib/data.soil" "lib/mycelium.soil")
+  (members "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/mu_api.soil"
+           "lib/data.soil" "lib/mycelium.soil"
+           "core/url.soil" "core/json.soil"
+           "std/bindings/wasi-clocks.generated.soil"
+           "std/bindings/soil-records.soil" "std/soil/records.soil"
+           "std/bindings/soil-http.generated.soil")
   (dependency "journals-runtime@1.0.0"
-    (path "integrations/jupyter/journals/packages/runtime")))
+    (path "integrations/jupyter/journals/packages/runtime"))
+  (dependency "journals-observatory@1.0.0"
+    (path "packages/observatory")))

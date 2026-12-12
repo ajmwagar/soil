@@ -1,0 +1,3 @@
+(println (observatory/version))
+(let ((r (observatory/project-report "mycelium-program" 1796947200 30)))
+  (println r))

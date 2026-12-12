@@ -1,0 +1,133 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; journal-metrics@1.0.0 - bounded, read-only Prometheus/PromQL client helpers.
+;;;
+;;; The library only builds query URLs and turns a Prometheus JSON response into
+;;; typed rows. The host owns transport, origin policy and credentials: the
+;;; caller passes an opaque credential handle, never a token. When the image
+;;; has no `soil:http` grant the fetch returns a typed `denied`/`unsupported`
+;;; status instead of inventing samples.
+
+(defun metrics/version () "1.0.0")
+(defun metrics/provider () "journals:metrics@1.0.0")
+(defun metrics/default-endpoint () "https://prom.fpl.dev")
+(defun metrics/schema () "soil.metrics.promql.v1")
+
+(defun metrics/query-url (endpoint query)
+  (url/with-query
+    (url/join endpoint "/api/v1/query")
+    (list (list "query" query))))
+
+(defun metrics/range-url (endpoint query start end step)
+  (url/with-query
+    (url/join endpoint "/api/v1/query_range")
+    (list (list "query" query)
+          (list "start" start)
+          (list "end" end)
+          (list "step" step))))
+
+(defun metrics/series-url (endpoint match)
+  (url/with-query
+    (url/join endpoint "/api/v1/series")
+    (list (list "match[]" match))))
+
+(defun metrics/header (name value)
+  (list (list :name name) (list :value value)))
+
+(defun metrics/request (url credential max-bytes timeout-ms)
+  (list
+    (list :url url)
+    (list :method 'get)
+    (list :headers
+      (list (metrics/header "accept" "application/json")))
+    (list :body nil)
+    (list :credential credential)
+    (list :max-bytes max-bytes)
+    (list :timeout-ms timeout-ms)))
+
+(defun metrics/status (kind source query detail)
+  (list
+    (list :schema (metrics/schema))
+    (list :kind kind)
+    (list :source source)
+    (list :query query)
+    (list :detail detail)
+    (list :observed-at (date-string (field (wasi:clocks/wall-clock.now) :seconds)))))
+
+(defun metrics/body-text (response)
+  (let ((body (field response :body)))
+    (if (string? body) body (bytes->string body))))
+
+(defun metrics/snippet (text limit)
+  (let ((chars (string-chars (str text))))
+    (if (<= (length chars) limit) text
+        (str (string-join (take limit chars) "") "…"))))
+
+(defun metrics/value-row (result)
+  (let ((metric (field result :metric))
+        (value (field result :value))
+        (values (field result :values)))
+    (list
+      (list :name (field metric (keyword "__name__")))
+      (list :labels (json-encode metric))
+      (list :timestamp (if (nil? value) nil (nth 0 value)))
+      (list :value (cond
+                      ((not (nil? value)) (nth 1 value))
+                      ((not (nil? values)) (nth 1 (first values)))
+                      (else nil))))))
+
+(defun metrics/rows (results)
+  (if (nil? results) nil (map 'metrics/value-row results)))
+
+(defun metrics/series-count (results)
+  (length (or-empty results)))
+
+(defun metrics/parse-response (response source query)
+  (let ((http-status (field response :status)))
+    (if (or (= http-status 401) (= http-status 403) (= http-status 302))
+        (metrics/status "denied" source query
+          (str "HTTP " http-status "; an authorized SSO session is required; no redirect was followed"))
+        (if (>= http-status 400)
+            (metrics/status "http-error" source query (str "HTTP " http-status))
+            (let ((parsed (json-decode (metrics/body-text response))))
+              (if (not (= (field parsed :status) "success"))
+                  (metrics/status "query-error" source query
+                    (str "status=" (field parsed :status) " error=" (field parsed :error)))
+                  (let ((data (field parsed :data)))
+                    (let ((results (field data :result)))
+                      (if (nil? results)
+                          (metrics/status "missing" source query
+                            "the query succeeded and returned no series")
+                          (list
+                            (list :schema (metrics/schema))
+                            (list :kind "ok")
+                            (list :source source)
+                            (list :query query)
+                            (list :observed-at (date-string (field (wasi:clocks/wall-clock.now) :seconds)))
+                            (list :result-type (field data :resultType))
+                            (list :series (metrics/series-count results))
+                            (list :rows (metrics/rows results))))))))))))
+
+(defun metrics/fetch (url query credential max-bytes timeout-ms)
+  (let ((probe
+          (try-eval
+            (soil:http/fetch
+              (metrics/request url credential max-bytes timeout-ms)))))
+    (if (not (ok? probe))
+        (metrics/status "denied" url query
+          (str "host transport/capability unavailable: " probe))
+        (let ((result (value probe)))
+          (if (ok? result)
+              (metrics/parse-response (value result) url query)
+              (metrics/status "denied" url query
+                (str "host transport error: " (value result))))))))
+
+(defun metrics/instant (endpoint query credential)
+  (metrics/fetch (metrics/query-url endpoint query) query credential 1048576 5000))
+
+(defun metrics/rows->table (rows)
+  (map (lambda (row)
+         (list (field row :name)
+               (field row :labels)
+               (field row :timestamp)
+               (field row :value)))
+       rows))
