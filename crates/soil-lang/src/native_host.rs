@@ -13,6 +13,9 @@ use crate::sexp::Value;
 use crate::{Host, HttpSession, ProcessHost, SessionHost, SoilRecordsHost, SystemTimeHost};
 use soil_inference_host::Resource;
 use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Write};
+use std::os::unix::net::UnixStream;
+use std::path::PathBuf;
 
 pub struct NativeHost {
     vfs: VfsHost,
@@ -25,6 +28,9 @@ pub struct NativeHost {
     next_http_stream: i64,
     session: Option<SessionHost>,
     process: Option<ProcessHost>,
+    /// Existing `loamd` control socket for the authorized attached-image
+    /// adapter. This is a client of the existing host, not a new daemon.
+    image_socket: Option<PathBuf>,
 }
 
 impl NativeHost {
@@ -44,7 +50,78 @@ impl NativeHost {
             next_http_stream: 1,
             session: None,
             process: None,
+            image_socket: std::env::var_os("LOAM_IMAGE_SOCKET").map(PathBuf::from),
         })
+    }
+
+    fn call_image(
+        &mut self,
+        function: &str,
+        args: &[Value],
+    ) -> std::result::Result<Value, String> {
+        let socket = self
+            .image_socket
+            .as_ref()
+            .ok_or_else(|| "loam:image-control is not configured".to_string())?;
+        let text = |value: Option<&Value>| {
+            value
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string()
+        };
+        let integer = |value: Option<&Value>| value.and_then(Value::as_f64).unwrap_or_default() as u64;
+        let request = match function {
+            "attach-handle" => serde_json::json!({
+                "op": "image-attach-handle",
+                "id": text(args.first()),
+            }),
+            "eval-handle-guarded" => serde_json::json!({
+                "op": "image-eval-handle",
+                "handle": text(args.first()),
+                "source": text(args.get(1)),
+                "expected_generation": integer(args.get(2)),
+                "expected_lease_epoch": integer(args.get(3)),
+                "deadline_ms": integer(args.get(4)),
+            }),
+            "detach" => serde_json::json!({
+                "op": "image-detach-handle",
+                "handle": text(args.first()),
+            }),
+            "cancel-handle" => serde_json::json!({
+                "op": "image-cancel-handle",
+                "handle": text(args.first()),
+            }),
+            "status-handle" => serde_json::json!({
+                "op": "image-status-handle",
+                "handle": text(args.first()),
+            }),
+            other => return Err(format!("unknown loam:image-control function `{other}`")),
+        };
+        let mut stream = UnixStream::connect(socket)
+            .map_err(|error| format!("connect image host {}: {error}", socket.display()))?;
+        stream
+            .write_all(request.to_string().as_bytes())
+            .and_then(|()| stream.write_all(b"\n"))
+            .and_then(|()| stream.flush())
+            .map_err(|error| format!("write image host: {error}"))?;
+        let mut line = String::new();
+        BufReader::new(stream)
+            .read_line(&mut line)
+            .map_err(|error| format!("read image host: {error}"))?;
+        let response: serde_json::Value = serde_json::from_str(&line)
+            .map_err(|error| format!("decode image host response: {error}"))?;
+        if response["ok"] != true {
+            return Ok(Value::List(vec![
+                Value::Symbol("err".into()),
+                Value::String(
+                    response["error"]
+                        .as_str()
+                        .unwrap_or("image host refused the request")
+                        .to_string(),
+                ),
+            ]));
+        }
+        Ok(ok(Value::String(response.to_string())))
     }
 
     fn call_vfs(&mut self, function: &str, args: &[Value]) -> std::result::Result<Value, String> {
@@ -177,6 +254,17 @@ impl Host for NativeHost {
                 result
             }
             "session" => self.session.is_some() && function == "exec",
+            "loam:image-control" => {
+                self.image_socket.is_some()
+                    && matches!(
+                        function,
+                        "attach-handle"
+                            | "eval-handle-guarded"
+                            | "detach"
+                            | "cancel-handle"
+                            | "status-handle"
+                    )
+            }
             _ => false,
         }
     }
@@ -206,6 +294,7 @@ impl Host for NativeHost {
                 .as_mut()
                 .ok_or_else(|| "session.exec is not enabled".to_string())?
                 .call(interface, function, args),
+            "loam:image-control" => self.call_image(function, args),
             other => Err(format!("unknown interface `{other}`")),
         }
     }
