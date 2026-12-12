@@ -636,16 +636,23 @@ export async function mount(el, rawScene, opts = {}) {
           });
           return local;
         };
+        input.addEventListener('pointerdown', () => { node._wlDragging = true; }, { passive: true });
+        input.addEventListener('pointerup', () => { node._wlDragging = false; }, { passive: true });
+        input.addEventListener('pointercancel', () => { node._wlDragging = false; }, { passive: true });
         input.addEventListener('input', () => {
           const active = node._wlControl || control;
           const value = readValue(active);
           if (!markLocal(active, value)) return;
           clearTimeout(remoteTimer);
-          remoteTimer = window.setTimeout(() => commitRemote(active, value), 180);
+          // A pointer drag commits once on release/change. The idle debounce is
+          // only for keyboard/number editing, so a slow sustained drag cannot
+          // enqueue one Loam request per tick.
+          if (!node._wlDragging) remoteTimer = window.setTimeout(() => commitRemote(active, value), 300);
         }, { passive: true });
         input.addEventListener('change', () => {
           const active = node._wlControl || control;
           const value = readValue(active);
+          node._wlDragging = false;
           if (!markLocal(active, value)) return;
           clearTimeout(remoteTimer);
           commitRemote(active, value);
