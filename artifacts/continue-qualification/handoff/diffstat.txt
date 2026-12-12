@@ -1,3 +1,11 @@
+ .../CONTINUE-ATTACHMENTS.json                      |  17 +
+ .../continue-qualification/CONTINUE-MANIFEST.json  |  83 +++
+ .../continue-qualification/CONTINUE-RECEIPT.md     |  89 +++
+ .../continue-qualification/continue-summary.json   | 346 ++++++++++++
+ .../continue-qualification/handoff/diffstat.txt    |  57 ++
+ .../lorenz/live-param-results.json                 |  56 ++
+ .../wavelab/playback-10s-metrics.json              |  24 +
+ .../wavelab/sustained-drag-metrics.json            | 187 +++++++
  artifacts/lorenz-p0-fix/RECEIPT.md                 | 135 +++++
  artifacts/lorenz-p0-fix/VFS-MANIFEST.json          | 211 +++++++
  artifacts/lorenz-p0-fix/attachments.json           |  47 ++
@@ -32,6 +40,7 @@
  docs/libraries/README.md                           |   4 +-
  docs/libraries/mu.md                               |  14 +-
  docs/libraries/waves.md                            |  42 +-
+ docs/receipts/journals-lorenz-continue-1212.md     |  89 +++
  docs/receipts/journals-lorenz-p0-fix-1212.md       | 135 +++++
  docs/receipts/journals-wavelab-declarative-1212.md | 156 ++++++
  .../journals-wavelab-p0-interaction-1212.md        | 103 ++++
@@ -42,7 +51,7 @@
  integrations/jupyter/mu_trajectory3d.js            | 323 +++++++++++
  integrations/jupyter/mu_trajectory3d_present.py    | 110 ++++
  integrations/jupyter/mu_trajectory3d_static.py     | 236 ++++++++
- integrations/jupyter/mu_wavelab_animation.js       | 359 ++++++++++--
+ integrations/jupyter/mu_wavelab_animation.js       | 366 ++++++++++--
  .../tests/test_lorenz_trajectory_declarative.py    |  56 ++
  integrations/jupyter/tests/test_mu_present.py      |   8 +-
  integrations/jupyter/tests/test_mu_reactive.py     |  16 +-
@@ -54,4 +63,4 @@
  scripts/measure-wavelab-interaction.py             | 117 ++++
  tend.context.soil                                  |   2 +-
  tend.lock.json                                     |   2 +-
- 56 files changed, 5729 insertions(+), 167 deletions(-)
+ 65 files changed, 6684 insertions(+), 167 deletions(-)

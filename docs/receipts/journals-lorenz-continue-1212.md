@@ -2,7 +2,7 @@
 
 Date: 2026-12-12 (Agora One lane `journals-lorenz-p0-fix-1212`)  
 Branch: `feat/journals-wavelab-p0-interaction-1212`  
-HEAD: `41809b7bde9d7d995dce64ce518f704cb1498701`  
+HEAD: `de1b861eada2828b8dc19ca1b5c53ac4622daf53`  
 Base: `82b5e103c291eb8d8ac5d8a1bc4815dcd3790bc4` (`82b5e10`)  
 Upstream status: **local branch only; nothing pushed, no PR. Release-owner merge required.**
 
@@ -63,24 +63,24 @@ All retrieved hashes match the published manifest entries.
 
 ## Merge handoff to release owner
 
-- Patch: `blake3:e8c3b2a6fb5cd8072536e31596fc529421b7133de6c154644a5c194dec0ab8a6`
-- Bundle: `blake3:e5f5083f6b61b0fcb737e06d8c6fc7711114969d463f9aa74c5a8016ac664244`
-- Exact commits: `a3cc5be`, `0c29e5d`, `0296c8f`, `bfe211b`, `d244f19`, `41809b7`
+- Patch: `blake3:806884e0c0204034518aab85d6df661ed9cc240abc9a56d4bd5dde390115e60c`
+- Bundle: `blake3:a16e9f05eaba7b79086741c8efad15fb9b2c7f47178c8548c6fdcbb560ca017c`
+- Exact commits: `a3cc5be`, `0c29e5d`, `0296c8f`, `bfe211b`, `d244f19`, `41809b7`, `de1b861`
 - Merge target/coordination: `mycelium-program-kqhd` cross-lane release coordination
 - No push credential is held by this lane. The release owner must merge the branch
   and may use the patch or bundle. Do not reset founder images/sessions.
 
 ## Continuation VFS manifest
 
-- Manifest: `blake3:68c22651eef6c938bc181e657e1fff6869aaf3851315d1dbe41139a4f93be01c`
-- Attachments: `blake3:253517b02bf8d3755169e85202bfe2ef0db477564747836fafcbe52c6f29a1a2`
+- Manifest: `blake3:57b8e66a482b28145a57c224ae7872fb85e3f707b9c9f9c089d8627332e99186`
+- Attachments: `blake3:81f7f477e5f8c3c2ffc06b7158e4c04a4f142e16d97082cdcb81171ba0503cd5`
 - Prefix: `vfs://fpl/artifacts/journals/lorenz-p0-fix-1212/continuation/`
 
 | Artifact | Content id | Role |
 |---|---|---|
 | `continue-summary.json` | `blake3:5f11d07c3e90d83105dbd94719cdbe65045b43ba94a2dc295772fc93058f50e4` | exact qualification + upstream status |
-| `handoff/lorenz-wavelab-p0-fixes.patch` | `blake3:e8c3b2a6fb5cd8072536e31596fc529421b7133de6c154644a5c194dec0ab8a6` | release-owner patch 82b5e10..HEAD |
-| `handoff/lorenz-wavelab-p0-fixes.bundle` | `blake3:e5f5083f6b61b0fcb737e06d8c6fc7711114969d463f9aa74c5a8016ac664244` | release-owner incremental git bundle |
+| `handoff/lorenz-wavelab-p0-fixes.patch` | `blake3:806884e0c0204034518aab85d6df661ed9cc240abc9a56d4bd5dde390115e60c` | release-owner patch 82b5e10..HEAD |
+| `handoff/lorenz-wavelab-p0-fixes.bundle` | `blake3:a16e9f05eaba7b79086741c8efad15fb9b2c7f47178c8548c6fdcbb560ca017c` | release-owner incremental git bundle |
 | `handoff/diffstat.txt` | `blake3:2127088c7eeb5d818cd1698c10c64b1b3920dce9b37de1475e729771d8759c75` | merge diffstat |
 | `lorenz/live-param-results.json` | `blake3:8f9c3f99f0ba8d622c40c6eff9e84f0b54cf4bf4025e5eb4120bf82c45d4bc50` | fresh-kernel live rho/sigma results |
 | `lorenz/lorenz-final-live-rho35-sigma12.png` | `blake3:f9ed75132e2d21c2f1a6475604ce0d4d875a3a38845b3541df24d537e0edb788` | actual live rho35+sigma12 screenshot |
