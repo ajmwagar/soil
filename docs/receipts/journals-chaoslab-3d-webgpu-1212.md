@@ -99,3 +99,4 @@ Transcript prefix `vfs://fpl/artifacts/transcripts/journals-chaoslab-3d-webgpu-1
 - Lorenz-63 is dimensionless and the measured separation is not a fitted Lyapunov exponent. The 3D view is a presentation artifact, not a forecast.
 - The `black_book` provider gap remains open (`black-book-provider-gap`); this lane did not rebuild native math or invent a provider.
 - No eval/RL crate work, BLE, secret, paid compute, broad restart or duplicate runtime is included.
+- The Loam backend is implemented against the existing `execute_image` bridge, but it was not exercised against a shared production image: the existing `journals-sci-1212` image predates the new `numerics/lorenz-trails` helper. The actual recompute evidence in this receipt is the warm browser Soil WASM path; loading a new library into a shared image was deliberately avoided.
