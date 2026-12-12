@@ -1,0 +1,24 @@
+{
+  "mode": "webgpu",
+  "frame_intervals_ms": {
+    "n": 240,
+    "p50": 16.69999999999709,
+    "p95": 16.700000000004366,
+    "p99": 16.80000000000291,
+    "max": 16.80000000000291
+  },
+  "timing_ms": {
+    "p50": 0.19999980926513672,
+    "p95": 1.0999999046325684,
+    "samples": 60
+  },
+  "local_updates": 0,
+  "long_tasks": {
+    "n": 10,
+    "total_ms": 1361,
+    "p95": 345,
+    "max": 345
+  },
+  "time": 1.5410840001907573,
+  "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.30 ms"
+}

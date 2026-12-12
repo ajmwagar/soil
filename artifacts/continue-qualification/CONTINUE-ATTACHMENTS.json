@@ -1,0 +1,17 @@
+{
+  "schema": "mycelium.vfs.attachments.v1",
+  "generated_at": "2026-12-12T11:42:33Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "manifest": "artifacts/journals/lorenz-p0-fix-1212/continuation/CONTINUE-MANIFEST.json",
+  "manifest_content_id": "blake3:68c22651eef6c938bc181e657e1fff6869aaf3851315d1dbe41139a4f93be01c",
+  "notebook": "https://jupyter.fpl.dev/lab/tree/workbench/LorenzTrails.ipynb",
+  "handoff_patch": {
+    "path": "artifacts/journals/lorenz-p0-fix-1212/continuation/handoff/lorenz-wavelab-p0-fixes.patch",
+    "content_id": "blake3:e8c3b2a6fb5cd8072536e31596fc529421b7133de6c154644a5c194dec0ab8a6"
+  },
+  "handoff_bundle": {
+    "path": "artifacts/journals/lorenz-p0-fix-1212/continuation/handoff/lorenz-wavelab-p0-fixes.bundle",
+    "content_id": "blake3:e5f5083f6b61b0fcb737e06d8c6fc7711114969d463f9aa74c5a8016ac664244"
+  }
+}

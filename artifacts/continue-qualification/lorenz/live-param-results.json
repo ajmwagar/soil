@@ -1,0 +1,56 @@
+{
+  "before": {
+    "label": "before",
+    "names": [
+      "sigma",
+      "rho",
+      "epsilon"
+    ],
+    "values": [
+      "10",
+      "28",
+      "0.001"
+    ],
+    "rho": 28,
+    "sigma": 10,
+    "sep": 0.20265554651861437,
+    "mode": "webgpu",
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 7.90 ms"
+  },
+  "rho35": {
+    "label": "rho35",
+    "names": [
+      "sigma",
+      "rho",
+      "epsilon"
+    ],
+    "values": [
+      "10",
+      "35",
+      "0.001"
+    ],
+    "rho": 35,
+    "sigma": 10,
+    "sep": 4.302199011843561,
+    "mode": "webgpu",
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 4.90 ms"
+  },
+  "sigma12": {
+    "label": "sigma12",
+    "names": [
+      "sigma",
+      "rho",
+      "epsilon"
+    ],
+    "values": [
+      "12",
+      "35",
+      "0.001"
+    ],
+    "rho": 35,
+    "sigma": 12,
+    "sep": 15.813218982634577,
+    "mode": "webgpu",
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 3.50 ms"
+  }
+}
