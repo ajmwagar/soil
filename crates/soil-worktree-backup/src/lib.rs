@@ -150,6 +150,8 @@ pub struct GitBundle {
     pub content_id: String,
     pub size: u64,
     pub refs: BTreeMap<String, String>,
+    #[serde(default)]
+    pub partial: bool,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -168,6 +170,8 @@ pub struct Manifest {
     #[serde(default)]
     pub replicas: Vec<String>,
     pub bundle: Option<GitBundle>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_error: Option<String>,
     pub stats: Stats,
 }
 
@@ -188,6 +192,8 @@ pub struct BackupReport {
     pub dirty: DirtyCounts,
     pub excluded: usize,
     pub bundle: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bundle_error: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -797,6 +803,7 @@ pub fn backup(
     }
 
     let mut bundle = None;
+    let mut bundle_error = None;
     if carry_bundle {
         let seq = BUNDLE_SEQ.fetch_add(1, Ordering::Relaxed);
         let tmp = std::env::temp_dir().join(format!(
@@ -805,15 +812,54 @@ pub fn backup(
             now_ms(),
             seq
         ));
-        let result = Command::new("git")
-            .arg("-C")
-            .arg(&root)
-            .args(["bundle", "create"])
-            .arg(&tmp)
-            .arg("--all")
-            .output()
-            .with_context(|| format!("create bundle in {}", root.display()))?;
-        if result.status.success() {
+        let mut bundled_refs = None;
+        let mut run = |args: &[&str]| -> Result<()> {
+            let result = Command::new("git")
+                .arg("-C")
+                .arg(&root)
+                .args(["bundle", "create"])
+                .arg(&tmp)
+                .args(args)
+                .output()
+                .with_context(|| format!("create bundle in {}", root.display()))?;
+            if result.status.success() {
+                Ok(())
+            } else {
+                bail!("{}", String::from_utf8_lossy(&result.stderr))
+            }
+        };
+        if run(&["--all"]).is_ok() {
+            bundled_refs = Some(state.refs.clone());
+        } else {
+            let branch_ref = state
+                .branch
+                .as_ref()
+                .map(|branch| format!("refs/heads/{branch}"));
+            let mut fallback = Vec::new();
+            if let Some(reference) = &branch_ref {
+                fallback.push(reference.as_str());
+            }
+            if run(&fallback).is_ok() {
+                let mut refs = BTreeMap::new();
+                if let (Some(reference), Some(head)) = (branch_ref, state.head.clone()) {
+                    refs.insert(reference, head);
+                } else if let Some(head) = state.head.clone() {
+                    refs.insert("HEAD".to_string(), head);
+                }
+                bundled_refs = Some(refs);
+            } else {
+                // HEAD alone is still useful for a shallow checkout whose other
+                // refs predate the shallow boundary.
+                if run(&["HEAD"]).is_ok() {
+                    let mut refs = BTreeMap::new();
+                    if let Some(head) = state.head.clone() {
+                        refs.insert("HEAD".to_string(), head);
+                    }
+                    bundled_refs = Some(refs);
+                }
+            }
+        }
+        if let Some(refs) = bundled_refs {
             let bytes = fs::read(&tmp).with_context(|| format!("read {}", tmp.display()))?;
             let content_id = ContentId::from_bytes(&bytes).to_string();
             let vpath = format!("backups/{}/repo.bundle", slug(&target.name));
@@ -828,14 +874,12 @@ pub fn backup(
             bundle = Some(GitBundle {
                 content_id,
                 size: bytes.len() as u64,
-                refs: state.refs.clone(),
+                partial: refs.len() < state.refs.len(),
+                refs,
             });
         } else {
             let _ = fs::remove_file(&tmp);
-            bail!(
-                "git bundle failed: {}",
-                String::from_utf8_lossy(&result.stderr)
-            );
+            bundle_error = Some("git bundle could not traverse the shallow repository; dirty files and ref map preserved, but ref objects are not carried".to_string());
         }
     }
 
@@ -861,6 +905,7 @@ pub fn backup(
         excluded_patterns_digest,
         replicas: Vec::new(),
         bundle,
+        bundle_error,
         stats: stats.clone(),
     };
     let (_, manifest_bytes) = put_manifest(&mut vfs, &manifest)?;
@@ -880,6 +925,7 @@ pub fn backup(
         },
         excluded: excluded.len(),
         bundle: manifest.bundle.is_some(),
+        bundle_error: manifest.bundle_error.clone(),
     })
 }
 
@@ -938,8 +984,15 @@ pub fn restore(
                 "refs/tags/*:refs/tags/*",
             ],
         );
-        for (name, sha) in &manifest.git.refs {
-            let _ = git(&dest, &["update-ref", name, sha]);
+        let refs_to_restore = manifest
+            .bundle
+            .as_ref()
+            .map(|bundle| &bundle.refs)
+            .unwrap_or(&manifest.git.refs);
+        for (name, sha) in refs_to_restore {
+            if name != "HEAD" {
+                let _ = git(&dest, &["update-ref", name, sha]);
+            }
         }
         // The bundle carries refs and objects, not a working tree. Check out the
         // recorded head so clean base files exist; the dirty overlay is written

@@ -1,5 +1,17 @@
    Compiling soil-worktree-backup v0.1.0 (/home/ajmwagar/work/mcp-3993-worktree-backup-1211/crates/soil-worktree-backup)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 3.67s
+warning: variable does not need to be mutable
+   --> crates/soil-worktree-backup/src/lib.rs:816:13
+    |
+816 |         let mut run = |args: &[&str]| -> Result<()> {
+    |             ----^^^
+    |             |
+    |             help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `soil-worktree-backup` (lib) generated 1 warning (run `cargo fix --lib -p soil-worktree-backup` to apply 1 suggestion)
+warning: `soil-worktree-backup` (lib test) generated 1 warning (1 duplicate)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.28s
      Running unittests src/lib.rs (target/debug/deps/soil_worktree_backup-38e4e84a28210ff5)
 
 running 0 tests
@@ -18,7 +30,7 @@ running 2 tests
 test dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets ... ok
 test incremental_backup_and_alerts_use_existing_stores ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
 
    Doc-tests soil_worktree_backup
 
