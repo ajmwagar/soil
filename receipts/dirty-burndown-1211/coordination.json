@@ -1,0 +1,37 @@
+{
+  "schema": "fpl.dirty-burndown.coordination@1",
+  "sent": [
+    {
+      "pid": 2656861,
+      "session": "vfs-durability-v1",
+      "phase": "working",
+      "path": "/home/ajmwagar/src/singularity",
+      "class": "active-owner",
+      "dispatch_id": "dirty-burndown-1797060567782-2656861-7ad80541"
+    },
+    {
+      "pid": 1388540,
+      "session": "canvas-p0",
+      "phase": "working",
+      "path": "/home/ajmwagar/src/canvas-worker-20261208/soil-wt",
+      "class": "active-owner",
+      "dispatch_id": "dirty-burndown-1797060567783-1388540-4a14de6f"
+    },
+    {
+      "pid": 1293117,
+      "session": "reactive-devex-gpu-proof",
+      "phase": "finished",
+      "path": "/home/ajmwagar/src/soil-jupyter-kernel-1209",
+      "class": "review-candidate",
+      "dispatch_id": "dirty-burndown-1797060567785-1293117-80178945"
+    },
+    {
+      "pid": 4044137,
+      "session": "jupyterlab-deploy-1209",
+      "phase": "finished",
+      "path": "/home/ajmwagar/src/jupyterlab-deploy-1209/mycelium-ws",
+      "class": "needs-owner",
+      "dispatch_id": "dirty-burndown-1797060567787-4044137-53b38db7"
+    }
+  ]
+}
