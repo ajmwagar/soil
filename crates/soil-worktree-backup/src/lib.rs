@@ -222,6 +222,10 @@ pub struct RestoreReport {
     pub refs: BTreeMap<String, String>,
     pub staged: usize,
     pub bundle: bool,
+    #[serde(default)]
+    pub base_materialized: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub checkout_error: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
@@ -971,6 +975,9 @@ pub fn restore(
     }
     fs::create_dir_all(&dest)?;
     let mut bundle_written = false;
+    let mut restored_refs = BTreeMap::new();
+    let mut base_materialized = false;
+    let mut checkout_error = None;
     if manifest.bundle.is_some() {
         let bundle_path = dest.join(".worktree-backup-repo.bundle");
         let bundle_bytes = vfs.get(&format!("backups/{}/repo.bundle", slug(target_name)))?;
@@ -994,16 +1001,33 @@ pub fn restore(
             .map(|bundle| &bundle.refs)
             .unwrap_or(&manifest.git.refs);
         for (name, sha) in refs_to_restore {
-            if name != "HEAD" {
-                let _ = git(&dest, &["update-ref", name, sha]);
+            if name != "HEAD" && git(&dest, &["update-ref", name, sha]).is_ok() {
+                restored_refs.insert(name.clone(), sha.clone());
             }
         }
         // The bundle carries refs and objects, not a working tree. Check out the
         // recorded head so clean base files exist; the dirty overlay is written
         // below and the index is restored afterwards.
-        if let Some(head) = &manifest.git.head {
-            git(&dest, &["checkout", "--quiet", "--force", head])
-                .with_context(|| format!("check out recorded head {head} in {}", dest.display()))?;
+        let mut candidates = Vec::new();
+        if let Some(head) = manifest.git.head.clone() {
+            candidates.push(head);
+        }
+        if let Some(bundle) = manifest.bundle.as_ref() {
+            for head in bundle.refs.values() {
+                if !candidates.contains(head) {
+                    candidates.push(head.clone());
+                }
+            }
+        }
+        for head in candidates {
+            match git(&dest, &["checkout", "--quiet", "--force", &head]) {
+                Ok(_) => {
+                    base_materialized = true;
+                    checkout_error = None;
+                    break;
+                }
+                Err(error) => checkout_error = Some(error.to_string()),
+            }
         }
         let _ = fs::remove_file(&bundle_path);
         bundle_written = true;
@@ -1058,9 +1082,11 @@ pub fn restore(
         node: node.to_string(),
         files_written: written,
         files_removed: removed,
-        refs: manifest.git.refs,
+        refs: restored_refs,
         staged,
         bundle: bundle_written,
+        base_materialized,
+        checkout_error,
     })
 }
 
