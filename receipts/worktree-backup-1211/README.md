@@ -65,7 +65,8 @@ Properties:
 - staged, unstaged, deleted, and untracked paths are recorded with their Git
   index/worktree columns;
 - refs are carried in a Git bundle, so restore can recreate local branches even
-  when no remote has the commit;
+  when no remote has the commit, and restore checks out the recorded head before
+  laying the dirty overlay;
 - ACL: target and restore destination must be under an explicit authorized root;
   manifest `allow_nodes` gates restore;
 - secret exclusions: built-in globs for `.env`, keys, SSH/AWS/GnuPG, credentials,
