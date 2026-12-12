@@ -6,6 +6,7 @@
   "executed_root": "workbench/",
   "inventory": {
     "actual_notebooks": [
+      "workbench/ChaosLab.ipynb",
       "workbench/Core.ipynb",
       "workbench/FplScrum.ipynb",
       "workbench/GettingStarted.ipynb",
@@ -20,6 +21,7 @@
       "workbench/Showcase.ipynb",
       "workbench/Signal.ipynb",
       "workbench/SignalLab.ipynb",
+      "workbench/WaveLab.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb"
     ],
@@ -39,7 +41,9 @@
       "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
       "Libraries and Development/LoamSession.ipynb": "workbench/LoamSession.ipynb",
       "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
-      "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb"
+      "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
+      "Experiments/ChaosLab.ipynb": "workbench/ChaosLab.ipynb",
+      "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1040,7 +1044,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1102,6 +1106,94 @@
         "tend_live_run": "0 errors, 1 widget",
         "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
         "tend_native_digest": true
+      }
+    },
+    {
+      "id": "ChaosLab",
+      "kind": "live-soil-numerics",
+      "source": "integrations/jupyter/journals/ChaosLab.ipynb",
+      "source_sha256": "644ba8c9fa9d31e142bebfb4176ad98a18fc638cc580fce170b58eaeb542b32d",
+      "executed": "workbench/ChaosLab.ipynb",
+      "executed_sha256": "6bde71eb876a1602ae7bc530441d0a9b5e710181751d1bd58c39cc5d6d5c1830",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLab.ipynb",
+      "cell_ids": [
+        "chaoslab-intro",
+        "chaoslab-method",
+        "chaoslab-params",
+        "chaoslab-reactive",
+        "chaoslab-limits"
+      ],
+      "quality": {
+        "tier": "P0-first-cut",
+        "status": "pass",
+        "purpose": "Lorenz-63 RK4 phase portrait and measured initial-condition sensitivity with typed controls.",
+        "prerequisites": [
+          "canonical Soil kernel",
+          "Tend context with lib/numerics.soil / lib/waves.soil / Mu 2.1.0"
+        ],
+        "data": "deterministic Lorenz-63 initial states; native Soil RK4; no random seed",
+        "outputs": [
+          "interactive Mu SVG phase/sensitivity plots",
+          "typed HTML table"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-scientific-showcase-1212.md",
+          "artifacts/journals-scientific-showcase-1212/live-browser.json",
+          "vfs://fpl/artifacts/transcripts/journals-scientific-showcase-1212/attachments.json"
+        ],
+        "test": "lib/tests/numerics.soil, lib/tests/waves.soil, test_mu_zoom_browser heatmap test",
+        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap"
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "browser": "authenticated live JupyterLab",
+        "renderer": "MuPresent 0.6.0"
+      }
+    },
+    {
+      "id": "WaveLab",
+      "kind": "live-soil-waves",
+      "source": "integrations/jupyter/journals/WaveLab.ipynb",
+      "source_sha256": "e154cb6af52c56728ab2b83219962f68726f8445ab74bd65ec3035d77f765dd3",
+      "executed": "workbench/WaveLab.ipynb",
+      "executed_sha256": "9b83e28189584b9e3cf26140a6f0cc8fae42251ec0b72aa5c110d845c464c0dc",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLab.ipynb",
+      "cell_ids": [
+        "wavelab-intro",
+        "wavelab-method",
+        "wavelab-params",
+        "wavelab-reactive",
+        "wavelab-limits"
+      ],
+      "quality": {
+        "tier": "P0-first-cut",
+        "status": "pass",
+        "purpose": "Analytic two-source interference heatmap, standing-wave profile and double-slit intensity.",
+        "prerequisites": [
+          "canonical Soil kernel",
+          "Tend context with lib/numerics.soil / lib/waves.soil / Mu 2.1.0"
+        ],
+        "data": "analytic scalar wave fields; deterministic parameters; no external data",
+        "outputs": [
+          "typed scalar-field Mu heatmap",
+          "interactive Mu SVG lines"
+        ],
+        "run_policy": "safe",
+        "evidence": [
+          "docs/receipts/journals-scientific-showcase-1212.md",
+          "artifacts/journals-scientific-showcase-1212/live-browser.json",
+          "vfs://fpl/artifacts/transcripts/journals-scientific-showcase-1212/attachments.json"
+        ],
+        "test": "lib/tests/numerics.soil, lib/tests/waves.soil, test_mu_zoom_browser heatmap test",
+        "renderer": "MuPresent 0.6.0 SVG-first + scalar-field heatmap"
+      },
+      "verified": {
+        "status": "ok",
+        "code_cells": 2,
+        "browser": "authenticated live JupyterLab",
+        "renderer": "MuPresent 0.6.0"
       }
     }
   ],

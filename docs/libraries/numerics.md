@@ -1,0 +1,69 @@
+# Numerical methods (`lib/numerics.soil` 1.0.0)
+
+`lib/numerics.soil` is a host-free, versioned Soil library for numerical
+dynamics. It owns RK4, the Lorenz-63 vector field, phase projections, measured
+initial-condition separation, convergence helpers and scalar scientific
+functions. It does not fetch data, start an image, or call Python.
+
+## Package identity
+
+```soil
+(numerics/version)   ; "1.0.0"
+(numerics/provider)  ; "soil:numerics@1.0.0"
+```
+
+The package manifest is `packages/numerics/tend.soil`; the Journals runtime
+manifest records the same source and the resolved `tend.lock.v1` context
+verifies its SHA-256 before load.
+
+## API
+
+```soil
+(numerics/rk4-step f y t dt)              ; one classical RK4 step
+(numerics/rk4 f y0 t0 dt steps)           ; ((time state) ...)
+(numerics/lorenz-deriv state sigma rho beta)
+(numerics/lorenz-run initial sigma rho beta dt steps)
+(numerics/phase-points trajectory ix iy) ; ((x_i y_i) ...)
+(numerics/sensitivity-points a b)        ; ((time log10 separation) ...)
+(numerics/oscillator-run initial dt steps)
+(numerics/oscillator-error dt steps)     ; known-solution error at t=dt*steps
+(numerics/lorenz-experiment initial perturbation sigma rho beta dt steps)
+```
+
+`f` receives `(state time)` and returns a state-sized derivative list. States
+are ordinary Soil lists; no array or native extension type is required. All
+loops are bounded by the caller's step count.
+
+`numerics/lorenz-experiment` returns a typed
+`soil.numerics.lorenz.experiment.v1` record with reference and perturbed
+trajectories, `x`–`z` and `y`–`z` phase series, a `log10` separation series and
+summary rows. ChaosLab is a short composition over this record.
+
+## Numeric contracts
+
+`lib/tests/numerics.soil` checks:
+
+- reduced-range sine/cosine against exact values;
+- a harmonic oscillator against the known solution `(cos t, -sin t)`;
+- RK4 convergence against the expected fourth-order error ratio;
+- a Lorenz reference state at `t=1` for the standard parameters;
+- deterministic repeated integration and growing initial-condition separation.
+
+Run under the qualified runtime:
+
+```sh
+wasmtime run --dir . "$SOIL_WASM" --prelude core/prelude.soil --call main \
+  std/bindings/wasi-io.generated.soil std/bindings/wasi-cli.generated.soil \
+  std/wasi/stdio.soil std/wasi/fs.soil \
+  lib/numerics.soil lib/tests/numerics.soil tests/numerics-contract.soil
+```
+
+## Boundaries
+
+- Fixed-step classical RK4 only; no adaptive controller or dense output.
+- The Lorenz model is deterministic and chaotic, not a weather forecast.
+- `sensitivity-points` measures a trajectory separation; it does not estimate a
+  Lyapunov exponent.
+- Field sampling uses bounded fast sine/sqrt variants so the live image's
+  evaluation step budget is respected. Full-precision functions are used by
+  the scalar scientific tests.

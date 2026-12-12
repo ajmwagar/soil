@@ -1,0 +1,7 @@
+(tend
+  (version 1)
+  (members "../../lib/numerics.soil")
+  (test "numerics"
+    (include "../../lib/tests/numerics.soil")
+    (prelude "../../core/prelude.soil")
+    (bindings)))

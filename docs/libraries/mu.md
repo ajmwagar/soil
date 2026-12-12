@@ -1,4 +1,4 @@
-# Mu presentation API (`lib/mu.soil` 2.0.0, `lib/mu_api.soil` 1.0.0)
+# Mu presentation API (`lib/mu.soil` 2.1.0, `lib/mu_api.soil` 1.1.0)
 
 `lib/mu.soil` owns the canonical typed specs consumed by the Mu Present Jupyter
 renderer. `lib/mu_api.soil` is the concise facade over typed signals and
@@ -7,10 +7,10 @@ spectra; callers should prefer it for ordinary Journals.
 ## Identity and contracts
 
 ```soil
-(mu/version)       ; "2.0.0"
-(mu/provider)      ; "soil:mu/present@2.0.0"
-(mu/api-version)   ; "1.0.0"
-(mu/api-provider)  ; "soil:mu/api@1.0.0"
+(mu/version)       ; "2.1.0"
+(mu/provider)      ; "soil:mu/present@2.1.0"
+(mu/api-version)   ; "1.1.0"
+(mu/api-provider)  ; "soil:mu/api@1.1.0"
 ```
 
 ```text
@@ -24,6 +24,8 @@ soil.mu.reactive.v1   ; schema, title, parameters, outputs, source
 (mu/line signal-or-list opts)
 (mu/spectrum typed-spectrum opts)
 (mu/histogram typed-histogram opts)
+(mu/xy-lines title series opts)
+(mu/heatmap typed-field opts)
 (mu/signal-lab title signals controls source)
 (mu/control id definition label kind min max step value unit)
 (mu/plot-output id spec)
@@ -36,13 +38,15 @@ soil.mu.reactive.v1   ; schema, title, parameters, outputs, source
 facade infers series names, title, units, domain, and default colors from the
 typed values. `(mu/histogram typed-histogram opts)` accepts the
 `soil.data.histogram.v1` record from `lib/data.soil` and emits a bar plot with
-inclusive-bin labels. A reactive cell returns a pure `soil.mu.reactive.v1`
-bundle; the kernel updates only declared definitions and never replays a
-mutating cell.
+inclusive-bin labels. `(mu/xy-lines title series opts)` takes already-computed
+point series, and `(mu/heatmap typed-field opts)` accepts the
+`soil.field.scalar.v1` record from `lib/waves.soil` and emits a heatmap. A
+reactive cell returns a pure `soil.mu.reactive.v1` bundle; the kernel updates
+only declared definitions and never replays a mutating cell.
 
 The low-level `mu/*-spec` helpers remain public for advanced plots. The renderer
-is `MuPresent 0.5.0` (SVG-first Present Comm); there is no second renderer and no
-WebGPU claim.
+is `MuPresent 0.6.0` (SVG-first Present Comm) with scalar-field heatmap support;
+there is no second renderer and no WebGPU claim.
 
 ## Hover contract
 

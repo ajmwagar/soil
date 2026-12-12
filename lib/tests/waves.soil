@@ -1,0 +1,45 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Executable contract tests for lib/waves.soil.
+
+(defun test/waves-close (a b tol)
+  (<= (numerics/abs (- a b)) tol))
+
+(defun test/waves-standing-analytic ()
+  (and (test/waves-close (waves/standing 2 1 1 0 0) 0 1e-12)
+       (test/waves-close (waves/standing 2 1 0 (/ (waves/pi) 2) 0) 2 1e-9)
+       (test/waves-close (waves/standing 3 1 0 0 0) 0 1e-12)))
+
+(defun test/waves-double-slit-maxima ()
+  (and (test/waves-close (waves/double-slit-intensity 0 500e-9 20e-6 1) 1 1e-12)
+       (test/waves-close
+         (waves/double-slit-intensity (/ (* 500e-9 1) (* 2 20e-6)) 500e-9 20e-6 1)
+         0 1e-9)))
+
+(defun test/waves-field-record ()
+  (let ((field (waves/standing-field 1 2 3 1 13 13 -1 1 -1 1 0)))
+    (and (= (field field :schema) "soil.field.scalar.v1")
+         (= (field field :provider) "soil:waves@1.0.0")
+         (= (field field :nx) 13)
+         (= (field field :ny) 13)
+         (= (length (field field :values)) 169)
+         (<= (field field :z-min) (field field :z-max))
+         (= (field field :unit) "amplitude"))))
+
+(defun test/waves-interference-symmetric ()
+  (let ((sources (list (list (list :x -0.04) (list :y 0) (list :amplitude 1) (list :phase 0))
+                       (list (list :x 0.04) (list :y 0) (list :amplitude 1) (list :phase 0)))))
+    (and
+      (test/waves-close
+        (waves/interference sources 0.02 0.1 0.25 -0.1 0.03)
+        (waves/interference sources 0.02 0.1 0.25 0.1 0.03) 1e-12)
+      (test/waves-close
+        (waves/interference sources 0.02 0.1 0.25 0 0.03)
+        (waves/interference sources 0.02 0.1 0.25 0 0.03) 0))))
+
+(defun test/waves-public-contract ()
+  (and (= (waves/version) "1.0.0")
+       (= (waves/provider) "soil:waves@1.0.0")
+       (test/waves-standing-analytic)
+       (test/waves-double-slit-maxima)
+       (test/waves-field-record)
+       (test/waves-interference-symmetric)))

@@ -48,10 +48,15 @@ const missing = () => ({schema:'soil.mu.plot.v1',kind:'line',title:'Missing valu
   series:[{name:'gappy',kind:'line',points:[{x:0,y:1,label:'a'},{x:1,y:null,label:'missing'},{x:2,y:3,label:'c'},{x:3,y:null,label:'missing'},{x:4,y:5,label:'e'}]}]});
 const duplicate = () => ({schema:'soil.mu.plot.v1',kind:'line',title:'Duplicate x check','x-label':'x','y-label':'value',
   series:[{name:'dupes',kind:'line',points:[{x:0,y:1,label:'a'},{x:2,y:10,label:'first-at-2'},{x:2,y:20,label:'second-at-2'},{x:2,y:30,label:'third-at-2'},{x:5,y:5,label:'e'}]}]});
-const specs = {line, bars, scatter, irregular, multi, missing, duplicate};
+const field = () => ({schema:'soil.mu.plot.v1',kind:'heatmap',title:'Scalar field check','x-label':'x (m)','y-label':'y (m)','z-label':'amplitude',
+  field:{schema:'soil.field.scalar.v1',provider:'soil:waves@1.0.0',nx:31,ny:31,x0:-1,x1:1,y0:-1,y1:1,unit:'amplitude','z-min':-1,'z-max':1,
+    values:Array.from({length:31*31},(_,i)=>{const ix=i%31,iy=Math.floor(i/31);return Math.sin(ix/4)*Math.cos(iy/5);})}});
+const specs = {line, bars, scatter, irregular, multi, missing, duplicate, field};
 const state = {spec:line(),status:'ready',last_event:null};
 const listeners = {};
-window.model = {get:(k)=>state[k],set:(k,v)=>{state[k]=v;if(k==='spec'&&listeners['change:spec'])listeners['change:spec']();},save_changes:()=>{},on:(k,fn)=>{listeners[k]=fn;}};
+const events = [];
+window.events = events;
+window.model = {get:(k)=>state[k],set:(k,v)=>{state[k]=v;if(k==='last_event'&&v)events.push(v);if(k==='spec'&&listeners['change:spec'])listeners['change:spec']();},save_changes:()=>{},on:(k,fn)=>{listeners[k]=fn;}};
 window.mount = (kind)=>{state.spec=(specs[kind]||line)();listeners['change:spec']?.();};
 window.mu = await Mu.render({model:window.model,el:document.getElementById('root')});
 window.muEl = document.getElementById('root');
@@ -422,6 +427,35 @@ class MuZoomBrowserTest(unittest.TestCase):
         self.assertNotAlmostEqual(x_only["y0"], xy["y0"], places=6)
         self.assertNotAlmostEqual(x_only["y1"], xy["y1"], places=6)
 
+
+    def test_heatmap_paints_typed_cells_and_hover_reads_value(self):
+        self.page.evaluate("window.mount('field')")
+        self.page.wait_for_selector(".mu-field rect")
+        field = self.page.evaluate("window.muEl._muField")
+        self.assertEqual(field["nx"], 31)
+        self.assertEqual(field["ny"], 31)
+        self.assertEqual(field["cells"], 961)
+        marks = self.page.locator(".mu-field rect").count()
+        self.assertEqual(marks, 961)
+        # No continuous zoom is offered for a discrete field.
+        before = self.view()
+        self.assertFalse(self.wheel(ctrl=True, delta=-120))
+        self.assertEqual(before, self.view())
+        box = self.page.locator("svg").bounding_box()
+        geom = self.geometry()
+        self.page.mouse.move(box["x"] + box["width"] * 0.45,
+                             box["y"] + box["height"] * 0.45)
+        self.page.wait_for_timeout(40)
+        hover = self.page.evaluate("window.muEl._muHover")
+        self.assertEqual(hover["mode"], "heatmap")
+        self.assertIsNotNone(hover["primary"]["z"])
+        self.assertIn("amplitude", self.page.locator(".mu-tip").inner_text())
+        # A real click on a painted cell emits a typed field selection.
+        self.page.locator(".mu-field rect").nth(480).click()
+        events = self.page.evaluate("window.events")
+        clicks = [event for event in events if event.get("kind") == "click"]
+        self.assertTrue(clicks)
+        self.assertIsNotNone(clicks[-1]["z"])
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,8 @@
+(tend
+  (version 1)
+  (members "../../lib/waves.soil")
+  (dependency "numerics" (path "../../packages/numerics"))
+  (test "waves"
+    (include "../../lib/tests/waves.soil")
+    (prelude "../../core/prelude.soil")
+    (bindings)))

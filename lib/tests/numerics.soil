@@ -1,0 +1,60 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Executable contract tests for lib/numerics.soil.
+
+(defun test/numerics-close (a b tol)
+  (<= (numerics/abs (- a b)) tol))
+
+(defun test/numerics-trig ()
+  (and (test/numerics-close (numerics/sin 0) 0 1e-12)
+       (test/numerics-close (numerics/sin (/ (numerics/pi) 2)) 1 1e-9)
+       (test/numerics-close (numerics/sin (numerics/pi)) 0 1e-9)
+       (test/numerics-close (numerics/cos 0) 1 1e-12)
+       (test/numerics-close (numerics/cos (numerics/pi)) -1 1e-9)
+       (test/numerics-close (numerics/log10 1000) 3 1e-9)))
+
+(defun test/numerics-known-oscillator ()
+  (let ((last (numerics/state-at
+                (numerics/oscillator-run (list 1 0) 0.01 100) 100)))
+    (and (test/numerics-close (nth 0 last) (numerics/cos 1) 1e-8)
+         (test/numerics-close (nth 1 last) (- 0 (numerics/sin 1)) 1e-8))))
+
+(defun test/numerics-rk4-convergence ()
+  (let ((coarse (numerics/oscillator-error 0.1 10))
+        (fine (numerics/oscillator-error 0.05 20)))
+    (and (> coarse fine)
+         (> (/ coarse fine) 10)
+         (< (/ coarse fine) 24))))
+
+(defun test/numerics-lorenz-reference ()
+  (let ((last (numerics/state-at
+                (numerics/lorenz-run (list 1 1 1) 10 28 (/ 8 3) 0.001 1000) 1000)))
+    (and (test/numerics-close (nth 0 last) -9.3785700109248 2e-4)
+         (test/numerics-close (nth 1 last) -8.3570337884268 2e-4)
+         (test/numerics-close (nth 2 last) 29.3623253373627 4e-4))))
+
+(defun test/numerics-lorenz-deterministic ()
+  (let ((a (numerics/lorenz-run (list 1 1 1) 10 28 (/ 8 3) 0.005 200))
+        (b (numerics/lorenz-run (list 1 1 1) 10 28 (/ 8 3) 0.005 200)))
+    (and (= (length a) 201)
+         (test/numerics-close
+           (numerics/distance (numerics/state-at a 200) (numerics/state-at b 200))
+           0 0))))
+
+(defun test/numerics-sensitivity ()
+  (let ((a (numerics/lorenz-run (list 1 1 1) 10 28 (/ 8 3) 0.005 400))
+        (b (numerics/lorenz-run (list 1.000001 1 1) 10 28 (/ 8 3) 0.005 400)))
+    (let ((sep (numerics/distance (numerics/state-at a 400) (numerics/state-at b 400))))
+      (let ((points (numerics/sensitivity-points a b)))
+        (and (> sep 1e-6)
+             (= (length points) 401)
+             (= (length (numerics/phase-points a 0 2)) 401))))))
+
+(defun test/numerics-public-contract ()
+  (and (= (numerics/version) "1.0.0")
+       (= (numerics/provider) "soil:numerics@1.0.0")
+       (test/numerics-trig)
+       (test/numerics-known-oscillator)
+       (test/numerics-rk4-convergence)
+       (test/numerics-lorenz-reference)
+       (test/numerics-lorenz-deterministic)
+       (test/numerics-sensitivity)))
