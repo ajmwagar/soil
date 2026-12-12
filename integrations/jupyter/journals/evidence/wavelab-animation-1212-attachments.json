@@ -1,0 +1,254 @@
+{
+  "schema": "soil.journals.attachments.v1",
+  "principal": "avery@fpl.dev",
+  "desktop": "fpl",
+  "journal": "WaveLabAnimation",
+  "manifest": {
+    "path": "vfs://fpl/artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json",
+    "content_id": "blake3:d4bdc8bdc9c6e8acc6984bd81771c746bb3f183a8f66909e0b9fc1dd7cd2fdd5"
+  },
+  "attachments": [
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/RECEIPT.md",
+      "role": "evidence",
+      "sha256": "811434dd5a013e40ab99fd3751264262a36488db10550f47f47e2b2e77b5ce9e",
+      "content_id": "blake3:d5592750169adfdbf2d3b7a2e2bece5f80c44d13d1c9e31999343a247a15f2d1",
+      "bytes": 7336,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/browser-matrix.json",
+      "role": "evidence",
+      "sha256": "55697f826812ed68134a5c78d4deb63ab174b71de6c13333e300d3e97bbf7d10",
+      "content_id": "blake3:34804700980e24e1c69381c5a0e1ba8590da8381a61bbe83e7e1e7b56a9268d5",
+      "bytes": 1518,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/executed/WaveLabAnimation.ipynb",
+      "role": "executed-notebook-poster",
+      "sha256": "152de46509971008d4f7e4c2217baf17ae5c5ef047ba851d7b1b743ea1d9b0dc",
+      "content_id": "blake3:497592dfe4352f6f184e02d1f222bae790bc5e8e03164eb22af02c2bf07ae50a",
+      "bytes": 61178,
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/logs/all-integration-tests.log",
+      "role": "evidence",
+      "sha256": "63a17f733f6b73011d107ceca8939a2edfb1f1d5e66f884c3091e7ccee2bee1d",
+      "content_id": "blake3:705359f02fe887db0b8ff6294c86ee88ef0b5eb5a11b9f37b99e2f15190b635d",
+      "bytes": 3008,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/logs/browser-tests.log",
+      "role": "evidence",
+      "sha256": "83a189839c9f432fa7b44fc1c3e9c2368ed5907efeb66f553a183e072a6667bf",
+      "content_id": "blake3:633e8b8e1e1167e7bcd311f2e83abf33e8c2f601fe99a3e3b54012ce4139142c",
+      "bytes": 1154,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/logs/contract-tests.log",
+      "role": "evidence",
+      "sha256": "a94c2ec69d47e2c67270b2468ea4f1853108aba1bdf806dd0c137f5524b41ddd",
+      "content_id": "blake3:b39c9aece6c4b05d55f65f9097d161037a50d6c4b253fa4134089f0fd228563b",
+      "bytes": 962,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/logs/webkit-mode.json",
+      "role": "evidence",
+      "sha256": "827b9874a5da9c429d5a2c69620d90a5908ae72707a61df43c1670410f92230d",
+      "content_id": "blake3:af3478760125fceb8113fa41ff1e2d5c0c9325657c0b2c1181f5cc0c8b4b3810",
+      "bytes": 866,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/media-receipt.json",
+      "role": "browser-gpu-and-media-receipt",
+      "sha256": "2d517dba295554ef62a024670ebc42e5e3c593b07ee18f724643ec0ab510b2cf",
+      "content_id": "blake3:3ca97ed85271ad5adc64fd83530207680d5315fe2bba9898e9f8814168558011",
+      "bytes": 10371,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/poster-hover.png",
+      "role": "hover-screenshot",
+      "sha256": "406be147949733db2fabf66838e9f190ad72498a01d5b1f36ceff7b71cf91be9",
+      "content_id": "blake3:3984161947b7e09795dec7d3a6be0a1e04abc4e993270e7b3d9a6560236f3972",
+      "bytes": 48391,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/poster.png",
+      "role": "poster",
+      "sha256": "f54311e03d303d6b28e95bc5c2b855d00e87bef55e0f7b2a620cc383735ee5a2",
+      "content_id": "blake3:be35a7fd593d70db9cd20a649dffb7fa6ea7a0a75d9d0981144d4db2eb77b294",
+      "bytes": 41417,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/MU-WEBGPU-ANIMATION.md",
+      "role": "evidence",
+      "sha256": "473f3e0534acd658d162ed5eb0192e45bd7e0a8059a27c53830c3857ea92b4fa",
+      "content_id": "blake3:d104dbf3ba09a94136514cd5e91ad41fb1997f1afb46e184063f7ab66947e122",
+      "bytes": 4272,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/RECEIPT.md",
+      "role": "evidence",
+      "sha256": "811434dd5a013e40ab99fd3751264262a36488db10550f47f47e2b2e77b5ce9e",
+      "content_id": "blake3:d5592750169adfdbf2d3b7a2e2bece5f80c44d13d1c9e31999343a247a15f2d1",
+      "bytes": 7336,
+      "media_type": "text/markdown"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/WaveLabAnimation.ipynb",
+      "role": "source-notebook",
+      "sha256": "e37e16fe2d24801c8a5de65c91b4e81b6a473b83900a731aad5766efe5216c6d",
+      "content_id": "blake3:dd7b57f3e8b02fdfef81962d2a07283191482284f96b122b4b371f14f3b74525",
+      "bytes": 4542,
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/build-wavelab-replay.py",
+      "role": "evidence",
+      "sha256": "7efff67bd1d70a367a63d5f0fba1bd95639469ad1d3b9933f95d5af33894ca97",
+      "content_id": "blake3:93b6a592bbe2c065201817cd6b5c914af3680a383a19b97932497a00bf27901f",
+      "bytes": 2898,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/generate-wavelab-animation-scene.py",
+      "role": "evidence",
+      "sha256": "2dbfec56bf271438c85b0a604bce0c3de7de4cf438a4c82fb769f6b2dcfd0366",
+      "content_id": "blake3:1749f780cfdc42f688c1aa2bd73263f0708c547c55b15dfd2008109845274fb5",
+      "bytes": 7944,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/mu_wavelab_animation.js",
+      "role": "evidence",
+      "sha256": "e8d7c7d8a785d15922bc241a108c216a73ef12125bc35c8f3a17f066d9a1c8f2",
+      "content_id": "blake3:fe5343bb7210f3c27f71f4b3d82951f6445aa3db1c716fecc12a8f281b9d8c71",
+      "bytes": 30775,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/mu_wavelab_animation_present.py",
+      "role": "evidence",
+      "sha256": "005f59eff9587bef82221abc5a05a57eba80cf6d3cb8d92479f9c2ff4f18d0be",
+      "content_id": "blake3:76d008511471227b3fdcb9ad2b8eefa40977511de631c9c29bff821479bd0827",
+      "bytes": 3292,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/publish-wavelab-animation.py",
+      "role": "evidence",
+      "sha256": "9df53e2099fdeae5aa6e45d392d85ecbb7ff0d6cf482d23a536b870ab1f4adc9",
+      "content_id": "blake3:c55cdf459edc49abe9bd809fe0f697576f4f90c39e766050f7bfc2ed37cd61dc",
+      "bytes": 5579,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/source/render-wavelab-media.py",
+      "role": "evidence",
+      "sha256": "a2a858811f947b22f3ae6d7d80bf3ca5b377a6d7cb46d39977ee486b030b5802",
+      "content_id": "blake3:758fe004eec8f19702b90a1aca52f3f9abf0acfbb419704ecfb93911fb47a3ef",
+      "bytes": 8141,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-1080p.mp4",
+      "role": "media-1080p-h264",
+      "sha256": "51cb65aed86d59ec9587b9af2fac3a18eada73bbc7666671ca888584f156418a",
+      "content_id": "blake3:9d6482718505e7fbcc4a21db69895876232328dc2c7568eff973f5791bbc97fc",
+      "bytes": 701099,
+      "media_type": "video/mp4"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-1080p.webm",
+      "role": "media-1080p-vp9",
+      "sha256": "5889fefacd04cf43933c76fe3bf6edcdec8ef5a60cbd04320eab0828a5bd1d86",
+      "content_id": "blake3:9dbc8755394f971d26912a6607838d27b9120da05b90ee6b2770efca1c4f2152",
+      "bytes": 292845,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-640.gif",
+      "role": "media-compact-gif",
+      "sha256": "c68f4c989d37cc9754e4dc0c87b896013abb09225eb69344d111bb61bf85140a",
+      "content_id": "blake3:4beeff60400819bfda799669a2174b1ae3e8187160272c420d8a2b6fcbef6f03",
+      "bytes": 1337808,
+      "media_type": "image/gif"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab_replay.html",
+      "role": "standalone-no-kernel-replay",
+      "sha256": "639490dc839ef3149841ae145f8b46e03089a80c46bea9b5f368cabc4ab55da9",
+      "content_id": "blake3:452a576e7f517bb8f0ec4bbf273464058ce47dc452ce1ab30f9c3659891288e2",
+      "bytes": 171582,
+      "media_type": "text/html"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab_scene.json",
+      "role": "typed-scene-and-scientific-arrays",
+      "sha256": "6ea0a8749df14264440de15fdad1431e3fdc4bb8c919cdaf5b19003b676fcd93",
+      "content_id": "blake3:ff665cd07c5c09c0e181442295a1a880e7e612399a5c0635a735a90c1eb6c0ac",
+      "bytes": 139775,
+      "media_type": "application/json"
+    }
+  ],
+  "replay": {
+    "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab_replay.html",
+    "role": "standalone-no-kernel-replay",
+    "sha256": "639490dc839ef3149841ae145f8b46e03089a80c46bea9b5f368cabc4ab55da9",
+    "content_id": "blake3:452a576e7f517bb8f0ec4bbf273464058ce47dc452ce1ab30f9c3659891288e2",
+    "bytes": 171582,
+    "media_type": "text/html"
+  },
+  "scene": {
+    "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab_scene.json",
+    "role": "typed-scene-and-scientific-arrays",
+    "sha256": "6ea0a8749df14264440de15fdad1431e3fdc4bb8c919cdaf5b19003b676fcd93",
+    "content_id": "blake3:ff665cd07c5c09c0e181442295a1a880e7e612399a5c0635a735a90c1eb6c0ac",
+    "bytes": 139775,
+    "media_type": "application/json"
+  },
+  "poster": {
+    "path": "artifacts/journals-mu-webgpu-animation-1212/poster.png",
+    "role": "poster",
+    "sha256": "f54311e03d303d6b28e95bc5c2b855d00e87bef55e0f7b2a620cc383735ee5a2",
+    "content_id": "blake3:be35a7fd593d70db9cd20a649dffb7fa6ea7a0a75d9d0981144d4db2eb77b294",
+    "bytes": 41417,
+    "media_type": "image/png"
+  },
+  "media": [
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-1080p.mp4",
+      "role": "media-1080p-h264",
+      "sha256": "51cb65aed86d59ec9587b9af2fac3a18eada73bbc7666671ca888584f156418a",
+      "content_id": "blake3:9d6482718505e7fbcc4a21db69895876232328dc2c7568eff973f5791bbc97fc",
+      "bytes": 701099,
+      "media_type": "video/mp4"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-1080p.webm",
+      "role": "media-1080p-vp9",
+      "sha256": "5889fefacd04cf43933c76fe3bf6edcdec8ef5a60cbd04320eab0828a5bd1d86",
+      "content_id": "blake3:9dbc8755394f971d26912a6607838d27b9120da05b90ee6b2770efca1c4f2152",
+      "bytes": 292845,
+      "media_type": "video/webm"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-animation-1212/wavelab-animation-640.gif",
+      "role": "media-compact-gif",
+      "sha256": "c68f4c989d37cc9754e4dc0c87b896013abb09225eb69344d111bb61bf85140a",
+      "content_id": "blake3:4beeff60400819bfda799669a2174b1ae3e8187160272c420d8a2b6fcbef6f03",
+      "bytes": 1337808,
+      "media_type": "image/gif"
+    }
+  ]
+}

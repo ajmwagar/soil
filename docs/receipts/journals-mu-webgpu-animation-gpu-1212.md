@@ -1,0 +1,140 @@
+# WaveLab GPU-analytic animation — next milestone
+
+Date: 2026-12-12  
+Marble: `journals-mu-webgpu-animation`  
+Branch: `feat/journals-mu-webgpu-animation-1212`  
+Base: `5300bcc` (`feat/journals-scientific-showcase-1212`)  
+Commit: `c043d18`  
+Worktree: `/home/ajmwagar/work/journals-mu-webgpu-animation-1212`
+
+## Step-limit resolution
+
+The first cut sampled every frame in Soil and hit the interpreter step budget.
+This milestone does **not** raise the budget. It replaces per-frame sampling with
+a compact analytic scene:
+
+```text
+schema          soil.field.scalar.animation.v1
+model.kind      two-source-interference@1
+model.evaluation wgsl-fragment
+model.sources   x, y, amplitude, phase (2 sources here, <= 8)
+model.time      start_s, duration_s
+model.wave      wavelength_m, speed_m_s, regularization_m
+model.probe     one bounded 5x5 Soil reference field
+```
+
+The generated scene is **2,053 bytes**, not a frame sequence or a large float32
+array. One bounded Soil cell returns the compact parameters and probe in ~1.7 s.
+The browser evaluates the analytic field per fragment at the current time in a
+fixed module WGSL shader; the Canvas2D fallback evaluates the same typed
+parameters locally. There is no arbitrary scene-supplied WGSL.
+
+Soil probe vs browser evaluator:
+
+```text
+ok: true
+max_abs_error: 1.6297809463106105e-08
+points: 25
+t: 0.75 s
+```
+
+Black Book was audited as the alternative. The pinned Rust checkout has rich
+numerical/robotics APIs but **no installed Spore, WIT, typed IPC or Loam
+provider**, so there is no supported Black Book call surface to use. The audit
+is preserved alongside this receipt.
+
+During this work we found that the current `waves/angular-frequency` helper
+ignores its `speed` argument. The GPU scene generator therefore uses
+`waves/interference-sum` with an explicit corrected `omega = k * speed` for the
+probe. The science library owner should fix the helper; this scene does not
+depend on the buggy path. No shared library file was changed in this lane.
+
+## Actual GPU/backend timing
+
+Host: `agora-one`, NVIDIA RTX 3060, driver `595.99.02`, Vulkan/ANGLE,
+Playwright/Chrome for Testing chromium 1255, headless.
+
+- Chromium actual mode: `webgpu`; adapter `nvidia` / `ampere`.
+- GPU readback: 10,188,800 bytes.
+- 1080p frame benchmark:
+  - 60 Hz: p50 **4.0 ms**, p95 **9.9 ms**, max 13.4 ms, budget 16.67 ms → within budget.
+  - 30 Hz: p50 **5.1 ms**, p95 **8.9 ms**, max 10.3 ms, budget 33.33 ms → within budget.
+- 121 actual 1080p browser captures at 60 fps; median capture render 4.3 ms.
+- WebKit/Safari engine: actual `Canvas2D` fallback because `navigator.gpu` is
+  absent. This is not a Safari WebGPU claim.
+- Device-loss test: `device.destroy()` switched to labeled Canvas2D fallback and
+  the same scene stayed interactive.
+
+Media measured from actual captures through the existing ffmpeg path:
+
+| Artifact | Bytes | Probe |
+|---|---:|---|
+| `wavelab-animation-1080p.mp4` | 1,210,199 | H.264, 1920×1080, 60 fps, 121 frames |
+| `wavelab-animation-1080p.webm` | 482,797 | VP9, 1920×1080, 60 fps |
+| `wavelab-animation-640.gif` | 2,190,659 | 640×360 compact preview |
+| `poster.png` | 749,184 | 1920×1080 actual WebGPU capture |
+| `poster-hover.png` | 750,362 | actual hover/tooltip capture |
+| `notebook-poster.png` | 318,633 | 960×540 notebook-sized poster |
+
+## Kernel-free replay and cold reopen
+
+`wavelab_replay.html` embeds the compact scene and fixed renderer. It needs no
+kernel, no Jupyter server and no network fetch.
+
+Public workbench promotion was performed against the existing public preview
+root without a broad restart:
+
+- `workbench/WaveLabAnimation.ipynb` — 431,850 bytes.
+- `workbench/journals-mu-webgpu-animation-gpu-1212/` — poster, notebook poster,
+  replay, scene and 1080p media.
+- Cold no-kernel copy: `_p0-cold/cold-WaveLabAnimation.ipynb`.
+- Authenticated contents API verified notebook, replay and poster content.
+- Cold reopen browser result: **1 static image, 4 artifact links, 0 errors**.
+- Actual workbench browser result: **1 static image, 4 artifact links, 0 errors**.
+- Public route: `https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb`
+  (SSO protected; direct public GET redirects to SSO as expected).
+
+Catalogue publication, source push and release publication remain release-owner
+work. The live release worker referenced by the P0 receipt is `262ea530…`.
+`promotion-candidate.json` records the deployed bytes, SHA-256 values, cold
+reopen result and the explicit handoff. No push credential is held by this lane.
+
+## Tests
+
+- New contract tests: **6/6 OK**.
+- New Chromium+WebKit browser tests: **4/4 OK**.
+- Full integration suite: **133 tests OK, 24 skipped**.
+- Logs: `logs/contract-tests.log`, `logs/browser-tests.log`,
+  `logs/all-integration-tests.log`, `logs/webkit-mode.json`,
+  `logs/cold-reopen.json`, `logs/cold-reopen.log`.
+- Cold screenshots: `logs/cold-workbench.png`, `logs/actual-workbench.png`.
+
+## VFS evidence (FPL, `avery@fpl.dev`)
+
+- Manifest: `vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json`
+  (final content id is recorded in `attachments.json`, which hashes the manifest).
+- Scene: `blake3:8e31deb8cfa6ed84fa17ed505c4f8076027607eff2d38c44c45861371f3556be`
+- Replay: `blake3:0fc7a432ac48b444f4c571ff855084fa0ac270646f569a2bd6bb86f48d89358f`
+- Poster: `blake3:bd1b36b7c54a2135402575eb27dd3e42b53161973c25d09747cf68534d10eef9`
+- Hover poster: `blake3:e3dff40f81cf689f42d02f6010238d2342b6a3125a46746ca54e1e3abd2adda6`
+- Notebook poster: `blake3:1abc688fc46b13ab9046611c2227112266402dd8c7c5c0086c3489dd2166569b`
+- MP4: `blake3:554e259f7ec2c3a786dd00be56badaddcc5bb85ef8f7a7d50cfb6af9a290f98f`
+- WebM: `blake3:ad8cf373cc94321b1856ba445a035770124f83af7f97db90e09a4da21c1b5f0a`
+- GIF: `blake3:c030a613b639146d3cba96e01ec816542444f08f7ea4162daa0aa6bf41e35342`
+- Executed notebook: `blake3:5cbe78079a37e51d05b0b7d78636b9fb431ba25e3b525c37f936a37fd90469a6`
+- Browser matrix: `blake3:cbeb724ab91b0c4af2f0610b08c6d327c7a1154a9a6b220534ed689deb959694`
+- Promotion candidate: `blake3:85ee07d5e55a11ea525e7855ed52d04317db7d94638cf2708b047f917f97f535`
+
+## Honest limits
+
+- Two-source interference is a linear scalar wave model with cylindrical
+  spreading; it is not a nonlinear fluid/CFD solve.
+- The `waves/angular-frequency` helper bug is bypassed here and remains a
+  science-library follow-up.
+- The scene is intentionally capped at 8 sources and the shader uses a fixed
+  source-array bound; more complex fields need a reviewed contract extension.
+- WebKit has no WebGPU in this environment. The fallback is correct and labeled,
+  not a hardware claim.
+- The public workbench files are deployed and cold-verified, but catalog
+  publication and the source push/PR remain release-owner work. No unverified
+  production/catalog promotion is claimed.

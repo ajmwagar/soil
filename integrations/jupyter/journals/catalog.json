@@ -22,6 +22,7 @@
       "workbench/Signal.ipynb",
       "workbench/SignalLab.ipynb",
       "workbench/WaveLab.ipynb",
+      "workbench/WaveLabAnimation.ipynb",
       "workbench/Workbench.ipynb",
       "workbench/WorktreeImage.ipynb",
       "workbench/ProjectAnalytics.ipynb"
@@ -45,7 +46,8 @@
       "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
       "Experiments/ChaosLab.ipynb": "workbench/ChaosLab.ipynb",
       "Experiments/WaveLab.ipynb": "workbench/WaveLab.ipynb",
-      "Experiments/ProjectAnalytics.ipynb": "workbench/ProjectAnalytics.ipynb"
+      "Experiments/ProjectAnalytics.ipynb": "workbench/ProjectAnalytics.ipynb",
+      "Experiments/WaveLabAnimation.ipynb": "workbench/WaveLabAnimation.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1046,7 +1048,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1253,6 +1255,67 @@
         "cold_reopen": "static plot without kernel",
         "saved_widget_state": true
       }
+    },
+    {
+      "id": "WaveLabAnimation",
+      "kind": "live-soil-scalar-animation",
+      "source": "integrations/jupyter/journals/WaveLabAnimation.ipynb",
+      "source_sha256": "d1ffca040cd6f5ee36c9ddb7c5def7d367dfc4a10ae8e7f397e0a588b32c78b8",
+      "executed": "workbench/WaveLabAnimation.ipynb",
+      "executed_sha256": "a2b3cc37095b0e3c023924df53a9118ddd04b1056257a4d2fba2538f223fcfeb",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb",
+      "cell_ids": [
+        "wavelab-animation-intro",
+        "wavelab-animation-poster",
+        "wavelab-animation-limits"
+      ],
+      "quality": {
+        "tier": "P1-first-cut",
+        "status": "pass_with_gap",
+        "data": "Compact analytic two-source wave parameters + 5x5 Soil probe; GPU fragment evaluation at 60 fps; no per-frame arrays.",
+        "outputs": [
+          "image/png poster",
+          "text/html artifact links",
+          "standalone replay",
+          "1080p MP4/WebM/GIF"
+        ],
+        "purpose": "Animated scalar-field WaveLab scene with local playback/scrub/hover and no kernel replay dependency.",
+        "run_policy": "explicit-run; no auto replay",
+        "prerequisites": [
+          "isolated scientific kernel for recompute",
+          "WebGPU browser or labeled Canvas2D fallback"
+        ],
+        "evidence": [
+          "artifacts/journals-mu-webgpu-animation-1212/VFS-MANIFEST.json"
+        ],
+        "gap": "Public workbench files are deployed and cold-verified; catalog publication and source push/PR remain release-owner work."
+      },
+      "contract": "soil.field.scalar.animation.v1 (two-source-interference@1, wgsl-fragment)",
+      "renderer": "MuWaveLabAnimation 0.2.0",
+      "replay": "wavelab_replay.html (scene + fixed renderer embedded; no kernel)",
+      "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
+      "verified": {
+        "status": "preview-public-workbench",
+        "deployment": "public workbench files copied and cold-verified; catalog/push release-owner handoff",
+        "gpu": "actual Chromium WebGPU NVIDIA RTX 3060 / ampere; measured 60 Hz p50 4.0 ms, p95 9.9 ms",
+        "fallback": "WebKit here reports Canvas2D fallback because navigator.gpu is absent; device-loss test passes",
+        "probe_validation": "ok, max_abs_error 1.63e-8 over 25 Soil points",
+        "no_kernel_replay": true,
+        "cold_reopen": {
+          "images": 1,
+          "links": 4,
+          "errors": 0
+        },
+        "preview_path": "workbench/WaveLabAnimation.ipynb",
+        "preview_assets": "workbench/journals-mu-webgpu-animation-gpu-1212/",
+        "preview_verified": true,
+        "production_promoted": false,
+        "release_owner": "262ea530\u2026 (P0 receipt reference)"
+      },
+      "evidence": [
+        "artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json",
+        "artifacts/journals-mu-webgpu-animation-gpu-1212/promotion-candidate.json"
+      ]
     }
   ],
   "not_published": [
