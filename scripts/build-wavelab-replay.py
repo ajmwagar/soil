@@ -20,8 +20,7 @@ HTML = """<!doctype html>
 html,body{{margin:0;background:#eef2f7;color:#0f172a;font:14px/1.45 ui-sans-serif,system-ui}}
 main{{max-width:1180px;margin:18px auto;padding:0 14px}}
 .note{{color:#475569;font-size:12px;margin:8px 2px 12px}}
-.mu-wavelab{{height:min(76vh,760px);display:flex;flex-direction:column}}
-.mu-wavelab .wl-wrap{{flex:1;min-height:0}}
+.mu-wavelab{{height:auto}}
 </style></head>
 <body><main><div id="root"></div><p class="note">{note}</p></main>
 <script type="application/json" id="wl-scene">{scene}</script>
@@ -43,9 +42,11 @@ def main() -> int:
     args = parser.parse_args()
     scene = json.loads(Path(args.scene).read_text(encoding="utf-8"))
     source = Path(args.module).read_text(encoding="utf-8")
-    source = re.sub(r"^export default\s*\{[^}]*\};\s*$", "", source, flags=re.MULTILINE)
+    # The replay is a classic inline module. Drop the anywidget default export
+    # (the whole trailing object) and keep the named mount/normalize functions.
+    source = re.sub(r"\nexport default\s*\{.*\Z", "\n", source, flags=re.DOTALL)
+    source = re.sub(r"^export\s+(?=(?:async\s+)?(?:function|const|class|let|var))", "", source, flags=re.MULTILINE)
     source = re.sub(r"^export\s+", "", source, flags=re.MULTILINE)
-    source = re.sub(r"^default\s*\{[^}]*\};\s*$", "", source, flags=re.MULTILINE)
     if scene.get("model"):
         model = scene["model"]
         playback = scene.get("playback", {})
