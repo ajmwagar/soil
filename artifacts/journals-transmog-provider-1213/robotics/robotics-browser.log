@@ -1,0 +1,4 @@
+{"ok": true, "mode": "webgpu", "trails": 1, "points": 20, "duration_s": 1}
+127.0.0.1 - - [13/Dec/2026 00:46:46] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 00:46:47] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 00:46:48] "GET /scene.json HTTP/1.1" 200 -

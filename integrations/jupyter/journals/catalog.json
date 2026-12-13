@@ -30,7 +30,9 @@
       "workbench/LorenzTrails.ipynb",
       "workbench/ChaosLabLive.ipynb",
       "workbench/EngineeringLab.ipynb",
-      "workbench/EngineeringProviderLab.ipynb"
+      "workbench/EngineeringProviderLab.ipynb",
+      "workbench/EngineeringLabLive.ipynb",
+      "workbench/RoboticsLab.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -1621,6 +1623,116 @@
         "browser": "Chromium 1440x960, NVIDIA Ampere, WebGPU",
         "code_cells": 8,
         "renderer": "MuMesh3D mesh + marker selection",
+        "not_claimed": [
+          "FEA",
+          "CFD",
+          "toolpath",
+          "manufacturing release",
+          "weapon optimization or targeting"
+        ]
+      }
+    },
+    {
+      "id": "EngineeringLabLive",
+      "kind": "native-transmog-live-provider",
+      "source": "integrations/jupyter/journals/EngineeringLabLive.ipynb",
+      "source_sha256": "85f45f0b8604139674ddacb4d14469b26b8933d9e4263682caea0cdeb9c4f46b",
+      "executed": "workbench/EngineeringLabLive.ipynb",
+      "executed_sha256": "7f06914a69b7428fa44886f46536ff6d95356f3735a4da25ffc5bf6bfae7d3a1",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLabLive.ipynb",
+      "quality": {
+        "purpose": "Live native enclosure parameter updates through fpl:engineering/native, with actual B-rep/DFM recompute and last-good preservation.",
+        "status": "pass",
+        "tier": "P1-live-provider",
+        "run_policy": "safe",
+        "data": "actual Transmog enclosure: baseline 4 DFM findings -> standard through hole 2 findings; pocket width live update; provider identity/lock pinned",
+        "outputs": [
+          "live ipywidgets controls",
+          "baseline/through geometry + DFM diff",
+          "last-good failure proof",
+          "Mu mesh poster",
+          "tightly cropped Chromium screenshots",
+          "cold reopen scene"
+        ],
+        "persistence": "Executed notebook outputs include tables and SVG; live scene and cropped screenshots cached in VFS.",
+        "prerequisites": [
+          "isolated roots with fpl.engineering.native@0.1.0",
+          "packages/transmog journals-transmog@0.2.0",
+          "ipywidgets + Playwright Chromium"
+        ],
+        "renderer": "MuMesh3D existing engine",
+        "test": "scripts/live_engineering_browser.py, sidecar contract, static verify",
+        "evidence": [
+          "artifacts/journals-transmog-provider-1213/live/engineering-live-verification.json",
+          "artifacts/journals-transmog-provider-1213/live/engineering-live-browser.json",
+          "vfs://fpl/artifacts/journals-transmog-provider-1213/VFS-MANIFEST.json"
+        ]
+      },
+      "verified": {
+        "status": "ok",
+        "actual": [
+          "typed Loam IPC geometry round-trip",
+          "Transmog B-rep/DFM recompute",
+          "last-good failure path",
+          "WebGPU browser parameter updates",
+          "cold reopen"
+        ],
+        "browser": "Chromium WebGPU NVIDIA Ampere",
+        "code_cells": 9,
+        "not_claimed": [
+          "FEA",
+          "CFD",
+          "toolpath",
+          "manufacturing release",
+          "weapon optimization or targeting"
+        ]
+      }
+    },
+    {
+      "id": "RoboticsLab",
+      "kind": "native-blackbook-2r-provider",
+      "source": "integrations/jupyter/journals/RoboticsLab.ipynb",
+      "source_sha256": "91239e331594a6476e710b9d6be2f497c46426e636c90c9e291bb08ff1fc3566",
+      "executed": "workbench/RoboticsLab.ipynb",
+      "executed_sha256": "2f10e52b7787f4d0cc7b202ba1c5fd13b2a5ff2f3b2f735344100d923c5d5d29",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/RoboticsLab.ipynb",
+      "quality": {
+        "purpose": "Live Black Book planar 2R FK/IK and joint trajectory animation through the same qualified Loam provider.",
+        "status": "pass",
+        "tier": "P1-live-provider",
+        "run_policy": "safe",
+        "data": "actual black_book f5a7c0b FK/IK: IK converged 4 iterations, 2.35e-9 mm residual; 20 provider FK trajectory samples",
+        "outputs": [
+          "live q1/q2 FK and IK target controls",
+          "FK/IK residuals",
+          "Mu trajectory animation",
+          "cached SVG poster",
+          "Chromium WebGPU screenshot"
+        ],
+        "persistence": "Executed notebook outputs and trajectory scene cached; browser can replay without a kernel.",
+        "prerequisites": [
+          "same fpl.engineering.native@0.1.0 provider",
+          "packages/transmog journals-transmog@0.2.0",
+          "Playwright Chromium"
+        ],
+        "renderer": "Mu trajectory3d existing engine",
+        "test": "scripts/browser_check_robotics_provider.py, sidecar contract",
+        "evidence": [
+          "artifacts/journals-transmog-provider-1213/robotics/robotics-verification.json",
+          "artifacts/journals-transmog-provider-1213/robotics/robotics-browser.json",
+          "vfs://fpl/artifacts/journals-transmog-provider-1213/VFS-MANIFEST.json"
+        ]
+      },
+      "verified": {
+        "status": "ok",
+        "actual": [
+          "black_book FK",
+          "black_book damped-least-squares IK",
+          "provider-sampled joint trajectory",
+          "WebGPU animation play/seek/orbit/zoom"
+        ],
+        "browser": "Chromium WebGPU NVIDIA Ampere",
+        "code_cells": 9,
         "not_claimed": [
           "FEA",
           "CFD",

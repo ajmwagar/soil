@@ -1,0 +1,200 @@
+{
+  "schema": "journals.robotics.provider.browser-evidence.v1",
+  "mode": "webgpu",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "device": "",
+    "description": "",
+    "backend": "",
+    "isFallbackAdapter": false,
+    "software": false,
+    "class": "hardware"
+  },
+  "initial": {
+    "schema": "soil.trajectory3d.gpu_evidence.v1",
+    "mode": "webgpu",
+    "backend": "WebGPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "fallbackReason": null,
+    "deviceLost": null,
+    "startup_ms": 1260.1999998092651,
+    "highDpi": {
+      "cssWidth": 1278,
+      "cssHeight": 380,
+      "framebufferWidth": 2556,
+      "framebufferHeight": 760,
+      "devicePixelRatio": 2,
+      "cap": 4096
+    },
+    "scene": {
+      "schema": "soil.trajectory3d.scene.v1",
+      "kind": "trajectory",
+      "trails": 1,
+      "points": 20,
+      "duration_s": 1,
+      "fps": 30,
+      "parameters": {
+        "model": "planar-2r",
+        "link1_mm": 1000,
+        "link2_mm": 600
+      },
+      "provenance": {
+        "schema": "soil.trajectory3d.provenance.v1",
+        "model": "planar-2r",
+        "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+        "source": "black_book::kinematics::forward_kinematics",
+        "deterministic": true
+      },
+      "field": null,
+      "bounds": {
+        "x": [
+          1081.560302734375,
+          1416.743408203125
+        ],
+        "y": [
+          410.5666809082031,
+          967.5532836914062
+        ],
+        "z": [
+          -0.5,
+          0.5
+        ]
+      },
+      "markers": 0,
+      "selected_marker": null,
+      "trail_length_percent": 100,
+      "gpu_buffers": {
+        "line": true,
+        "point": true
+      },
+      "charts": [
+        "z-time",
+        "separation-log10"
+      ],
+      "separation": null
+    },
+    "timing_ms": {
+      "p50": 45,
+      "p95": 45,
+      "samples": 1,
+      "startup": 1260.1999998092651,
+      "interaction_p50": null
+    },
+    "probe_validation": null
+  },
+  "play": {
+    "before": {
+      "time": 0,
+      "yaw": 0.62,
+      "zoom": 1
+    },
+    "after": {
+      "time": 0.4465599999046328
+    }
+  },
+  "seek": {
+    "time": 0.95,
+    "duration": 1
+  },
+  "orbit": {
+    "before_yaw": 0.62,
+    "after_yaw": 2.153599609375
+  },
+  "zoom": {
+    "before": 1,
+    "after": 1.12
+  },
+  "final": {
+    "schema": "soil.trajectory3d.gpu_evidence.v1",
+    "mode": "webgpu",
+    "backend": "WebGPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "fallbackReason": null,
+    "deviceLost": null,
+    "startup_ms": 1260.1999998092651,
+    "highDpi": {
+      "cssWidth": 1278,
+      "cssHeight": 380,
+      "framebufferWidth": 2556,
+      "framebufferHeight": 760,
+      "devicePixelRatio": 2,
+      "cap": 4096
+    },
+    "scene": {
+      "schema": "soil.trajectory3d.scene.v1",
+      "kind": "trajectory",
+      "trails": 1,
+      "points": 20,
+      "duration_s": 1,
+      "fps": 30,
+      "parameters": {
+        "model": "planar-2r",
+        "link1_mm": 1000,
+        "link2_mm": 600
+      },
+      "provenance": {
+        "schema": "soil.trajectory3d.provenance.v1",
+        "model": "planar-2r",
+        "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+        "source": "black_book::kinematics::forward_kinematics",
+        "deterministic": true
+      },
+      "field": null,
+      "bounds": {
+        "x": [
+          1081.560302734375,
+          1416.743408203125
+        ],
+        "y": [
+          410.5666809082031,
+          967.5532836914062
+        ],
+        "z": [
+          -0.5,
+          0.5
+        ]
+      },
+      "markers": 0,
+      "selected_marker": null,
+      "trail_length_percent": 100,
+      "gpu_buffers": {
+        "line": true,
+        "point": true
+      },
+      "charts": [
+        "z-time",
+        "separation-log10"
+      ],
+      "separation": null
+    },
+    "timing_ms": {
+      "p50": 2.6000003814697266,
+      "p95": 45,
+      "samples": 39,
+      "startup": 1260.1999998092651,
+      "interaction_p50": 0
+    },
+    "probe_validation": null
+  },
+  "page_errors": [],
+  "url": "http://127.0.0.1:41985/index.html"
+}

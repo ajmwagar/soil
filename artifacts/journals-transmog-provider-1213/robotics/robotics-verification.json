@@ -1,0 +1,280 @@
+{
+  "schema": "journals.robotics.provider.verification.v1",
+  "provider": {
+    "provider_id": "fpl.engineering.native",
+    "provider_version": "0.1.0",
+    "interface": "fpl:engineering/native@0.1.0",
+    "kind": "native-sidecar",
+    "lock_digest": "c02226c63524a812a9c4cfeff8e696b2e76959a851fa4fc3fc1a85e04ab50529",
+    "signed": true,
+    "dev": false,
+    "command_roots": [
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/commands",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/spores"
+    ]
+  },
+  "tend_package": "journals-transmog@0.2.0",
+  "fk": {
+    "q1_rad": 0.7,
+    "q2_rad": -1.1,
+    "pose": {
+      "qw": 0.9800665778412416,
+      "qx": 0.0,
+      "qy": 0.0,
+      "qz": -0.19866933079506127,
+      "x-mm": 1317.4787836862197,
+      "y-mm": 410.5666818525008,
+      "z-mm": 0.0
+    }
+  },
+  "ik": {
+    "target_q1_rad": 0.4,
+    "target_q2_rad": 0.9,
+    "q1_rad": 0.39999999999793,
+    "q2_rad": 0.9000000000013749,
+    "iterations": 4,
+    "position_error_mm": 2.351956839738459e-09,
+    "orientation_error_rad": 6.951106357178105e-13,
+    "converged": true
+  },
+  "trajectory": {
+    "samples": 20,
+    "duration_s": 1.0,
+    "first": {
+      "u": 0.0,
+      "q1_rad": 0.7,
+      "q2_rad": -1.1,
+      "pose": {
+        "qw": 0.9800665778412416,
+        "qx": 0.0,
+        "qy": 0.0,
+        "qz": -0.19866933079506127,
+        "x-mm": 1317.4787836862197,
+        "y-mm": 410.5666818525008,
+        "z-mm": 0.0
+      }
+    },
+    "last": {
+      "u": 1.0,
+      "q1_rad": 0.39999999999793,
+      "q2_rad": 0.9000000000013748,
+      "pose": {
+        "qw": 0.7960837985492661,
+        "qx": 0.0,
+        "qy": 0.0,
+        "qz": 0.6051864057357629,
+        "x-mm": 1081.5602911788455,
+        "y-mm": 967.5532535569482,
+        "z-mm": 0.0
+      }
+    }
+  },
+  "browser": {
+    "schema": "journals.robotics.provider.browser-evidence.v1",
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "initial": {
+      "schema": "soil.trajectory3d.gpu_evidence.v1",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "fallbackReason": null,
+      "deviceLost": null,
+      "startup_ms": 1260.1999998092651,
+      "highDpi": {
+        "cssWidth": 1278,
+        "cssHeight": 380,
+        "framebufferWidth": 2556,
+        "framebufferHeight": 760,
+        "devicePixelRatio": 2,
+        "cap": 4096
+      },
+      "scene": {
+        "schema": "soil.trajectory3d.scene.v1",
+        "kind": "trajectory",
+        "trails": 1,
+        "points": 20,
+        "duration_s": 1,
+        "fps": 30,
+        "parameters": {
+          "model": "planar-2r",
+          "link1_mm": 1000,
+          "link2_mm": 600
+        },
+        "provenance": {
+          "schema": "soil.trajectory3d.provenance.v1",
+          "model": "planar-2r",
+          "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+          "source": "black_book::kinematics::forward_kinematics",
+          "deterministic": true
+        },
+        "field": null,
+        "bounds": {
+          "x": [
+            1081.560302734375,
+            1416.743408203125
+          ],
+          "y": [
+            410.5666809082031,
+            967.5532836914062
+          ],
+          "z": [
+            -0.5,
+            0.5
+          ]
+        },
+        "markers": 0,
+        "selected_marker": null,
+        "trail_length_percent": 100,
+        "gpu_buffers": {
+          "line": true,
+          "point": true
+        },
+        "charts": [
+          "z-time",
+          "separation-log10"
+        ],
+        "separation": null
+      },
+      "timing_ms": {
+        "p50": 45,
+        "p95": 45,
+        "samples": 1,
+        "startup": 1260.1999998092651,
+        "interaction_p50": null
+      },
+      "probe_validation": null
+    },
+    "play": {
+      "before": {
+        "time": 0,
+        "yaw": 0.62,
+        "zoom": 1
+      },
+      "after": {
+        "time": 0.4465599999046328
+      }
+    },
+    "seek": {
+      "time": 0.95,
+      "duration": 1
+    },
+    "orbit": {
+      "before_yaw": 0.62,
+      "after_yaw": 2.153599609375
+    },
+    "zoom": {
+      "before": 1,
+      "after": 1.12
+    },
+    "final": {
+      "schema": "soil.trajectory3d.gpu_evidence.v1",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "fallbackReason": null,
+      "deviceLost": null,
+      "startup_ms": 1260.1999998092651,
+      "highDpi": {
+        "cssWidth": 1278,
+        "cssHeight": 380,
+        "framebufferWidth": 2556,
+        "framebufferHeight": 760,
+        "devicePixelRatio": 2,
+        "cap": 4096
+      },
+      "scene": {
+        "schema": "soil.trajectory3d.scene.v1",
+        "kind": "trajectory",
+        "trails": 1,
+        "points": 20,
+        "duration_s": 1,
+        "fps": 30,
+        "parameters": {
+          "model": "planar-2r",
+          "link1_mm": 1000,
+          "link2_mm": 600
+        },
+        "provenance": {
+          "schema": "soil.trajectory3d.provenance.v1",
+          "model": "planar-2r",
+          "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+          "source": "black_book::kinematics::forward_kinematics",
+          "deterministic": true
+        },
+        "field": null,
+        "bounds": {
+          "x": [
+            1081.560302734375,
+            1416.743408203125
+          ],
+          "y": [
+            410.5666809082031,
+            967.5532836914062
+          ],
+          "z": [
+            -0.5,
+            0.5
+          ]
+        },
+        "markers": 0,
+        "selected_marker": null,
+        "trail_length_percent": 100,
+        "gpu_buffers": {
+          "line": true,
+          "point": true
+        },
+        "charts": [
+          "z-time",
+          "separation-log10"
+        ],
+        "separation": null
+      },
+      "timing_ms": {
+        "p50": 2.6000003814697266,
+        "p95": 45,
+        "samples": 39,
+        "startup": 1260.1999998092651,
+        "interaction_p50": 0
+      },
+      "probe_validation": null
+    },
+    "page_errors": [],
+    "url": "http://127.0.0.1:41985/index.html"
+  },
+  "last_good_preserved": true,
+  "not_claimed": [
+    "no FEA",
+    "no CFD",
+    "no CAM toolpath",
+    "no manufacturing release",
+    "no weapon optimization or targeting"
+  ]
+}
