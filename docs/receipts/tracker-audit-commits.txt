@@ -7,3 +7,5 @@ sunshine arcade: f1da5109ab81861950f1e6a24818f63d86873e68
 existing MusicBrainz connector: /home/ajmwagar/src/synesthesia-signals.mieE80/synesthesia/crates/synesthesia-corpus/src/musicbrainz.rs
 existing Geode resolver: /home/ajmwagar/work/sunshine-managed-spore-1212/crates/soil-inference/src/geode.rs
 existing credential provider: /home/ajmwagar/work/sunshine-managed-spore-1212/crates/loam/src/creds.rs
+canvas content-first UX: b8b8e0f
+content canonical UX: docs/canonical-ux.md

@@ -1,8 +1,14 @@
 # Optional tracker / discovery adapters for unified content
 
-Status: **proposal + verified audit. No account was connected, no credential was
-created, and no external write occurred.** The Cemu Arcade slice is unchanged
-(`canvas-firetv-session-install` @ `52b4c8c`, `sunshine` @ `f1da510`).
+Status: **proposal + verified audit + canonical-UX correction. No account was
+connected, no credential was created, and no external write occurred.** The Cemu
+game slice is functionally unchanged; its presentation labels are corrected in
+`docs/canonical-ux.md`. Trackers/metadata providers are **backend adapters only**
+— no provider tabs/logos or emulator selectors in primary navigation.
+
+Companion: `docs/canonical-ux.md` (Home / Discover / Library / Search, unified
+state, contextual Play/Resume/Load, Settings-only services, attribution in
+detail).
 
 ## Priority outcome
 
@@ -31,7 +37,7 @@ credential/account/partner approval and was **not** used. `doc` means the
 provider's own docs were fetched and quoted; `—` means not independently
 verified from this host.
 
-| Provider | Official read | Official export | Auth | Official writeback | Documented limit | Terms constraints | Check | Adapter mode |
+| Provider | Official read | Official export | Auth | Official writeback | Documented limit | Terms constraints | Check | Backend adapter mode |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **Letterboxd** | API v0; public access not available (401/403) | **Yes** CSV/ZIP via Settings; IMDb/Delicious/ICheckMovies import | API key/OAuth (partner) | Not claimed; no account connected | not applicable to export | no scraping; official import/export only | 🔒 API `401`; docs `403`; export help `200` | **export import only** |
 | **TMDB** | v3 API | No user export | API key/read token | Account session endpoints exist; not used | ~**40 req/s** | attribution; **6-month cache max**; commercial agreement | 🔒 `401 Invalid API key` | read-only metadata (Geode key) |
@@ -71,17 +77,27 @@ verified from this host.
 **external identity, discovery, user state and consent**. It introduces no new
 identity, credential, storage, or transport.
 
-- `types`: `external-ref`, `provenance`, `provider-info`, `rate-limit`,
-  `consent`, `link`, `conflict`, `import-summary`, `sync-plan`, `candidate`.
-- `discovery` (guest-safe): `providers`, `search`, `lookup`, `map-editions`.
+- `types`: `external-ref`, `provenance` (with detail-only `attribution`),
+  `provider-info` (terms/attribution for Settings), `rate-limit`, `consent`,
+  `link`, `conflict`, `import-summary`, `sync-plan`, `candidate`, and canonical
+  `watchlist/rating/progress/history` items.
+- `discovery` (guest-safe): `providers` (Settings/diagnostics),
+  **`search` (aggregated canonical search)**, `search-provider`
+  (Settings/diagnostics only), `lookup(ref)`, `map-editions(ref)`.
+- `state` (guest-safe, local): unified `watchlist`, `ratings`, `progress`,
+  `history`, `resume` — provider-neutral, no provider argument.
+- `control` (guest-safe, local writes): `set-watchlist`, `rate`,
+  `set-progress`, `record-consumption`; writes Records only, never a provider.
 - `library` (host-mediated): `import-export`, `plan-sync`, `apply-sync`,
   `conflicts`, `resolve-conflict`.
 - `authorization` (host/user-only, **not** in the guest world): `links`,
   `authorize`, `revoke`.
 - `signals` (guest-safe, local only): `candidates`.
 
-The guest world imports only `discovery` + `signals`. A tracker Spore cannot
-authorize itself, cannot read a credential, and cannot publish outbound data.
+The guest world imports `discovery` + `state` + `control` + `signals`. A tracker
+Spore cannot authorize itself, cannot read a credential, cannot publish outbound
+data, and cannot select a provider for the canonical UI. Provider choice is
+Settings/diagnostics only.
 
 ## Metadata-only before hydration
 
@@ -198,31 +214,43 @@ signal record is marked `private: true`; it is never published on Unibus and is
 never sent to a tracker. The Canvas view labels it "local signal", not a
 provider ranking. No cross-user or cross-service graph is built.
 
-## Canvas discovery view
+## Canonical Discover/Library view
 
 An example workspace `examples/canvas-discovery.workspace.json` reuses the
 existing FireTV/Studio `task_deck`/`signal_view` shell; it is **not deployed**.
-It shows local candidates with a "local" provenance badge and a provider source
-badge for imported metadata. The Cemu `arcade` workspace remains the first
-vertical slice and is untouched; discovery is a sibling project, not a new shell.
+It is one **Discover** feed, grouped by content domain (Movies/Books/Music),
+with local-signal labels. Provider names, logos and tabs do not appear on cards
+or in primary navigation; provenance/attribution is shown in the detail sheet
+and Settings. `state` provides the unified Library lists, and `discovery.search`
+is the single Search path. See `docs/canonical-ux.md`.
 
-## Cemu first vertical slice (unchanged)
+## Cemu first vertical slice (canonical mapping)
 
 - Canvas `52b4c8c`, Sunshine `f1da510`: game catalog, typed resolution, scoped
-  input, hardware-Vulkan/stream receipts.
-- The tracker extension does not alter the game path. A game can gain
-  `external_id` records (Steam appid, IGDB id, RA game id) and a private
-  recommendation signal later without changing the Cemu UI.
+  input, hardware-Vulkan/stream receipts — unchanged functionally.
+- Canonical **Library / Games** card is `Space Game` (MIT). Platform/runtime
+  (“Wii U”, “Cemu”) are detail metadata, not a tab or primary-nav selector.
+- Detail offers **Play/Resume/Load**; Resume uses `fungos.library/progress@1` +
+  `history@1`; Load is shown only when a save/checkpoint exists. The game still
+  launches directly into the title, never the emulator UI.
+- “Cemu 2.6” and “Xenia” remain **Settings/advanced host apps**, never the
+  content catalog. The raw Sunshine app list is not the canonical UI.
+- The generated Arcade workspace uses the domain label **Games**; the live menu
+  shell is not replaced by this correction.
 
 ## Phases
 
 0. **Audit** (this document). No accounts, no writes.
+0.5. **Canonical UX correction** (this document + `docs/canonical-ux.md`):
+   aggregated search, provider-neutral state, Settings-only services, Cemu
+   labels; no live shell replacement yet.
 1. **Offline import + no-account live reads** (done): Letterboxd export import,
    Open Library live, MusicBrainz live/reused; TMDB gated.
-2. **Records write path + read-only Canvas discovery** for the local library;
-   no outbound sync.
+2. **Records write path + read-only Discover/Library** for the local library;
+   no outbound sync; one canonical Search.
 3. **Geode authorization surface + pull-only live sync** for one provider
-   (candidate: ListenBrainz or Open Library; TMDB after a scoped key).
+   (candidate: ListenBrainz or Open Library; TMDB after a scoped key), shown only
+   in Settings.
 4. **Official write providers** only behind explicit consent; per-provider
    receipts; Trakt/Last.fm/Hardcover/AniList remain disabled until then.
 5. Wider read adapters (Steam/IGDB/RA/HF/Civitai) with the same contract.
@@ -243,7 +271,11 @@ vertical slice and is untouched; discovery is a sibling project, not a new shell
    the supported direction.
 6. **MusicBrainz transient 503**: the adapter retries once and respects 1 req/s;
    batch callers must pace themselves.
-7. **Canvas discovery is an example config**, not a deployed workspace.
+7. **Canvas Discover/Library is an example config**, not a deployed workspace;
+   the live menu still uses the existing shell. No broad refactor is required to
+   ship the Cemu game card.
+8. **Provider selection is Settings-only**; `search-provider` must not be used
+   by the canonical Search/Discover/Library surfaces.
 
 ## Verified receipts
 
@@ -254,8 +286,10 @@ vertical slice and is untouched; discovery is a sibling project, not a new shell
 - `letterboxd-import-summary.txt` — 16 records, 1 unresolved rating conflict.
 - `openlibrary-live.json` — live work + edition mapping.
 - `musicbrainz-live.json` — live recording/MBID + rate-limit note.
-- `proposal-test.txt` — `soil:tracker@0.1.0` parses and exposes the expected
-  interfaces/functions.
+- `proposal-test.txt` / `tracker-proposal-test.txt` — `soil:tracker@0.1.0`
+  parses; it now also asserts aggregated `search`, `search-provider`, and the
+  provider-neutral `state`/`control` interfaces.
+- `docs/canonical-ux.md` — the canonical UX correction and Cemu mapping.
 - `audit-commits.txt` — audited commits.
 - `live-library-summary.json`, `mycelium-and-nodup.txt` — prior content audit
   context (50 Records, `gpu`/`storage` resources, no duplicate registry).

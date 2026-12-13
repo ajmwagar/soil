@@ -17,6 +17,26 @@ content, a variant and requirements, and receives a host-resolved availability
 types and `fungos-vfs`; do not add an identity, grant, CID, metadata, model or
 transport registry.
 
+## Canonical UX and public-contract neutrality
+
+The content contract is **UI-neutral and public**. It has no Canvas desktop/
+project id, no provider tab, no emulator field and no provider branding.
+`logical-id`, `content-id`, variants and Records are canonical; Canvas is one
+consumer, and an alternative typed Soil UI can consume the same contract.
+
+The canonical Mycelium/Canvas surfaces are **Home / Discover / Library /
+Search**; domain views (Movies, TV, Games, Music, Books, Models) are content
+filters, not provider tabs. Trackers/metadata providers are backend adapters;
+their names, logos, account status and required attribution appear only in
+detail or Settings. Emulator/utility apps are Settings/advanced host tools, not
+primary navigation. Contextual actions are Play / Resume / Load from canonical
+Records progress/history. See `docs/canonical-ux.md` and
+`docs/soil-trackers.md`.
+
+The Canvas `session_resource` `desktop_id`/`project_id` used by the existing
+Arcade launch path is a **Canvas request scope**, not content identity. It does
+not appear in `soil:content` and must not be required by another UI.
+
 ## Naming
 
 The task proposed `soil:content`. The existing Rust crate is `fungos-content`
@@ -168,6 +188,16 @@ Mapping without refactor:
 5. `session.json` `apps/capabilities` => `resolve` result; the Canvas UI keeps
    reading its existing catalog. A read-only `soil:content` projection can be
    added in phase 2 without changing the UI.
+6. **Cemu is a backend, not a nav item.** The canonical Library/Discover card is
+   `Space Game` (MIT); platform/runtime (“Wii U”, “Cemu”) are detail metadata.
+   The emulator UI app remains in Settings/advanced host tools.
+7. **Contextual actions.** Play/Resume/Load come from canonical Records
+   (`progress@1` + `history@1`); the launch still goes directly to the title,
+   never the emulator UI. Provider/Sunshine details appear only in the detail
+   source line.
+8. **No provider/emulator tabs.** The generated Arcade workspace uses the
+   domain label `Games`; provider and emulator selectors are not primary
+   navigation. The current live menu shell is not replaced by this correction.
 
 The manifest demo used a disposable VFS root: import, pin, lease,
 `evict --max-bytes 0`, placeholder, and byte-for-byte readback. See receipts.
