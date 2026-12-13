@@ -3,7 +3,8 @@
 Date: 2026-12-13  
 Task claims: `journals-aerospace-transmog-lab`, `black-book-provider-gap`  
 Branch: `feat/journals-transmog-provider-1213`  
-Commit: `8b2d5460b17a0a2a180386ee8fbd4b528b488ed7`  
+Code commit: `8b2d5460b17a0a2a180386ee8fbd4b528b488ed7`  
+Final branch HEAD: `2a150e398d07320584ebf475f72c617bf9157468` (build-script target-dir fix)  
 Base: `940437c` (latest Journals/WaveLab layout evidence; includes the merged
 `journals-transmog@0.1.0` cached reader)
 
