@@ -195,8 +195,8 @@
                   (list "beta" (str beta)))))))))
 
 ;;; Twin 3D Lorenz trails for a typed trajectory scene. The returned payload is
-;;; ordinary Soil data; the renderer builds compact buffers and never recomputes
-;;; the flow.
+;;; ordinary Soil data; the renderer transcodes the points into compact float32
+;;; buffers and never recomputes the flow.
 (defun numerics/lorenz-trails (initial perturbation sigma rho beta dt steps)
   (let ((near (list (+ (nth 0 initial) perturbation)
                     (nth 1 initial) (nth 2 initial))))
@@ -233,7 +233,7 @@
                 (list :final_separation (numerics/distance
                                           (numerics/state-at a steps)
                                           (numerics/state-at b steps)))))))))
-
+ 
 ;;; Declarative Lorenz trajectory experiment. The notebook declares only
 ;;; scientific overrides; this library owns controls, scene clock, compact
 ;;; trail records, probe and provenance.
@@ -304,4 +304,3 @@
                       (list :provider (numerics/provider))
                       (list :deterministic #t)))))
           (list :source "soil:numerics@1.0.0; declarative lorenz-live; classical RK4; dimensionless")))))
-)

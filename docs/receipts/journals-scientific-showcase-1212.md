@@ -113,8 +113,12 @@ Transcript attachment manifest:
 
 ```text
 vfs://fpl/artifacts/transcripts/journals-scientific-showcase-1212/attachments.json
-blake3:58884d0469cf64579af6b7793c016a736ab4e9aa30dd1a481258ba5ff8257778
+blake3:6d3baba6aedb66ebd7264454f7b52ea1681ad912bc38778636c5eaa2d608e34b
 ```
+
+All seven transcript images were retrieved through the authenticated Mycelium MCP
+`vfs_get` tool; the returned MCP image blocks matched the published SHA-256 and
+dimensions. Verification: `mcp-vfs-verification.json`.
 
 Full-resolution PNGs (1440x1500 Chromium captures):
 

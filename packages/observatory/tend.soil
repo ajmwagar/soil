@@ -1,0 +1,4 @@
+(tend
+  (version 1)
+  (members "lib/*.soil")
+  (dependency "journals-metrics@1.0.0" (path "../metrics")))

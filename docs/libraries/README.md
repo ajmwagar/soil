@@ -11,9 +11,10 @@ or copies a package body.
 | `lib/mu_api.soil` | 1.2.0 | root member | concise typed-signal/spectrum/XY/heatmap/field composition over Mu |
 | `lib/math.soil` | 1.0.0 | root member | typed symbolic wrapper, engine-derived LaTeX safety |
 | `lib/data.soil` | 1.0.0 | `packages/data/tend.soil` | descriptive statistics, summary rows, histograms |
-| `lib/numerics.soil` | 1.0.0 | `packages/numerics/tend.soil` | RK4, Lorenz, phase portraits, convergence and initial-condition sensitivity |
+| `lib/numerics.soil` | 1.0.0 | `packages/numerics/tend.soil` | RK4, Lorenz, phase portraits, convergence and initial-condition sensitivity; not a black_book replacement |
 | `lib/waves.soil` | 1.1.0 | `packages/waves/tend.soil` | analytic interference/standing waves, typed scalar fields and declarative live experiments |
 | `lib/mycelium.soil` | 1.0.0 | `packages/mycelium/tend.soil` | reusable Mycelium fleet/resource/service client and Mu widgets |
+| `packages/transmog` | 0.1.0 | `packages/transmog/tend.soil` | one coherent Transmog report reader/composition package; no CAD/DFM/solver implementation |
 
 The deployed manifest is `journals-runtime.tend.soil`; `tend lock` writes
 `tend.lock.json` and a data-only `tend.context.soil`. Both the canonical Loam
@@ -28,4 +29,9 @@ docs/libraries/data.md
 docs/libraries/numerics.md
 docs/libraries/waves.md
 docs/libraries/mycelium.md
+docs/libraries/transmog.md
+
+`black_book` is audited separately in
+[`docs/receipts/black-book-capability-audit-1212.md`](../receipts/black-book-capability-audit-1212.md).
+It is not currently an installed Tend provider.
 ```

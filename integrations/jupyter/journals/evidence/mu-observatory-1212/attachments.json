@@ -1,0 +1,123 @@
+{
+  "schema": "mycelium.transcript.attachments.v1",
+  "session_id": "mu-observatory-1212",
+  "principal": "avery@fpl.dev",
+  "desktop": "fpl",
+  "shared": false,
+  "created_at": "2026-12-12T08:30:54Z",
+  "note": "Actual full-size browser screenshots of typed Mu views in an isolated authenticated JupyterLab. No mockups, no synthetic samples; Fleet Observatory keeps SSO denial and empty-source missing explicit.",
+  "attachments": [
+    {
+      "id": "project_analytics_light",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/mu-observatory-1212/project-analytics-light.png",
+      "content_id": "blake3:c2cf4d591ba7e9067ffaa79c6f9b079629324b26c71d9fb9b3eb29fd168281c4",
+      "size": 125039,
+      "sha256": "1df491a3b34a92c114fe9bff61c6673b35725073682e12b25b6ec21f89f790c7",
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "caption": "Project Analytics: canonical Marbles KPIs, status bars, remaining line and window control (light)",
+      "provenance": {
+        "captured_at": "2026-12-12T08:30:54Z",
+        "surface": "isolated authenticated JupyterLab on 127.0.0.1:8899",
+        "renderer": "MuPresent + lib/mu.soil 2.0.0",
+        "notebook": "notebooks/ProjectAnalytics.ipynb",
+        "kernel": "soil-observatory-1212",
+        "image": "journals-obs-1212",
+        "tend_context": "sha256:10938c7b57f3d07453d03bfbe80432b28050726ac80d8f42a306d247c798d433",
+        "data": "canonical fpl/avery/marbles snapshot; bounded sum(up) PromQL snapshots",
+        "source_commit": "8f150d9 (delivery), 90b1e49 (recovered integration), base bc9883e",
+        "kind": "project",
+        "base_commit": "bc9883e",
+        "recovered_commit": "90b1e49"
+      }
+    },
+    {
+      "id": "project_analytics_dark",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/mu-observatory-1212/project-analytics-dark.png",
+      "content_id": "blake3:fa2b98c0fc252ccd633c06c1b9c3a74176a2ed461c6856f9fddc8e736e488191",
+      "size": 138616,
+      "sha256": "69344f913fc66a2bbec8ef042595bbb92c2db98d77f501a1216ffd9bb0ef633e",
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "caption": "Project Analytics: canonical Marbles KPIs, status bars, remaining line and window control (dark)",
+      "provenance": {
+        "captured_at": "2026-12-12T08:30:54Z",
+        "surface": "isolated authenticated JupyterLab on 127.0.0.1:8899",
+        "renderer": "MuPresent + lib/mu.soil 2.0.0",
+        "notebook": "notebooks/ProjectAnalytics.ipynb",
+        "kernel": "soil-observatory-1212",
+        "image": "journals-obs-1212",
+        "tend_context": "sha256:10938c7b57f3d07453d03bfbe80432b28050726ac80d8f42a306d247c798d433",
+        "data": "canonical fpl/avery/marbles snapshot; bounded sum(up) PromQL snapshots",
+        "source_commit": "8f150d9 (delivery), 90b1e49 (recovered integration), base bc9883e",
+        "kind": "project",
+        "base_commit": "bc9883e",
+        "recovered_commit": "90b1e49"
+      }
+    },
+    {
+      "id": "fleet_observatory_light",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/mu-observatory-1212/fleet-observatory-light.png",
+      "content_id": "blake3:b6619a27e2ea020212bb909fb1c1f6dbd726b6aee185b3258b1714e418e8154c",
+      "size": 135608,
+      "sha256": "2aa3bb8579af68e57717cdfb6939e2b5a9592625548b5b9b9e922fac111aa16d",
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "caption": "Fleet Observatory: denied prom.fpl.dev SSO plus missing loopback Prometheus, explicit statuses (light)",
+      "provenance": {
+        "captured_at": "2026-12-12T08:30:54Z",
+        "surface": "isolated authenticated JupyterLab on 127.0.0.1:8899",
+        "renderer": "MuPresent + lib/mu.soil 2.0.0",
+        "notebook": "notebooks/FleetObservatory.ipynb",
+        "kernel": "soil-observatory-1212",
+        "image": "journals-obs-1212",
+        "tend_context": "sha256:10938c7b57f3d07453d03bfbe80432b28050726ac80d8f42a306d247c798d433",
+        "data": "canonical fpl/avery/marbles snapshot; bounded sum(up) PromQL snapshots",
+        "source_commit": "8f150d9 (delivery), 90b1e49 (recovered integration), base bc9883e",
+        "kind": "fleet",
+        "base_commit": "bc9883e",
+        "recovered_commit": "90b1e49"
+      }
+    },
+    {
+      "id": "fleet_observatory_dark",
+      "kind": "image",
+      "media_type": "image/png",
+      "path": "artifacts/transcripts/mu-observatory-1212/fleet-observatory-dark.png",
+      "content_id": "blake3:868582dafec49670a389ace76946178b9a84bb483720d1d3b8f4900ee6d64f9d",
+      "size": 155280,
+      "sha256": "1e2aee5fca127fffdf40d9fa192de769e7354d3f87ba7040f748201e9f4f83c6",
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "caption": "Fleet Observatory: denied prom.fpl.dev SSO plus missing loopback Prometheus, explicit statuses (dark)",
+      "provenance": {
+        "captured_at": "2026-12-12T08:30:54Z",
+        "surface": "isolated authenticated JupyterLab on 127.0.0.1:8899",
+        "renderer": "MuPresent + lib/mu.soil 2.0.0",
+        "notebook": "notebooks/FleetObservatory.ipynb",
+        "kernel": "soil-observatory-1212",
+        "image": "journals-obs-1212",
+        "tend_context": "sha256:10938c7b57f3d07453d03bfbe80432b28050726ac80d8f42a306d247c798d433",
+        "data": "canonical fpl/avery/marbles snapshot; bounded sum(up) PromQL snapshots",
+        "source_commit": "8f150d9 (delivery), 90b1e49 (recovered integration), base bc9883e",
+        "kind": "fleet",
+        "base_commit": "bc9883e",
+        "recovered_commit": "90b1e49"
+      }
+    }
+  ]
+}

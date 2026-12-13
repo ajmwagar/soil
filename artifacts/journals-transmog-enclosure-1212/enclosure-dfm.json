@@ -1,0 +1,94 @@
+{
+  "analysis": {
+    "engine": "transmog_dfm::analyse_process_with_view",
+    "families_present": [
+      "access",
+      "drilling",
+      "milling"
+    ],
+    "note": "core geometric/practice rules plus drilling, milling and turning process passes; machine-dependent tool-holding rules did not run because no machine was named",
+    "process_profile": "MTK 2026.6.0 compatibility profile, vendor defaults not a standard",
+    "tooling": "Taig CNC mill (default tooling)"
+  },
+  "features": 5,
+  "findings": [
+    {
+      "assumption": "smallest end mill 1.00 mm on Taig CNC mill (default tooling)",
+      "basis": {
+        "kind": "geometric"
+      },
+      "family": "milling",
+      "feature": 2,
+      "feature_id": "feature-2",
+      "hard": true,
+      "limit": 0.5,
+      "measured": 0.0,
+      "message": "pocket is modelled with sharp internal corners; milling leaves a corner radius of at least the cutter radius. Add R0.50 corners, or the mating part must clear them",
+      "rule": "sharp-internal-corner",
+      "severity": "blocker",
+      "units": "mm"
+    },
+    {
+      "assumption": "diameter measured on feature 3; MTK 2026.6.0 vendor default, recorded as a compatibility profile; not a published standard and not derived from a standard",
+      "basis": {
+        "kind": "practice",
+        "note": "MTK 2026.6.0 vendor default, recorded as a compatibility profile; not a published standard and not derived from a standard"
+      },
+      "family": "drilling",
+      "feature": 3,
+      "feature_id": "feature-3",
+      "hard": false,
+      "limit": 5.0,
+      "measured": 5.5,
+      "message": "hole is ⌀5.500 mm, which is 0.500 mm off the nearest standard drill size ⌀5.000 mm. Use the standard size, or expect a special tool, a reaming operation, or interpolating it with a smaller cutter",
+      "rule": "non-standard-hole-diameter",
+      "severity": "warning",
+      "units": "mm"
+    },
+    {
+      "assumption": "blind bore recovered with a planar floor; a twist drill leaves a conical point, so this floor was not drilled",
+      "basis": {
+        "kind": "geometric"
+      },
+      "family": "drilling",
+      "feature": 3,
+      "feature_id": "feature-3",
+      "hard": true,
+      "limit": 0.0,
+      "measured": 0.0,
+      "message": "⌀5.50 blind hole has a flat bottom. A drill cannot produce it; it needs an end mill, a flat-bottom drill or a boring bar, and the drawing should call that out",
+      "rule": "flat-bottom-hole",
+      "severity": "warning",
+      "units": "mm of point"
+    },
+    {
+      "assumption": "2 distinct access direction(s) across 5 feature(s)",
+      "basis": {
+        "kind": "practice",
+        "note": "distinct access directions are a LOWER BOUND on setups; the grouping may need more, and a 4th axis may need fewer"
+      },
+      "family": "access",
+      "feature": null,
+      "feature_id": null,
+      "hard": false,
+      "limit": 1.0,
+      "measured": 2.0,
+      "message": "part needs 2 setup(s) from 2 distinct access direction(s); on a small machine setup count dominates cost more than cycle time",
+      "rule": "setup-count",
+      "severity": "note",
+      "units": " setup(s)"
+    }
+  ],
+  "machine": null,
+  "machine_rules_ran": false,
+  "process_profile": "MTK 2026.6.0 compatibility profile, vendor defaults not a standard",
+  "schema": "transmog.dfm.report.v1",
+  "summary": {
+    "blockers": 1,
+    "notes": 1,
+    "total": 4,
+    "warnings": 2
+  },
+  "tooling": "Taig CNC mill (default tooling)",
+  "verdict": "blocked"
+}

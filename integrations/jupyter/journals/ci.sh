@@ -7,5 +7,6 @@ PYTHON=${PYTHON:-python3}
 "$PYTHON" "$HERE/verify.py"
 if [ "${JOURNALS_LIVE_ROOT:-}" != "" ]; then
   "$PYTHON" "$HERE/verify.py" --root "$JOURNALS_LIVE_ROOT"
+  "$PYTHON" "$HERE/verify_persistence.py" --root "$JOURNALS_LIVE_ROOT"
   "$PYTHON" "$HERE/qualify.py" --root "$JOURNALS_LIVE_ROOT" --json-out "${JOURNALS_REPORT:-/tmp/journals-qualification.json}"
 fi

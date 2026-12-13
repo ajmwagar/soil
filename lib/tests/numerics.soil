@@ -58,3 +58,11 @@
        (test/numerics-lorenz-reference)
        (test/numerics-lorenz-deterministic)
        (test/numerics-sensitivity)))
+
+;; Twin trajectory helper returns both full 3D trails and a bounded probe.
+(let ((trails (numerics/lorenz-trails (list 1 1 1) 1e-3 10 28 (/ 8 3) 0.05 20)))
+  (and (= (field trails :schema) "soil.trajectory3d.lorenz.v1")
+       (= (length (field trails :trails)) 2)
+       (= (length (field (nth 0 (field trails :trails)) :points)) 21)
+       (= (length (field (nth 1 (field trails :trails)) :points)) 21)
+       (> (field (field trails :probe) :final_separation) 0)))

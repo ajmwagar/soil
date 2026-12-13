@@ -1,0 +1,3 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Standalone runner for packages/transmog.
+(defun main () (println (str (test/transmog-public-contract))))

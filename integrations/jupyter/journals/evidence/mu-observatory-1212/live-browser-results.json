@@ -1,0 +1,37 @@
+{
+  "schema": "mycelium.journals.live-view.v1",
+  "surface": "isolated authenticated JupyterLab 127.0.0.1:8899",
+  "kernel": "soil-observatory-1212",
+  "image": "journals-obs-1212",
+  "views": {
+    "project_analytics": {
+      "notebook": "integrations/jupyter/journals/ProjectAnalytics.ipynb",
+      "cards": 2,
+      "controls": 1,
+      "errors": 0,
+      "source": "canonical fpl/avery/marbles snapshot via mb list --all --json",
+      "issues": 113,
+      "open": 75,
+      "closed": 38
+    },
+    "fleet_observatory": {
+      "notebook": "integrations/jupyter/journals/FleetObservatory.ipynb",
+      "cards": 1,
+      "controls": 0,
+      "errors": 0,
+      "sources": [
+        {
+          "name": "prom.fpl.dev (SSO)",
+          "http_status": 302,
+          "status": "denied"
+        },
+        {
+          "name": "prometheus-loopback",
+          "http_status": 200,
+          "status": "missing",
+          "series": 0
+        }
+      ]
+    }
+  }
+}

@@ -19,6 +19,7 @@ W, H = 960, 560
 L, R, T, B = 42, 42, 48, 62
 MAX_SVG_BYTES = 2_500_000
 SCHEMA = "soil.trajectory3d.scene.v1"
+MESH_SCHEMA = "soil.mesh3d.scene.v1"
 
 
 def _esc(value) -> str:
@@ -31,6 +32,13 @@ def _num(value, default=0.0) -> float:
     except (TypeError, ValueError):
         return default
     return number if math.isfinite(number) else default
+
+
+def _finite_num(value, name):
+    number = _num(value, None)
+    if number is None or not math.isfinite(number):
+        raise ValueError(f"{name} is not finite")
+    return number
 
 
 def _fmt(value) -> str:
@@ -83,7 +91,7 @@ def _camera(scene):
     return yaw, pitch, zoom
 
 
-def _project(point, bounds, yaw, pitch, width, height, zoom=1.0):
+def _project(point, bounds, yaw, pitch, width, height, zoom=1.0, with_depth=False):
     # Normalize to a common cube, then rotate and apply a weak perspective.
     center = [(bounds[a][0] + bounds[a][1]) / 2 for a in "xyz"]
     span = max(bounds[a][1] - bounds[a][0] for a in "xyz")
@@ -99,7 +107,9 @@ def _project(point, bounds, yaw, pitch, width, height, zoom=1.0):
     perspective = 3.2 / max(0.8, 3.2 - depth * 0.42)
     # Zoom changes the effective camera distance without changing the data.
     scale = min(width - L - R, height - T - B) * 0.42 * perspective * max(0.2, min(12.0, zoom))
-    return L + (width - L - R) / 2 + rx * scale, T + (height - T - B) / 2 - ry * scale
+    px = L + (width - L - R) / 2 + rx * scale
+    py = T + (height - T - B) / 2 - ry * scale
+    return (px, py, depth) if with_depth else (px, py)
 
 
 def _ticks(lo, hi, count=5):
@@ -117,10 +127,161 @@ def _ticks(lo, hi, count=5):
     return out
 
 
+def _decode_u32(text, expected, name="indices"):
+    raw = base64.b64decode(str(text))
+    if len(raw) != expected * 4:
+        raise ValueError(f"{name} length does not match triangle-count")
+    return struct.unpack("<%dI" % expected, raw)
+
+
+def _field_color(t: float) -> str:
+    stops = ((48, 18, 59), (70, 107, 227), (40, 187, 235),
+             (56, 231, 153), (161, 252, 60), (255, 199, 38),
+             (255, 99, 31), (207, 42, 20), (122, 4, 3))
+    value = max(0.0, min(1.0, _num(t)))
+    value = 0.15 + 0.85 * value
+    u = value * (len(stops) - 1)
+    i = min(len(stops) - 2, int(u))
+    k = u - i
+    a, b = stops[i], stops[i + 1]
+    return "rgb(%d,%d,%d)" % tuple(round(a[j] + (b[j] - a[j]) * k) for j in range(3))
+
+
+def _mesh_svg(scene: dict) -> str:
+    if not isinstance(scene, dict) or scene.get("schema") != MESH_SCHEMA:
+        raise ValueError(f"expected a {MESH_SCHEMA} scene")
+    mesh = scene.get("mesh") or {}
+    vc = int(mesh.get("vertex-count") or 0)
+    tc = int(mesh.get("triangle-count") or 0)
+    if vc < 3 or tc < 1 or vc > 250000 or tc > 500000:
+        raise ValueError("mesh size is outside the bounded contract")
+    raw = base64.b64decode(mesh.get("positions-base64") or "")
+    if len(raw) != vc * 12:
+        raise ValueError("mesh positions length does not match vertex-count")
+    flat = struct.unpack("<%df" % (vc * 3), raw)
+    points = [(flat[i * 3], flat[i * 3 + 1], flat[i * 3 + 2]) for i in range(vc)]
+    indices = _decode_u32(mesh.get("indices-base64"), tc * 3)
+    if any(index >= vc for index in indices):
+        raise ValueError("mesh index is outside the vertex buffer")
+    fields = scene.get("fields") or []
+    field = fields[0] if isinstance(fields, list) and fields else None
+    values = None
+    if isinstance(field, dict):
+        raw_values = base64.b64decode(field.get("values-base64") or "")
+        if len(raw_values) != vc * 4:
+            raise ValueError("field values length does not match vertex-count")
+        values = struct.unpack("<%df" % vc, raw_values)
+    bounds = scene.get("bounds") or {}
+    b = {}
+    for axis, index in (("x", 0), ("y", 1), ("z", 2)):
+        pair = bounds.get(axis)
+        if isinstance(pair, (list, tuple)) and len(pair) >= 2:
+            lo, hi = _finite_num(pair[0], f"bounds.{axis}[0]"), _finite_num(pair[1], f"bounds.{axis}[1]")
+            if hi < lo:
+                raise ValueError(f"bounds.{axis} maximum is below its minimum")
+            b[axis] = (lo, hi)
+        else:
+            b[axis] = (min(p[index] for p in points), max(p[index] for p in points))
+        if b[axis][1] <= b[axis][0]:
+            b[axis] = (b[axis][0] - 0.5, b[axis][1] + 0.5)
+    yaw, pitch, zoom = _camera(scene)
+    project = lambda p: _project(p, b, yaw, pitch, W, H, zoom, True)
+    actual_min = min(values) if values else 0.0
+    actual_max = max(values) if values else 1.0
+    fmin = _finite_num(field.get("min"), "field.min") if field and field.get("min") is not None else actual_min
+    fmax = _finite_num(field.get("max"), "field.max") if field and field.get("max") is not None else actual_max
+    if fmax < fmin:
+        raise ValueError("field maximum is below its minimum")
+    tolerance = max(1e-6, abs(fmax - fmin) * 1e-6)
+    if values and (actual_min < fmin - tolerance or actual_max > fmax + tolerance):
+        raise ValueError("field values fall outside the declared range")
+    if not fmax > fmin:
+        fmax = fmin + 1
+    light = (0.45, 0.72, 0.53)
+    ll = math.sqrt(sum(c * c for c in light)) or 1.0
+    tris = []
+    for t in range(tc):
+        ia, ib, ic = indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]
+        a, bb, c = points[ia], points[ib], points[ic]
+        u = (bb[0] - a[0], bb[1] - a[1], bb[2] - a[2])
+        v = (c[0] - a[0], c[1] - a[1], c[2] - a[2])
+        n = (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+        nl = math.sqrt(sum(x * x for x in n)) or 1.0
+        shade = 0.40 + 0.60 * abs(sum(n[i] / nl * light[i] for i in range(3)) / ll)
+        pa, pb, pc = project(a), project(bb), project(c)
+        depth = (pa[2] + pb[2] + pc[2]) / 3.0
+        tval = ((values[ia] - fmin) / (fmax - fmin)) if values else 0.5
+        color = _field_color(tval)
+        rgb = tuple(int(color[4:-1].split(",")[i]) for i in range(3))
+        tris.append((depth, pa, pb, pc, "rgb(%d,%d,%d)" % tuple(round(x * shade) for x in rgb)))
+    tris.sort(key=lambda row: row[0], reverse=True)
+    parts = ['<rect width="100%" height="100%" fill="#fbfcff"/>']
+    # Bounding cube plus z ticks.
+    cube = [(b["x"][i], b["y"][j], b["z"][k]) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
+    cube_px = [project(p) for p in cube]
+    edges = ((0, 1), (0, 2), (0, 4), (1, 3), (1, 5), (2, 3), (2, 6), (3, 7), (4, 5), (4, 6), (5, 7), (6, 7))
+    for a, bb in edges:
+        parts.append(f'<line x1="{cube_px[a][0]:.2f}" y1="{cube_px[a][1]:.2f}" x2="{cube_px[bb][0]:.2f}" y2="{cube_px[bb][1]:.2f}" stroke="#dbe3ee" stroke-width="1"/>')
+    for tick in _ticks(b["z"][0], b["z"][1]):
+        px, py, _ = project((b["x"][0], b["y"][0], tick))
+        parts.append(f'<text x="{px - 34:.2f}" y="{py + 4:.2f}" text-anchor="end" class="mu-tick">{_esc(_fmt(tick))}</text>')
+    for _, pa, pb, pc, color in tris:
+        parts.append(f'<path d="M{pa[0]:.2f},{pa[1]:.2f} L{pb[0]:.2f},{pb[1]:.2f} L{pc[0]:.2f},{pc[1]:.2f} Z" fill="{color}" stroke="{color}" stroke-width="0.4"/>')
+    selected_marker = str(scene.get("selected_marker") or "")
+    for marker in (scene.get("markers") or [])[:64]:
+        if not isinstance(marker, dict):
+            continue
+        position = marker.get("position") or [0, 0, 0]
+        if not isinstance(position, (list, tuple)) or len(position) < 3:
+            continue
+        px, py, _ = project((_finite_num(position[0], f"marker {marker.get('id')} x"),
+                             _finite_num(position[1], f"marker {marker.get('id')} y"),
+                             _finite_num(position[2], f"marker {marker.get('id')} z")))
+        color = _esc(marker.get("color") or "#2f6fed")
+        selected = str(marker.get("id") or "") == selected_marker
+        radius = 6.5 if selected else 4.5
+        parts.append(f'<circle cx="{px:.2f}" cy="{py:.2f}" r="{radius}" fill="{color}" stroke="{"#0f172a" if selected else "#ffffff"}" stroke-width="{2.2 if selected else 1.2}"/>')
+        label = str(marker.get("label") or marker.get("id") or "")
+        if selected and label:
+            parts.append(f'<text x="{px + 9:.2f}" y="{py + 4:.2f}" class="mu-marker-label">{_esc(label[:64])}</text>')
+    title = _esc(scene.get("title") or "3D mesh field")
+    provider = _esc(scene.get("provider") or "")
+    units = scene.get("units") or {}
+    field_label = _esc((field or {}).get("label") or "field")
+    legend = ""
+    if values:
+        x = L
+        for i in range(6):
+            color = _field_color(i / 5.0)
+            legend += f'<rect x="{x + i * 22}" y="{T - 18}" width="22" height="10" fill="{color}"/>'
+        legend += f'<text x="{x + 138}" y="{T - 9}" class="mu-legend">{field_label} {_fmt(fmin)}–{_fmt(fmax)} {(field or {}).get("unit") or ""}</text>'
+    note = _esc(f"static mesh poster · {tc} triangles · {provider} · {scene.get('source') or ''}")
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="{title}" viewBox="0 0 {W} {H}" width="{W}" height="{H}" data-mu-schema="{MESH_SCHEMA}">'
+        '<style>.mu-tick{font:10.5px ui-sans-serif,system-ui,sans-serif;fill:#6b7280}.mu-legend{font:11px ui-sans-serif,system-ui,sans-serif;fill:#334155}.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}.mu-marker-label{font:11px ui-monospace,monospace;fill:#0f172a;paint-order:stroke;stroke:#ffffff;stroke-width:3px}.mu-note{font:10.5px ui-monospace,monospace;fill:#64748b}</style>'
+        + "".join(parts) +
+        f'<text x="{L}" y="24" font-size="16" font-weight="650" fill="#0f172a">{title}</text>'
+        f'<text x="{L}" y="40" font-size="11" fill="#64748b">{_esc(scene.get("subtitle") or "")}</text>'
+        f'<g>{legend}</g>'
+        f'<text x="{L}" y="{H - 26}" class="mu-axis">x: {_esc(units.get("x") or "mm")} · y: {_esc(units.get("y") or "mm")} · z: {_esc(units.get("z") or "mm")}</text>'
+        f'<text x="{L}" y="{H - 10}" class="mu-note">{note}</text>'
+        f'<text x="{W - R}" y="{H - 10}" text-anchor="end" class="mu-note">saved poster · no kernel required</text>'
+        '</svg>'
+    )
+    if len(svg.encode("utf-8")) > MAX_SVG_BYTES:
+        raise ValueError("static mesh SVG exceeds the bounded output size")
+    lowered = svg.lower()
+    if "<script" in lowered or "javascript:" in lowered or "<foreignobject" in lowered:
+        raise ValueError("static mesh SVG contains unsafe content")
+    return svg
+
+
 def trajectory_svg(scene: dict) -> str:
     """Return one bounded, script-free SVG for a trajectory scene."""
+    if isinstance(scene, dict) and scene.get("schema") == MESH_SCHEMA:
+        return _mesh_svg(scene)
     if not isinstance(scene, dict) or scene.get("schema") != SCHEMA:
-        raise ValueError(f"expected a {SCHEMA} scene")
+        raise ValueError(f"expected a {SCHEMA} or {MESH_SCHEMA} scene")
     trail_rows = []
     for index, trail in enumerate(scene.get("trails") or []):
         points = _positions(trail)
@@ -175,7 +336,7 @@ def trajectory_svg(scene: dict) -> str:
         '<style>'
         '.mu-tick{font:10.5px ui-sans-serif,system-ui,sans-serif;fill:#6b7280}'
         '.mu-legend{font:11px ui-sans-serif,system-ui,sans-serif;fill:#334155}'
-        '.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}'
+        '.mu-axis{font:11px ui-sans-serif,system-ui,sans-serif;fill:#475569}.mu-marker-label{font:11px ui-monospace,monospace;fill:#0f172a;paint-order:stroke;stroke:#ffffff;stroke-width:3px}'
         '.mu-note{font:10.5px ui-monospace,monospace;fill:#64748b}'
         '</style>'
         f'{parts[0]}'
@@ -224,7 +385,8 @@ def mime_bundle(scene: dict, include_png: bool = True) -> dict:
     bundle only owns the cold-reopen-safe static representation.
     """
     svg = trajectory_svg(scene)
-    bundle = {"image/svg+xml": svg, "text/plain": f"3D trajectory: {scene.get('title') or ''}\n"}
+    kind = "3D mesh field" if scene.get("schema") == MESH_SCHEMA else "3D trajectory"
+    bundle = {"image/svg+xml": svg, "text/plain": f"{kind}: {scene.get('title') or ''}\n"}
     if include_png:
         png = png_bytes(svg)
         if png:

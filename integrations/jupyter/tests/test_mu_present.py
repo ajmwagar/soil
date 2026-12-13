@@ -30,6 +30,8 @@ class MuPresentTest(unittest.TestCase):
             self.assertIn(marker, esm)
         self.assertIn("color-scheme:light dark", MuPresent._css)
         self.assertIn("var(--jp-layout-color0", MuPresent._css)
+        self.assertIn(".mu-status.mu-stale", MuPresent._css)
+        self.assertIn("statusEl.classList.toggle('mu-stale'", esm)
         self.assertIn("var(--jp-ui-font-color0", MuPresent._css)
         self.assertNotIn("@media(prefers-color-scheme:dark){.mu-card", MuPresent._css)
         self.assertNotIn("navigator.gpu", esm)

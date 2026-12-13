@@ -1,0 +1,35 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Contract test over the actual cached Transmog enclosure report.
+
+(defun test/transmog-cache ()
+  (json-decode (value (fs/read "artifacts/journals-transmog-enclosure-1212/scene-cache.json"))))
+
+(defun test/transmog-public-contract ()
+  (let ((cache (test/transmog-cache)))
+    (let ((variant (first (field cache :variants)))
+          (report nil))
+      (let ((report (field variant :geometry))
+            (scene (field variant :scene)))
+        (and
+          (= (transmog/version) "0.1.0")
+          (= (transmog/provider) "transmog-kernel@0.1.1-drafting")
+          (= (field variant :id) "enclosure-coupon")
+          (= (field (field report :dfm) :verdict) "blocked")
+          (= (field (field (field report :dfm) :summary) :total) 4)
+          (= (length (transmog/finding-rows (field report :dfm))) 4)
+          (= (length (field report :features)) 5)
+          (= (length (field scene :markers)) 5)
+          (= (field (field scene :mesh) :triangle-count) 1764)
+          (= (field (first (field scene :fields)) :method)
+             "ray-cast both directions to nearest exit")
+          (= (length (transmog/families (field report :dfm))) 3)
+          (= (field (transmog/finding-feature report
+                     (first (field (field report :dfm) :findings))) :kind)
+             "pocket")
+          (= (length (field (transmog/finding-feature report
+                             (first (field (field report :dfm) :findings))) :surfaces)) 5)
+          (= (length (field (transmog/feature-summary
+                             (transmog/find-feature (field report :features) "feature-2")) :surfaces)) 5))))))
+
+;; The cached report is actual Transmog output; no analytical value is reimplemented here.
+(test/transmog-public-contract)

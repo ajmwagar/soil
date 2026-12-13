@@ -1,9 +1,19 @@
 # Numerical methods (`lib/numerics.soil` 1.0.0)
 
-`lib/numerics.soil` is a host-free, versioned Soil library for numerical
-dynamics. It owns RK4, the Lorenz-63 vector field, phase projections, measured
-initial-condition separation, convergence helpers and scalar scientific
-functions. It does not fetch data, start an image, or call Python.
+`lib/numerics.soil` is a host-free, versioned Soil library for the bounded
+numerical-dynamics gap not covered by `black_book`. The audited `black_book`
+source (revision `f5a7c0b`) provides the shared Rust linear algebra, transforms,
+kinematics, orbitals, structural and fluid screens, but no generic RK4/Lorenz
+API and no installed Loam WIT/IPC provider. This library therefore owns only
+RK4, Lorenz-63, phase projections, measured initial-condition separation,
+convergence helpers and the scalar primitives they need. It does not fetch
+data, start an image, call Python, or reimplement `black_book` robotics,
+orbital, NACA or structural algorithms. See
+`docs/receipts/black-book-capability-audit-1212.md`.
+
+`numerics/lorenz-trails` returns the two full 3D trails plus a bounded probe
+used by the typed `soil.trajectory3d.scene.v1` presenter. The helper does not
+draw, transcode or infer parameters.
 
 ## Package identity
 
