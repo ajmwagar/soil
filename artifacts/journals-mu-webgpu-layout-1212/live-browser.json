@@ -1,0 +1,400 @@
+{
+  "schema": "soil.wavelab.live_layout.acceptance.v1",
+  "url": "http://127.0.0.1:8899/lab/workspaces/wavelayout-039cb06e/tree/workbench/releases/20261213T0212Z/WaveLabLive.ipynb?token=<token>",
+  "checks": {
+    "widget_found": true,
+    "actual_webgpu": true,
+    "wide_equal_units": true,
+    "wide_square_plot": true,
+    "narrow_equal_units": true,
+    "narrow_square_plot": true,
+    "wide_pointer_center": true,
+    "narrow_pointer_center_after_resize": true,
+    "animation_advanced": true,
+    "parameter_drag_local_updates": true,
+    "theme_dark": true,
+    "no_page_errors": true
+  },
+  "screenshots": {
+    "live_wide_dark": {
+      "path": "live-wide-dark.png",
+      "sha256": "811e654312ef54f4c5c388940c06ff462192cbb93b21f75e6f4e404973212c39"
+    },
+    "live_wide_dark_parameter": {
+      "path": "live-wide-dark-parameter.png",
+      "sha256": "833b3f02a54c9313e41afc045fc7e344456fedf0f65892fed606328ba417e554"
+    },
+    "live_narrow_dark": {
+      "path": "live-narrow-dark.png",
+      "sha256": "21c72eeae0f49257f1831e5ff6ed937896867392aed580bd1c193044f39e1945"
+    }
+  },
+  "wide_dark": {
+    "found": true,
+    "api": true,
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "theme": "dark",
+    "layout": {
+      "cssW": 1006,
+      "cssH": 620,
+      "framebuffer": {
+        "w": 2012,
+        "h": 1240
+      },
+      "scaleX": 2,
+      "scaleY": 2,
+      "margins": {
+        "left": 48,
+        "right": 84,
+        "top": 24,
+        "bottom": 38
+      },
+      "plot": {
+        "x": 412,
+        "y": 48,
+        "w": 1116,
+        "h": 1116
+      },
+      "plotCss": {
+        "x": 206,
+        "y": 24,
+        "w": 558,
+        "h": 558
+      },
+      "pixelsPerUnit": {
+        "x": 3720,
+        "y": 3720
+      },
+      "equalUnitsPerPixel": true,
+      "domainAspect": 1
+    },
+    "scene": {
+      "analytic": true,
+      "evaluation": "wgsl-fragment",
+      "grid": {
+        "nx": 128,
+        "ny": 128,
+        "x0": -0.15,
+        "x1": 0.15,
+        "y0": -0.15,
+        "y1": 0.15
+      },
+      "frames": 121,
+      "fps": 60
+    },
+    "timing": {
+      "p50": 0.10000038146972656,
+      "p95": 0.3000001907348633,
+      "samples": 60
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.700000000000728,
+        "p95": 16.700000000000728,
+        "p99": 16.799999999999272,
+        "max": 16.80000000000291
+      },
+      "remote_latency_ms": {
+        "n": 0,
+        "p50": null,
+        "p95": null,
+        "p99": null,
+        "max": null
+      },
+      "long_tasks": {
+        "n": 7,
+        "total_ms": 803,
+        "p95": 250,
+        "max": 250
+      },
+      "local_updates": 0,
+      "remote_requests": 0,
+      "remote_applied": 0,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 0
+    },
+    "probe": {
+      "ok": true,
+      "max_abs_error": 1.6297809463106105e-08,
+      "count": 25,
+      "t": 0.75
+    },
+    "time": 0.8660000000000153,
+    "frame": 52,
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms",
+    "pointer_center": {
+      "i": 64,
+      "j": 64,
+      "x": 0,
+      "y": 0,
+      "cssX": 485,
+      "cssY": 303,
+      "plot_css": {
+        "x": 206,
+        "y": 24,
+        "w": 558,
+        "h": 558
+      }
+    }
+  },
+  "after_drag": {
+    "found": true,
+    "api": true,
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "theme": "dark",
+    "layout": {
+      "cssW": 1006,
+      "cssH": 620,
+      "framebuffer": {
+        "w": 2012,
+        "h": 1240
+      },
+      "scaleX": 2,
+      "scaleY": 2,
+      "margins": {
+        "left": 48,
+        "right": 84,
+        "top": 24,
+        "bottom": 38
+      },
+      "plot": {
+        "x": 412,
+        "y": 48,
+        "w": 1116,
+        "h": 1116
+      },
+      "plotCss": {
+        "x": 206,
+        "y": 24,
+        "w": 558,
+        "h": 558
+      },
+      "pixelsPerUnit": {
+        "x": 3720,
+        "y": 3720
+      },
+      "equalUnitsPerPixel": true,
+      "domainAspect": 1
+    },
+    "scene": {
+      "analytic": true,
+      "evaluation": "wgsl-fragment",
+      "grid": {
+        "nx": 128,
+        "ny": 128,
+        "x0": -0.15,
+        "x1": 0.15,
+        "y0": -0.15,
+        "y1": 0.15
+      },
+      "frames": 121,
+      "fps": 60
+    },
+    "timing": {
+      "p50": 0.09999990463256836,
+      "p95": 0.2999997138977051,
+      "samples": 60
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 31,
+        "p50": 16.90000009536743,
+        "p95": 17.59999990463257,
+        "p99": 17.600000381469727,
+        "max": 17.600000381469727
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.700000000000728,
+        "p95": 16.799999999999272,
+        "p99": 16.80000000000291,
+        "max": 250
+      },
+      "remote_latency_ms": {
+        "n": 1,
+        "p50": 58.19999980926514,
+        "p95": 58.19999980926514,
+        "p99": 58.19999980926514,
+        "max": 58.19999980926514
+      },
+      "long_tasks": {
+        "n": 7,
+        "total_ms": 803,
+        "p95": 250,
+        "max": 250
+      },
+      "local_updates": 31,
+      "remote_requests": 1,
+      "remote_applied": 1,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 31
+    },
+    "probe": {
+      "ok": true,
+      "max_abs_error": 4.234862127638905e-09,
+      "count": 25,
+      "t": 0.75
+    },
+    "time": 0.732600000000016,
+    "frame": 44,
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms"
+  },
+  "narrow_dark_after_resize": {
+    "found": true,
+    "api": true,
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "theme": "dark",
+    "layout": {
+      "cssW": 390,
+      "cssH": 344,
+      "framebuffer": {
+        "w": 780,
+        "h": 688
+      },
+      "scaleX": 2,
+      "scaleY": 2,
+      "margins": {
+        "left": 34,
+        "right": 60,
+        "top": 18,
+        "bottom": 30
+      },
+      "plot": {
+        "x": 68,
+        "y": 36,
+        "w": 592,
+        "h": 592
+      },
+      "plotCss": {
+        "x": 34,
+        "y": 18,
+        "w": 296,
+        "h": 296
+      },
+      "pixelsPerUnit": {
+        "x": 1973.3333333333335,
+        "y": 1973.3333333333335
+      },
+      "equalUnitsPerPixel": true,
+      "domainAspect": 1
+    },
+    "scene": {
+      "analytic": true,
+      "evaluation": "wgsl-fragment",
+      "grid": {
+        "nx": 128,
+        "ny": 128,
+        "x0": -0.15,
+        "x1": 0.15,
+        "y0": -0.15,
+        "y1": 0.15
+      },
+      "frames": 121,
+      "fps": 60
+    },
+    "timing": {
+      "p50": 0.09999990463256836,
+      "p95": 0.3000001907348633,
+      "samples": 60
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 31,
+        "p50": 16.90000009536743,
+        "p95": 17.59999990463257,
+        "p99": 17.600000381469727,
+        "max": 17.600000381469727
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.69999999999709,
+        "p95": 16.799999999999272,
+        "p99": 16.799999999999272,
+        "max": 183.29999999999927
+      },
+      "remote_latency_ms": {
+        "n": 1,
+        "p50": 58.19999980926514,
+        "p95": 58.19999980926514,
+        "p99": 58.19999980926514,
+        "max": 58.19999980926514
+      },
+      "long_tasks": {
+        "n": 7,
+        "total_ms": 803,
+        "p95": 250,
+        "max": 250
+      },
+      "local_updates": 31,
+      "remote_requests": 1,
+      "remote_applied": 1,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 31
+    },
+    "probe": {
+      "ok": true,
+      "max_abs_error": 4.234862127638905e-09,
+      "count": 25,
+      "t": 0.75
+    },
+    "time": 0.28240000000002263,
+    "frame": 17,
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.00 ms",
+    "pointer_center": {
+      "i": 64,
+      "j": 64,
+      "x": 0,
+      "y": 0,
+      "cssX": 182,
+      "cssY": 166,
+      "plot_css": {
+        "x": 34,
+        "y": 18,
+        "w": 296,
+        "h": 296
+      }
+    }
+  },
+  "page_errors": []
+}

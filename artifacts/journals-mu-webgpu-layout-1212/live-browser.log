@@ -1,0 +1,154 @@
+{
+  "widget_found": true,
+  "actual_webgpu": true,
+  "wide_equal_units": true,
+  "wide_square_plot": true,
+  "narrow_equal_units": true,
+  "narrow_square_plot": true,
+  "wide_pointer_center": true,
+  "narrow_pointer_center_after_resize": true,
+  "animation_advanced": true,
+  "parameter_drag_local_updates": true,
+  "theme_dark": true,
+  "no_page_errors": true
+}
+{
+  "wide": {
+    "mode": "webgpu",
+    "theme": "dark",
+    "time": 0.8660000000000153,
+    "frame": 52,
+    "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms",
+    "timing": {
+      "p50": 0.10000038146972656,
+      "p95": 0.3000001907348633,
+      "samples": 60
+    },
+    "probe": {
+      "ok": true,
+      "max_abs_error": 1.6297809463106105e-08,
+      "count": 25,
+      "t": 0.75
+    }
+  },
+  "wide_layout": {
+    "cssW": 1006,
+    "cssH": 620,
+    "framebuffer": {
+      "w": 2012,
+      "h": 1240
+    },
+    "scaleX": 2,
+    "scaleY": 2,
+    "margins": {
+      "left": 48,
+      "right": 84,
+      "top": 24,
+      "bottom": 38
+    },
+    "plot": {
+      "x": 412,
+      "y": 48,
+      "w": 1116,
+      "h": 1116
+    },
+    "plotCss": {
+      "x": 206,
+      "y": 24,
+      "w": 558,
+      "h": 558
+    },
+    "pixelsPerUnit": {
+      "x": 3720,
+      "y": 3720
+    },
+    "equalUnitsPerPixel": true,
+    "domainAspect": 1
+  },
+  "after_drag": {
+    "wavelength": {
+      "analytic": true,
+      "evaluation": "wgsl-fragment",
+      "grid": {
+        "nx": 128,
+        "ny": 128,
+        "x0": -0.15,
+        "x1": 0.15,
+        "y0": -0.15,
+        "y1": 0.15
+      },
+      "frames": 121,
+      "fps": 60
+    },
+    "interaction": {
+      "local_input_to_paint_ms": {
+        "n": 31,
+        "p50": 16.90000009536743,
+        "p95": 17.59999990463257,
+        "p99": 17.600000381469727,
+        "max": 17.600000381469727
+      },
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.700000000000728,
+        "p95": 16.799999999999272,
+        "p99": 16.80000000000291,
+        "max": 250
+      },
+      "remote_latency_ms": {
+        "n": 1,
+        "p50": 58.19999980926514,
+        "p95": 58.19999980926514,
+        "p99": 58.19999980926514,
+        "max": 58.19999980926514
+      },
+      "long_tasks": {
+        "n": 7,
+        "total_ms": 803,
+        "p95": 250,
+        "max": 250
+      },
+      "local_updates": 31,
+      "remote_requests": 1,
+      "remote_applied": 1,
+      "stale_ignored": 0,
+      "remote_pending": false,
+      "local_revision": 31
+    }
+  },
+  "narrow_layout": {
+    "cssW": 390,
+    "cssH": 344,
+    "framebuffer": {
+      "w": 780,
+      "h": 688
+    },
+    "scaleX": 2,
+    "scaleY": 2,
+    "margins": {
+      "left": 34,
+      "right": 60,
+      "top": 18,
+      "bottom": 30
+    },
+    "plot": {
+      "x": 68,
+      "y": 36,
+      "w": 592,
+      "h": 592
+    },
+    "plotCss": {
+      "x": 34,
+      "y": 18,
+      "w": 296,
+      "h": 296
+    },
+    "pixelsPerUnit": {
+      "x": 1973.3333333333335,
+      "y": 1973.3333333333335
+    },
+    "equalUnitsPerPixel": true,
+    "domainAspect": 1
+  },
+  "errors": []
+}

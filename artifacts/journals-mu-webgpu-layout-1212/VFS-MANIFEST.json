@@ -1,0 +1,198 @@
+{
+  "schema": "soil.journals.files.v1",
+  "journal": "WaveLabLive",
+  "principal": "avery@fpl.dev",
+  "desktop": "fpl",
+  "contract": "soil.field.scalar.animation.v1",
+  "renderer": "MuWaveLabAnimation 0.3.0",
+  "source_revision": "feat/journals-mu-webgpu-layout-1212",
+  "source_commit": "d9a2d37",
+  "artifact_root": "vfs://fpl/artifacts/journals-mu-webgpu-layout-1212/",
+  "scopes": [
+    "journal:WaveLabLive",
+    "artifacts:read"
+  ],
+  "artifacts": [
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/journals-mu-webgpu-layout-1212.md",
+      "role": "receipt",
+      "sha256": "dbdc96578c091a20539a6e51e5ede29719b6a3dacea0684898a7cab3e135bbc1",
+      "content_id": "blake3:7eb7e9e992f328fb2e77cd09f4bc9b0c08ce3f0d813b6b7ec62b0a192a29e9a1",
+      "bytes": 4991,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/layout-browser.json",
+      "role": "standalone-browser-evidence",
+      "sha256": "caa2524cfbd9d1cc95adb65b3015ef8c0b16c50705621f9d8eaa5080d84b81aa",
+      "content_id": "blake3:e08785e7027c74b5b177752ebf963e425b080c2e7b4f6ebc69731d6185f8f854",
+      "bytes": 23075,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/layout-browser.log",
+      "role": "evidence",
+      "sha256": "e21cdebcda583917b77f6ff3e05b9aae87945d0477be97ab65d02da963520ddd",
+      "content_id": "blake3:918415ac3ba4bc221b62842e175852db820a5a75f3af26db19d6e3d721e6da9e",
+      "bytes": 2881,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/live-browser.json",
+      "role": "live-notebook-browser-evidence",
+      "sha256": "95105209811f369d14ca1ff0f97f8797b875b4ffd1cfb58929fec3cb626d45fc",
+      "content_id": "blake3:7b8ffb4c41df43082c923c34e4faf54f93dc629a034967359a244a3b314ea36f",
+      "bytes": 8821,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/live-browser.log",
+      "role": "evidence",
+      "sha256": "b185f6749b7cacad554c01a163edaa08148c7d4454a154ec1044d49eee5d7fe5",
+      "content_id": "blake3:48199240d75f1c142ec983b11bab1aefaaac58d2736adcf322d1137a6871d7c5",
+      "bytes": 3067,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/live-narrow-dark.png",
+      "role": "live-notebook-narrow-dark",
+      "sha256": "21c72eeae0f49257f1831e5ff6ed937896867392aed580bd1c193044f39e1945",
+      "content_id": "blake3:3c3d49f68cc1788ad03b150c0966b6841b62516ff551a161534506f49b7cdf6a",
+      "bytes": 239590,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/live-wide-dark-parameter.png",
+      "role": "live-notebook-parameter-drag",
+      "sha256": "833b3f02a54c9313e41afc045fc7e344456fedf0f65892fed606328ba417e554",
+      "content_id": "blake3:57bf3458a1cb60b021eb404eec8901cea5655a29a67fba6fc33407ac53a1d9dc",
+      "bytes": 539085,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/live-wide-dark.png",
+      "role": "live-notebook-wide-dark",
+      "sha256": "811e654312ef54f4c5c388940c06ff462192cbb93b21f75e6f4e404973212c39",
+      "content_id": "blake3:20956583f6784fd0a3df7a36edb8d4f92359ee5781e98e746fdf1d52a7b275a2",
+      "bytes": 730026,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/narrow-dark.png",
+      "role": "narrow-dark-screenshot",
+      "sha256": "51c14eea0c93230a22be60f4800aeccabafabf7fc354345bf516c33653d693b7",
+      "content_id": "blake3:e78b82724c929e9a20bea4ffb7c9cd17f49b9949d3e55bcd8cfd383971659860",
+      "bytes": 395626,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/WaveLabLive.ipynb",
+      "role": "source",
+      "sha256": "84abfe21bb2a7e78243d5f5606b7a2f19258b9fe66f674b0d73dee34463ba274",
+      "content_id": "blake3:d37b1c53b4385aea58901e6f16b750377defa0a958a16317574b1018d6da523e",
+      "bytes": 5473,
+      "media_type": "application/x-ipynb+json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/build-wavelab-replay.py",
+      "role": "source",
+      "sha256": "f2ecdc90f2c14ecd7f6807b6f209a4e60dd483609a88806531b649799fa3f9e6",
+      "content_id": "blake3:90c15d6b6182f9f94cbda9a1454de09ee0f9e4a5cab2c9ed0b65e020c2f6d7e7",
+      "bytes": 3602,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/mu_wavelab_animation.js",
+      "role": "source",
+      "sha256": "d943496a9430bc99881ab461cc8267d9c1249b79ca3c88cdbf69b178500a1369",
+      "content_id": "blake3:aa453354910de9b2548f6907cbd870386dec6665414d3205a073e7017161ff75",
+      "bytes": 69081,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/mu_wavelab_animation_present.py",
+      "role": "source",
+      "sha256": "b2d8c24a417ae847ad1f8bcd994c948a47b7979d9a66e772b7dabb471f73b5fd",
+      "content_id": "blake3:94f88343f1ff7ca194cee9d74102db756d0b0a8c61a6f24f726e29e4d20e7af4",
+      "bytes": 4571,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/test_mu_wavelab_animation_browser.py",
+      "role": "source",
+      "sha256": "d7f8b3ebeccfd29ffcc4b7ee2f5cbac034ed57b23e5f2b9b2250fd593b5df458",
+      "content_id": "blake3:9dab26fbd6cb1fc14fb6769450aabb75102d06a3c7e119fbb619528218458188",
+      "bytes": 14232,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/source/test_mu_wavelab_interaction_browser.py",
+      "role": "source",
+      "sha256": "edf90c27f975aa5b38f8156dfcc91aee3404fc16abf186ebcced8b74f045f8da",
+      "content_id": "blake3:739d9ec9069c5a1e5ce96cc5402db8ec6c272576c615d6b646da174e27f590c8",
+      "bytes": 11403,
+      "media_type": "text/plain"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wavelab_layout_replay.html",
+      "role": "standalone-no-kernel-replay",
+      "sha256": "bd0e20248a6ef10e225983f25c3869549904a6c3de53cb4fdea5c7ca695de506",
+      "content_id": "blake3:6b65dfbd5c3245fcf4d519197bf73c6c06187afc3fad542ef1a0d6a05a4ecfcf",
+      "bytes": 69786,
+      "media_type": "text/html"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wavelab_layout_scene.json",
+      "role": "typed-scene",
+      "sha256": "b1c44b8bfb67dbe4bf4c5da0b578e139855cfb1ae17151a9e62a3854aa3d7177",
+      "content_id": "blake3:3eda50902cb3ee332829faf93c7503cccd74c5ad7021a50abdc1aa12374fba7c",
+      "bytes": 3523,
+      "media_type": "application/json"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wide-dark-hover.png",
+      "role": "hover-screenshot",
+      "sha256": "8a994e62af4d4e1038f3d464fdefc30eae6221eb43a7159e441c5d03c35a5adb",
+      "content_id": "blake3:2610ba64f3c9708a42679eeace8e8875dbf6aa725ccd5629f2908486e8d9892b",
+      "bytes": 541815,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wide-dark-parameter.png",
+      "role": "parameter-drag-screenshot",
+      "sha256": "583b115bfb3c60255453a5c4309186c31244d35ba09da3855f8177de2febd5c9",
+      "content_id": "blake3:ac6ecd7b610ca2b3581869395c3c3ba4ef2cef705b7847764a2033865ab56ebe",
+      "bytes": 542070,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wide-dark.png",
+      "role": "wide-dark-screenshot",
+      "sha256": "05b01319008a7aec69dd86bd7e2d15236f8b517db7bcb0665709e71ae607e9d6",
+      "content_id": "blake3:084894f6015bb3fa09c47ad65acfc07a1f1d00bb7740fb41ad6a1501fb002995",
+      "bytes": 741125,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/wide-light.png",
+      "role": "wide-light-screenshot",
+      "sha256": "695239977f62b3397c748c4cfad1cefa3037eb975d367fc6f57956c7327ee3f8",
+      "content_id": "blake3:10da70a39753665c965c7a12eef549f4fac78047c49c981ef219c8a47e3144eb",
+      "bytes": 741236,
+      "media_type": "image/png"
+    },
+    {
+      "path": "artifacts/journals-mu-webgpu-layout-1212/workbench-release-receipt.json",
+      "role": "versioned-workbench-release-receipt",
+      "sha256": "a05b374a398099a36e95f7e381ad55a2352628edb8503081cc0938aa2144a588",
+      "content_id": "blake3:a9bae87d19014d84c8d5cd21270f2a0f7a399ed2a5a70b208f2d5f194253bae5",
+      "bytes": 3326,
+      "media_type": "application/json"
+    }
+  ],
+  "notes": [
+    "Equal physical units per pixel, square equal-extent plot, responsive unequal-extent aspect, compact theme-aware layout.",
+    "Actual Chromium WebGPU NVIDIA/ampere evidence on a secure loopback origin; public IPv6 origin remains a labeled Canvas2D fallback.",
+    "No secrets, Personal data or cross-principal artifacts are included."
+  ]
+}

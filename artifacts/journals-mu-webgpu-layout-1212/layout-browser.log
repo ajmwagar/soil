@@ -1,0 +1,141 @@
+127.0.0.1 - - [12/Dec/2026 18:26:27] "GET /wavelab_layout_replay.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:26:32] "GET /wavelab_layout_replay.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:26:34] "GET /wavelab_layout_replay.html HTTP/1.1" 200 -
+{
+  "wide_equal_units": true,
+  "wide_square_domain_square_plot": true,
+  "narrow_equal_units": true,
+  "narrow_square_domain_square_plot": true,
+  "narrow_plot_fits": true,
+  "wide_pointer_center": true,
+  "narrow_pointer_center_after_resize": true,
+  "actual_webgpu": true,
+  "dark_surface": true,
+  "light_surface": true,
+  "animation_advanced": true,
+  "parameter_drag_changed_wavelength": true
+}
+{
+  "wide_layout": {
+    "cssW": 1178,
+    "cssH": 620,
+    "framebuffer": {
+      "w": 2356,
+      "h": 1240
+    },
+    "scaleX": 2,
+    "scaleY": 2,
+    "margins": {
+      "left": 48,
+      "right": 84,
+      "top": 24,
+      "bottom": 38
+    },
+    "plot": {
+      "x": 584,
+      "y": 48,
+      "w": 1116,
+      "h": 1116
+    },
+    "plotCss": {
+      "x": 292,
+      "y": 24,
+      "w": 558,
+      "h": 558
+    },
+    "pixelsPerUnit": {
+      "x": 3720,
+      "y": 3720
+    },
+    "equalUnitsPerPixel": true,
+    "domainAspect": 1
+  },
+  "narrow_layout": {
+    "cssW": 450,
+    "cssH": 404,
+    "framebuffer": {
+      "w": 900,
+      "h": 808
+    },
+    "scaleX": 2,
+    "scaleY": 2,
+    "margins": {
+      "left": 34,
+      "right": 60,
+      "top": 18,
+      "bottom": 30
+    },
+    "plot": {
+      "x": 68,
+      "y": 36,
+      "w": 712,
+      "h": 712
+    },
+    "plotCss": {
+      "x": 34,
+      "y": 18,
+      "w": 356,
+      "h": 356
+    },
+    "pixelsPerUnit": {
+      "x": 2373.3333333333335,
+      "y": 2373.3333333333335
+    },
+    "equalUnitsPerPixel": true,
+    "domainAspect": 1
+  },
+  "wide_timing": {
+    "p50": 0.10000038146972656,
+    "p95": 0.5,
+    "samples": 45
+  },
+  "wide_interaction": {
+    "local_input_to_paint_ms": {
+      "n": 31,
+      "p50": 16.700000286102295,
+      "p95": 16.90000009536743,
+      "p99": 31,
+      "max": 31
+    },
+    "frame_intervals_ms": {
+      "n": 140,
+      "p50": 16.699999999999818,
+      "p95": 16.700000000000273,
+      "p99": 33.299999999999955,
+      "max": 216.70000000000005
+    },
+    "remote_latency_ms": {
+      "n": 0,
+      "p50": null,
+      "p95": null,
+      "p99": null,
+      "max": null
+    },
+    "long_tasks": {
+      "n": 0,
+      "total_ms": 0,
+      "p95": null,
+      "max": null
+    },
+    "local_updates": 31,
+    "remote_requests": 1,
+    "remote_applied": 0,
+    "stale_ignored": 0,
+    "remote_pending": true,
+    "local_revision": 31
+  },
+  "after_animation": {
+    "time": 0.5437000003814687,
+    "frame": 33
+  },
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "device": "",
+    "description": "",
+    "backend": "",
+    "isFallbackAdapter": false,
+    "software": false,
+    "class": "hardware"
+  }
+}

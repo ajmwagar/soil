@@ -1,0 +1,149 @@
+{
+  "field": {
+    "provider": "soil:waves@1.0.0",
+    "schema": "soil.field.scalar.v1",
+    "unit": "normalized amplitude"
+  },
+  "grid": {
+    "nx": 128,
+    "ny": 128,
+    "x0": -0.15,
+    "x1": 0.15,
+    "y0": -0.15,
+    "y1": 0.15
+  },
+  "model": {
+    "angular_frequency_rad_s": 31.415926535897935,
+    "display": {
+      "rule": "explicit symmetric display clipping; analytic source singularity bounded by regularization",
+      "z-max": 0.55,
+      "z-min": -0.55
+    },
+    "evaluation": "wgsl-fragment",
+    "kind": "two-source-interference@1",
+    "probe": {
+      "nx": 5,
+      "ny": 5,
+      "t": 0.75,
+      "values": [
+        0.08013344438509279,
+        0.11399268205519172,
+        -0.08566595087296204,
+        0.11399268205519172,
+        0.08013344438509279,
+        0.05244235769847287,
+        0.14947349504379362,
+        -0.2622713421142575,
+        0.14947349504379362,
+        0.05244235769847287,
+        0.22499999999864478,
+        0.7199999999956634,
+        0.5999999999963861,
+        0.7199999999956634,
+        0.22499999999864478,
+        0.05244235769847287,
+        0.14947349504379362,
+        -0.2622713421142575,
+        0.14947349504379362,
+        0.05244235769847287,
+        0.08013344438509279,
+        0.11399268205519172,
+        -0.08566595087296204,
+        0.11399268205519172,
+        0.08013344438509279
+      ],
+      "x0": -0.12,
+      "x1": 0.12,
+      "y0": -0.12,
+      "y1": 0.12
+    },
+    "regularization_m": 0.005,
+    "sources": [
+      {
+        "amplitude": 0.012,
+        "phase": 0,
+        "x": -0.04,
+        "y": 0
+      },
+      {
+        "amplitude": 0.012,
+        "phase": 0,
+        "x": 0.04,
+        "y": 0
+      }
+    ],
+    "speed_m_s": 0.1,
+    "time": {
+      "duration_s": 2.0,
+      "start_s": 0.0
+    },
+    "wavelength_m": 0.02,
+    "wavenumber_rad_m": 314.1592653589793
+  },
+  "parameters": {
+    "amplitude": 0.012,
+    "duration_s": 2.0,
+    "frames_per_second": 60,
+    "source_separation_m": 0.08,
+    "speed_m_s": 0.1,
+    "wavelength_m": 0.02
+  },
+  "playback": {
+    "duration_s": 2.0,
+    "fps": 60,
+    "loop": true
+  },
+  "provider": "soil:waves@1.0.0",
+  "schema": "soil.field.scalar.animation.v1",
+  "source": "soil:waves@1.0.0; compact analytic parameters; fixed module WGSL",
+  "source_expression": "(waves/interference-sum sources x y t k omega); fixed WGSL fragment evaluation",
+  "subtitle": "Fixed WGSL fragment evaluation; 2 sources; 60 fps; 2.0 s",
+  "title": "WaveLab \u00b7 GPU analytic interference",
+  "units": {
+    "t": "s",
+    "x": "m",
+    "y": "m",
+    "z": "normalized amplitude"
+  },
+  "generation": {
+    "kernel": "soil-mu-sci-1212",
+    "mode": "single bounded Soil cell; compact analytic parameters + 5x5 probe",
+    "no_per_frame_interpreter_evaluation": true,
+    "elapsed_s": 1.65
+  },
+  "controls": [
+    {
+      "id": "wavelength",
+      "definition": "wavelab/wavelength",
+      "label": "wavelength",
+      "kind": "range",
+      "min": 0.01,
+      "max": 0.04,
+      "step": 0.001,
+      "value": 0.02,
+      "unit": "m"
+    },
+    {
+      "id": "separation",
+      "definition": "wavelab/separation",
+      "label": "source separation",
+      "kind": "range",
+      "min": 0.02,
+      "max": 0.16,
+      "step": 0.005,
+      "value": 0.08,
+      "unit": "m"
+    },
+    {
+      "id": "speed",
+      "definition": "wavelab/speed",
+      "label": "wave speed",
+      "kind": "range",
+      "min": 0.05,
+      "max": 0.2,
+      "step": 0.005,
+      "value": 0.1,
+      "unit": "m/s"
+    }
+  ]
+}
