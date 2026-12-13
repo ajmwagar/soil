@@ -1,0 +1,372 @@
+// PROPOSED CONTRACT — not yet wired into a guest or host world.
+//
+// Optional tracker / discovery adapters for `soil:content`. This contract is
+// deliberately metadata-first and consent-first:
+//
+//   * Metadata-only before hydration. An adapter may create/refresh a content
+//     record and external ids; it may not fetch or place bytes. Hydration stays
+//     `soil:content` / `soil:vfs` (placeholder -> present), with VFS owning the
+//     immutable bytes and ContentId.
+//   * Official sources only. A provider is used only through its official API
+//     or the user's own official export. No HTML scraping, no reverse-engineered
+//     endpoints, no bulk harvesting. `provider-info.official-api` and
+//     `export-supported` are host facts, not guesses.
+//   * No writeback claim without support + consent. `writeback-supported` is
+//     true only when the provider documents an official write API (e.g. Trakt,
+//     Last.fm, ListenBrainz, Hardcover, AniList). A push still requires an
+//     explicit `authorization.authorize` grant and a host-side Geode credential;
+//     the default direction is pull-only or none.
+//   * No credentials cross this boundary. The host resolves a Geode handle
+//     (`geode://<provider>/<purpose>`) through the existing credential provider
+//     and `soil:http`; the guest never sees a token, key, OAuth refresh token,
+//     account password or provider session.
+//   * Private local signals. `signals` returns locally derived candidates. They
+//     are never published on Unibus and never leave the host unless the user
+//     separately authorizes an outbound sync.
+//
+// Records (same book `fpl/avery/library`, new schema ids):
+//   fungos.library/external_id@1          provider, namespace, value, edition, confidence
+//   fungos.library/watchlist@1            content ref, added-at, source, provenance
+//   fungos.library/rating@1               content ref, value/scale, source, provenance
+//   fungos.library/progress@1             content ref, position/percent, updated-at
+//   fungos.library/history@1              consumption event ref, started/ended
+//   fungos.library/consumption_event@1    kind, content ref, at, source, provenance
+//   fungos.library/tracker_link@1         provider, direction, capabilities, consent
+//   fungos.library/sync_conflict@1        field, local, remote, observation times
+//   fungos.library/recommendation_signal@1 private local affinity/embedding ref
+//
+// Unibus (local consumption; outbound only after a separate explicit grant):
+//   content.consumption.started.v1 / progress.v1 / completed.v1
+//   content.consumption.rated.v1 / watchlisted.v1 / imported.v1
+//
+// No new identity, credential, storage, or transport registry is introduced.
+package soil:tracker@0.1.0;
+
+interface types {
+  /// `blake3:<hex>`, the same identity as `soil:vfs.entry.content-id`. Used only
+  /// to point at an already-imported export/manifest; adapters never invent one.
+  type content-id = string;
+
+  /// Provider-local opaque id (Letterboxd URI/slug, TMDB id, MBID, appid, ...).
+  type external-id = string;
+
+  enum error {
+    /// The `soil:tracker` grant, or the requested capability, was not linked.
+    denied,
+    /// No provider/record/conflict with that id is visible.
+    not-found,
+    /// A provider id, external id, query, cursor or capability is malformed.
+    invalid,
+    /// The response/page exceeds the host budget.
+    over-budget,
+    /// The cursor predates a refresh.
+    stale,
+    /// The adapter is not configured/ready (no credential, no account link).
+    not-ready,
+    /// The provider is unreachable or refused the request.
+    unavailable,
+    /// This provider or this host does not support the requested capability.
+    unsupported,
+    /// A concurrent write won; re-read and retry.
+    conflict,
+    /// The provider's documented rate limit was reached. The host, not the
+    /// guest, owns backoff and Retry-After.
+    rate-limited,
+    /// The provider/export/file failed.
+    io,
+  }
+
+  enum provider {
+    letterboxd,
+    tmdb,
+    trakt,
+    steam,
+    igdb,
+    retroachievements,
+    lastfm,
+    listenbrainz,
+    musicbrainz,
+    hardcover,
+    openlibrary,
+    huggingface,
+    civitai,
+    anilist,
+    other,
+  }
+
+  enum namespace {
+    movie,
+    tv,
+    game,
+    track,
+    album,
+    artist,
+    book,
+    edition,
+    model,
+    anime,
+    manga,
+    other,
+  }
+
+  /// Pull = provider -> local Records. Push = local -> provider (opt-in only).
+  enum direction {
+    pull,
+    push,
+    both,
+  }
+
+  enum capability {
+    search,
+    lookup,
+    import-export,
+    read-user,
+    write-user,
+    scrobble,
+    rating,
+    watchlist,
+    progress,
+    history,
+  }
+
+  enum auth-kind {
+    /// No credential, e.g. MusicBrainz/Open Library public reads.
+    none,
+    /// Host-held API key/read token (TMDB, Steam Web API, RA, Last.fm).
+    api-key,
+    /// User OAuth/session (Trakt, AniList, Hardcover) — never connected here.
+    oauth-user,
+    /// User token (ListenBrainz, Hugging Face) — host-held, scoped.
+    token,
+    /// Client-credentials app token (IGDB via Twitch).
+    client-credentials,
+  }
+
+  record external-ref {
+    provider: provider,
+    namespace: namespace,
+    value: external-id,
+    /// Provider edition/region/format id when the provider distinguishes one.
+    edition: option<string>,
+    /// 0..=100. Lower confidence is surfaced; it is never silently promoted.
+    confidence: u8,
+  }
+
+  record provenance {
+    /// `letterboxd-export`, `tmdb-api`, `manual`, `unibus`, ...
+    source: string,
+    observed-at-ms: u64,
+    imported-at-ms: option<u64>,
+    /// VFS content id of the immutable raw export/manifest, when one exists.
+    export-content-id: option<content-id>,
+    confidence: u8,
+  }
+
+  /// Host-enforced, provider-documented limit. Informational for a guest; the
+  /// host owns pacing and treats provider headers as authoritative.
+  record rate-limit {
+    requests: u32,
+    window-ms: u64,
+    burst: option<u32>,
+    note: option<string>,
+  }
+
+  record provider-info {
+    provider: provider,
+    capabilities: list<capability>,
+    auth: auth-kind,
+    rate-limit: rate-limit,
+    /// The provider documents an official API (not a scrape/partner guess).
+    official-api: bool,
+    /// The provider offers an official user export/import (Letterboxd, ...).
+    export-supported: bool,
+    /// The provider documents an official write API for user state.
+    writeback-supported: bool,
+    /// Public terms/rate-limit page, for the host's provenance UI.
+    terms-url: string,
+    /// When the host last confirmed the read path. Absent means documented only.
+    verified-at-ms: option<u64>,
+  }
+
+  record consent {
+    provider: provider,
+    direction: direction,
+    capabilities: list<capability>,
+    granted-at-ms: u64,
+    expires-at-ms: option<u64>,
+    revoked-at-ms: option<u64>,
+  }
+
+  record link {
+    provider: provider,
+    direction: direction,
+    capabilities: list<capability>,
+    consent: consent,
+    /// When a pull/push last completed. Never a token or account id.
+    last-sync-ms: option<u64>,
+  }
+
+  record search-result {
+    external-ref: external-ref,
+    title: string,
+    year: option<u32>,
+    kind: namespace,
+    score: option<u32>,
+  }
+
+  record conflict {
+    id: string,
+    provider: provider,
+    field: string,
+    local: string,
+    remote: string,
+    local-observed-at-ms: u64,
+    remote-observed-at-ms: u64,
+    /// Set only after the user/host resolves it; the winner is not guessed.
+    resolution: option<string>,
+  }
+
+  record import-summary {
+    provider: provider,
+    /// The export/manifest content id the host imported, when any.
+    export-content-id: option<content-id>,
+    items: u32,
+    created: u32,
+    updated: u32,
+    conflicts: u32,
+    skipped: u32,
+  }
+
+  record sync-plan {
+    id: string,
+    provider: provider,
+    direction: direction,
+    capabilities: list<capability>,
+    items: u32,
+    conflicts: u32,
+    /// True when `authorization.authorize` has not yet admitted this plan.
+    requires-consent: bool,
+  }
+
+  record page {
+    results: list<search-result>,
+    next: option<u64>,
+  }
+
+  record conflict-page {
+    conflicts: list<conflict>,
+    next: option<u64>,
+  }
+
+  record candidate {
+    external-ref: external-ref,
+    title: string,
+    kind: namespace,
+    /// Why this is local (e.g. `unwatched-in-same-genre`).
+    reason: string,
+    /// Local affinity score; never a provider ranking claimed as fact.
+    score: u32,
+  }
+
+  record candidate-page {
+    candidates: list<candidate>,
+    next: option<u64>,
+  }
+}
+
+/// Read-only discovery and identity mapping. Safe with no account.
+interface discovery {
+  use types.{
+    error, external-ref, namespace, page, provider, provider-info,
+  };
+
+  /// The adapters this host has configured, with official/export/writeback and
+  /// rate-limit facts. A provider is listed only when the host can name its
+  /// official source; absence is honest, not a scrape fallback.
+  providers: func() -> result<list<provider-info>, error>;
+
+  /// Metadata search. `limit` is host-bounded; no provider pagination is
+  /// exposed beyond the bounded page.
+  search: func(
+    provider: provider,
+    query: string,
+    kind: option<namespace>,
+    limit: u32,
+  ) -> result<page, error>;
+
+  /// Resolve an external id to metadata (title/year/kind).
+  lookup: func(provider: provider, reference: external-ref) -> result<page, error>;
+
+  /// Map between editions/regions/formats the provider distinguishes.
+  map-editions: func(provider: provider, reference: external-ref) -> result<list<external-ref>, error>;
+}
+
+/// Mutable user state. Import is local; push requires an explicit consent.
+interface library {
+  use types.{
+    capability, content-id, conflict-page, direction, error, import-summary,
+    provider, sync-plan,
+  };
+
+  /// Import the user's own official export, already placed in VFS by the host.
+  /// The guest receives a content id, never a filesystem path or URL. This is
+  /// metadata-only: no media bytes are fetched or placed.
+  import-export: func(provider: provider, export-content-id: content-id) -> result<import-summary, error>;
+
+  /// Plan a pull/push. A push plan is always `requires-consent` until the host
+  /// has an unrevoked `authorization.link` for the provider+direction+capabilities.
+  plan-sync: func(
+    provider: provider,
+    direction: direction,
+    capabilities: list<capability>,
+  ) -> result<sync-plan, error>;
+
+  /// Apply a plan. The host re-checks consent, credential scope and the
+  /// provider's documented writeback support on every call; a Spore cannot
+  /// authorize itself.
+  apply-sync: func(plan-id: string) -> result<import-summary, error>;
+
+  /// Unresolved conflicts, newest first. A conflict is retained until resolved.
+  conflicts: func(provider: provider, cursor: option<u64>, limit: u32) -> result<conflict-page, error>;
+
+  /// Resolve one conflict with an explicit winner or merged value. The host
+  /// records who/when in Records; it never silently picks a side.
+  resolve-conflict: func(conflict-id: string, resolution: string) -> result<_, error>;
+}
+
+/// Host/user-only authorization. Deliberately not imported by the guest world:
+/// a tracker Spore must not be able to widen its own outbound permission.
+interface authorization {
+  use types.{capability, direction, error, link, provider};
+
+  links: func() -> result<list<link>, error>;
+
+  /// Explicit opt-in. The host records the grant in Records and checks the
+  /// provider's official writeback support; no credential is returned.
+  authorize: func(
+    provider: provider,
+    direction: direction,
+    capabilities: list<capability>,
+  ) -> result<link, error>;
+
+  revoke: func(provider: provider) -> result<_, error>;
+}
+
+/// Private, local recommendation candidates. Never published on Unibus.
+interface signals {
+  use types.{candidate-page, error, namespace};
+
+  candidates: func(kind: option<namespace>, limit: u32) -> result<candidate-page, error>;
+}
+
+world host {
+  import discovery;
+  import library;
+  import authorization;
+  import signals;
+}
+
+world guest {
+  import discovery;
+  import signals;
+}

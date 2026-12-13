@@ -1,0 +1,7 @@
+# MusicBrainz transient availability
+captured_at=2026-12-13T01:17:00Z
+First live call: HTTP 503 {"error":"The MusicBrainz web server is currently busy. Please try again later."}
+The adapter retries once after 3s (still respecting 1 req/s) and succeeded:
+  mbid e954a9b3-574d-4d4c-af00-f5148af5b3b6, score 100
+No credentials, no writes. Batch callers must pace at 1 req/s and send a
+descriptive User-Agent.

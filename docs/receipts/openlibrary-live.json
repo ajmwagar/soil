@@ -1,0 +1,62 @@
+{
+  "schema": "fungos.library.openlibrary-lookup.v1",
+  "provider": "openlibrary",
+  "found": true,
+  "query": "The Hobbit Tolkien",
+  "external_ref": {
+    "provider": "openlibrary",
+    "namespace": "work",
+    "value": "/works/OL27482W",
+    "edition": "/books/OL63861672M",
+    "confidence": 100
+  },
+  "title": "The Hobbit",
+  "authors": [
+    "J.R.R. Tolkien"
+  ],
+  "first_publish_year": 1937,
+  "editions": [
+    "/books/OL63861672M",
+    "/books/OL62623719M",
+    "/books/OL62190138M",
+    "/books/OL61641547M",
+    "/books/OL61640017M"
+  ],
+  "rate_limit": {
+    "requests": 3,
+    "window_ms": 1000,
+    "burst": null,
+    "note": "3 req/s identified (UA+contact); 1 req/s default; no bulk/scraping"
+  },
+  "provenance": {
+    "source": "openlibrary-api",
+    "observed_at": "2026-12-13T01:17:49Z",
+    "imported_at": null,
+    "export_content_id": null,
+    "confidence": 100
+  },
+  "records": [
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "openlibrary//works/OL27482W"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "openlibrary",
+        "namespace": "work",
+        "value": "/works/OL27482W",
+        "edition": "/books/OL63861672M",
+        "confidence": 100,
+        "content_logical_id": null,
+        "provenance": {
+          "source": "openlibrary-api",
+          "observed_at": "2026-12-13T01:17:49Z",
+          "imported_at": null,
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    }
+  ]
+}

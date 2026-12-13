@@ -1,0 +1,9 @@
+# Tracker/discovery audit commits
+captured_at=2026-12-13T01:19:20Z
+soil base: d4593f743bc30fc134859e649ebdbba67b5a0949
+content proposal base: b922ffe
+canvas arcade: 52b4c8c1ef51f9f16fb8a510cffb084916730a87
+sunshine arcade: f1da5109ab81861950f1e6a24818f63d86873e68
+existing MusicBrainz connector: /home/ajmwagar/src/synesthesia-signals.mieE80/synesthesia/crates/synesthesia-corpus/src/musicbrainz.rs
+existing Geode resolver: /home/ajmwagar/work/sunshine-managed-spore-1212/crates/soil-inference/src/geode.rs
+existing credential provider: /home/ajmwagar/work/sunshine-managed-spore-1212/crates/loam/src/creds.rs
