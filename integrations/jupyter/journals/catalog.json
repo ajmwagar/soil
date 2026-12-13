@@ -1436,7 +1436,7 @@
       },
       "renderer": "MuWaveLabAnimation 0.3.0",
       "source": "integrations/jupyter/journals/WaveLabLive.ipynb",
-      "source_sha256": "a89443e41c927224310e6ef20d1077ec4c0fd3c4d5892bb23b9b1568a655ffe9",
+      "source_sha256": "84abfe21bb2a7e78243d5f5606b7a2f19258b9fe66f674b0d73dee34463ba274",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
       "verified": {
         "actual_mode": "webgpu",
