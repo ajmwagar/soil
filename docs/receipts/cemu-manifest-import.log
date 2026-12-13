@@ -1,0 +1,26 @@
+## manifest import
+{
+  "path": "content/manifests/game-space-game.json",
+  "content_id": "blake3:89899e5c20b6cad73b1fe7fa662455f33d303a60451c925d94b979fabafd62ca",
+  "size": 1535,
+  "media_type": "application/vnd.fungos.content.manifest+json",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797124105340
+}
+## manifest stat
+{
+  "path": "content/manifests/game-space-game.json",
+  "content_id": "blake3:89899e5c20b6cad73b1fe7fa662455f33d303a60451c925d94b979fabafd62ca",
+  "size": 1535,
+  "media_type": "application/vnd.fungos.content.manifest+json",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797124105340
+}
+## manifest readback
+98652f11fe0722492b8a27af7c3721c4ae27790c4c9f25c25af99c341d65c693  examples/space-game.manifest.json
+98652f11fe0722492b8a27af7c3721c4ae27790c4c9f25c25af99c341d65c693  /tmp/readback-manifest.json
+manifest readback identical

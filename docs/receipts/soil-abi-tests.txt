@@ -1,0 +1,53 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.27s
+     Running unittests src/lib.rs (target/debug/deps/soil_abi-16d0b266131077ed)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/inference_failure.rs (target/debug/deps/inference_failure-823000de91b787d5)
+
+running 6 tests
+test cancelled_is_terminal_and_not_a_failure ... ok
+test every_legacy_error_has_exactly_one_kind ... ok
+test exhausted_pool_fails_closed_and_is_not_retryable ... ok
+test only_transient_kinds_are_retryable ... ok
+test http_mapping_is_stable ... ok
+test premature_eof_is_interrupted_and_partial_not_success ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/soil_content_proposal.rs (target/debug/deps/soil_content_proposal-7e085ea6f685b0e4)
+
+running 1 test
+test proposed_soil_content_contract_is_valid_wit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/wit_contract.rs (target/debug/deps/wit_contract-70d35d930a0f4932)
+
+running 4 tests
+test capability_packages_are_versioned_and_namespaced ... ok
+test package_names_are_unique ... ok
+test every_wit_file_is_a_reviewed_contract ... ok
+test every_capability_contract_parses_with_its_reviewed_package_name ... FAILED
+
+failures:
+
+---- every_capability_contract_parses_with_its_reviewed_package_name stdout ----
+
+thread 'every_capability_contract_parses_with_its_reviewed_package_name' (247035) panicked at crates/soil-abi/tests/wit_contract.rs:24:17:
+wit/soil-process.wit must be valid WIT: name `i32` is not defined
+     --> wit/soil-process.wit:20:29
+      |
+   20 |     close: func() -> result<i32, error>;
+      |                             ^--
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_capability_contract_parses_with_its_reviewed_package_name
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p soil-abi --test wit_contract`
