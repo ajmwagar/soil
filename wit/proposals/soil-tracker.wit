@@ -39,6 +39,25 @@
 //   content.consumption.started.v1 / progress.v1 / completed.v1
 //   content.consumption.rated.v1 / watchlisted.v1 / imported.v1
 //
+// Canonical UX and backend neutrality:
+//   * The canonical Mycelium/Canvas surfaces are Home, Discover, Library and
+//     Search. Domain views (Movies, TV, Games, Music, Books, Models) are content
+//     views, not provider tabs. Primary navigation never contains a provider
+//     logo/tab or an emulator selector.
+//   * Providers are backend adapters. `discovery.search` is aggregated across
+//     configured providers; `search-provider` exists only for Settings and
+//     diagnostics. Provider names/attribution appear in detail or Settings,
+//     never as primary navigation.
+//   * `state`/`control` are provider-neutral and local. Watchlist, rating,
+//     progress and history are canonical Records; syncing one provider never
+//     renames the state, and removing a provider loses only its external ids and
+//     provenance.
+//   * The contract is public and UI-neutral: it contains no Canvas desktop/
+//     project id, no provider tab, and no emulator field. Any typed Soil UI can
+//     consume it; Canvas is one consumer.
+//   * Provider availability/auth errors are actionable in context (Settings
+//     link, retry/backoff, hydrate action), not primary-navigation failures.
+//
 // No new identity, credential, storage, or transport registry is introduced.
 package soil:tracker@0.1.0;
 
@@ -159,6 +178,9 @@ interface types {
     imported-at-ms: option<u64>,
     /// VFS content id of the immutable raw export/manifest, when one exists.
     export-content-id: option<content-id>,
+    /// Required provider attribution/source line for detail views, if any.
+    /// Never rendered as a primary-navigation tab or logo.
+    attribution: option<string>,
     confidence: u8,
   }
 
@@ -182,8 +204,10 @@ interface types {
     export-supported: bool,
     /// The provider documents an official write API for user state.
     writeback-supported: bool,
-    /// Public terms/rate-limit page, for the host's provenance UI.
+    /// Public terms/rate-limit page, for Settings/provenance.
     terms-url: string,
+    /// Required attribution text for detail views, if any.
+    attribution: option<string>,
     /// When the host last confirmed the read path. Absent means documented only.
     verified-at-ms: option<u64>,
   }
@@ -212,6 +236,8 @@ interface types {
     year: option<u32>,
     kind: namespace,
     score: option<u32>,
+    /// Detail-only provenance; provider/attribution is not primary navigation.
+    provenance: provenance,
   }
 
   record conflict {
@@ -272,6 +298,48 @@ interface types {
     candidates: list<candidate>,
     next: option<u64>,
   }
+
+  record watchlist-item {
+    logical-id: string,
+    title: string,
+    kind: namespace,
+    added-at-ms: u64,
+    provenance: provenance,
+  }
+
+  record rating-item {
+    logical-id: string,
+    title: string,
+    value: f32,
+    scale: f32,
+    rated-at-ms: u64,
+    provenance: provenance,
+  }
+
+  record progress-item {
+    logical-id: string,
+    title: string,
+    kind: namespace,
+    /// e.g. `in-progress`, `completed`, `paused`.
+    state: string,
+    percent: option<f32>,
+    position-ms: option<u64>,
+    updated-at-ms: u64,
+    provenance: provenance,
+  }
+
+  record history-item {
+    logical-id: string,
+    title: string,
+    kind: namespace,
+    at-ms: u64,
+    provenance: provenance,
+  }
+
+  record watchlist-page { items: list<watchlist-item>, next: option<u64> }
+  record rating-page { items: list<rating-item>, next: option<u64> }
+  record progress-page { items: list<progress-item>, next: option<u64> }
+  record history-page { items: list<history-item>, next: option<u64> }
 }
 
 /// Read-only discovery and identity mapping. Safe with no account.
@@ -285,20 +353,26 @@ interface discovery {
   /// official source; absence is honest, not a scrape fallback.
   providers: func() -> result<list<provider-info>, error>;
 
-  /// Metadata search. `limit` is host-bounded; no provider pagination is
-  /// exposed beyond the bounded page.
-  search: func(
+  /// Canonical aggregated search across the host's configured providers.
+  /// Results are merged; provider and attribution stay in detail provenance.
+  /// `limit` is host-bounded; no provider pagination is exposed.
+  search: func(query: string, kind: option<namespace>, limit: u32) -> result<page, error>;
+
+  /// Provider-specific search for Settings/diagnostics only. Canonical UI
+  /// calls `search`, never this, so no provider tab/logo is privileged.
+  search-provider: func(
     provider: provider,
     query: string,
     kind: option<namespace>,
     limit: u32,
   ) -> result<page, error>;
 
-  /// Resolve an external id to metadata (title/year/kind).
-  lookup: func(provider: provider, reference: external-ref) -> result<page, error>;
+  /// Resolve an external id to metadata (title/year/kind). The ref names its
+  /// provider; the canonical detail view may call this after a `search`.
+  lookup: func(reference: external-ref) -> result<page, error>;
 
   /// Map between editions/regions/formats the provider distinguishes.
-  map-editions: func(provider: provider, reference: external-ref) -> result<list<external-ref>, error>;
+  map-editions: func(reference: external-ref) -> result<list<external-ref>, error>;
 }
 
 /// Mutable user state. Import is local; push requires an explicit consent.
@@ -334,6 +408,38 @@ interface library {
   resolve-conflict: func(conflict-id: string, resolution: string) -> result<_, error>;
 }
 
+/// Canonical, provider-neutral user state. Reads local Records only; no provider
+/// call and no outbound sync. The UI renders one watchlist/ratings/progress/
+/// history regardless of which adapters are configured.
+interface state {
+  use types.{
+    error, history-page, namespace, progress-page, rating-page, watchlist-page,
+  };
+
+  watchlist: func(kind: option<namespace>, cursor: option<u64>, limit: u32) -> result<watchlist-page, error>;
+  ratings: func(kind: option<namespace>, cursor: option<u64>, limit: u32) -> result<rating-page, error>;
+  progress: func(kind: option<namespace>, cursor: option<u64>, limit: u32) -> result<progress-page, error>;
+  history: func(kind: option<namespace>, cursor: option<u64>, limit: u32) -> result<history-page, error>;
+  /// Home "Resume" rows: in-progress/paused items, newest first.
+  resume: func(limit: u32) -> result<progress-page, error>;
+}
+
+/// Local canonical mutations. These write Records only; they never contact a
+/// provider. A later explicit opt-in sync may push them through `library`.
+interface control {
+  use types.{error};
+
+  set-watchlist: func(logical-id: string, present: bool) -> result<_, error>;
+  rate: func(logical-id: string, value: f32, scale: f32) -> result<_, error>;
+  set-progress: func(
+    logical-id: string,
+    state: string,
+    percent: option<f32>,
+    position-ms: option<u64>,
+  ) -> result<_, error>;
+  record-consumption: func(logical-id: string, kind: string, at-ms: u64) -> result<_, error>;
+}
+
 /// Host/user-only authorization. Deliberately not imported by the guest world:
 /// a tracker Spore must not be able to widen its own outbound permission.
 interface authorization {
@@ -362,11 +468,15 @@ interface signals {
 world host {
   import discovery;
   import library;
+  import state;
+  import control;
   import authorization;
   import signals;
 }
 
 world guest {
   import discovery;
+  import state;
+  import control;
   import signals;
 }

@@ -17,7 +17,7 @@ fn proposed_soil_tracker_contract_is_valid_wit() {
     let package = &resolve.packages[id];
     assert_eq!(package.name.to_string(), "soil:tracker@0.1.0");
 
-    for interface in ["types", "discovery", "library", "authorization", "signals"] {
+    for interface in ["types", "discovery", "library", "state", "control", "authorization", "signals"] {
         assert!(
             package.interfaces.contains_key(interface),
             "proposal is missing interface `{interface}`"
@@ -25,13 +25,23 @@ fn proposed_soil_tracker_contract_is_valid_wit() {
     }
 
     let discovery = &resolve.interfaces[package.interfaces["discovery"]];
-    for function in ["providers", "search", "lookup", "map-editions"] {
+    for function in ["providers", "search", "search-provider", "lookup", "map-editions"] {
         assert!(discovery.functions.contains_key(function), "discovery is missing `{function}`");
     }
 
     let library = &resolve.interfaces[package.interfaces["library"]];
     for function in ["import-export", "plan-sync", "apply-sync", "conflicts", "resolve-conflict"] {
         assert!(library.functions.contains_key(function), "library is missing `{function}`");
+    }
+
+    let state = &resolve.interfaces[package.interfaces["state"]];
+    for function in ["watchlist", "ratings", "progress", "history", "resume"] {
+        assert!(state.functions.contains_key(function), "state is missing `{function}`");
+    }
+
+    let control = &resolve.interfaces[package.interfaces["control"]];
+    for function in ["set-watchlist", "rate", "set-progress", "record-consumption"] {
+        assert!(control.functions.contains_key(function), "control is missing `{function}`");
     }
 
     let authorization = &resolve.interfaces[package.interfaces["authorization"]];
