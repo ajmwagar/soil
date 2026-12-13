@@ -1,0 +1,42 @@
+# Actual isolated run, 2026-12-13
+# Loam commit a0855be (loam run --stream)
+# Isolated roots: .scratch/smyx/commands, spores/
+# Image: tests/fixtures/engineering-image (external runtime)
+# Runtime: scripts/loam-image-command-runtime
+
+{"op":"start","id":"eng","plan":{...}}
+{"ok":true,"result":{"existing":false,"image":"default","session":"default"}}
+
+eval (defun cell-state () 41)
+{"ok":true,"result":{"result":"nil","session":"default"}}
+
+eval (+ (cell-state) 1)
+{"ok":true,"result":{"result":"42","session":"default"}}
+
+eval (engineering/stackup 10.77 10.16 82.55 "m")
+{"ok":true,"result":{"result":"((:schema \"transmog.dfm.stackup.v1\") (:provider \"transmog-dfm::mating::stackup@0.1.1-drafting + transmog-draft ISO 2768-1:1989\") (:tolerance-class \"ISO 2768-m\") (:nominal-clearance-mm 0.6099999999999994) (:worst-clearance-mm 0.2099999999999994) (:worst-mismatch-mm 0.6) (:diameter-tolerance-mm 0.2) (:pitch-tolerance-mm 0.3) (:assembles false) (:margin-mm -0.39000000000000057))","session":"default"}}
+
+eval (engineering/stackup 10.77 10.16 82.55 "nope")
+{"ok":false,"data":{"error":"host error: Error { code: 1, name: \"invalid\", message: \"\" }","ok":false}}
+
+eval (+ (cell-state) 2)
+{"ok":true,"result":{"result":"43","session":"default"}}
+
+eval (engineering/fk 1000.0 600.0 0.7 -1.1)
+{"ok":true,"result":{"result":"((:schema \"black_book.robotics.fk.v1\") (:provider \"black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2\") (:model \"planar-2r (revolute z, link lengths in mm at input; SE(3) math in m)\") (:pose ((:x-mm 1317.4787836862197) (:y-mm 410.5666818525008) (:z-mm 0) (:qw 0.9800665778412416) (:qx 0) (:qy 0) (:qz -0.19866933079506127))))","session":"default"}}
+
+eval (let ((p (engineering/fk 1000.0 600.0 0.7 -1.1))) (engineering/ik 1000.0 600.0 (field p :pose) 0.0 0.0))
+{"ok":true,"result":{"result":"((:schema \"black_book.robotics.ik.v1\") (:provider \"black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2\") (:model \"planar-2r (revolute z, link lengths in mm at input; SE(3) math in m)\") (:q1-rad 0.6999999993057326) (:q2-rad -1.0999999995365095) (:iterations 4) (:position-error-mm 0.0000007670661432009928) (:orientation-error-rad 0.00000000023077678656946432) (:converged true) (:pose ((:x-mm 1317.4787840795575) (:y-mm 410.5666811939602) (:z-mm 0) (:qw 0.9800665778183176) (:qx 0) (:qy 0) (:qz -0.1986693309081496))))","session":"default"}}
+
+eval (engineering/articulation 1000.0 600.0 0.0 0.0 1.0 -1.0 4)
+{"ok":true,"result":{"result":"(((:u 0) ...) ((:u 0.3333333333333333) ...) ((:u 0.6666666666666666) (:q1-rad 0.6666666666666666) (:q2-rad -0.6666666666666666) (:base ((:x-mm 0) (:y-mm 0) (:z-mm 0))) (:elbow ((:x-mm 785.887260776948) (:y-mm 618.369803069737) (:z-mm 0))) (:end ((:x-mm 1385.887260776948) (:y-mm 618.369803069737) (:z-mm 0)))) ((:u 1) ...))","session":"default"}}
+
+eval (engineering/geometry <inline enclosure-coupon.ron> "enclosure-coupon")
+{"ok":true,"result":{"result":"((:schema \"fpl.engineering.geometry-outcome.v1\") (:provider \"transmog-kernel@0.1.1-drafting + transmog-dfm@0.1.1-drafting + black_book@f5a7c0b...\") (:design-sha256 \"e7612248ede67aab57b25f19d9a5d7901de1da235a86aeed0e0d1f9a96054e5a\") (:mesh-content-hash \"5e91e08dd93c460c\") (:geometry-json \"...\\\"volume_mm3\\\":34622.364526613404...\\\"verdict\\\":\\\"blocked\\\"...\" ...))","session":"default"}}
+
+eval (+ (cell-state) 1)
+{"ok":true,"result":{"result":"42","session":"default"}}
+
+# regression script result
+soil provider image ok: persistent state, geometry/DFM, FK/IK, articulation, explicit error
+soil provider image regression ok

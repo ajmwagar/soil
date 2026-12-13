@@ -1,5 +1,10 @@
 # P0 correction: Soil-only provider execution audit and blocker
 
+> Resolution (2026-12-13): the stdin transport blocker in this receipt is fixed
+> by `loam run --stream` and the canonical `core/image` external runtime path.
+> See `docs/receipts/journals-soil-provider-image-1213.md`. The notebook rejection
+> and the no-Python-fallback boundary below still stand.
+
 Date: 2026-12-13  
 Branch: `feat/journals-transmog-provider-1213`
 

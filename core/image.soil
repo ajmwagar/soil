@@ -73,6 +73,7 @@
       ((or (= op "eval")
            (= op "load")
            (= op "attach")
+           (= op "start")
            (= op "detach")
            (= op "status")
            (= op "flush")
