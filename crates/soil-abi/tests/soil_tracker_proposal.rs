@@ -17,7 +17,7 @@ fn proposed_soil_tracker_contract_is_valid_wit() {
     let package = &resolve.packages[id];
     assert_eq!(package.name.to_string(), "soil:tracker@0.1.0");
 
-    for interface in ["types", "discovery", "library", "state", "control", "authorization", "signals"] {
+    for interface in ["types", "discovery", "library", "state", "control", "authorization", "settings", "signals"] {
         assert!(
             package.interfaces.contains_key(interface),
             "proposal is missing interface `{interface}`"
@@ -25,8 +25,13 @@ fn proposed_soil_tracker_contract_is_valid_wit() {
     }
 
     let discovery = &resolve.interfaces[package.interfaces["discovery"]];
-    for function in ["providers", "search", "search-provider", "lookup", "map-editions"] {
+    for function in ["search", "lookup", "map-editions"] {
         assert!(discovery.functions.contains_key(function), "discovery is missing `{function}`");
+    }
+
+    let settings = &resolve.interfaces[package.interfaces["settings"]];
+    for function in ["providers", "search-provider"] {
+        assert!(settings.functions.contains_key(function), "settings is missing `{function}`");
     }
 
     let library = &resolve.interfaces[package.interfaces["library"]];

@@ -345,27 +345,13 @@ interface types {
 /// Read-only discovery and identity mapping. Safe with no account.
 interface discovery {
   use types.{
-    error, external-ref, namespace, page, provider, provider-info,
+    error, external-ref, namespace, page,
   };
-
-  /// The adapters this host has configured, with official/export/writeback and
-  /// rate-limit facts. A provider is listed only when the host can name its
-  /// official source; absence is honest, not a scrape fallback.
-  providers: func() -> result<list<provider-info>, error>;
 
   /// Canonical aggregated search across the host's configured providers.
   /// Results are merged; provider and attribution stay in detail provenance.
   /// `limit` is host-bounded; no provider pagination is exposed.
   search: func(query: string, kind: option<namespace>, limit: u32) -> result<page, error>;
-
-  /// Provider-specific search for Settings/diagnostics only. Canonical UI
-  /// calls `search`, never this, so no provider tab/logo is privileged.
-  search-provider: func(
-    provider: provider,
-    query: string,
-    kind: option<namespace>,
-    limit: u32,
-  ) -> result<page, error>;
 
   /// Resolve an external id to metadata (title/year/kind). The ref names its
   /// provider; the canonical detail view may call this after a `search`.
@@ -373,6 +359,27 @@ interface discovery {
 
   /// Map between editions/regions/formats the provider distinguishes.
   map-editions: func(reference: external-ref) -> result<list<external-ref>, error>;
+}
+
+/// Host/user-only Settings and diagnostics. Deliberately not imported by the
+/// guest world: provider listing/selection, credentials and sync controls are
+/// not primary UX. A canonical Spore calls aggregated `discovery.search`.
+interface settings {
+  use types.{error, namespace, page, provider, provider-info};
+
+  /// The adapters this host has configured, with official/export/writeback and
+  /// rate-limit facts. Listed only in Settings/diagnostics.
+  providers: func() -> result<list<provider-info>, error>;
+
+  /// Provider-specific search for Settings/diagnostics only. Canonical UI
+  /// calls `discovery.search`, never this, so no provider tab/logo is
+  /// privileged.
+  search-provider: func(
+    provider: provider,
+    query: string,
+    kind: option<namespace>,
+    limit: u32,
+  ) -> result<page, error>;
 }
 
 /// Mutable user state. Import is local; push requires an explicit consent.
@@ -471,6 +478,7 @@ world host {
   import state;
   import control;
   import authorization;
+  import settings;
   import signals;
 }
 
