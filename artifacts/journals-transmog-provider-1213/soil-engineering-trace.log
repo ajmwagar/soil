@@ -1,0 +1,8 @@
+{"ok":true,"result":{"existing":false,"image":"s1","session":"s1"}}
+{"ok":true,"result":{"result":"nil","session":"s1"}}
+stackup margin=-0.39000000000000057 assembles=false
+geometry volume=34622.364526613404 tris=1764 dfm=4
+fk x=1317.4787836862197 y=410.5666818525008
+ik converged=true iters=4 err=0.0000007670661432009928
+articulation frames=4
+{"ok":true,"result":{"result":"nil","session":"s1"}}
