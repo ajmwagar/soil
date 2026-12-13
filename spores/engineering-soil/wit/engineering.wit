@@ -151,6 +151,9 @@ interface native {
   articulation: func(request: articulation-request) -> result<list<articulation-sample>, error>;
 }
 
+
 world host {
   import native;
+  import fpl:symbolic/math@0.1.0;
+  export loam:image/source@0.1.0;
 }

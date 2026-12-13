@@ -1,0 +1,63 @@
+# Actual isolated runs, 2026-12-13
+# Loam d514c90 (plus stream transport a0855be)
+# Isolated native roots: .scratch/smyx/commands + spores/
+# Fixtures: tests/fixtures/engineering-image-native (native), tests/fixtures/engineering-image (managed)
+
+native plan:
+  imports:
+    fpl:engineering/native@0.1.0 -> fpl.engineering.native@0.1.0
+      sidecar bin/transmog-engineering-host
+    fpl:symbolic/math@0.1.0 -> fpl.symbolic.symengine@0.1.0
+      sidecar bin/symengine-host
+  refused: []
+  tend:
+    manifest journals-runtime.tend.soil
+    packages journals-metrics@1.0.0, journals-observatory@1.0.0,
+             journals-runtime@1.0.0, journals-transmog@0.2.0
+
+native source cells in one Store:
+  (defmacro twice (x) `(+ ,x ,x))          -> nil
+  (defun base () 20)                        -> nil
+  (twice (base))                            -> 40
+  (engineering/stackup 10.77 10.16 82.55 "m")
+    -> ISO 2768-m, assembles false, margin -0.39000000000000057
+  (engineering/fk 1000.0 600.0 0.7 -1.1)
+    -> x 1317.4787836862197, y 410.5666818525008
+  (let ((p (engineering/fk ...))) (engineering/ik ... (field p :pose) ...))
+    -> converged true, iterations 4, position-error-mm 0.0000007670661432009928
+  (symbolic/derivative "x^3 - 3*x + 1" "x")
+    -> expression "-3 + 3*x**2", precision exact
+  (unknown-form 1)                          -> explicit error, prior defs retained
+  (checkpoint)                              -> hex checkpoint
+  (defun after-checkpoint () 11)            -> nil
+  (attach)                                  -> attached; definitions retained
+  (after-checkpoint)                        -> 11
+  (restore <hex>)                           -> restored N cells
+  (after-checkpoint)                        -> explicit error (gone)
+  request-id frame-1                        -> echoed as request_id
+
+separate principals:
+  image other / actor other@fpl.dev         -> principal() = 2
+  image other / actor avery@fpl.dev         -> not authorized
+  image native / actor other@fpl.dev        -> not authorized
+
+separate eval/admin scopes:
+  context scopes inspect,eval,attach
+  (+ 2 2)                                   -> 4
+  (checkpoint)                              -> scope not granted
+
+import ACL:
+  context image_imports = ["fpl:symbolic/math@0.1.0"]
+  start engineering image                    -> principal-denied
+  no grant for module import                 -> no-grant
+  explicit fpl:missing/nope@0.1.0            -> missing-provider
+  deps fpl.engineering.native = 9.9.9        -> incompatible-version
+                                              (required 9.9.9, available 0.1.0)
+
+managed external core/image regression:
+  soil provider image ok: persistent state, geometry/DFM, FK/IK, articulation, symbolic, explicit error
+  soil provider image regression ok
+
+native contract regression:
+  native image contract ok: source eval, macros, Transmog+Black Book and SymEngine,
+  ACL, errors, Tend, checkpoint, principals

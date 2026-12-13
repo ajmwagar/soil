@@ -2,9 +2,9 @@ schema = 1
 [command]
 name = "soil-engineering"
 version = "0.1.0"
-summary = "Soil interpreter with the typed fpl:engineering/native provider import"
+summary = "Persistent Soil image with typed engineering and symbolic provider imports"
 module = "module.wasm"
-requires = ["fpl:engineering/native@0.1.0"]
+requires = ["fpl:engineering/native@0.1.0", "fpl:symbolic/math@0.1.0"]
 [limits]
 timeout_ms = 300000
 max_stdout_bytes = 67108864

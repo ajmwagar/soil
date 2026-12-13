@@ -5,6 +5,7 @@
 //! dynamic Soil `host-call` names onto those imports. It is the temporary
 //! runner until the Soil compiler emits direct WIT imports.
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 wit_bindgen::generate!({ path: "wit", world: "host", generate_all });
@@ -106,6 +107,7 @@ const EMBEDDED: &[(&str, &str)] = &[
     ("core/image.soil", include_str!("../../../core/image.soil")),
     ("tools/image/main.soil", include_str!("../../../tools/image/main.soil")),
     ("lib/engineering.soil", include_str!("../lib/engineering.soil")),
+    ("lib/symbolic.soil", include_str!("../lib/symbolic.soil")),
 ];
 
 fn kv(key: &str, value: Value) -> Value {
@@ -300,9 +302,70 @@ fn engineering_call(_interface: &str, function: &str, args: &[Value]) -> Result<
 }
 
 
+fn symbolic_limits(value: &Value) -> fpl::symbolic::math::Limits {
+    let list = value.as_list().unwrap_or(&[]);
+    fpl::symbolic::math::Limits {
+        max_expression_bytes: u32_field(list, "max-expression-bytes", 1_048_576),
+        max_result_bytes: u32_field(list, "max-result-bytes", 1_048_576),
+        max_terms: u32_field(list, "max-terms", 10_000),
+        timeout_ms: u32_field(list, "timeout-ms", 10_000),
+    }
+}
+
+fn symbolic_outcome(value: fpl::symbolic::math::Outcome) -> Value {
+    obj(vec![
+        ("expression", Value::String(value.expression)),
+        ("latex", value.latex.map_or(Value::Nil, Value::String)),
+        ("precision", Value::Symbol(match value.precision {
+            fpl::symbolic::math::Precision::Exact => "exact",
+            fpl::symbolic::math::Precision::Approximate => "approximate",
+        }.into())),
+        ("numeric", value.numeric.map_or(Value::Nil, Value::Float)),
+    ])
+}
+
+fn symbolic_call(_interface: &str, function: &str, args: &[Value]) -> Result<Value, String> {
+    use fpl::symbolic::math as sym;
+    let limits = symbolic_limits(args.get(2).unwrap_or(&Value::Nil));
+    match function {
+        "derivative" => {
+            let expression = args.first().and_then(Value::as_str).ok_or("expression must be a string")?;
+            let variable = args.get(1).and_then(Value::as_str).ok_or("variable must be a string")?;
+            sym::derivative(expression, variable, limits)
+                .map(symbolic_outcome)
+                .map_err(|error| format!("{error:?}"))
+        }
+        "simplify" => {
+            let expression = args.first().and_then(Value::as_str).ok_or("expression must be a string")?;
+            sym::simplify(expression, limits)
+                .map(symbolic_outcome)
+                .map_err(|error| format!("{error:?}"))
+        }
+        "evaluate" => {
+            let expression = args.first().and_then(Value::as_str).ok_or("expression must be a string")?;
+            let assignments = args.get(1).and_then(Value::as_list).unwrap_or(&[]);
+            let values = assignments
+                .iter()
+                .filter_map(|item| item.as_list())
+                .map(|item| {
+                    Ok(sym::Assignment {
+                        name: string_field(item, "name")?,
+                        value: number_field(item, "value")?,
+                    })
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            sym::evaluate(expression, &values, limits)
+                .map(symbolic_outcome)
+                .map_err(|error| format!("{error:?}"))
+        }
+        _ => Err(format!("unknown symbolic function {function}")),
+    }
+}
+
 impl Host for WasmHost {
     fn granted(&self, interface: &str, function: &str) -> bool {
         if interface == "fpl:engineering/native" { return matches!(function, "geometry" | "stackup" | "forward-kinematics" | "inverse-kinematics" | "articulation"); }
+        if interface == "fpl:symbolic/math" { return matches!(function, "derivative" | "simplify" | "evaluate"); }
         matches!(
             (interface, function),
             ("wasi:cli/stdin", "get-stdin")
@@ -331,6 +394,7 @@ impl Host for WasmHost {
         args: &[Value],
     ) -> std::result::Result<Value, String> {
         if interface == "fpl:engineering/native" { return engineering_call(interface, function, args); }
+        if interface == "fpl:symbolic/math" { return symbolic_call(interface, function, args); }
         match (interface, function) {
             ("wasi:cli/stdin", "get-stdin") => {
                 self.stdin();
@@ -564,6 +628,143 @@ fn main() -> Result<()> {
     }
     Ok(())
 }
+
+
+// ---------------------------------------------------------------------------
+// Persistent native image source surface
+// ---------------------------------------------------------------------------
+
+use crate::exports::loam::image::source::{Guest as SourceGuest, Limits};
+
+struct ImageRuntime {
+    runtime: Runtime,
+    cells: Vec<String>,
+}
+
+thread_local! {
+    static IMAGE_RUNTIME: RefCell<Option<ImageRuntime>> = const { RefCell::new(None) };
+}
+
+fn new_image_runtime() -> ImageRuntime {
+    let mut runtime = Runtime::new(Box::new(WasmHost::new()));
+    runtime
+        .load_source(include_str!("../../../core/prelude.soil"), Some("core/prelude.soil"))
+        .expect("load core prelude");
+    for (name, source) in EMBEDDED {
+        runtime.load_source(source, Some(name)).expect("load embedded image source");
+    }
+    ImageRuntime { runtime, cells: Vec::new() }
+}
+
+fn with_image<T>(f: impl FnOnce(&mut ImageRuntime) -> Result<T, String>) -> Result<T, String> {
+    IMAGE_RUNTIME.with(|slot| {
+        let mut slot = slot.borrow_mut();
+        if slot.is_none() {
+            *slot = Some(new_image_runtime());
+        }
+        f(slot.as_mut().expect("image runtime initialized"))
+    })
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push_str(&format!("{byte:02x}"));
+    }
+    out
+}
+
+fn hex_decode(text: &str) -> Result<Vec<u8>, String> {
+    if text.len() % 2 != 0 {
+        return Err("invalid".to_string());
+    }
+    let mut out = Vec::with_capacity(text.len() / 2);
+    let bytes = text.as_bytes();
+    for pair in bytes.chunks(2) {
+        let value = std::str::from_utf8(pair).map_err(|error| format!("{error:#}"))?;
+        out.push(u8::from_str_radix(value, 16).map_err(|error| format!("{error:#}"))?);
+    }
+    Ok(out)
+}
+
+fn encode_checkpoint(cells: &[String]) -> String {
+    let mut out = String::new();
+    for cell in cells {
+        out.push_str(&cell.len().to_string());
+        out.push('\n');
+        out.push_str(cell);
+    }
+    hex_encode(out.as_bytes())
+}
+
+fn decode_checkpoint(text: &str) -> Result<Vec<String>, String> {
+    let text = String::from_utf8(hex_decode(text)?).map_err(|error| format!("{error:#}"))?;
+    let mut cells = Vec::new();
+    let mut rest = text.as_str();
+    while !rest.is_empty() {
+        let Some((length, tail)) = rest.split_once('\n') else {
+            return Err("invalid".to_string());
+        };
+        let length: usize = length.parse().map_err(|error| format!("{error:#}"))?;
+        if tail.len() < length {
+            return Err("invalid".to_string());
+        }
+        cells.push(tail[..length].to_string());
+        rest = &tail[length..];
+    }
+    Ok(cells)
+}
+
+struct Component;
+
+impl SourceGuest for Component {
+    fn eval(session: String, source: String, limits: Limits) -> Result<String, String> {
+        let _ = session;
+        if source.len() > limits.max_source_bytes as usize {
+            return Err("limits-exceeded".to_string());
+        }
+        let _ = limits.timeout_ms;
+        with_image(|image| match image.runtime.load_source(&source, Some("<cell>")) {
+            Ok(value) => {
+                image.cells.push(source);
+                Ok(if matches!(value, Value::Nil) {
+                    "nil".to_string()
+                } else {
+                    format!("{value}")
+                })
+            }
+            Err(error) => Err(format!("{error:#}")),
+        })
+    }
+
+    fn checkpoint(session: String) -> Result<String, String> {
+        let _ = session;
+        with_image(|image| Ok(encode_checkpoint(&image.cells)))
+    }
+
+    fn restore(session: String, checkpoint: String) -> Result<String, String> {
+        let _ = session;
+        let cells = decode_checkpoint(&checkpoint)?;
+        let mut runtime = new_image_runtime();
+        for (index, cell) in cells.iter().enumerate() {
+            runtime
+                .runtime
+                .load_source(cell, Some(&format!("<restore-{index}>")))
+                .map_err(|error| format!("{error:#}"))?;
+        }
+        let count = cells.len();
+        runtime.cells = cells;
+        IMAGE_RUNTIME.with(|slot| *slot.borrow_mut() = Some(runtime));
+        Ok(format!("restored {count} cells"))
+    }
+
+    fn attach(session: String) -> Result<String, String> {
+        let _ = session;
+        with_image(|image| Ok(format!("attached; {} retained cells", image.cells.len())))
+    }
+}
+
+export!(Component);
 
 #[cfg(test)]
 mod tests {

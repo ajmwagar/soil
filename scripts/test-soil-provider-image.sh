@@ -96,6 +96,8 @@ ok, text = result(cell(
 assert ok and ":converged true" in text and "0.0000007670661432009928" in text, text
 ok, text = result(cell("(engineering/articulation 1000.0 600.0 0.0 0.0 1.0 -1.0 4)"))
 assert ok and text.count(":elbow") == 4, text
+ok, text = result(cell('(symbolic/derivative "x^3 - 3*x + 1" "x")'))
+assert ok and ':expression "-3 + 3*x**2"' in text, text
 
 # Geometry/DFM from the actual Transmog owner, inline so the image does not
 # depend on a host filesystem preopen it was not granted.
@@ -107,7 +109,7 @@ assert "34622.364526613404" in text and "blocked" in text and "dfm" in text, tex
 
 ok, text = result(cell("(+ (smyx-state) 1)"))
 assert ok and text == "42", (ok, text)
-print("soil provider image ok: persistent state, geometry/DFM, FK/IK, articulation, explicit error")
+print("soil provider image ok: persistent state, geometry/DFM, FK/IK, articulation, symbolic, explicit error")
 PY
 
 echo "soil provider image regression ok"
