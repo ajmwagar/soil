@@ -1302,7 +1302,7 @@
         "status": "pass_with_gap",
         "tier": "P1-first-cut"
       },
-      "renderer": "MuWaveLabAnimation 0.2.0",
+      "renderer": "MuWaveLabAnimation 0.3.0",
       "replay": "wavelab_replay.html (scene + fixed renderer embedded; no kernel)",
       "source": "integrations/jupyter/journals/WaveLabAnimation.ipynb",
       "source_sha256": "d1ffca040cd6f5ee36c9ddb7c5def7d367dfc4a10ae8e7f397e0a588b32c78b8",
@@ -1365,7 +1365,7 @@
         "status": "pass_with_gap",
         "tier": "P1-live-first-cut"
       },
-      "renderer": "MuWaveLabAnimation 0.2.0",
+      "renderer": "MuWaveLabAnimation 0.3.0",
       "source": "integrations/jupyter/journals/WaveLabLive.ipynb",
       "source_sha256": "0413d0656cad837c997c569a797ffbbbc429a7299539ab18aef2caf7e915b618",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
