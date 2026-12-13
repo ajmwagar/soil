@@ -3,6 +3,7 @@
 Date: 2026-12-13  
 Task claims: `journals-aerospace-transmog-lab`, `black-book-provider-gap`  
 Branch: `feat/journals-transmog-provider-1213`  
+Commit: `8b2d5460b17a0a2a180386ee8fbd4b528b488ed7`  
 Base: `940437c` (latest Journals/WaveLab layout evidence; includes the merged
 `journals-transmog@0.1.0` cached reader)
 
@@ -90,6 +91,22 @@ Browser:
 - `tend lock --check` / `tend context --check`: OK
 - static Journals verify: `OK 26 journals, 25 inventory notebooks, 11 landing files`
 - existing Mu mesh tests: 7 OK; mesh browser test: 1 OK after the WGSL fix
+
+
+## VFS evidence
+
+Root: `vfs://fpl/artifacts/journals-transmog-provider-1213/`  
+Manifest: `artifacts/journals-transmog-provider-1213/VFS-MANIFEST.json`
+
+Key content ids:
+
+- executed notebook `blake3:ad5516fab2f7066191778a97b7718045c870d7004aa6acc9a77160de6ddd682c`
+- browser screenshot `blake3:1e4331f036693f2cc594e85396f849db35e4bb7dcf95c833fcdb26a70735be72`
+- provider verification `blake3:f1dde332b2f6274a49b162dfc73690f6536a812572827fb65e52e078d01557a4`
+- receipt `blake3:f21364f0a3cd6a517d7f1e1ffbc4a406e91bf206c061bf6d43877dfeaa2a48dc`
+
+The manifest lists every published file and excludes itself to avoid a
+self-referential digest.
 
 ## Deployment
 
