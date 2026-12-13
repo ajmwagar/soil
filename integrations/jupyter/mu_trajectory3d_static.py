@@ -275,6 +275,53 @@ def _mesh_svg(scene: dict) -> str:
         raise ValueError("static mesh SVG contains unsafe content")
     return svg
 
+def _plot_path(values, x0, y0, width, height, lo, hi):
+    if not values or not hi > lo:
+        return ""
+    last = max(1, len(values) - 1)
+    return " ".join(
+        ("M" if i == 0 else "L") + f"{x0 + width * i / last:.2f},{y0 + height * (1 - (v - lo) / (hi - lo)):.2f}"
+        for i, v in enumerate(values)
+    )
+
+
+def _mini_plots(trail_rows):
+    """Actual data plots from the same compact buffers, not decorations."""
+    if len(trail_rows) < 2:
+        return ""
+    count = min(len(row["points"]) for row in trail_rows)
+    if count < 2:
+        return ""
+    z_rows = [[row["points"][i][2] for i in range(count)] for row in trail_rows[:2]]
+    z_all = [v for values in z_rows for v in values]
+    z_lo, z_hi = min(z_all), max(z_all)
+    if not z_hi > z_lo:
+        z_hi = z_lo + 1
+    separation = []
+    for i in range(count):
+        a, b = trail_rows[0]["points"][i], trail_rows[1]["points"][i]
+        separation.append(max(1e-12, math.sqrt(sum((a[j] - b[j]) ** 2 for j in range(3)))))
+    logs = [math.log10(value) for value in separation]
+    log_lo, log_hi = min(logs), max(logs)
+    if not log_hi > log_lo:
+        log_hi = log_lo + 1
+    x0, y0, width = W - 360, H - 246, 320
+    plot_h = 72
+    parts = [
+        f'<rect x="{x0 - 12}" y="{y0 - 22}" width="{width + 24}" height="190" rx="7" fill="#ffffff" fill-opacity="0.93" stroke="#dbe3ee"/>',
+        f'<text x="{x0}" y="{y0 - 7}" class="mu-legend">z(t) · both trails</text>',
+    ]
+    for row, values in zip(trail_rows[:2], z_rows):
+        path = _plot_path(values, x0, y0, width, plot_h, z_lo, z_hi)
+        parts.append(f'<path d="{path}" fill="none" stroke="{_esc(row["color"])}" stroke-width="1.35" opacity="0.9"/>')
+    sep_y = y0 + plot_h + 40
+    parts += [
+        f'<text x="{x0}" y="{sep_y - 8}" class="mu-legend">separation |Δ(t)| · log₁₀ · final {_fmt(separation[-1])}</text>',
+        f'<path d="{_plot_path(logs, x0, sep_y, width, plot_h, log_lo, log_hi)}" fill="none" stroke="#7c3aed" stroke-width="1.5"/>',
+        f'<text x="{x0}" y="{sep_y + plot_h + 13}" class="mu-note">t → {count} samples · log₁₀ range {log_lo:.1f} to {log_hi:.1f}</text>',
+    ]
+    return "".join(parts)
+
 
 def trajectory_svg(scene: dict) -> str:
     """Return one bounded, script-free SVG for a trajectory scene."""
@@ -317,6 +364,7 @@ def trajectory_svg(scene: dict) -> str:
         parts.append(f'<path d="{path}" fill="none" stroke="{_esc(row["color"])}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.92"/>')
         x, y = project(row["points"][-1])
         parts.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="3.4" fill="{_esc(row["color"])}"/>')
+    parts.append(_mini_plots(trail_rows))
     # Title/legend/parameter/provenance chrome.
     title = _esc(scene.get("title") or "3D trajectory")
     provider = _esc(scene.get("provider") or "")

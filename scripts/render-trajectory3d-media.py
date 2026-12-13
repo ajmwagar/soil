@@ -95,7 +95,9 @@ def main() -> int:
                 page.screenshot(path=str(path))
                 samples.append({"index": index, "t": t, "render_ms": page.evaluate("window.trajectory3d.state.lastRenderMs"),
                                 "png": path.name, "png_bytes": path.stat().st_size})
-            poster_t = min(20.0, duration)
+            # Keep the poster inside the timebase: an exact end value can wrap
+            # to the start for looping scenes and produce a nearly empty view.
+            poster_t = min(20.0, max(0.0, duration * 0.85))
             page.evaluate(f"window.trajectory3d.setTime({poster_t!r})"); page.wait_for_timeout(30)
             page.screenshot(path=str(output / "trajectory3d-poster.png"))
             canvas_box = page.locator("canvas.mt-gpu").bounding_box()

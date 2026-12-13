@@ -1,0 +1,29 @@
+{
+  "cold": {
+    "markdown_images": 1,
+    "markdown_links": 6,
+    "output_images": 1,
+    "live_widgets": 0,
+    "errors": 0,
+    "screenshot": {
+      "path": "chaoslab-live-cold.png",
+      "bytes": 434556
+    }
+  },
+  "replay_mode": "webgpu",
+  "replay_adapter": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "device": "",
+    "description": "",
+    "backend": "",
+    "isFallbackAdapter": false,
+    "software": false,
+    "class": "hardware"
+  },
+  "replay_scene": 702,
+  "replay_shot": {
+    "path": "chaoslab-live-replay.png",
+    "bytes": 94120
+  }
+}

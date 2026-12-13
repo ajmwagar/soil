@@ -1,0 +1,88 @@
+{
+  "status_text": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 2.70 ms",
+  "charts": {
+    "time": 1,
+    "separation": 1
+  },
+  "controls": 4,
+  "trail_length_40": 40,
+  "trail_length_status": "40%",
+  "timing_60_frames": {
+    "samples": 60,
+    "render_p50_ms": 3.3999996185302734,
+    "render_p95_ms": 4.400000095367432,
+    "render_max_ms": 4.800000190734863,
+    "frame_p50_ms": 16.59999990463257,
+    "frame_p95_ms": 18.200000286102295,
+    "budget_ms": 16.666666666666668,
+    "within_budget": true
+  },
+  "parameter_changes": [
+    {
+      "parameter": "rho",
+      "value": 35,
+      "separation": 4.302199810774299,
+      "parameters": {
+        "beta": 2.6666666666666665,
+        "dt": 0.05,
+        "epsilon": 0.001,
+        "rho": 35,
+        "sigma": 10,
+        "steps": 350
+      }
+    },
+    {
+      "parameter": "beta",
+      "value": 3.5,
+      "separation": 28.98228479903762,
+      "parameters": {
+        "beta": 3.5,
+        "dt": 0.05,
+        "epsilon": 0.001,
+        "rho": 35,
+        "sigma": 10,
+        "steps": 350
+      }
+    },
+    {
+      "parameter": "epsilon",
+      "value": 0.005,
+      "separation": 23.076476422041665,
+      "parameters": {
+        "beta": 3.5,
+        "dt": 0.05,
+        "epsilon": 0.005,
+        "rho": 35,
+        "sigma": 10,
+        "steps": 350
+      }
+    },
+    {
+      "parameter": "sigma",
+      "value": 12,
+      "separation": 9.791353642024292,
+      "parameters": {
+        "beta": 3.5,
+        "dt": 0.05,
+        "epsilon": 0.005,
+        "rho": 35,
+        "sigma": 12,
+        "steps": 350
+      }
+    }
+  ],
+  "notebook_outputs": {
+    "widgets": 1,
+    "errors": 0,
+    "static_images": 0
+  },
+  "browser": {
+    "name": "chromium",
+    "version": "159.0.8154.6"
+  },
+  "screenshot": {
+    "path": "chaoslab-live-browser.png",
+    "bytes": 421884
+  }
+}
+initial mode webgpu adapter {'vendor': 'nvidia', 'architecture': 'ampere', 'device': '', 'description': '', 'backend': '', 'isFallbackAdapter': False, 'software': False, 'class': 'hardware'} sep {'initial': 0.001000046730041504, 'final': 0.20265650531971388, 'log10_final': -0.6932394507473111}

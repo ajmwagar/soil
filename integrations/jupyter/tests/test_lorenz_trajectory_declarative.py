@@ -45,11 +45,28 @@ class LorenzTrajectoryDeclarativeTest(unittest.TestCase):
         self.assertIn("validate_trajectory_scene", source)
 
     def test_libraries_expose_declarative_lorenz_and_generic_trajectory(self):
-        self.assertIn("(defun numerics/lorenz-live (opts)", NUMERICS.read_text())
-        self.assertIn("(defun numerics/lorenz-trails", NUMERICS.read_text())
+        numerics = NUMERICS.read_text()
+        self.assertIn("(defun numerics/lorenz-live (opts)", numerics)
+        self.assertIn("(defun numerics/lorenz-trails", numerics)
+        self.assertIn('"lorenz/beta"', numerics)
+        self.assertIn('"beta"', numerics)
         api = MU_API.read_text()
         self.assertIn("(defun mu/trajectory3d (title experiment)", api)
         self.assertIn("(defun mu/trajectory3d-output (id scene)", api)
+
+    def test_live_notebook_has_beta_perturbation_and_cached_restore(self):
+        nb = json.loads((ROOT / "integrations/jupyter/journals/ChaosLabLive.ipynb").read_text())
+        source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
+        self.assertIn("(defun lorenz/beta", source)
+        self.assertIn("(defun lorenz/epsilon", source)
+        self.assertIn("(list :beta (lorenz/beta))", source)
+        self.assertIn("(list :epsilon (lorenz/epsilon))", source)
+        self.assertIn("Safe pure restore", source)
+        self.assertIn("lorenz_trajectory_replay.html", source)
+        self.assertIn("chaoslab-live-poster.png", source)
+        self.assertNotIn("TrajectoryComputeBridge", source)
+        self.assertNotIn("import ", source)
+        self.assertEqual(nb["metadata"]["kernelspec"]["name"], "soil-mu-3d-1212")
 
 
 if __name__ == "__main__":

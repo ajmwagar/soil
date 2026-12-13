@@ -19,7 +19,7 @@ from pathlib import Path
 import anywidget
 import traitlets
 
-MU_TRAJECTORY3D_RENDERER_VERSION = "0.1.0"
+MU_TRAJECTORY3D_RENDERER_VERSION = "0.2.0"
 SCHEMA = "soil.trajectory3d.scene.v1"
 MESH_SCHEMA = "soil.mesh3d.scene.v1"
 MAX_TRAILS = 8

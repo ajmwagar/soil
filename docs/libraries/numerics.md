@@ -38,7 +38,13 @@ verifies its SHA-256 before load.
 (numerics/oscillator-run initial dt steps)
 (numerics/oscillator-error dt steps)     ; known-solution error at t=dt*steps
 (numerics/lorenz-experiment initial perturbation sigma rho beta dt steps)
+(numerics/lorenz-live opts)                ; declarative scene record for Mu
 ```
+
+`numerics/lorenz-live` exposes typed `sigma`, `rho`, `beta` and initial
+perturbation (`epsilon`) controls. The generic `mu/trajectory3d` presenter owns
+line/point GPU buffers, orbit/zoom/play/scrub, optional visible trail length,
+and time/separation plots; the library still owns only the numerical flow.
 
 `f` receives `(state time)` and returns a state-sized derivative list. States
 are ordinary Soil lists; no array or native extension type is required. All

@@ -36,23 +36,28 @@ maximum absolute error; it is a numerical-equivalence check, not a second model.
 
 `mu_trajectory3d.js`:
 
-- decodes the compact buffers once and draws line strips with a fixed module WGSL
-  shader (`LINE_WGSL`) on WebGPU;
+- decodes the compact buffers once and draws both line strips and point lists with
+  separate GPU buffers and a fixed module WGSL shader (`LINE_WGSL`) on WebGPU;
 - uses a real WebGL2 line renderer when WebGPU is unavailable, then a labeled
   Canvas2D renderer; device loss switches to the same fallback;
 - provides local orbit (drag), pan (shift/right drag), wheel zoom, play/pause,
-  timeline scrub, frame step, reset and current-point marker;
+  timeline scrub, frame step, reset, current-point marker and a bounded optional
+  visible trail length;
+- draws actual `z(t)` and separation `log₁₀|Δ(t)|` plots from the same compact
+  buffers, without a kernel round trip;
 - draws axes, bounds, legend, units and parameters on an overlay canvas;
 - caps device pixel ratio at 2 and the framebuffer at 4096 in either dimension;
 - exposes `evidence()` with the actual backend, adapter vendor/architecture,
   software-adapter flag, startup/timing samples and probe validation;
-- exposes `replaceScene()` for a live recompute, preserving time/camera;
+- exposes `replaceScene()` for a live recompute, preserving time/camera/trail
+  length; exposes `evidence()` with the actual backend, adapter class, line/point
+  buffer flags, charts and final separation;
 - reports fallback reasons instead of claiming a GPU that is not present.
 
 ## Python widget and static fallback
 
 `mu_trajectory3d_present.py` wraps the same contract in an anywidget
-(`MuTrajectory3D`, renderer version `0.1.0`). `mu_trajectory3d_static.py`
+(`MuTrajectory3D`, renderer version `0.2.0`). `mu_trajectory3d_static.py`
 produces the deterministic SVG/PNG/text fallback used in saved notebook output.
 The saved notebook does **not** depend on a widget model: a cold reopen shows the
 static isometric poster and the typed scene MIME.

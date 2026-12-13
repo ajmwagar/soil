@@ -79,6 +79,8 @@ class TrajectoryContractTest(unittest.TestCase):
         self.assertIn('data-mu-schema="soil.trajectory3d.scene.v1"', first)
         self.assertIn("reference", first)
         self.assertIn("perturbed", first)
+        self.assertIn("separation |Δ(t)|", first)
+        self.assertIn("z(t) · both trails", first)
         self.assertNotIn("<script", first.lower())
         self.assertNotIn("javascript:", first.lower())
         bundle = mime_bundle(scene, include_png=False)
@@ -104,10 +106,14 @@ class TrajectoryContractTest(unittest.TestCase):
             "device.lost", "webgl2", "Canvas2D fallback", "MAX_FRAMEBUFFER_DIM",
             "MAX_DPR", "positions-base64", "readPixels", "setTime", "pickAt",
             "validateProbe", "soil.trajectory3d.scene.v1", "orbit", "zoom",
-            "LINE_WGSL", "replaceScene",
+            "LINE_WGSL", "replaceScene", "pointPipeline", "pointPositions",
+            "trailRange", "trail-length", "drawPlots", "separationSeries",
+            "mt-time-chart", "mt-sep-chart",
         ):
             self.assertIn(marker, esm)
         self.assertIn("const LINE_WGSL", esm)
+        self.assertIn("topology:'point-list'", esm)
+        self.assertIn("drawPlots", esm)
         self.assertNotIn("scene.wgsl", esm)
         self.assertNotIn("scene.shader", esm)
         self.assertNotIn("eval(", esm)
