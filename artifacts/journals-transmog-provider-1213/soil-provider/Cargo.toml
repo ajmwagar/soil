@@ -1,0 +1,18 @@
+[package]
+name = "soil-engineering-wasm"
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[[bin]]
+name = "soil-engineering-wasm"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+soil-lang = { path = "/home/ajmwagar/work/soil-rust-native-digest-1211/crates/soil-lang" }
+wasip2 = "1.0.1"
+wit-bindgen = "0.57"
+
+[workspace]
