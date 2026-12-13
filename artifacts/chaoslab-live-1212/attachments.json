@@ -1,0 +1,60 @@
+{
+  "schema": "mycelium.vfs.attachments.v1",
+  "generated_at": "2026-12-13T02:14:25Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "transcript": "artifacts/transcripts/journals-chaoslab-live-1212/",
+  "manifest": "artifacts/journals-chaoslab-live-1212/VFS-MANIFEST.json",
+  "manifest_content_id": "blake3:2324042c7fbc6ea42f678e5ef2c2ac2ca17e75f819e28be09bb2f9e68448ba03",
+  "notebook": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLabLive.ipynb",
+  "attachments": [
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-browser.png",
+      "bytes": 421884,
+      "version": 1,
+      "content_id": "blake3:6b793028dbc0fc19cd8d78228c72d332113641d47c8751ee2329c5a4998baef5",
+      "media_type": "image/png",
+      "sha256": "98ca904a68880d92956fc2e2ed73b6e55b13073a001a5a6dd13050b7b3e8cc7f"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-widget.png",
+      "bytes": 65531,
+      "version": 1,
+      "content_id": "blake3:9a9e8281cbe8defc6a9fb7a9c2510941a95d5baf6a72196d0b1be47734761295",
+      "media_type": "image/png",
+      "sha256": "b4aec825b671bcdb8e486956593c3d272d7c25138b4f54a68adf15ec3caff1be"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-cold.png",
+      "bytes": 434556,
+      "version": 1,
+      "content_id": "blake3:648d03a48f290cd394753a7567e5a1e99b889da624f64ad808b4811eee6e91ef",
+      "media_type": "image/png",
+      "sha256": "09560f5e53614d1e52d42a44063bf193b3ad15379fee16c1650b1d1c51421dab"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-replay.png",
+      "bytes": 94120,
+      "version": 1,
+      "content_id": "blake3:2acee41c0df8ae53d60e6a9979c99e5087f84cb02ea1b0a14a0d72c94cc7b2bf",
+      "media_type": "image/png",
+      "sha256": "b039b5cf3390b3291c3c4893ddb27d12f0445a10ac89bd96f573fae15ccfa404"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-poster.png",
+      "bytes": 92380,
+      "version": 1,
+      "content_id": "blake3:5c27c5d8d0d8fe05a17dfb1ee50f5f319d39bc02747cf1dda6abcf86c9bc49e8",
+      "media_type": "image/png",
+      "sha256": "6e4cc12ba65da171c2087d2b0c0c1804bd6169a10492a294f23b123fdb7de0fd"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/lorenz_trajectory_replay.html",
+      "bytes": 107698,
+      "version": 1,
+      "content_id": "blake3:370155e2ec35adaa2a310bef12c60deb871514ade9ebe1ca43a5a6f87419d13d",
+      "media_type": "text/html",
+      "sha256": "cd300f554a1d0940194d53bad18ad17d88b1ace87c06075943ad1c783a34f743"
+    }
+  ]
+}

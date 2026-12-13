@@ -1,0 +1,13 @@
+[IPKernelApp] WARNING | Kernel is running over TCP without encryption. All communication (including code and outputs) is sent in plain text and is susceptible to eavesdropping. Use IPC transport or launch with kernel manager-provisioned CurveZMQ keys to enable transport encryption.
+params True None
+error None
+keys ['application/vnd.mu.trajectory3d.v1+json', 'image/svg+xml', 'text/plain', 'image/png', 'application/vnd.jupyter.widget-view+json', 'text/html']
+scene keys dict_keys(['camera', 'parameters', 'parameters-schema', 'probe', 'provenance', 'provider', 'schema', 'source', 'subtitle', 'time', 'title', 'trails', 'units', 'controls'])
+params {'beta': 2.6666666666666665, 'dt': 0.05, 'epsilon': 0.001, 'rho': 28, 'sigma': 10, 'steps': 350}
+schema controls [('sigma', 10), ('rho', 28), ('beta', 2.6666666666666665), ('epsilon', 0.001)]
+points [351, 351]
+final sep 0.20265554651861437
+widget True
+static True True
+beta err None beta 3.5 sep 0.0023207317999694196
+eps err None eps 0.005 sep 0.011632795298141532

@@ -1,0 +1,347 @@
+{
+  "schema": "mycelium.vfs.manifest.v1",
+  "generated_at": "2026-12-13T02:14:25Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "root": "vfs://fpl/artifacts/journals-chaoslab-live-1212/",
+  "notebook_url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLabLive.ipynb",
+  "note": "ChaosLabLive live WebGPU twin Lorenz workbench: notebook, fixed renderer/kernel, \u03b2/\u03b5 recompute, cached replay, 60-frame WebGPU evidence, full-size screenshots, short MP4/WebM. Manifest excludes itself, attachments and final RECEIPT.md.",
+  "entries": [
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-8s.mp4",
+      "bytes": 142825,
+      "version": 1,
+      "content_id": "blake3:4e8c4f6ecbc024c68f18544d0b32034f9505aa2ec10cc8701a25933654db2153",
+      "media_type": "video/mp4",
+      "sha256": "814f4f5802656f5ec2872ad90da02624cbeeea37087d74b8671b2a9024c529c2"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-8s.webm",
+      "bytes": 151121,
+      "version": 1,
+      "content_id": "blake3:c9fd18fc636a93a5f51c42ac04a8f151508968352a000ff4f34145fa3ed87849",
+      "media_type": "video/webm",
+      "sha256": "476afbc8cf01367cdc6e5ded7eb7bc2b756ab955e7802695af66afa790c59c30"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-browser.png",
+      "bytes": 421884,
+      "version": 1,
+      "content_id": "blake3:6b793028dbc0fc19cd8d78228c72d332113641d47c8751ee2329c5a4998baef5",
+      "media_type": "image/png",
+      "sha256": "98ca904a68880d92956fc2e2ed73b6e55b13073a001a5a6dd13050b7b3e8cc7f"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-cold.png",
+      "bytes": 434556,
+      "version": 1,
+      "content_id": "blake3:648d03a48f290cd394753a7567e5a1e99b889da624f64ad808b4811eee6e91ef",
+      "media_type": "image/png",
+      "sha256": "09560f5e53614d1e52d42a44063bf193b3ad15379fee16c1650b1d1c51421dab"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-poster.png",
+      "bytes": 92380,
+      "version": 1,
+      "content_id": "blake3:5c27c5d8d0d8fe05a17dfb1ee50f5f319d39bc02747cf1dda6abcf86c9bc49e8",
+      "media_type": "image/png",
+      "sha256": "6e4cc12ba65da171c2087d2b0c0c1804bd6169a10492a294f23b123fdb7de0fd"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-replay.png",
+      "bytes": 94120,
+      "version": 1,
+      "content_id": "blake3:2acee41c0df8ae53d60e6a9979c99e5087f84cb02ea1b0a14a0d72c94cc7b2bf",
+      "media_type": "image/png",
+      "sha256": "b039b5cf3390b3291c3c4893ddb27d12f0445a10ac89bd96f573fae15ccfa404"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/chaoslab-live-widget.png",
+      "bytes": 65531,
+      "version": 1,
+      "content_id": "blake3:9a9e8281cbe8defc6a9fb7a9c2510941a95d5baf6a72196d0b1be47734761295",
+      "media_type": "image/png",
+      "sha256": "b4aec825b671bcdb8e486956593c3d272d7c25138b4f54a68adf15ec3caff1be"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/cold-replay.json",
+      "bytes": 2731,
+      "version": 1,
+      "content_id": "blake3:d34117c9c5be59fade1b5850d33d212c7b05a6f8167dcee1b5386b910cd6da1d",
+      "media_type": "application/json",
+      "sha256": "d10d02e860f8d20e717ee350b373fe7f9053a588f6d2c109af758a5db23f52fc"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/live-browser.json",
+      "bytes": 6688,
+      "version": 2,
+      "content_id": "blake3:2000729a266429565efbcab804ea35822e24030a131e9ce61d81bdb66bb5846a",
+      "media_type": "application/json",
+      "sha256": "8b2b1a9850f2c4e700895dd0a7135150604ab60927cf8b3a8d1d364f76e265af"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/logs/cold-replay.log",
+      "bytes": 576,
+      "version": 1,
+      "content_id": "blake3:80a51ff00fab4c1b30c55394125389fc57ce21de2b887a5a7bb352d7ec85f211",
+      "media_type": "text/plain",
+      "sha256": "d740e0a332680121b990f75300cebc646ccfc45ddd3d22e13e282aff24c3ab93"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/logs/kernel-probe.log",
+      "bytes": 1017,
+      "version": 1,
+      "content_id": "blake3:fde21d29cff1493ad99be01f813812354da99e545242fd44369c1c39e1f3dbc1",
+      "media_type": "text/plain",
+      "sha256": "d33c79aa38dd6f5d30f89a9bf4fce9b385f747125a8502efb0de9d3982ded950"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/logs/live-browser.log",
+      "bytes": 2136,
+      "version": 1,
+      "content_id": "blake3:775c3f02b3494e2f781a68d0a36c91c7257846ab67c061a348dd98d2bf998405",
+      "media_type": "text/plain",
+      "sha256": "191f28146d38c034eb1223658756cb6207e0253951db76b6f614115d57e5d384"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/logs/tests-targeted.log",
+      "bytes": 6686,
+      "version": 1,
+      "content_id": "blake3:c785ab940125b7f450074941a04b0dedae6d751b3b8eca7f27b75c1bbc5329f2",
+      "media_type": "text/plain",
+      "sha256": "e0b67f7208a439e23f5423f6c014a70f692777699ca6dcf26597c4728fef0758"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/logs/verify.log",
+      "bytes": 57,
+      "version": 1,
+      "content_id": "blake3:32f8523f924404aa486694b96f185ecbc2aa79b4a8ddc0936968131e60f28acc",
+      "media_type": "text/plain",
+      "sha256": "4c5af7e5d47b5f0ee28c9370fea43c36e6601db2b1adc21d0d14158df83186f3"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/lorenz-trajectory-10s.mp4",
+      "bytes": 142825,
+      "version": 1,
+      "content_id": "blake3:4e8c4f6ecbc024c68f18544d0b32034f9505aa2ec10cc8701a25933654db2153",
+      "media_type": "video/mp4",
+      "sha256": "814f4f5802656f5ec2872ad90da02624cbeeea37087d74b8671b2a9024c529c2"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/lorenz-trajectory-10s.webm",
+      "bytes": 151121,
+      "version": 1,
+      "content_id": "blake3:c9fd18fc636a93a5f51c42ac04a8f151508968352a000ff4f34145fa3ed87849",
+      "media_type": "video/webm",
+      "sha256": "476afbc8cf01367cdc6e5ded7eb7bc2b756ab955e7802695af66afa790c59c30"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/lorenz-trajectory-preview.gif",
+      "bytes": 122190,
+      "version": 1,
+      "content_id": "blake3:74f7cdd6b70dfb0f35de4d25f6cb2f31e58ac9df62cef0937277d0c0dbc95b23",
+      "media_type": "image/gif",
+      "sha256": "a8420a94600b19cafc72f2c19dd539a24e86658aa429ca51187415bb07394729"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/lorenz_trajectory_replay.html",
+      "bytes": 107698,
+      "version": 1,
+      "content_id": "blake3:370155e2ec35adaa2a310bef12c60deb871514ade9ebe1ca43a5a6f87419d13d",
+      "media_type": "text/html",
+      "sha256": "cd300f554a1d0940194d53bad18ad17d88b1ace87c06075943ad1c783a34f743"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/lorenz_trajectory_scene.json",
+      "bytes": 44282,
+      "version": 1,
+      "content_id": "blake3:5d011f15389131f1a32f81ca1240b2a551ac6dd510af4e8c641b4f07fac719b7",
+      "media_type": "application/json",
+      "sha256": "6f07fce716fdad2367e950e9fa1fff76840faa9e4c380c9d546eaf7048cdce89"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/media-receipt.json",
+      "bytes": 47412,
+      "version": 1,
+      "content_id": "blake3:056e9c6d8429e469dfca44fb6a8333b1fa46668a5c866e257bd58c921c120e85",
+      "media_type": "application/json",
+      "sha256": "2528c5511f3358f269cd2e53096fdc6201fa6625364a4780ba9a922ee5b7c3f8"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/replay-browser.json",
+      "bytes": 1734,
+      "version": 1,
+      "content_id": "blake3:46f7c4ac36c6cb8a1c285e8332ef48eeac43aee1933cac5f55df287d1169cbb9",
+      "media_type": "application/json",
+      "sha256": "ffbdee2b1b1588691528b06e36134114e16ed562d4fd44e9033b06303733efbf"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/rho35-scene.json",
+      "bytes": 43790,
+      "version": 1,
+      "content_id": "blake3:dd1c634d108a953ed9dfeb9353f7e839ce8127dbd828c04ed0dfb7beeb3afcac",
+      "media_type": "application/json",
+      "sha256": "6aafd424602a0a830b5c24356d20157cbf2fae9d35c11cd79c2abbb59ff25045"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/rho35_replay.html",
+      "bytes": 107206,
+      "version": 1,
+      "content_id": "blake3:901c7b5a683c4d5303116c7a13729e69d1e642271fcc1b6e58f157d4b0bd1605",
+      "media_type": "text/html",
+      "sha256": "5eafd8754ac29dc2ba019bc0ecc62e6530f3b1ac9170b4c605483c64fd37a4fe"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/ChaosLabLive.ipynb",
+      "bytes": 281181,
+      "version": 1,
+      "content_id": "blake3:0656cc644a8ae9d0a27ed955d54f3def1a73c56cc83523787820cb7425bc6f01",
+      "media_type": "application/x-ipynb+json",
+      "sha256": "b819138325626d430756a13ea31301de54a76a92354d0d9a47088c8adfb8d283"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/mu_gallery_kernel.py",
+      "bytes": 31115,
+      "version": 1,
+      "content_id": "blake3:c67509caca0eba8e8ddf86fe6b80fddc2faf395103da05093688d89a647ddc04",
+      "media_type": "text/x-python",
+      "sha256": "596a4112fdc4aa1a3fc7f173ae879e114accaf30e9e122f7653d9ce07511f1d3"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/mu_trajectory3d.js",
+      "bytes": 64396,
+      "version": 1,
+      "content_id": "blake3:9c1344f4ac252875efa1e03fc75896dd146f9d528f8073e8f4a72a3a5bdee5af",
+      "media_type": "text/javascript",
+      "sha256": "ddfb92f38f0a63d04b509436a4323df4123bf4b7c3dd8c69753c3c68e9e10f8a"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/mu_trajectory3d_present.py",
+      "bytes": 10295,
+      "version": 1,
+      "content_id": "blake3:6093093ff59c82ce833687da6318aee97e1e2b40f08de346b74227c2e2d6bc63",
+      "media_type": "text/x-python",
+      "sha256": "29efa685f11b7002bd167b46fa45d24218853daa40a41d005433ee912f441ea2"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/mu_trajectory3d_static.py",
+      "bytes": 21908,
+      "version": 1,
+      "content_id": "blake3:3df02777c2aa51e98a350d6db890576728834ef746e98ab30489701586172912",
+      "media_type": "text/x-python",
+      "sha256": "828ef0eb978d072c9d45feb1e2b6a9fe3f87c67903b7910063f9349fba5910a9"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/numerics.soil",
+      "bytes": 16130,
+      "version": 1,
+      "content_id": "blake3:86bdd65b7ccd1db1c9a43768968dd768315cfa2f56de9cf353f97e710827ca71",
+      "media_type": "text/plain",
+      "sha256": "4380c2a7f3b78ff6c34e93106884a297ab8ec7775ed96482f17eef3ee1476197"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/render-trajectory3d-media.py",
+      "bytes": 11893,
+      "version": 1,
+      "content_id": "blake3:880d8a0221814b86facfb047481193be90ea15cbec96700f3130b8a1139b0e5b",
+      "media_type": "text/x-python",
+      "sha256": "05819abba0b526f0059267bd0d9c953aae5b397379d7f50e894879dd52810e9a"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/tend.context.soil",
+      "bytes": 177,
+      "version": 1,
+      "content_id": "blake3:0b89f292ed54dd90850b92c9a5a71807ca53d23dd1634b59d6fd1598326cd46f",
+      "media_type": "text/plain",
+      "sha256": "e3a90117c204f308cf84af6b906b770fcc0d3626d69ab5592e3bdd3b2feada79"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/source/tend.lock.json",
+      "bytes": 4239,
+      "version": 1,
+      "content_id": "blake3:797511f9ed72c246decded639bed1a6b57b0fddf9185aa7ec9a3e962b37b1a6a",
+      "media_type": "application/json",
+      "sha256": "e066c6ee4744c50a53d0b7919e7202e73fc97597815cf6856fea1b7bf5762a7d"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/trajectory3d-orbit.png",
+      "bytes": 83648,
+      "version": 1,
+      "content_id": "blake3:5a576ab42641009bfad7a6f605baa72871228e504b4a8511f9d8b3698cea8cbb",
+      "media_type": "image/png",
+      "sha256": "eff9f553ed908131191d30f1cf4a67c41a0298f3787e1aead9354ce485722402"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/trajectory3d-poster.png",
+      "bytes": 92380,
+      "version": 1,
+      "content_id": "blake3:5c27c5d8d0d8fe05a17dfb1ee50f5f319d39bc02747cf1dda6abcf86c9bc49e8",
+      "media_type": "image/png",
+      "sha256": "6e4cc12ba65da171c2087d2b0c0c1804bd6169a10492a294f23b123fdb7de0fd"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/trajectory3d-rho35.png",
+      "bytes": 76305,
+      "version": 1,
+      "content_id": "blake3:4efc9a5d2c4d2849cfdf3231d215440135a2b123c320730be3a19b160b042001",
+      "media_type": "image/png",
+      "sha256": "d98e6e4c429ae05b923aa1e45f98e07b426adf8e0a29c186f4fd33c1e15cc3d4"
+    },
+    {
+      "path": "artifacts/journals-chaoslab-live-1212/trajectory3d-webkit-fallback.png",
+      "bytes": 90054,
+      "version": 1,
+      "content_id": "blake3:e6c1f689ffd0adc974731ae75c8714ff2a8e5c769a23f3044a95187f6f421cae",
+      "media_type": "image/png",
+      "sha256": "258171c7904506118181944bf9a85ccb9cb9a8d4eeddd42f4cca2d7bb626e4c4"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-browser.png",
+      "bytes": 421884,
+      "version": 1,
+      "content_id": "blake3:6b793028dbc0fc19cd8d78228c72d332113641d47c8751ee2329c5a4998baef5",
+      "media_type": "image/png",
+      "sha256": "98ca904a68880d92956fc2e2ed73b6e55b13073a001a5a6dd13050b7b3e8cc7f"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-widget.png",
+      "bytes": 65531,
+      "version": 1,
+      "content_id": "blake3:9a9e8281cbe8defc6a9fb7a9c2510941a95d5baf6a72196d0b1be47734761295",
+      "media_type": "image/png",
+      "sha256": "b4aec825b671bcdb8e486956593c3d272d7c25138b4f54a68adf15ec3caff1be"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-cold.png",
+      "bytes": 434556,
+      "version": 1,
+      "content_id": "blake3:648d03a48f290cd394753a7567e5a1e99b889da624f64ad808b4811eee6e91ef",
+      "media_type": "image/png",
+      "sha256": "09560f5e53614d1e52d42a44063bf193b3ad15379fee16c1650b1d1c51421dab"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-replay.png",
+      "bytes": 94120,
+      "version": 1,
+      "content_id": "blake3:2acee41c0df8ae53d60e6a9979c99e5087f84cb02ea1b0a14a0d72c94cc7b2bf",
+      "media_type": "image/png",
+      "sha256": "b039b5cf3390b3291c3c4893ddb27d12f0445a10ac89bd96f573fae15ccfa404"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/chaoslab-live-poster.png",
+      "bytes": 92380,
+      "version": 1,
+      "content_id": "blake3:5c27c5d8d0d8fe05a17dfb1ee50f5f319d39bc02747cf1dda6abcf86c9bc49e8",
+      "media_type": "image/png",
+      "sha256": "6e4cc12ba65da171c2087d2b0c0c1804bd6169a10492a294f23b123fdb7de0fd"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-live-1212/lorenz_trajectory_replay.html",
+      "bytes": 107698,
+      "version": 1,
+      "content_id": "blake3:370155e2ec35adaa2a310bef12c60deb871514ade9ebe1ca43a5a6f87419d13d",
+      "media_type": "text/html",
+      "sha256": "cd300f554a1d0940194d53bad18ad17d88b1ace87c06075943ad1c783a34f743"
+    }
+  ]
+}
