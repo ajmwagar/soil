@@ -81,9 +81,12 @@ identity, credential, storage, or transport.
   `provider-info` (terms/attribution for Settings), `rate-limit`, `consent`,
   `link`, `conflict`, `import-summary`, `sync-plan`, `candidate`, and canonical
   `watchlist/rating/progress/history` items.
-- `discovery` (guest-safe): `providers` (Settings/diagnostics),
-  **`search` (aggregated canonical search)**, `search-provider`
-  (Settings/diagnostics only), `lookup(ref)`, `map-editions(ref)`.
+- `discovery` (guest-safe, canonical): **`search` (aggregated)**, `lookup(ref)`,
+  `map-editions(ref)`. No provider argument; provider/attribution is detail
+  provenance only.
+- `settings` (host/user-only, **not** in the guest world): `providers`,
+  `search-provider` — connected-service status and diagnostics, never primary
+  navigation.
 - `state` (guest-safe, local): unified `watchlist`, `ratings`, `progress`,
   `history`, `resume` — provider-neutral, no provider argument.
 - `control` (guest-safe, local writes): `set-watchlist`, `rate`,
@@ -96,8 +99,8 @@ identity, credential, storage, or transport.
 
 The guest world imports `discovery` + `state` + `control` + `signals`. A tracker
 Spore cannot authorize itself, cannot read a credential, cannot publish outbound
-data, and cannot select a provider for the canonical UI. Provider choice is
-Settings/diagnostics only.
+data, cannot list/select a provider, and cannot open Settings. Provider choice
+and connected-service status are host/user-only (`settings` + `authorization`).
 
 ## Metadata-only before hydration
 
