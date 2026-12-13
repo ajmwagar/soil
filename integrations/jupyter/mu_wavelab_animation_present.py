@@ -22,7 +22,7 @@ from pathlib import Path
 import anywidget
 import traitlets
 
-MU_WAVELAB_RENDERER_VERSION = "0.2.0"
+MU_WAVELAB_RENDERER_VERSION = "0.3.0"
 SCHEMA = "soil.field.scalar.animation.v1"
 _ESM = Path(__file__).with_name("mu_wavelab_animation.js").read_text(encoding="utf-8")
 

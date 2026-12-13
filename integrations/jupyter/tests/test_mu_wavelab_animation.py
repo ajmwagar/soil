@@ -84,6 +84,7 @@ class WaveLabContractTest(unittest.TestCase):
             "wgsl-fragment", "validateProbe", "readbackQualification", "isFallbackAdapter",
             "softwareAdapter", "plotFramebuffer", "two-source-interference@1",
             "render({ model, el })", "_wlModel", "change:scene", "change:status",
+            "equalUnitsPerPixel", "pixelsPerUnit", "detectTheme", "data-theme", "plotCss",
         ):
             self.assertIn(marker, esm)
         self.assertIn("const FIELD_WGSL", esm)

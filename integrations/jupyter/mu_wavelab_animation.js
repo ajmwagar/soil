@@ -14,28 +14,51 @@ const MAX_SOURCES = 8;
 const ANALYTIC_KIND = 'two-source-interference@1';
 const MAX_FRAMEBUFFER_DIM = 4096;
 const MAX_DPR = 2;
-const MARGIN = { left: 64, right: 112, top: 44, bottom: 58 };
+// Plot geometry is computed from the scientific domain, not from the widget
+// width. Equal physical extents therefore stay square and unequal extents keep
+// the domain's aspect ratio; one CSS/device pixel always represents the same
+// distance on both axes. Margins are compact and responsive.
+const PLOT_MARGINS = {
+  narrow: { left: 34, right: 60, top: 18, bottom: 30 },
+  medium: { left: 42, right: 72, top: 22, bottom: 36 },
+  wide: { left: 48, right: 84, top: 24, bottom: 38 },
+};
+const THEME = {
+  light: {
+    background: '#ffffff', panel: '#f8fafc', border: '#d9e0ea', plot: '#ffffff',
+    text: '#0f172a', muted: '#64748b', axis: '#475569',
+    grid: 'rgba(148,163,184,.35)', accent: '#2563eb',
+    tipBg: 'rgba(15,23,42,.94)', tipFg: '#f8fafc', warn: '#b45309',
+  },
+  dark: {
+    background: '#0b1020', panel: '#111827', border: '#263349', plot: '#0b1020',
+    text: '#e5e7eb', muted: '#94a3b8', axis: '#cbd5e1',
+    grid: 'rgba(148,163,184,.22)', accent: '#60a5fa',
+    tipBg: 'rgba(2,6,23,.96)', tipFg: '#f8fafc', warn: '#fbbf24',
+  },
+};
 
 const STYLE = `
-.mu-wavelab{font:13px/1.45 ui-sans-serif,system-ui;color:#0f172a;background:#fff;border:1px solid #d9e0ea;border-radius:10px;overflow:hidden}
-.mu-wavelab .wl-head{display:flex;gap:10px;align-items:baseline;padding:10px 12px;border-bottom:1px solid #e6ebf2;background:#f8fafc}
-.mu-wavelab .wl-title{font-weight:650;font-size:15px}.mu-wavelab .wl-mode{color:#64748b;font-size:11px}
-.mu-wavelab .wl-mode b{color:#334155}
-.mu-wavelab .wl-wrap{position:relative;background:#fbfcff;overflow:hidden;touch-action:none;min-height:360px}
-.mu-wavelab .wl-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:7px 14px;padding:8px 12px;border-bottom:1px solid #e6ebf2;background:#f8fafc}
+.mu-wavelab{--wl-fg:#0f172a;--wl-muted:#64748b;--wl-bg:#ffffff;--wl-panel:#f8fafc;--wl-border:#d9e0ea;--wl-plot:#ffffff;--wl-grid:rgba(148,163,184,.35);--wl-axis:#475569;--wl-accent:#2563eb;--wl-tip-bg:rgba(15,23,42,.94);--wl-tip-fg:#f8fafc;--wl-warn:#b45309;font:13px/1.45 ui-sans-serif,system-ui;color:var(--wl-fg);background:var(--wl-bg);border:1px solid var(--wl-border);border-radius:8px;overflow:hidden;color-scheme:light}
+.mu-wavelab[data-theme="dark"]{--wl-fg:#e5e7eb;--wl-muted:#94a3b8;--wl-bg:#0b1020;--wl-panel:#111827;--wl-border:#263349;--wl-plot:#0b1020;--wl-grid:rgba(148,163,184,.22);--wl-axis:#cbd5e1;--wl-accent:#60a5fa;--wl-tip-bg:rgba(2,6,23,.96);--wl-tip-fg:#f8fafc;--wl-warn:#fbbf24;color-scheme:dark}
+.mu-wavelab .wl-head{display:flex;gap:8px;align-items:baseline;padding:6px 10px;border-bottom:1px solid var(--wl-border);background:var(--wl-panel)}
+.mu-wavelab .wl-title{font-weight:650;font-size:14px}.mu-wavelab .wl-mode{color:var(--wl-muted);font-size:10.5px}
+.mu-wavelab .wl-mode b{color:var(--wl-fg)}
+.mu-wavelab .wl-wrap{position:relative;background:var(--wl-plot);overflow:hidden;touch-action:none;height:clamp(300px,40vh,520px);min-height:280px}
+.mu-wavelab .wl-params{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:4px 10px;padding:6px 10px;border-bottom:1px solid var(--wl-border);background:var(--wl-panel)}
 .mu-wavelab .wl-params[hidden]{display:none}
-.mu-wavelab .wl-control{min-width:0}.mu-wavelab .wl-control label{display:flex;justify-content:space-between;gap:8px;color:#64748b;font-size:10.5px;margin-bottom:2px}.mu-wavelab .wl-control output{color:#334155;font:10.5px/1.2 ui-monospace,monospace}.mu-wavelab .wl-control input{width:100%;accent-color:#2563eb}
+.mu-wavelab .wl-control{min-width:0}.mu-wavelab .wl-control label{display:flex;justify-content:space-between;gap:6px;color:var(--wl-muted);font-size:10px;margin-bottom:1px}.mu-wavelab .wl-control output{color:var(--wl-fg);font:10px/1.2 ui-monospace,monospace}.mu-wavelab .wl-control input{width:100%;accent-color:var(--wl-accent)}
 .mu-wavelab canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
 .mu-wavelab canvas.wl-overlay{pointer-events:none}
-.mu-wavelab .wl-tip{position:absolute;display:none;z-index:4;max-width:250px;padding:5px 7px;border:1px solid #94a3b8;border-radius:6px;background:rgba(15,23,42,.94);color:#f8fafc;font:11px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre}
-.mu-wavelab .wl-controls{display:flex;gap:8px;align-items:center;padding:8px 12px;border-top:1px solid #e6ebf2;background:#f8fafc}
-.mu-wavelab button{font:11px/1.2 ui-sans-serif,system-ui;border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:5px 9px;color:#334155;cursor:pointer}
-.mu-wavelab button:hover{background:#eef2f7}
-.mu-wavelab input[type=range]{flex:1;min-width:80px;accent-color:#2563eb}
-.mu-wavelab .wl-time,.mu-wavelab .wl-status{font:11px/1.2 ui-monospace,monospace;color:#475569;white-space:nowrap}
+.mu-wavelab .wl-tip{position:absolute;display:none;z-index:4;max-width:250px;padding:5px 7px;border:1px solid var(--wl-border);border-radius:6px;background:var(--wl-tip-bg);color:var(--wl-tip-fg);font:11px/1.35 ui-monospace,monospace;pointer-events:none;white-space:pre}
+.mu-wavelab .wl-controls{display:flex;gap:6px;align-items:center;padding:5px 10px;border-top:1px solid var(--wl-border);background:var(--wl-panel)}
+.mu-wavelab button{font:11px/1.2 ui-sans-serif,system-ui;border:1px solid var(--wl-border);background:var(--wl-bg);border-radius:5px;padding:4px 7px;color:var(--wl-fg);cursor:pointer}
+.mu-wavelab button:hover{background:var(--wl-panel);border-color:var(--wl-axis)}
+.mu-wavelab input[type=range]{flex:1;min-width:80px;accent-color:var(--wl-accent)}
+.mu-wavelab .wl-time,.mu-wavelab .wl-status{font:10.5px/1.2 ui-monospace,monospace;color:var(--wl-muted);white-space:nowrap}
 .mu-wavelab .wl-status{margin-left:auto}
-.mu-wavelab .wl-fallback{color:#b45309}
-@media(max-width:640px){.mu-wavelab .wl-head{flex-wrap:wrap}.mu-wavelab .wl-controls{flex-wrap:wrap}.mu-wavelab .wl-status{width:100%;margin-left:0}}
+.mu-wavelab .wl-fallback{color:var(--wl-warn)}
+@media(max-width:640px){.mu-wavelab .wl-wrap{height:clamp(280px,42vh,420px)}.mu-wavelab .wl-head{flex-wrap:wrap}.mu-wavelab .wl-controls{flex-wrap:wrap}.mu-wavelab .wl-status{width:100%;margin-left:0}}
 `;
 
 const FIELD_WGSL = `
@@ -303,6 +326,39 @@ function dataColorRGB(t) {
   return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
 }
 function dataColor(t) { const [r, g, b] = dataColorRGB(t); return `rgb(${r},${g},${b})`; }
+function hexRgb(hex) {
+  const text = String(hex || '').trim();
+  const m = /^#([0-9a-f]{6})$/i.exec(text);
+  if (m) {
+    const n = parseInt(m[1], 16);
+    return { r: ((n >> 16) & 255) / 255, g: ((n >> 8) & 255) / 255, b: (n & 255) / 255 };
+  }
+  const short = /^#([0-9a-f]{3})$/i.exec(text);
+  if (short) {
+    const [r, g, b] = short[1].split('').map((c) => parseInt(c + c, 16) / 255);
+    return { r, g, b };
+  }
+  return { r: 1, g: 1, b: 1 };
+}
+function detectTheme() {
+  const roots = [document.documentElement, document.body].filter(Boolean);
+  for (const node of roots) {
+    const flag = node.getAttribute && node.getAttribute('data-jp-theme-light');
+    if (flag === 'false') return 'dark';
+    if (flag === 'true') return 'light';
+    if (node.classList && (node.classList.contains('jp-mod-theme-dark') || node.classList.contains('theme-dark'))) return 'dark';
+  }
+  try { if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'; } catch (_) { /* no media query */ }
+  try {
+    const bg = getComputedStyle(document.body).backgroundColor || '';
+    const m = /rgba?\((\d+)[, ]+(\d+)[, ]+(\d+)/.exec(bg);
+    if (m) {
+      const [r, g, b] = [Number(m[1]), Number(m[2]), Number(m[3])];
+      if ((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 < 0.45) return 'dark';
+    }
+  } catch (_) { /* computed style can fail in detached documents */ }
+  return 'light';
+}
 
 async function createWebGpu(canvas, onLost) {
   if (!navigator.gpu) throw new Error('navigator.gpu is absent');
@@ -385,11 +441,12 @@ async function createWebGpu(canvas, onLost) {
     device.queue.writeTexture({ texture: state.texture }, frame.values, { bytesPerRow: state.nx * 4, rowsPerImage: state.ny }, [state.nx, state.ny, 1]);
     device.queue.writeBuffer(state.uniform, 0, new Float32Array([zMin, zMax, 0, 0]));
   }
-  function render(rect, wantRead = false) {
+  function render(rect, wantRead = false, background = '#ffffff') {
     if (!state) throw new Error('GPU scene is not configured');
     const encoder = device.createCommandEncoder();
     const texture = context.getCurrentTexture();
-    const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), clearValue: { r: 0.985, g: 0.99, b: 1, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
+    const bg = hexRgb(background);
+    const pass = encoder.beginRenderPass({ colorAttachments: [{ view: texture.createView(), clearValue: { ...bg, a: 1 }, loadOp: 'clear', storeOp: 'store' }] });
     pass.setViewport(rect.x, rect.y, Math.max(1, rect.w), Math.max(1, rect.h), 0, 1);
     pass.setPipeline(state.mode === 'analytic' ? analyticPipeline : arrayPipeline);
     pass.setBindGroup(0, state.bindGroup);
@@ -454,6 +511,9 @@ export async function mount(el, rawScene, opts = {}) {
     el.dataset.wlReady = '1';
   }
   const root = el.querySelector('.mu-wavelab');
+  let theme = detectTheme();
+  root.dataset.theme = theme;
+  const palette = () => THEME[theme] || THEME.light;
   const gpuCanvas = el.querySelector('.wl-gpu');
   const overlay = el.querySelector('.wl-overlay');
   const ctx2d = overlay.getContext('2d');
@@ -485,30 +545,63 @@ export async function mount(el, rawScene, opts = {}) {
   let raf = 0;
   let lastPlayTick = 0;
 
+  let viewport = { cssW: 320, cssH: 300, w: 320, h: 300, scaleX: 1, scaleY: 1 };
+  let layoutCache = { key: '', value: null };
+  const plotMargins = (cssW) => cssW < 520 ? PLOT_MARGINS.narrow : (cssW < 760 ? PLOT_MARGINS.medium : PLOT_MARGINS.wide);
   const size = () => {
     const rect = gpuCanvas.parentElement.getBoundingClientRect();
-    const cssW = Math.max(320, rect.width);
-    const cssH = Math.max(300, rect.height);
-    let dpr = clamp(window.devicePixelRatio || 1, 1, MAX_DPR);
+    const cssW = Math.max(1, rect.width);
+    const cssH = Math.max(1, rect.height);
+    const dpr = clamp(window.devicePixelRatio || 1, 1, MAX_DPR);
     let w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
     if (w > MAX_FRAMEBUFFER_DIM || h > MAX_FRAMEBUFFER_DIM) {
       const scale = Math.min(MAX_FRAMEBUFFER_DIM / w, MAX_FRAMEBUFFER_DIM / h);
-      w = Math.max(1, Math.floor(w * scale)); h = Math.max(1, Math.floor(h * scale)); dpr = w / cssW;
+      w = Math.max(1, Math.floor(w * scale)); h = Math.max(1, Math.floor(h * scale));
     }
     gpuCanvas.width = w; gpuCanvas.height = h; gpuCanvas.style.width = '100%'; gpuCanvas.style.height = '100%';
     overlay.width = w; overlay.height = h; overlay.style.width = '100%'; overlay.style.height = '100%';
-    return { cssW, cssH, w, h, dpr };
+    viewport = { cssW, cssH, w, h, scaleX: w / cssW, scaleY: h / cssH };
+    layoutCache.key = '';
+    return viewport;
   };
-  const plotRect = () => {
-    const dims = { w: gpuCanvas.width, h: gpuCanvas.height };
-    const sx = dims.w / Math.max(1, gpuCanvas.parentElement.clientWidth);
-    const sy = dims.h / Math.max(1, gpuCanvas.parentElement.clientHeight);
-    return {
-      x: Math.round(MARGIN.left * sx), y: Math.round(MARGIN.top * sy),
-      w: Math.max(1, Math.round(dims.w - (MARGIN.left + MARGIN.right) * sx)),
-      h: Math.max(1, Math.round(dims.h - (MARGIN.top + MARGIN.bottom) * sy)),
+  const layout = () => {
+    const domain = scene.grid;
+    const key = `${viewport.cssW}|${viewport.cssH}|${viewport.w}|${viewport.h}|${domain.x0}|${domain.x1}|${domain.y0}|${domain.y1}`;
+    if (layoutCache.key === key) return layoutCache.value;
+    const margins = plotMargins(viewport.cssW);
+    const availW = Math.max(1, viewport.cssW - margins.left - margins.right);
+    const availH = Math.max(1, viewport.cssH - margins.top - margins.bottom);
+    const dx = Math.max(1e-12, domain.x1 - domain.x0);
+    const dy = Math.max(1e-12, domain.y1 - domain.y0);
+    const aspect = dx / dy;
+    let plotW, plotH;
+    if (availW / availH > aspect) { plotH = availH; plotW = plotH * aspect; }
+    else { plotW = availW; plotH = plotW / aspect; }
+    const plotCss = {
+      x: margins.left + (availW - plotW) / 2,
+      y: margins.top + (availH - plotH) / 2,
+      w: plotW, h: plotH,
     };
+    const plot = {
+      x: Math.round(plotCss.x * viewport.scaleX),
+      y: Math.round(plotCss.y * viewport.scaleY),
+      w: Math.max(1, Math.round(plotCss.w * viewport.scaleX)),
+      h: Math.max(1, Math.round(plotCss.h * viewport.scaleY)),
+    };
+    const ppuX = plot.w / dx, ppuY = plot.h / dy;
+    const value = {
+      cssW: viewport.cssW, cssH: viewport.cssH,
+      framebuffer: { w: viewport.w, h: viewport.h },
+      scaleX: viewport.scaleX, scaleY: viewport.scaleY,
+      margins, plot, plotCss,
+      pixelsPerUnit: { x: ppuX, y: ppuY },
+      equalUnitsPerPixel: Math.abs(ppuX - ppuY) <= Math.max(1e-6, 0.005 * Math.max(ppuX, ppuY)),
+      domainAspect: aspect,
+    };
+    layoutCache = { key, value };
+    return value;
   };
+  const plotRect = () => layout().plot;
   const frameAt = (time) => {
     let best = scene.frames[0], bestD = Infinity;
     for (const frame of scene.frames) {
@@ -701,9 +794,9 @@ export async function mount(el, rawScene, opts = {}) {
     const dims = { w: overlay.width, h: overlay.height };
     ctx2d.setTransform(1, 0, 0, 1, 0, 0);
     ctx2d.clearRect(0, 0, dims.w, dims.h);
-    const scaleX = dims.w / Math.max(1, gpuCanvas.parentElement.clientWidth);
-    const scaleY = dims.h / Math.max(1, gpuCanvas.parentElement.clientHeight);
-    const rect = plotRect();
+    const lay = layout();
+    const { scaleX, scaleY, plot: rect } = lay;
+    const pal = palette();
     const frame = scene.frames[state.frameIndex];
     if (mode !== 'webgpu') {
       // Canvas2D fallback paints the same bounded field through one tiny
@@ -733,45 +826,46 @@ export async function mount(el, rawScene, opts = {}) {
       ctx2d.drawImage(fallbackField.canvas, rect.x, rect.y, rect.w, rect.h);
     }
     ctx2d.save();
-    ctx2d.strokeStyle = '#94a3b8'; ctx2d.fillStyle = '#475569';
-    ctx2d.lineWidth = Math.max(1, scaleX); ctx2d.font = `${Math.round(11 * scaleY)}px ui-sans-serif,system-ui`;
+    ctx2d.strokeStyle = pal.axis; ctx2d.fillStyle = pal.muted;
+    ctx2d.lineWidth = Math.max(1, scaleX); ctx2d.font = `${Math.max(9, Math.round(10 * scaleY))}px ui-sans-serif,system-ui`;
     ctx2d.strokeRect(rect.x, rect.y, rect.w, rect.h);
     for (const tick of niceTicks(scene.grid.x0, scene.grid.x1, 6)) {
       const x = rect.x + (tick - scene.grid.x0) / (scene.grid.x1 - scene.grid.x0) * rect.w;
-      ctx2d.strokeStyle = 'rgba(148,163,184,.35)'; ctx2d.beginPath(); ctx2d.moveTo(x, rect.y); ctx2d.lineTo(x, rect.y + rect.h); ctx2d.stroke();
-      ctx2d.fillStyle = '#64748b'; ctx2d.textAlign = 'center'; ctx2d.fillText(fmt(tick), x, rect.y + rect.h + 16 * scaleY);
+      ctx2d.strokeStyle = pal.grid; ctx2d.beginPath(); ctx2d.moveTo(x, rect.y); ctx2d.lineTo(x, rect.y + rect.h); ctx2d.stroke();
+      ctx2d.fillStyle = pal.muted; ctx2d.textAlign = 'center'; ctx2d.fillText(fmt(tick), x, rect.y + rect.h + 12 * scaleY);
     }
     for (const tick of niceTicks(scene.grid.y0, scene.grid.y1, 6)) {
       const y = rect.y + (1 - (tick - scene.grid.y0) / (scene.grid.y1 - scene.grid.y0)) * rect.h;
-      ctx2d.strokeStyle = 'rgba(148,163,184,.35)'; ctx2d.beginPath(); ctx2d.moveTo(rect.x, y); ctx2d.lineTo(rect.x + rect.w, y); ctx2d.stroke();
-      ctx2d.fillStyle = '#64748b'; ctx2d.textAlign = 'right'; ctx2d.fillText(fmt(tick), rect.x - 8 * scaleX, y + 4 * scaleY);
+      ctx2d.strokeStyle = pal.grid; ctx2d.beginPath(); ctx2d.moveTo(rect.x, y); ctx2d.lineTo(rect.x + rect.w, y); ctx2d.stroke();
+      ctx2d.fillStyle = pal.muted; ctx2d.textAlign = 'right'; ctx2d.fillText(fmt(tick), rect.x - 5 * scaleX, y + 4 * scaleY);
     }
-    ctx2d.fillStyle = '#334155'; ctx2d.textAlign = 'center';
-    ctx2d.fillText(`x (${scene.units.x || 'axis'})`, rect.x + rect.w / 2, dims.h - 12 * scaleY);
-    ctx2d.save(); ctx2d.translate(14 * scaleX, rect.y + rect.h / 2); ctx2d.rotate(-Math.PI / 2);
+    ctx2d.fillStyle = pal.axis; ctx2d.textAlign = 'center';
+    ctx2d.fillText(`x (${scene.units.x || 'axis'})`, rect.x + rect.w / 2, dims.h - 8 * scaleY);
+    ctx2d.save(); ctx2d.translate(10 * scaleX, rect.y + rect.h / 2); ctx2d.rotate(-Math.PI / 2);
     ctx2d.fillText(`y (${scene.units.y || 'axis'})`, 0, 0); ctx2d.restore();
-    // Colorbar.
-    const barX = rect.x + rect.w + 12 * scaleX, barY = rect.y, barW = Math.max(10, 12 * scaleX), barH = Math.min(rect.h, 180 * scaleY);
+    // Compact colorbar in the reserved right margin, adjacent to the plot.
+    const barX = rect.x + rect.w + 6 * scaleX, barY = rect.y;
+    const barW = Math.max(8, 10 * scaleX), barH = Math.min(rect.h, 150 * scaleY);
     const steps = 48;
     for (let k = 0; k < steps; k += 1) {
       ctx2d.fillStyle = dataColor(1 - k / (steps - 1));
       ctx2d.fillRect(barX, barY + k * barH / steps, barW, Math.ceil(barH / steps) + 1);
     }
-    ctx2d.strokeStyle = '#94a3b8'; ctx2d.strokeRect(barX, barY, barW, barH);
-    ctx2d.fillStyle = '#475569'; ctx2d.textAlign = 'left'; ctx2d.font = `${Math.round(10 * scaleY)}px ui-monospace,monospace`;
-    ctx2d.fillText(fmt(scene.zMax), barX + barW + 4 * scaleX, barY + 8 * scaleY);
-    ctx2d.fillText(fmt(scene.zMin), barX + barW + 4 * scaleX, barY + barH);
+    ctx2d.strokeStyle = pal.axis; ctx2d.strokeRect(barX, barY, barW, barH);
+    ctx2d.fillStyle = pal.muted; ctx2d.textAlign = 'left'; ctx2d.font = `${Math.max(9, Math.round(9.5 * scaleY))}px ui-monospace,monospace`;
+    ctx2d.fillText(fmt(scene.zMax), barX + barW + 3 * scaleX, barY + 7 * scaleY);
+    ctx2d.fillText(fmt(scene.zMin), barX + barW + 3 * scaleX, barY + barH);
     if (scene.displayClipped) {
-      ctx2d.fillStyle = '#b45309';
-      ctx2d.fillText('color clipped', barX - 4 * scaleX, barY + barH + 16 * scaleY);
+      ctx2d.fillStyle = pal.warn;
+      ctx2d.fillText('clipped', barX, barY + barH + 12 * scaleY);
     }
     if (state.hover) {
       const hx = rect.x + (state.hover.x - scene.grid.x0) / (scene.grid.x1 - scene.grid.x0) * rect.w;
       const hy = rect.y + (1 - (state.hover.y - scene.grid.y0) / (scene.grid.y1 - scene.grid.y0)) * rect.h;
       const cw = rect.w / scene.grid.nx, ch = rect.h / scene.grid.ny;
-      ctx2d.strokeStyle = '#0f172a'; ctx2d.lineWidth = Math.max(1.5, 2 * scaleX);
+      ctx2d.strokeStyle = pal.text; ctx2d.lineWidth = Math.max(1.5, 2 * scaleX);
       ctx2d.strokeRect(hx - cw / 2, hy - ch / 2, cw, ch);
-      ctx2d.fillStyle = '#0f172a'; ctx2d.beginPath(); ctx2d.arc(hx, hy, 3 * scaleX, 0, Math.PI * 2); ctx2d.fill();
+      ctx2d.fillStyle = pal.text; ctx2d.beginPath(); ctx2d.arc(hx, hy, 3 * scaleX, 0, Math.PI * 2); ctx2d.fill();
     }
     ctx2d.restore();
   };
@@ -789,17 +883,15 @@ export async function mount(el, rawScene, opts = {}) {
 
   const pointerToCell = (clientX, clientY) => {
     const box = gpuCanvas.getBoundingClientRect();
-    const rect = plotRect();
+    const p = layout().plotCss;
     const xCss = clientX - box.left, yCss = clientY - box.top;
-    const sx = gpuCanvas.width / Math.max(1, box.width), sy = gpuCanvas.height / Math.max(1, box.height);
-    const px = xCss * sx, py = yCss * sy;
-    if (px < rect.x || px > rect.x + rect.w || py < rect.y || py > rect.y + rect.h) return null;
-    const u = (px - rect.x) / rect.w, v = (py - rect.y) / rect.h;
+    if (xCss < p.x || xCss > p.x + p.w || yCss < p.y || yCss > p.y + p.h) return null;
+    const u = (xCss - p.x) / p.w, v = (yCss - p.y) / p.h;
     const x = scene.grid.x0 + u * (scene.grid.x1 - scene.grid.x0);
     const y = scene.grid.y1 - v * (scene.grid.y1 - scene.grid.y0);
     const i = clamp(Math.floor(u * scene.grid.nx), 0, scene.grid.nx - 1);
     const j = clamp(Math.floor(v * scene.grid.ny), 0, scene.grid.ny - 1);
-    return { i, j, x, y, cssX: xCss, cssY: yCss };
+    return { i, j, x, y, cssX: xCss, cssY: yCss, plot_css: p };
   };
 
   const renderFrame = async (options = {}) => {
@@ -812,7 +904,7 @@ export async function mount(el, rawScene, opts = {}) {
     if (mode === 'webgpu' && gpu) {
       if (scene.analytic) gpu.uploadScene(scene, state.time);
       else gpu.uploadFrame(frame, scene.zMin, scene.zMax);
-      readback = gpu.render(plotRect(), wantRead);
+      readback = gpu.render(plotRect(), wantRead, palette().background);
     }
     const now = performance.now();
     if (mode !== 'webgpu' || options.forceOverlay || state.overlayDirty || now - state.lastOverlayAt > 120) {
@@ -885,6 +977,19 @@ export async function mount(el, rawScene, opts = {}) {
   const resize = () => { size(); if (gpu) gpu.configure(scene); renderFrame().catch(fallback); };
   const ro = new ResizeObserver(resize);
   ro.observe(gpuCanvas.parentElement);
+  // Follow the actual notebook/browser theme, not an assumed white surface.
+  const themeMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeChanged = () => {
+    const next = detectTheme();
+    if (next === theme) return;
+    theme = next; root.dataset.theme = theme; state.overlayDirty = true;
+    if (!destroyed) renderFrame({ forceOverlay: true, forceChrome: true }).catch(fallback);
+  };
+  try { themeMedia?.addEventListener?.('change', themeChanged); } catch (_) { /* older engine */ }
+  const themeObserver = new MutationObserver(themeChanged);
+  for (const node of [document.documentElement, document.body]) {
+    if (node) themeObserver.observe(node, { attributes: true, attributeFilter: ['class', 'data-jp-theme-light', 'data-theme'] });
+  }
   let hoverFrame = 0;
   const queueHoverPaint = () => {
     if (hoverFrame) return;
@@ -1029,6 +1134,8 @@ export async function mount(el, rawScene, opts = {}) {
     get adapterInfo() { return gpu?.adapterInfo || null; },
     renderFrame, setTime, play, pause, replaceScene: applyRemoteScene, applyRemoteScene,
     pickAt(clientX, clientY) { return pointerToCell(clientX, clientY); },
+    layout() { return layout(); },
+    get theme() { return theme; },
     analyticValue(x, y, time = state.time) { return analyticValue(scene, x, y, time); },
     validateProbe,
     readbackQualification,
@@ -1041,7 +1148,19 @@ export async function mount(el, rawScene, opts = {}) {
       return {
         schema: 'soil.wavelab.gpu_evidence.v1', mode, backend: mode === 'webgpu' ? 'WebGPU' : 'Canvas2D',
         adapter: gpu?.adapterInfo || null, fallbackReason: mode === 'webgpu' ? null : fallbackReason,
-        deviceLost: state.deviceLost, highDpi: { cssWidth: gpuCanvas.parentElement.clientWidth, cssHeight: gpuCanvas.parentElement.clientHeight, framebufferWidth: gpuCanvas.width, framebufferHeight: gpuCanvas.height, framebufferBytes: gpuCanvas.width * gpuCanvas.height * 4, plotFramebuffer: plotRect(), devicePixelRatio: window.devicePixelRatio || 1, cap: MAX_FRAMEBUFFER_DIM },
+        deviceLost: state.deviceLost, theme,
+        highDpi: (() => {
+          const lay = layout();
+          return {
+            cssWidth: lay.cssW, cssHeight: lay.cssH,
+            framebufferWidth: lay.framebuffer.w, framebufferHeight: lay.framebuffer.h,
+            framebufferBytes: lay.framebuffer.w * lay.framebuffer.h * 4,
+            plotFramebuffer: lay.plot, plotCss: lay.plotCss, margins: lay.margins,
+            pixelsPerUnit: lay.pixelsPerUnit, equalUnitsPerPixel: lay.equalUnitsPerPixel,
+            domainAspect: lay.domainAspect, devicePixelRatio: window.devicePixelRatio || 1,
+            cap: MAX_FRAMEBUFFER_DIM,
+          };
+        })(),
         scene: { grid: scene.grid, frames: scene.frames.length, duration_s: scene.frames[scene.frames.length - 1].t, fps: scene.playback.fps, z_min: scene.zMin, z_max: scene.zMax, actual_z_min: scene.actualZMin, actual_z_max: scene.actualZMax, display_clipped: scene.displayClipped, analytic: !!scene.analytic, evaluation: scene.analytic ? 'wgsl-fragment' : 'texture-array', model_kind: scene.analytic?.kind || null, sources: scene.analytic?.sources?.length || 0, fallback_grid: scene.analytic ? [Math.min(scene.grid.nx, 128), Math.min(scene.grid.ny, 128)] : [scene.grid.nx, scene.grid.ny] },
         timing_ms: { p50, p95, samples: samples.length },
         interaction: (() => {
@@ -1060,7 +1179,12 @@ export async function mount(el, rawScene, opts = {}) {
         analytic_model: scene.analytic ? { kind: scene.analytic.kind, evaluation: scene.analytic.evaluation, sources: scene.analytic.sources.length, wavelength_m: scene.analytic.wavelength, speed_m_s: scene.analytic.speed, wavenumber_rad_m: scene.analytic.wavenumber, angular_frequency_rad_s: scene.analytic.angularFrequency, regularization_m: scene.analytic.regularization } : null,
       };
     },
-    destroy() { destroyed = true; cancelAnimationFrame(raf); ro.disconnect(); try { gpu?.destroy(); } catch (_) {} gpu = null; },
+    destroy() {
+      destroyed = true; cancelAnimationFrame(raf); ro.disconnect();
+      try { themeObserver.disconnect(); } catch (_) {}
+      try { themeMedia?.removeEventListener?.('change', themeChanged); } catch (_) {}
+      try { gpu?.destroy(); } catch (_) {} gpu = null;
+    },
     testHooks: opts.testHooks ? {
       loseDevice() { gpu?.device.destroy(); },
       get gpu() { return gpu; },
