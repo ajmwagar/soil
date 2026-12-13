@@ -548,10 +548,26 @@ export async function mount(el, rawScene, opts = {}) {
   let viewport = { cssW: 320, cssH: 300, w: 320, h: 300, scaleX: 1, scaleY: 1 };
   let layoutCache = { key: '', value: null };
   const plotMargins = (cssW) => cssW < 520 ? PLOT_MARGINS.narrow : (cssW < 760 ? PLOT_MARGINS.medium : PLOT_MARGINS.wide);
+  // The plot aspect is fixed by the scientific domain. Give the wrapper the
+  // height that fits that aspect at the current width (bounded), so a narrow
+  // notebook does not get a tall empty band above and below a small square.
+  const fitWrapHeight = (cssW) => {
+    const parent = gpuCanvas.parentElement;
+    const margins = plotMargins(cssW);
+    const availW = Math.max(1, cssW - margins.left - margins.right);
+    const dx = Math.max(1e-12, scene.grid.x1 - scene.grid.x0);
+    const dy = Math.max(1e-12, scene.grid.y1 - scene.grid.y0);
+    const desired = availW * (dy / dx) + margins.top + margins.bottom;
+    const viewportCap = (window.innerHeight || 900) * (cssW < 640 ? 0.46 : 0.62);
+    const height = Math.round(clamp(desired, 300, Math.max(300, Math.min(640, viewportCap))));
+    if (Math.abs((parent.getBoundingClientRect().height || 0) - height) > 1) parent.style.height = `${height}px`;
+  };
   const size = () => {
     const rect = gpuCanvas.parentElement.getBoundingClientRect();
     const cssW = Math.max(1, rect.width);
-    const cssH = Math.max(1, rect.height);
+    fitWrapHeight(cssW);
+    const fitted = gpuCanvas.parentElement.getBoundingClientRect();
+    const cssH = Math.max(1, fitted.height);
     const dpr = clamp(window.devicePixelRatio || 1, 1, MAX_DPR);
     let w = Math.round(cssW * dpr), h = Math.round(cssH * dpr);
     if (w > MAX_FRAMEBUFFER_DIM || h > MAX_FRAMEBUFFER_DIM) {
@@ -1110,10 +1126,13 @@ export async function mount(el, rawScene, opts = {}) {
       state.time = ((preservedTime % end) + end) % end;
     }
     state.playing = wasPlaying;
+    const domainChanged = previous.grid.x0 !== scene.grid.x0 || previous.grid.x1 !== scene.grid.x1
+      || previous.grid.y0 !== scene.grid.y0 || previous.grid.y1 !== scene.grid.y1;
+    if (domainChanged) size();
     if (gpu) {
       const sameAnalytic = previous.analytic && scene.analytic;
       const sameArray = !previous.analytic && !scene.analytic && previous.grid.nx === scene.grid.nx && previous.grid.ny === scene.grid.ny;
-      if (!sameAnalytic && !sameArray) gpu.configure(scene);
+      if (domainChanged || (!sameAnalytic && !sameArray)) gpu.configure(scene);
     }
     syncControls(scene.controls);
     state.overlayDirty = true;
