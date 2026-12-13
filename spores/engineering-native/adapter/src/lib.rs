@@ -11,8 +11,9 @@ wit_bindgen::generate!({
 });
 
 use crate::exports::fpl::engineering::native::{
-    Error, FkRequest, FkResult, GeometryRequest, GeometryResult, Guest, IkRequest, IkResult, Limits,
-    Pose, StackupRequest, StackupResult,
+    ArticulationRequest, ArticulationSample, Error, FkRequest, FkResult, GeometryRequest,
+    GeometryResult, Guest, IkRequest, IkResult, JointPosition, Limits, Pose, StackupRequest,
+    StackupResult,
 };
 use loam::plugin::ipc;
 use serde_json::{Value, json};
@@ -81,6 +82,34 @@ impl Guest for Component {
             model: string(&value, "model")?,
             pose: pose(&value)?,
         })
+    }
+
+
+    fn articulation(request: ArticulationRequest) -> Result<Vec<ArticulationSample>, Error> {
+        let value = request_call(
+            "articulation",
+            json!({
+                "link1-mm": request.link1_mm,
+                "link2-mm": request.link2_mm,
+                "q1-start-rad": request.q1_start_rad,
+                "q2-start-rad": request.q2_start_rad,
+                "q1-end-rad": request.q1_end_rad,
+                "q2-end-rad": request.q2_end_rad,
+                "count": request.count,
+                "limits": limits_json(&request.limits),
+            }),
+        )?;
+        let samples = value.get("samples").and_then(Value::as_array).ok_or(Error::Invalid)?;
+        samples.iter().map(|sample| {
+            Ok(ArticulationSample {
+                u: number(sample, "u")?,
+                q1_rad: number(sample, "q1-rad")?,
+                q2_rad: number(sample, "q2-rad")?,
+                base: joint_position(sample.get("base").ok_or(Error::Invalid)?)?,
+                elbow: joint_position(sample.get("elbow").ok_or(Error::Invalid)?)?,
+                end: joint_position(sample.get("end").ok_or(Error::Invalid)?)?,
+            })
+        }).collect()
     }
 
     fn inverse_kinematics(request: IkRequest) -> Result<IkResult, Error> {
@@ -175,6 +204,14 @@ fn pose(value: &Value) -> Result<Pose, Error> {
         qx: number(pose, "qx")?,
         qy: number(pose, "qy")?,
         qz: number(pose, "qz")?,
+    })
+}
+
+fn joint_position(value: &Value) -> Result<JointPosition, Error> {
+    Ok(JointPosition {
+        x_mm: number(value, "x-mm")?,
+        y_mm: number(value, "y-mm")?,
+        z_mm: number(value, "z-mm")?,
     })
 }
 

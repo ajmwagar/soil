@@ -213,13 +213,33 @@ function normalizeTrajectoryScene(raw){
     name:String(p.name||`p${i}`),label:String(p.label||p.name||`p${i}`),type:String(p.type||'number'),
     min:finite(p.min,0),max:finite(p.max,1),step:finite(p.step,0.1),value:finite(p.value,finite((raw.parameters||{})[p.name],0)),unit:String(p.unit||''),
   }));
+  const rawArt=raw.articulation;
+  let articulation=null;
+  if(rawArt&&typeof rawArt==='object'&&Array.isArray(rawArt.frames)&&rawArt.frames.length){
+    const point=(p)=>{ if(!Array.isArray(p)||p.length<3) throw new Error('articulation point is not xyz'); return [finite(p[0]),finite(p[1]),finite(p[2])]; };
+    const frames=rawArt.frames.slice(0,MAX_POINTS).map((frame,fi)=>{
+      const links=(Array.isArray(frame.links)?frame.links:[]).slice(0,8).map((link,li)=>({
+        id:String(link.id||`link-${li}`), label:String(link.label||link.id||`link-${li}`),
+        color:String(link.color||'#2563eb'), from:point(link.from), to:point(link.to),
+      }));
+      const joints=(Array.isArray(frame.joints)?frame.joints:[]).slice(0,16).map((joint,ji)=>({
+        id:String(joint.id||`joint-${ji}`), label:String(joint.label||joint.id||`joint-${ji}`),
+        color:String(joint.color||'#0f172a'), position:point(joint.position),
+      }));
+      return {index:fi,links,joints};
+    });
+    const target=Array.isArray(rawArt.target)&&rawArt.target.length>=3?point(rawArt.target):null;
+    articulation={schema:String(rawArt.schema||'soil.trajectory3d.articulation.v1'),frames,target};
+  }
+  const rawPres=raw.presentation&&typeof raw.presentation==='object'?raw.presentation:null;
+  const presentation=rawPres?{background:String(rawPres.background||''),foreground:String(rawPres.foreground||''),showBounds:rawPres.show_bounds!==false,showAxes:rawPres.show_axes!==false}:null;
   return {
     schema:SCHEMA, provider:String(raw.provider||'unknown'), title:String(raw.title||'3D trajectory'),
     subtitle:String(raw.subtitle||''), source:String(raw.source||''),
     units:{x:String((raw.units||{}).x||''),y:String((raw.units||{}).y||''),z:String((raw.units||{}).z||''),t:String((raw.units||{}).t||'s')},
     provenance:raw.provenance||{}, parameters:raw.parameters||{}, parametersSchema:params,
     trails,bounds,time:{start:finite(time.start,0),duration,dt:finite(time.dt,0),fps:clamp(finite(time.fps,30),1,60),loop:time.loop!==false},
-    camera:cameraState, probe:raw.probe||null,
+    camera:cameraState, probe:raw.probe||null, articulation, presentation,
   };
 }
 
@@ -332,7 +352,8 @@ async function createWebGpu(canvas, scene, onLost){
     const {mvp}=cameraMatrices(scene,width/height);
     const encoder=device.createCommandEncoder();
     const texture=context.getCurrentTexture();
-    const pass=encoder.beginRenderPass({colorAttachments:[{view:texture.createView(),clearValue:{r:0.985,g:0.99,b:1,a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
+    const clear=hexColor(scene.presentation?.background||'#fbfcff');
+    const pass=encoder.beginRenderPass({colorAttachments:[{view:texture.createView(),clearValue:{r:clear[0],g:clear[1],b:clear[2],a:1},loadOp:'clear',storeOp:'store'}],depthStencilAttachment:{view:depth.createView(),depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}});
     if(resources.kind==='mesh'){
       const u=new Float32Array(24); u.set(mvp,0); u.set([0.45,0.72,0.53,0],16); u.set([resources.field?resources.field.min:0,resources.field?resources.field.max:1,0,0],20);
       device.queue.writeBuffer(resources.uniform,0,u);
@@ -384,7 +405,7 @@ function createWebGl(canvas,scene){
     if(scene.kind==='mesh'){ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,scene.mesh.vertices,gl.STATIC_DRAW); resources={kind:'mesh',buffer,count:scene.mesh.triangleCount*3,field:scene.mesh.field}; }
     else resources={kind:'trails',trails:scene.trails.map(t=>{ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); const pointBuffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,pointBuffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); return {buffer,pointBuffer,count:t.points,color:hexColor(t.color)}; })};
   }
-  function render(scene,progress,trailLength=100){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); gl.clearColor(0.985,0.99,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height);
+  function render(scene,progress,trailLength=100){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); const clear=hexColor(scene.presentation?.background||'#fbfcff'); gl.clearColor(clear[0],clear[1],clear[2],1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height);
     if(resources.kind==='mesh'){ gl.useProgram(meshProgram);gl.uniformMatrix4fv(locMeshM,false,mvp);gl.uniform2f(locMeshR,resources.field?resources.field.min:0,resources.field?resources.field.max:1);gl.bindBuffer(gl.ARRAY_BUFFER,resources.buffer);gl.enableVertexAttribArray(locMeshP);gl.vertexAttribPointer(locMeshP,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(locMeshN);gl.vertexAttribPointer(locMeshN,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(locMeshV);gl.vertexAttribPointer(locMeshV,1,gl.FLOAT,false,28,24);gl.drawArrays(gl.TRIANGLES,0,resources.count); }
     else { gl.useProgram(lineProgram);gl.enableVertexAttribArray(locLineP);gl.uniformMatrix4fv(locLineM,false,mvp);for(const b of resources.trails){const range=trailRange(b.count,progress,trailLength);gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.uniform4fv(locLineC,b.color);gl.drawArrays(gl.LINE_STRIP,range.first,range.count);gl.bindBuffer(gl.ARRAY_BUFFER,b.pointBuffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,range.first,range.count);} }
   }
@@ -415,6 +436,7 @@ export async function mount(el,rawScene,opts={}){
   const drawOverlay=()=>{
     const w=overlay.width, h=overlay.height, matrices=cameraMatrices(scene,w/h); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
     const scale=w/Math.max(1,gpuCanvas.parentElement.clientWidth); const f=(n)=>n*scale;
+    const fg=scene.presentation?.foreground||'#334155';
     if(mode==='canvas'&&scene.kind==='mesh'){
       const verts=scene.mesh.vertices, field=scene.mesh.field, light=[0.45,0.72,0.53], ll=Math.hypot(...light)||1;
       const tris=[];
@@ -423,6 +445,18 @@ export async function mount(el,rawScene,opts={}){
       for(const tri of tris){ ctx.beginPath();ctx.moveTo(tri.p0.x,tri.p0.y);ctx.lineTo(tri.p1.x,tri.p1.y);ctx.lineTo(tri.p2.x,tri.p2.y);ctx.closePath();ctx.fillStyle=tri.color;ctx.fill();ctx.strokeStyle=tri.color;ctx.lineWidth=Math.max(0.35,f(0.5));ctx.stroke(); }
     } else if(mode==='canvas'){
       for(const trail of scene.trails){ ctx.beginPath(); let started=false; for(let i=0;i<trail.points;i+=1){ const p=projectPoint(matrices.mvp,[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]],w,h); if(!p){started=false;continue;} if(!started){ctx.moveTo(p.x,p.y);started=true;} else ctx.lineTo(p.x,p.y); } ctx.strokeStyle=trail.color; ctx.lineWidth=Math.max(1.2,f(1.5)); ctx.stroke(); }
+    }
+    // Optional articulated-link overlay. Positions are native provider FK
+    // frames; the renderer only projects and draws them.
+    if(scene.articulation&&scene.articulation.frames.length){
+      const frames=scene.articulation.frames;
+      const idx=Math.min(frames.length-1,Math.max(0,Math.round(progress()*(frames.length-1))));
+      const frame=frames[idx];
+      const line=(a,b,color,width)=>{ const p0=projectPoint(matrices.mvp,a,w,h),p1=projectPoint(matrices.mvp,b,w,h); if(!p0||!p1) return; ctx.lineCap='round'; ctx.beginPath();ctx.moveTo(p0.x,p0.y);ctx.lineTo(p1.x,p1.y);ctx.strokeStyle='rgba(248,250,252,.92)';ctx.lineWidth=Math.max(width+4,f(2));ctx.stroke();ctx.strokeStyle=color;ctx.lineWidth=Math.max(width,f(1));ctx.stroke(); };
+      for(const link of frame.links) line(link.from,link.to,link.color,f(6));
+      for(const joint of frame.joints){ const p=projectPoint(matrices.mvp,joint.position,w,h); if(!p) continue; ctx.beginPath();ctx.arc(p.x,p.y,Math.max(4,f(8)),0,Math.PI*2);ctx.fillStyle=joint.color;ctx.fill();ctx.lineWidth=Math.max(1.5,f(2));ctx.strokeStyle='#f8fafc';ctx.stroke(); ctx.font=`${Math.round(f(11))}px ui-sans-serif,system-ui`;ctx.fillStyle='#e2e8f0';ctx.fillText(joint.label,p.x+10*scale,p.y-10*scale); }
+      if(scene.articulation.target){ const p=projectPoint(matrices.mvp,scene.articulation.target,w,h); if(p){ ctx.setLineDash([f(5),f(4)]);ctx.beginPath();ctx.arc(p.x,p.y,Math.max(7,f(13)),0,Math.PI*2);ctx.strokeStyle='#f59e0b';ctx.lineWidth=Math.max(2,f(2.5));ctx.stroke();ctx.setLineDash([]);ctx.font=`${Math.round(f(11))}px ui-sans-serif,system-ui`;ctx.fillStyle='#fbbf24';ctx.fillText('target',p.x+12*scale,p.y+18*scale); } }
+      ctx.fillStyle='#94a3b8';ctx.font=`${Math.round(f(10.5))}px ui-monospace,monospace`;ctx.fillText(`articulation ${idx+1}/${frames.length}`,f(16),h-f(34));
     }
     // Feature/DFM marker overlay. This is presentation only: positions and
     // labels come from Transmog's recovered surface/feature records.
@@ -434,19 +468,21 @@ export async function mount(el,rawScene,opts={}){
         if(selected){ ctx.font=`${Math.round(f(11))}px ui-sans-serif,system-ui`; const text=marker.label.length>48?marker.label.slice(0,45)+'…':marker.label; const tw=ctx.measureText(text).width; ctx.fillStyle='rgba(15,23,42,.92)';ctx.fillRect(p.x+10*scale,p.y-10*scale,tw+10*scale,17*scale);ctx.fillStyle='#f8fafc';ctx.fillText(text,p.x+15*scale,p.y+2*scale); }
       }
     }
-    // Bounding box and axes in the same projection.
+    // Optional axes/bounds; presentation presets may disable them.
+    if(!scene.presentation||scene.presentation.showBounds!==false){
     const b=scene.bounds, c=[[b.x[0],b.y[0],b.z[0]],[b.x[1],b.y[0],b.z[0]],[b.x[1],b.y[1],b.z[0]],[b.x[0],b.y[1],b.z[0]],[b.x[0],b.y[0],b.z[1]],[b.x[1],b.y[0],b.z[1]],[b.x[1],b.y[1],b.z[1]],[b.x[0],b.y[1],b.z[1]]].map(p=>projectPoint(matrices.mvp,p,w,h));
     const edges=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]; ctx.strokeStyle='rgba(148,163,184,.5)'; ctx.lineWidth=Math.max(1,f(0.8)); ctx.beginPath(); for(const [i,j] of edges){ if(c[i]&&c[j]){ ctx.moveTo(c[i].x,c[i].y);ctx.lineTo(c[j].x,c[j].y); } } ctx.stroke();
     ctx.font=`${Math.round(f(11))}px ui-sans-serif,system-ui`; ctx.fillStyle='#64748b';
     for(const tick of niceTicks(scene.bounds.z[0],scene.bounds.z[1],5)){ const p=projectPoint(matrices.mvp,[scene.bounds.x[0],scene.bounds.y[0],tick],w,h); if(p) ctx.fillText(fmt(tick),p.x-40*scale,p.y+3*scale); }
-    ctx.fillStyle='#334155'; ctx.font=`${Math.round(f(12))}px ui-sans-serif,system-ui`;
+    }
+    ctx.fillStyle=fg; ctx.font=`${Math.round(f(12))}px ui-sans-serif,system-ui`;
     const legendY=f(18); let legendX=f(16);
-    if(scene.kind==='mesh'){ const field=scene.mesh.field; if(field){ const grad=ctx.createLinearGradient(legendX,0,legendX+110*scale,0); for(let i=0;i<=5;i+=1){const c=fieldRamp(i/5);grad.addColorStop(i/5,`rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`);} ctx.fillStyle=grad;ctx.fillRect(legendX,legendY-9*scale,110*scale,10*scale);ctx.fillStyle='#334155';ctx.fillText(`${field.label} ${fmt(field.min)}–${fmt(field.max)} ${field.unit}`,legendX+118*scale,legendY); } }
-    else for(const trail of scene.trails){ ctx.fillStyle=trail.color;ctx.fillRect(legendX,legendY-9*scale,10*scale,10*scale);ctx.fillStyle='#334155';ctx.fillText(`${trail.label} · ${trail.points} pts`,legendX+15*scale,legendY);legendX+=f(170); }
+    if(scene.kind==='mesh'){ const field=scene.mesh.field; if(field){ const grad=ctx.createLinearGradient(legendX,0,legendX+110*scale,0); for(let i=0;i<=5;i+=1){const c=fieldRamp(i/5);grad.addColorStop(i/5,`rgb(${Math.round(c[0]*255)},${Math.round(c[1]*255)},${Math.round(c[2]*255)})`);} ctx.fillStyle=grad;ctx.fillRect(legendX,legendY-9*scale,110*scale,10*scale);ctx.fillStyle=fg;ctx.fillText(`${field.label} ${fmt(field.min)}–${fmt(field.max)} ${field.unit}`,legendX+118*scale,legendY); } }
+    else for(const trail of scene.trails){ ctx.fillStyle=trail.color;ctx.fillRect(legendX,legendY-9*scale,10*scale,10*scale);ctx.fillStyle=fg;ctx.fillText(`${trail.label} · ${trail.points} pts`,legendX+15*scale,legendY);legendX+=f(170); }
     // Current point marker and hover readout.
     if(scene.kind!=='mesh') for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const p=projectPoint(matrices.mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],w,h); if(p){ ctx.fillStyle=trail.color;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(2,f(3)),0,Math.PI*2);ctx.fill(); } }
     const params=scene.kind==='mesh'?(scene.mesh.field?`${scene.mesh.field.method||'field'} · ${scene.mesh.field.source||''}`:''):(scene.parametersSchema.length?scene.parametersSchema.map(p=>`${p.name}=${fmt(p.value)}${p.unit?' '+p.unit:''}`).join(' · '):'');
-    ctx.fillStyle='#475569'; ctx.font=`${Math.round(f(10.5))}px ui-monospace,monospace`; ctx.fillText(params, f(16), h-f(18)); ctx.textAlign='right'; ctx.fillText(`orbit: drag · pan: shift+drag · zoom: wheel · ${scene.units.x||'x'}, ${scene.units.y||'y'}, ${scene.units.z||'z'}`,w-f(16),h-f(18));ctx.textAlign='left';
+    ctx.fillStyle=fg; ctx.font=`${Math.round(f(10.5))}px ui-monospace,monospace`; ctx.fillText(params, f(16), h-f(18)); ctx.textAlign='right'; ctx.fillText(`orbit: drag · pan: shift+drag · zoom: wheel · ${scene.units.x||'x'}, ${scene.units.y||'y'}, ${scene.units.z||'z'}`,w-f(16),h-f(18));ctx.textAlign='left';
   };
   const chartContext=(canvas,hCss=104)=>{
     if(!canvas) return null;
@@ -518,7 +554,7 @@ export async function mount(el,rawScene,opts={}){
     validateProbe,
     async readPixels(){ return (await renderFrame({readPixels:true})).pixels; },
     readPixelsBase64(){ return api.readPixels().then(p=>p?base64Bytes(p):null); },
-    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,bounds:scene.bounds,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker,trail_length_percent:state.trailLength,gpu_buffers:scene.kind==='mesh'?{mesh:true}:{line:true,point:true},charts:scene.kind==='mesh'?[]:['z-time','separation-log10'],separation:scene.kind==='mesh'?null:(()=>{const s=separationSeries(scene);return s?{initial:s.initial,final:s.final,log10_final:Math.log10(Math.max(1e-12,s.final))}:null;})()},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
+    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,bounds:scene.bounds,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker,trail_length_percent:state.trailLength,gpu_buffers:scene.kind==='mesh'?{mesh:true}:{line:true,point:true},charts:scene.kind==='mesh'?[]:['z-time','separation-log10'],separation:scene.kind==='mesh'?null:(()=>{const s=separationSeries(scene);return s?{initial:s.initial,final:s.final,log10_final:Math.log10(Math.max(1e-12,s.final))}:null;})(),articulation:scene.articulation?{schema:scene.articulation.schema,frames:scene.articulation.frames.length,links:scene.articulation.frames[0]?.links.length||0,joints:scene.articulation.frames[0]?.joints.length||0,target:scene.articulation.target}:null},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
     destroy(){ destroyed=true;cancelAnimationFrame(raf);try{gpu?.destroy();}catch(_){}try{gl?.destroy();}catch(_){}gpu=null;gl=null; },
     testHooks:opts.testHooks?{loseDevice(){gpu?.device.destroy();},get gpu(){return gpu;},get gl(){return gl;}}:undefined,
   };

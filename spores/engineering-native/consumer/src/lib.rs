@@ -11,7 +11,8 @@ wit_bindgen::generate!({
 });
 
 use fpl::engineering::native::{
-    self, Error, FkRequest, GeometryRequest, IkRequest, Limits, Pose, StackupRequest,
+    self, ArticulationRequest, Error, FkRequest, GeometryRequest, IkRequest, Limits, Pose,
+    StackupRequest,
 };
 use serde_json::{Value, json};
 
@@ -69,6 +70,10 @@ fn pose_from(value: &Value) -> Pose {
     }
 }
 
+fn joint_json(position: fpl::engineering::native::JointPosition) -> Value {
+    json!({"x_mm": position.x_mm, "y_mm": position.y_mm, "z_mm": position.z_mm})
+}
+
 impl exports::wasi::cli::run::Guest for Component {
     fn run() -> Result<(), ()> {
         let args: Vec<String> = std::env::args().skip(1).collect();
@@ -124,6 +129,27 @@ impl exports::wasi::cli::run::Guest for Component {
                 "ok": true, "operation": "fk",
                 "schema": result.schema, "provider": result.provider, "model": result.model,
                 "pose": pose_json(result.pose),
+            })),
+            "articulation" => native::articulation(ArticulationRequest {
+                link1_mm: get_f64(&request, "link1_mm"),
+                link2_mm: get_f64(&request, "link2_mm"),
+                q1_start_rad: get_f64(&request, "q1_start_rad"),
+                q2_start_rad: get_f64(&request, "q2_start_rad"),
+                q1_end_rad: get_f64(&request, "q1_end_rad"),
+                q2_end_rad: get_f64(&request, "q2_end_rad"),
+                count: get_u32(&request, "count", 32),
+                limits: limits(),
+            })
+            .map(|samples| json!({
+                "ok": true, "operation": "articulation",
+                "samples": samples.into_iter().map(|sample| json!({
+                    "u": sample.u,
+                    "q1_rad": sample.q1_rad,
+                    "q2_rad": sample.q2_rad,
+                    "base": joint_json(sample.base),
+                    "elbow": joint_json(sample.elbow),
+                    "end": joint_json(sample.end),
+                })).collect::<Vec<_>>()
             })),
             "ik" => native::inverse_kinematics(IkRequest {
                 link1_mm: get_f64(&request, "link1_mm"),

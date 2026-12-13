@@ -1638,7 +1638,7 @@
       "source": "integrations/jupyter/journals/EngineeringLabLive.ipynb",
       "source_sha256": "85f45f0b8604139674ddacb4d14469b26b8933d9e4263682caea0cdeb9c4f46b",
       "executed": "workbench/EngineeringLabLive.ipynb",
-      "executed_sha256": "7f06914a69b7428fa44886f46536ff6d95356f3735a4da25ffc5bf6bfae7d3a1",
+      "executed_sha256": "aeb21c3d78505a21a29be30372404acd8c6da3dd0589c28b3814ec29273b13ef",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringLabLive.ipynb",
       "quality": {
         "purpose": "Live native enclosure parameter updates through fpl:engineering/native, with actual B-rep/DFM recompute and last-good preservation.",
@@ -1692,22 +1692,24 @@
       "id": "RoboticsLab",
       "kind": "native-blackbook-2r-provider",
       "source": "integrations/jupyter/journals/RoboticsLab.ipynb",
-      "source_sha256": "91239e331594a6476e710b9d6be2f497c46426e636c90c9e291bb08ff1fc3566",
+      "source_sha256": "db18ebd8d96f9fe7583550cac765558b89c64aec3e2ceada4489853474b91210",
       "executed": "workbench/RoboticsLab.ipynb",
-      "executed_sha256": "2f10e52b7787f4d0cc7b202ba1c5fd13b2a5ff2f3b2f735344100d923c5d5d29",
+      "executed_sha256": "7e2c2e122366292b3f6a8e44fa1c69d75dbeb8fbc1ed6811c4fa641e00fa1185",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/RoboticsLab.ipynb",
       "quality": {
         "purpose": "Live Black Book planar 2R FK/IK and joint trajectory animation through the same qualified Loam provider.",
         "status": "pass",
         "tier": "P1-live-provider",
         "run_policy": "safe",
-        "data": "actual black_book f5a7c0b FK/IK: IK converged 4 iterations, 2.35e-9 mm residual; 20 provider FK trajectory samples",
+        "data": "actual black_book f5a7c0b articulation: 32 native FK frames, 2 links/frame, 3 joints/frame; IK converged 4 iterations, 2.35e-9 mm residual; target and end-effector trace; full-bleed 1000x1000 captures, 6 PNG poses, GIF, MP4, WebM",
         "outputs": [
-          "live q1/q2 FK and IK target controls",
-          "FK/IK residuals",
-          "Mu trajectory animation",
-          "cached SVG poster",
-          "Chromium WebGPU screenshot"
+          "articulated 2R links/joints driven by provider FK",
+          "live FK/IK controls",
+          "target + end-effector trace",
+          "6 square pose PNGs",
+          "compact GIF",
+          "MP4 and WebM",
+          "Mu WebGPU animation"
         ],
         "persistence": "Executed notebook outputs and trajectory scene cached; browser can replay without a kernel.",
         "prerequisites": [
@@ -1715,7 +1717,7 @@
           "packages/transmog journals-transmog@0.2.0",
           "Playwright Chromium"
         ],
-        "renderer": "Mu trajectory3d existing engine",
+        "renderer": "Mu trajectory3d full-bleed presentation preset + articulation overlay",
         "test": "scripts/browser_check_robotics_provider.py, sidecar contract",
         "evidence": [
           "artifacts/journals-transmog-provider-1213/robotics/robotics-verification.json",
@@ -1728,8 +1730,9 @@
         "actual": [
           "black_book FK",
           "black_book damped-least-squares IK",
-          "provider-sampled joint trajectory",
-          "WebGPU animation play/seek/orbit/zoom"
+          "native provider articulation frames",
+          "Mu WebGPU articulated animation",
+          "square PNG/GIF/MP4/WebM captures"
         ],
         "browser": "Chromium WebGPU NVIDIA Ampere",
         "code_cells": 9,

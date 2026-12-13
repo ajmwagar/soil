@@ -181,3 +181,65 @@ def trajectory_scene(fk_samples: list[dict[str, Any]], title: str, link2_mm: flo
             "deterministic": True,
         },
     }
+
+
+def articulated_scene(samples: list[dict[str, Any]], title: str, link1_mm: float, link2_mm: float) -> dict[str, Any]:
+    """Build an articulated Mu scene from native provider FK samples.
+
+    `samples` come from the `articulation` provider method: base, elbow and end
+    positions are all black_book FK outputs. This function only arranges them
+    for rendering; it does not compute kinematics.
+    """
+    points = []
+    frames = []
+    for sample in samples:
+        base = {k: float(sample["base"][k]) for k in ("x_mm", "y_mm", "z_mm")}
+        elbow = {k: float(sample["elbow"][k]) for k in ("x_mm", "y_mm", "z_mm")}
+        end = {k: float(sample["end"][k]) for k in ("x_mm", "y_mm", "z_mm")}
+        base_p = [base["x_mm"], base["y_mm"], base["z_mm"]]
+        elbow_p = [elbow["x_mm"], elbow["y_mm"], elbow["z_mm"]]
+        end_p = [end["x_mm"], end["y_mm"], end["z_mm"]]
+        points.append(end_p)
+        frames.append({
+            "links": [
+                {"id": "link1", "label": "link 1", "color": "#38bdf8", "from": base_p, "to": elbow_p},
+                {"id": "link2", "label": "link 2", "color": "#f472b6", "from": elbow_p, "to": end_p},
+            ],
+            "joints": [
+                {"id": "base", "label": "base", "color": "#94a3b8", "position": base_p},
+                {"id": "elbow", "label": "elbow", "color": "#fbbf24", "position": elbow_p},
+                {"id": "end", "label": "end", "color": "#22d3ee", "position": end_p},
+            ],
+        })
+    dt = 1.0 / max(1.0, float(len(points) - 1))
+    target = frames[-1]["joints"][2]["position"] if frames else None
+    return {
+        "schema": "soil.trajectory3d.scene.v1",
+        "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+        "title": title,
+        "subtitle": "Native Black Book FK · articulated 2R links, joints and target",
+        "source": "black_book::kinematics::forward_kinematics via fpl:engineering/native articulation",
+        "units": {"x": "mm", "y": "mm", "z": "mm", "t": "s"},
+        "parameters": {"model": "planar-2r", "link1_mm": link1_mm, "link2_mm": link2_mm},
+        "parameters-schema": [],
+        "camera": {"yaw": 0.14, "pitch": 0.12, "distance": 1.4, "zoom": 1.18, "fov_deg": 42},
+        "bounds": {"x": [-100.0, max(1500.0, link1_mm + link2_mm + 100.0)], "y": [-200.0, 1150.0], "z": [-50.0, 50.0]},
+        "presentation": {"background": "#07111f", "foreground": "#cbd5e1", "show_bounds": False, "show_axes": False},
+        "time": {"start": 0.0, "duration": 1.0, "dt": dt, "fps": 30, "loop": True},
+        "trails": [
+            {"id": "end-effector-trace", "label": "end-effector trace", "color": "#2f6fed", "t0": 0.0, "dt": dt,
+             "point-count": len(points), "points": points},
+        ],
+        "articulation": {
+            "schema": "soil.trajectory3d.articulation.v1",
+            "frames": frames,
+            "target": target,
+        },
+        "provenance": {
+            "schema": "soil.trajectory3d.provenance.v1",
+            "model": "planar-2r",
+            "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+            "source": "black_book::kinematics::forward_kinematics",
+            "deterministic": True,
+        },
+    }

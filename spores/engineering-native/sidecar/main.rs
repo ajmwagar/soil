@@ -59,6 +59,7 @@ fn dispatch(request: &Value) -> Value {
         "stackup" => stackup(payload),
         "forward-kinematics" => forward_kinematics_call(payload),
         "inverse-kinematics" => inverse_kinematics(payload),
+        "articulation" => articulation(payload),
         "" => Err("invalid".to_string()),
         _ => Err("invalid".to_string()),
     };
@@ -572,6 +573,70 @@ fn inverse_kinematics(payload: &Value) -> Result<Value, String> {
         "orientation-error-rad": solution.orientation_error_rad,
         "converged": solution.converged,
         "pose": pose_json(pose)
+    }))
+}
+
+struct Planar1Link {
+    link1_m: f64,
+}
+
+impl KinematicModel<1> for Planar1Link {
+    fn screw_axis(&self, _joint: usize) -> Vector<6> {
+        Vector::new([0.0, 0.0, 1.0, 0.0, 0.0, 0.0])
+    }
+
+    fn home_transform(&self) -> Transform3 {
+        Transform3::new(Quaternion::IDENTITY, Vector::new([self.link1_m, 0.0, 0.0]))
+            .expect("finite positive link length")
+    }
+}
+
+fn joint_json(pose: Transform3) -> Value {
+    json!({
+        "x-mm": pose.translation_m.get(0) * 1000.0,
+        "y-mm": pose.translation_m.get(1) * 1000.0,
+        "z-mm": pose.translation_m.get(2) * 1000.0
+    })
+}
+
+fn articulation(payload: &Value) -> Result<Value, String> {
+    let link1_mm = number(payload, "link1-mm")?;
+    let link2_mm = number(payload, "link2-mm")?;
+    if link1_mm <= 0.0 || link2_mm <= 0.0 {
+        return Err(fail("invalid"));
+    }
+    let q1_start = number(payload, "q1-start-rad")?;
+    let q2_start = number(payload, "q2-start-rad")?;
+    let q1_end = number(payload, "q1-end-rad")?;
+    let q2_end = number(payload, "q2-end-rad")?;
+    let count = payload
+        .get("count")
+        .and_then(Value::as_u64)
+        .unwrap_or(32)
+        .clamp(2, 500) as usize;
+    let link1 = Planar1Link { link1_m: link1_mm / 1000.0 };
+    let arm = Planar2Link { link1_m: link1_mm / 1000.0, link2_m: link2_mm / 1000.0 };
+    let mut samples = Vec::with_capacity(count);
+    for index in 0..count {
+        let u = index as f64 / (count - 1) as f64;
+        let q1 = q1_start + (q1_end - q1_start) * u;
+        let q2 = q2_start + (q2_end - q2_start) * u;
+        let elbow = forward_kinematics(&link1, &[q1]).map_err(|_| fail("invalid"))?;
+        let end = forward_kinematics(&arm, &[q1, q2]).map_err(|_| fail("invalid"))?;
+        samples.push(json!({
+            "u": u,
+            "q1-rad": q1,
+            "q2-rad": q2,
+            "base": {"x-mm": 0.0, "y-mm": 0.0, "z-mm": 0.0},
+            "elbow": joint_json(elbow),
+            "end": joint_json(end)
+        }));
+    }
+    Ok(json!({
+        "schema": "black_book.robotics.articulation.v1",
+        "provider": PROVIDER_ROBOTICS,
+        "model": "planar-2r articulated links; FK from black_book::kinematics",
+        "samples": samples
     }))
 }
 
