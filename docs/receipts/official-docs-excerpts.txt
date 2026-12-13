@@ -1,0 +1,62 @@
+# Official documentation excerpts used for the audit (fetched 2026-12-13)
+# Each line is a short quote from the provider's own docs/terms page.
+
+TMDB rate limiting (developer.themoviedb.org/docs/rate-limiting):
+  "...upper limits ... somewhere in the 40 requests per second range ... respect the 429"
+TMDB terms (themoviedb.org/documentation/api/terms-of-use):
+  "Cache, for longer than 6 months, any information obtained through ... the TMDB APIs."
+  "Commercial Use Requires a Commercial Agreement."
+  attribution required.
+
+IGDB (api-docs.igdb.com/#rate-limits, #authentication):
+  "rate limit of 4 requests per second"; "up to 8 open requests"
+  Twitch Client ID + Secret; free for non-commercial under Twitch Developer Service Agreement;
+  commercial partnership + user-facing attribution to IGDB.com.
+
+MusicBrainz (musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting):
+  average 1 request/second; descriptive User-Agent required (special-cased clients noted).
+
+AniList (docs.anilist.co/guide/rate-limiting):
+  "90 requests per minute"; currently degraded to "30 requests per minute"; X-RateLimit headers.
+
+Last.fm API TOS (last.fm/api/tos):
+  "average of two requests per second over any rolling five-minute period and no more than
+  50,000 requests per calendar month"; non-commercial personal projects; Pro account
+  requirement stated; no systematic collection/scraping; caching limits.
+
+ListenBrainz (listenbrainz.readthedocs.io .../users/api/):
+  "never make more than ONE call per second"; descriptive User-Agent; private user token
+  for authenticated writes.
+
+Open Library (openlibrary.org/developers/api):
+  "Default (non-identified requests): 1 request per second";
+  "Identified requests (with User-Agent and email): 3 requests per second";
+  no bulk data backend, no HTML scraping; use monthly dumps for bulk.
+
+Hardcover (docs.hardcover.app/api/getting-started/):
+  per-minute bucket "q=60;w=60;burst=10", daily "q=5000;w=86400"; GraphQL; token/OAuth;
+  commercial-use and public-data warnings.
+
+Hugging Face (huggingface.co/docs/hub/rate-limits):
+  RateLimit / RateLimit-Policy headers; example policy "100 requests per 5 minutes";
+  policy varies by endpoint/plan; token for private/gated/writes.
+
+Steam Web API (steamcommunity.com/dev/apiterms, /dev/ratelimits):
+  API key required for Web API; Steam API Terms of Use; no numeric limit on the fetched page.
+
+RetroAchievements (api-docs.retroachievements.org):
+  per-account API key; rate limiting enabled; no published fixed number in the fetched page;
+  cache/preload static game data.
+
+Letterboxd (letterboxd.com/about/importing-data/):
+  official import/export: Letterboxd CSV, IMDb CSV, Delicious Library XML, ICheckMovies;
+  import to watched/diary, a list, or watchlist. API v0 returned 401; docs 403 from this host.
+  No public self-serve API access was assumed.
+
+Trakt (trakt.docs.apiary.io, trakt.tv/terms):
+  403 from this host; official OAuth/device-code and documented write endpoints exist, but
+  limits/scopes were NOT re-verified here. Adapter is consent-gated and disabled by default.
+
+Civitai (civitai.com/api/v1):
+  public model read returned 200; developer docs page was JS/404 from this host; rate limits
+  and terms were NOT independently verified. Model licenses/usage restrictions apply.

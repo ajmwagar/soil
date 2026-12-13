@@ -1,0 +1,27 @@
+# Official endpoint probes (read-only, no credentials, descriptive UA)
+# UA: fungos-content-audit/0.1 (contact: owner@fpl.dev)
+# captured 2026-12-13 UTC
+
+musicbrainz      GET  /ws/2/recording?query=...        200 application/json
+openlibrary      GET  /search.json?q=...               200 application/json
+anilist          POST / (GraphQL public query)         200 application/json
+huggingface      GET  /api/models?limit=1              200 application/json; ratelimit: "api";r=499;t=89
+steam            GET  store.steampowered.com/api/appdetails?appids=620  200 application/json
+civitai          GET  /api/v1/models?limit=1           200 application/json
+listenbrainz     GET  /1/stats/sitewide                301 -> https://api.listenbrainz.org:60443/... (host redirect)
+tmdb             GET  /3/movie/550                     401 {"status_code":7,"status_message":"Invalid API key"}
+trakt            GET  /movies/trending                  403 Cloudflare challenge
+igdb             POST /v4/games                         401 Authorization Failure (Client-ID + Bearer required)
+retroachievements GET /API/API_GetGame.php?i=1          401 {"message":"Unauthenticated."}
+lastfm           GET  /2.0/?method=chart.gettopartists  400 error 6 (missing/invalid api_key)
+hardcover        POST /v1/graphql                       400 {"error":"invalid_request","error_description":"No Authorization header"}
+letterboxd       GET  https://api.letterboxd.com/api/v0/films  401 (empty body; partner/approval)
+letterboxd       GET  https://letterboxd.com/about/importing-data/  200 (official import/export help)
+
+POST was used only for read-only GraphQL query endpoints (AniList, IGDB,
+Hardcover); no mutation or write was sent.
+
+Interpretation: public read works for MusicBrainz, Open Library, AniList, Hugging Face
+public models, Steam store metadata, and Civitai public models. TMDB/Trakt/IGDB/RA/
+Last.fm/Hardcover/Letterboxd require an official credential or partner approval and were
+NOT used. No scraping, no HTML harvesting, no account connection.

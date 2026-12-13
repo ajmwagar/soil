@@ -1,0 +1,387 @@
+{
+  "schema": "fungos.library.letterboxd-import.v1",
+  "provider": "letterboxd",
+  "export_content_id": null,
+  "imported_at": "2026-12-13T01:16:58Z",
+  "summary": {
+    "items": 2,
+    "created": 2,
+    "updated": 0,
+    "conflicts": 1,
+    "skipped": 0,
+    "records": 16
+  },
+  "conflicts": [
+    {
+      "id": "movie/the-matrix-1999/rating",
+      "provider": "letterboxd",
+      "field": "rating",
+      "local": "5.0",
+      "remote": "4.5",
+      "local_observed_at": "2026-01-01T00:00:00Z",
+      "remote_observed_at": "2024-01-02T00:00:00Z",
+      "resolution": null
+    }
+  ],
+  "records": [
+    {
+      "key": {
+        "collection": "library.content",
+        "id": "movie/the-matrix-1999"
+      },
+      "schema": "fungos.library/content@1",
+      "body": {
+        "logical_id": "movie/the-matrix-1999",
+        "kind": "movie",
+        "title": "The Matrix",
+        "year": 1999,
+        "external_ids": [
+          {
+            "provider": "letterboxd",
+            "namespace": "movie",
+            "value": "https://letterboxd.com/film/the-matrix/",
+            "edition": null,
+            "confidence": 100
+          }
+        ],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-02T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "letterboxd/https://letterboxd.com/film/the-matrix/"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "letterboxd",
+        "namespace": "movie",
+        "value": "https://letterboxd.com/film/the-matrix/",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "movie/the-matrix-1999",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-02T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.history",
+        "id": "movie/the-matrix-1999/2024-01-02T00:00:00Z"
+      },
+      "schema": "fungos.library/history@1",
+      "body": {
+        "logical_id": "movie/the-matrix-1999",
+        "kind": "watched",
+        "watched_at": "2024-01-02T00:00:00Z",
+        "rewatch": false,
+        "tags": [],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-02T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.progress",
+        "id": "movie/the-matrix-1999"
+      },
+      "schema": "fungos.library/progress@1",
+      "body": {
+        "logical_id": "movie/the-matrix-1999",
+        "state": "completed",
+        "percent": 100,
+        "updated_at": "2024-01-02T00:00:00Z",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-02T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.content",
+        "id": "movie/spirited-away-2001"
+      },
+      "schema": "fungos.library/content@1",
+      "body": {
+        "logical_id": "movie/spirited-away-2001",
+        "kind": "movie",
+        "title": "Spirited Away",
+        "year": 2001,
+        "external_ids": [
+          {
+            "provider": "letterboxd",
+            "namespace": "movie",
+            "value": "https://letterboxd.com/film/spirited-away/",
+            "edition": null,
+            "confidence": 100
+          }
+        ],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-14T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "letterboxd/https://letterboxd.com/film/spirited-away/"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "letterboxd",
+        "namespace": "movie",
+        "value": "https://letterboxd.com/film/spirited-away/",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "movie/spirited-away-2001",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-14T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.history",
+        "id": "movie/spirited-away-2001/2024-02-14T00:00:00Z"
+      },
+      "schema": "fungos.library/history@1",
+      "body": {
+        "logical_id": "movie/spirited-away-2001",
+        "kind": "watched",
+        "watched_at": "2024-02-14T00:00:00Z",
+        "rewatch": false,
+        "tags": [],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-14T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.progress",
+        "id": "movie/spirited-away-2001"
+      },
+      "schema": "fungos.library/progress@1",
+      "body": {
+        "logical_id": "movie/spirited-away-2001",
+        "state": "completed",
+        "percent": 100,
+        "updated_at": "2024-02-14T00:00:00Z",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-14T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.sync_conflict",
+        "id": "movie/the-matrix-1999/rating"
+      },
+      "schema": "fungos.library/sync_conflict@1",
+      "body": {
+        "id": "movie/the-matrix-1999/rating",
+        "provider": "letterboxd",
+        "field": "rating",
+        "local": "5.0",
+        "remote": "4.5",
+        "local_observed_at": "2026-01-01T00:00:00Z",
+        "remote_observed_at": "2024-01-02T00:00:00Z",
+        "resolution": null
+      }
+    },
+    {
+      "key": {
+        "collection": "library.rating",
+        "id": "movie/spirited-away-2001"
+      },
+      "schema": "fungos.library/rating@1",
+      "body": {
+        "logical_id": "movie/spirited-away-2001",
+        "value": 5.0,
+        "scale": 5.0,
+        "rated_at": "2024-02-14T00:00:00Z",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-14T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.history",
+        "id": "movie/the-matrix-1999/2024-01-01T00:00:00Z"
+      },
+      "schema": "fungos.library/history@1",
+      "body": {
+        "logical_id": "movie/the-matrix-1999",
+        "kind": "watched",
+        "watched_at": "2024-01-01T00:00:00Z",
+        "rewatch": false,
+        "tags": [
+          "sci-fi",
+          "cyberpunk"
+        ],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-01T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.history",
+        "id": "movie/spirited-away-2001/2024-02-13T00:00:00Z"
+      },
+      "schema": "fungos.library/history@1",
+      "body": {
+        "logical_id": "movie/spirited-away-2001",
+        "kind": "watched",
+        "watched_at": "2024-02-13T00:00:00Z",
+        "rewatch": true,
+        "tags": [
+          "animation",
+          "ghibli"
+        ],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-02-13T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.content",
+        "id": "movie/dune-part-two-2024"
+      },
+      "schema": "fungos.library/content@1",
+      "body": {
+        "logical_id": "movie/dune-part-two-2024",
+        "kind": "movie",
+        "title": "Dune: Part Two",
+        "year": 2024,
+        "external_ids": [
+          {
+            "provider": "letterboxd",
+            "namespace": "movie",
+            "value": "https://letterboxd.com/film/dune-part-two/",
+            "edition": null,
+            "confidence": 100
+          }
+        ],
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-03-01T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "letterboxd/https://letterboxd.com/film/dune-part-two/"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "letterboxd",
+        "namespace": "movie",
+        "value": "https://letterboxd.com/film/dune-part-two/",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "movie/dune-part-two-2024",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-03-01T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.watchlist",
+        "id": "movie/dune-part-two-2024"
+      },
+      "schema": "fungos.library/watchlist@1",
+      "body": {
+        "logical_id": "movie/dune-part-two-2024",
+        "added_at": "2024-03-01T00:00:00Z",
+        "state": "watching",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-03-01T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.review",
+        "id": "movie/the-matrix-1999"
+      },
+      "schema": "fungos.library/review@1",
+      "body": {
+        "logical_id": "movie/the-matrix-1999",
+        "excerpt": "A landmark of practical effects and kinetic editing.",
+        "has_review": true,
+        "watched_at": "2024-01-01T00:00:00Z",
+        "provenance": {
+          "source": "letterboxd-export",
+          "observed_at": "2024-01-01T00:00:00Z",
+          "imported_at": "2026-12-13T01:16:58Z",
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    }
+  ]
+}

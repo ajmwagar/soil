@@ -1,0 +1,53 @@
+{
+  "schema": "fungos.library.musicbrainz-lookup.v1",
+  "provider": "musicbrainz",
+  "found": true,
+  "query": "artist:\"Queen\" AND recording:\"Bohemian Rhapsody\"",
+  "external_ref": {
+    "provider": "musicbrainz",
+    "namespace": "track",
+    "value": "e954a9b3-574d-4d4c-af00-f5148af5b3b6",
+    "edition": null,
+    "confidence": 100
+  },
+  "title": "Bohemian Rhapsody",
+  "artist": "Queen",
+  "score": 100,
+  "rate_limit": {
+    "requests": 1,
+    "window_ms": 1000,
+    "burst": null,
+    "note": "1 req/s average; descriptive User-Agent required"
+  },
+  "provenance": {
+    "source": "musicbrainz-api",
+    "observed_at": "2026-12-13T01:17:54Z",
+    "imported_at": null,
+    "export_content_id": null,
+    "confidence": 100
+  },
+  "records": [
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "musicbrainz/e954a9b3-574d-4d4c-af00-f5148af5b3b6"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "musicbrainz",
+        "namespace": "track",
+        "value": "e954a9b3-574d-4d4c-af00-f5148af5b3b6",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": null,
+        "provenance": {
+          "source": "musicbrainz-api",
+          "observed_at": "2026-12-13T01:17:54Z",
+          "imported_at": null,
+          "export_content_id": null,
+          "confidence": 100
+        }
+      }
+    }
+  ]
+}

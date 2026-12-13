@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "tv-discovery",
+  "project_id": "discovery",
+  "revision": 1,
+  "theme": { "source": "project" },
+  "chrome": { "title": "focused", "canvas_padding": 24, "surface_gap": 12 },
+  "surfaces": [
+    {
+      "id": "discovery-0",
+      "title": "Because you watched",
+      "content": {
+        "kind": "widget",
+        "spec": {
+          "schema_version": 2,
+          "id": "discovery-0",
+          "kind": "signal_view",
+          "title": "Because you watched",
+          "refresh_ms": 5000,
+          "frame": {
+            "view": "task_deck",
+            "panel": {
+              "items": [
+                {
+                  "id": "movie/dune-part-two-2024",
+                  "project": "Letterboxd",
+                  "title": "Dune: Part Two",
+                  "meta": "local signal · sci-fi · watchlist",
+                  "state": "active"
+                },
+                {
+                  "id": "book/the-hobbit",
+                  "project": "Open Library",
+                  "title": "The Hobbit",
+                  "meta": "local signal · fantasy · read-next",
+                  "state": "active"
+                },
+                {
+                  "id": "track/e954a9b3-574d-4d4c-af00-f5148af5b3b6",
+                  "project": "MusicBrainz",
+                  "title": "Bohemian Rhapsody",
+                  "meta": "local signal · classic rock",
+                  "state": "active"
+                }
+              ],
+              "fresh": true
+            }
+          },
+          "data": {
+            "state": "ready",
+            "source": "private local recommendation signals",
+            "observed_at": null,
+            "window": null,
+            "detail": "local only; no provider ranking and no outbound publish",
+            "provenance": "local-private"
+          }
+        }
+      },
+      "inputs": []
+    }
+  ]
+}
