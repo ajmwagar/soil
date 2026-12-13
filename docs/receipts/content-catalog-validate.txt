@@ -1,0 +1,6 @@
+{
+  "logical_id": "game/space-game",
+  "variants": 3,
+  "records": 7,
+  "out": "examples/space-game.records.json"
+}

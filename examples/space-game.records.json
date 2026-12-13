@@ -1,0 +1,188 @@
+{
+  "schema": "fungos.library.content-catalog.v1",
+  "metadata_only": true,
+  "logical_id": "game/space-game",
+  "records": [
+    {
+      "key": {
+        "collection": "library.content",
+        "id": "game/space-game"
+      },
+      "schema": "fungos.library/content@1",
+      "body": {
+        "logical_id": "game/space-game",
+        "kind": "game",
+        "title": "Space Game",
+        "license": "MIT",
+        "attributes": [
+          [
+            "platform",
+            "Wii U"
+          ],
+          [
+            "homebrew",
+            "true"
+          ],
+          [
+            "controller",
+            "gamepad"
+          ],
+          [
+            "upstream",
+            "vgmoose/space-game"
+          ]
+        ],
+        "requirements": [
+          {
+            "capability": "runtime.cemu",
+            "value": ">=2.6"
+          },
+          {
+            "capability": "gpu.vulkan",
+            "value": "1.4"
+          },
+          {
+            "capability": "display.local",
+            "value": null
+          }
+        ],
+        "variants": [
+          "cemu-elf",
+          "audio-mp3",
+          "license"
+        ],
+        "provenance": {
+          "source": "manifest",
+          "observed_at_ms": 0,
+          "imported_at_ms": null,
+          "export_content_id": null,
+          "attribution": null,
+          "confidence": 100
+        }
+      }
+    },
+    {
+      "key": {
+        "collection": "library.content_variant",
+        "id": "game/space-game/cemu-elf"
+      },
+      "schema": "fungos.library/content_variant@1",
+      "body": {
+        "logical_id": "game/space-game",
+        "variant_id": "cemu-elf",
+        "kind": "platform",
+        "label": "Cemu ELF",
+        "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+        "size": 2637660,
+        "media_type": "application/x-wiiu-elf",
+        "requirements": [
+          {
+            "capability": "runtime.cemu",
+            "value": ">=2.6"
+          }
+        ],
+        "properties": [
+          [
+            "runtime",
+            "cemu"
+          ],
+          [
+            "platform",
+            "wiiu"
+          ]
+        ]
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "game/space-game/cemu-elf"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "manifest",
+        "namespace": "platform",
+        "value": "cemu-elf",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "game/space-game"
+      }
+    },
+    {
+      "key": {
+        "collection": "library.content_variant",
+        "id": "game/space-game/audio-mp3"
+      },
+      "schema": "fungos.library/content_variant@1",
+      "body": {
+        "logical_id": "game/space-game",
+        "variant_id": "audio-mp3",
+        "kind": "asset",
+        "label": "Space Game music",
+        "content_id": "blake3:342698cd581e2835d33269dabf1aa128ece4afe1e87d2dce11d82302f0045c35",
+        "size": 2251994,
+        "media_type": "audio/mpeg",
+        "requirements": [],
+        "properties": [
+          [
+            "role",
+            "soundtrack"
+          ]
+        ]
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "game/space-game/audio-mp3"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "manifest",
+        "namespace": "asset",
+        "value": "audio-mp3",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "game/space-game"
+      }
+    },
+    {
+      "key": {
+        "collection": "library.content_variant",
+        "id": "game/space-game/license"
+      },
+      "schema": "fungos.library/content_variant@1",
+      "body": {
+        "logical_id": "game/space-game",
+        "variant_id": "license",
+        "kind": "asset",
+        "label": "MIT licence text",
+        "content_id": "blake3:21db8e23df1a7f1fa8e25bb941bc41d03072a8031c49d75a920c6a7516e9e0be",
+        "size": 1053,
+        "media_type": "text/plain",
+        "requirements": [],
+        "properties": [
+          [
+            "role",
+            "license"
+          ]
+        ]
+      }
+    },
+    {
+      "key": {
+        "collection": "library.external_id",
+        "id": "game/space-game/license"
+      },
+      "schema": "fungos.library/external_id@1",
+      "body": {
+        "provider": "manifest",
+        "namespace": "asset",
+        "value": "license",
+        "edition": null,
+        "confidence": 100,
+        "content_logical_id": "game/space-game"
+      }
+    }
+  ]
+}
