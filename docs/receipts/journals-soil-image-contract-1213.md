@@ -3,7 +3,7 @@
 Date: 2026-12-13  
 Task: `soil-smyx`  
 Base: `abdd3ee` (`feat/journals-transmog-provider-1213`)  
-Soil: `19cea0e` (`feat/soil-smyx-canonical-image`)  
+Soil: `016efce` (`feat/soil-smyx-canonical-image`)  
 Loam: `a0855be` (stream transport), `d514c90` (generic source/plan/sidecars)
 
 ## Outcome
