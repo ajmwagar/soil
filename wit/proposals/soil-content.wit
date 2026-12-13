@@ -1,0 +1,379 @@
+// PROPOSED CONTRACT — not yet wired into a guest or host world.
+//
+// Unified, VFS-managed content resources for games, movies, TV, music and AI
+// models. This is the guest-facing capability that sits on top of the existing
+// contracts; it does not replace them:
+//
+//   bytes / identity   soil:vfs@1, soil:vfs-cid@0.1, soil:storage@1
+//   mutable metadata   soil:records@0.1 (book `fpl/avery/library`)
+//   search / browse    soil:index@1.1 (derived, rebuildable)
+//   media playback     soil:media@0.1
+//   model catalog      soil:inference@0.3 (`models()` is the provider catalog)
+//   identity / ACL     soil:principal@0.1 + exact WIT grants / book grants
+//   lifecycle          soil:unibus@0.1 frames + stream-descriptors
+//   host implementation crates/fungos-content (ContentId, BlobRef, Locator,
+//                       ContentStore, ContentIndex) and fungos-vfs
+//
+// Naming: the task proposed `soil:content`. The existing Rust crate is
+// `fungos-content`; `fungos:` is not a WIT namespace today, so this package is
+// `soil:content` and reuses the crate rather than creating a second registry.
+//
+// Rules carried over from the existing contracts:
+//   * ContentId is identity (`blake3:<hex>`), a CID is a locator.
+//   * VFS owns immutable bytes, paths and hydration state.
+//   * Records owns mutable metadata, revisions, ACL projections and user state.
+//   * The index is derived and rebuildable.
+//   * A Spore names logical content and requirements, never a host path, a
+//     provider CID, an endpoint, a token, a credential or a lease.
+package soil:content@0.1.0;
+
+interface types {
+  /// `blake3:<64 lowercase hex>`, exactly `soil:vfs.entry.content-id` and
+  /// `fungos_content::ContentId`. A provider CID/IPFS/iroh locator is not this.
+  type content-id = string;
+
+  enum error {
+    /// The `soil:content` read grant, or an action grant, was not linked.
+    denied,
+    /// No visible content has that logical id.
+    not-found,
+    /// A logical id, content id, variant, cursor or requirement is malformed.
+    invalid,
+    /// The page, manifest, variant list or requirement set exceeds the budget.
+    over-budget,
+    /// The caller's cursor or manifest generation predates a update.
+    stale,
+    /// The host catalog or placement backend is still starting.
+    not-ready,
+    /// No placement can serve the request right now (offline, no replica).
+    unavailable,
+    /// This host cannot do that for this kind (e.g. decode a model).
+    unsupported,
+    /// A concurrent write won; re-read and retry.
+    conflict,
+    /// The VFS, Records or provider backend failed.
+    io,
+  }
+
+  enum kind {
+    game,
+    movie,
+    tv,
+    music,
+    model,
+    other,
+  }
+
+  enum variant-kind {
+    /// A runtime/platform payload, e.g. a Cemu ELF or a Steam depot.
+    platform,
+    /// A resolution/quality encode of the same logical content.
+    resolution,
+    /// A codec or container alternative.
+    codec,
+    /// A model quantization/format (GGUF, safetensors, MLX, ...).
+    quantization,
+    /// An audio/subtitle language.
+    language,
+    /// An edition/cut/remaster.
+    edition,
+    /// A subordinate asset (art, licence text, soundtrack).
+    asset,
+    other,
+  }
+
+  enum hydration {
+    /// Bytes are present in this workspace or host cache.
+    present,
+    /// The namespace entry and ContentId exist; bytes are remote/cacheable.
+    placeholder,
+    /// Only a remote replica is known; no local namespace entry exists.
+    remote-only,
+    /// No replica currently answers.
+    unavailable,
+  }
+
+  enum replica-role {
+    full,
+    cache,
+  }
+
+  enum placement-policy {
+    /// Keep bytes locally; never auto-evict.
+    pinned,
+    /// Materialize on demand; evict only when policy allows.
+    on-demand,
+    /// Copy only after an explicit user/host placement decision.
+    explicit-only,
+    /// No local placement; stream/resolve remotely.
+    none,
+  }
+
+  enum action {
+    read,
+    play,
+    pin,
+    replicate,
+    launch,
+  }
+
+  enum session-phase {
+    /// Accepted; the host is resolving a variant and placement.
+    preparing,
+    /// A transport/decoder is attaching.
+    attaching,
+    /// Live.
+    running,
+    /// No viewer/controller attached; the resource is retained until lease end.
+    detached,
+    /// Stopped on purpose.
+    ended,
+    /// The host or provider failed.
+    failed,
+  }
+
+  /// One host capability a variant needs. The host resolves it; the guest never
+  /// names a provider, GPU, codec, endpoint or model route.
+  record requirement {
+    /// Namespaced capability, e.g. `runtime.cemu`, `gpu.vulkan`,
+    /// `codec.hevc`, `model.chat`, `display.local`, `storage.min-bytes`.
+    capability: string,
+    /// Optional host-interpreted value, e.g. `>=2.6`, `4k`, `q4_k_m`.
+    value: option<string>,
+  }
+
+  record content-variant {
+    /// Stable within the logical content, e.g. `cemu-elf`.
+    id: string,
+    kind: variant-kind,
+    label: string,
+    /// Identity of the immutable bytes. `soil:vfs.stat(path).content-id` must
+    /// equal this for a local copy.
+    content-id: content-id,
+    size: u64,
+    media-type: string,
+    requirements: list<requirement>,
+    /// Display/provenance only; never a path, URL, token or provider handle.
+    properties: list<tuple<string, string>>,
+  }
+
+  /// The immutable manifest. Its own bytes live in the VFS; the Records layer
+  /// holds the manifest content id, logical id and mutable fields.
+  record manifest {
+    schema: string,
+    /// Stable logical identity, e.g. `game/space-game`.
+    logical-id: string,
+    kind: kind,
+    title: string,
+    /// SPDX identifier, e.g. `MIT`, `BSD-3-Clause`, `LicenseRef-Proprietary`.
+    license: string,
+    attributes: list<tuple<string, string>>,
+    /// Content-wide requirements shared by every variant.
+    requirements: list<requirement>,
+    variants: list<content-variant>,
+  }
+
+  /// Host projection of a Records-backed content record plus its manifest.
+  record content {
+    logical-id: string,
+    /// `soil:vfs` content id of the manifest bytes.
+    manifest-content-id: content-id,
+    kind: kind,
+    title: string,
+    license: string,
+    attributes: list<tuple<string, string>>,
+    requirements: list<requirement>,
+    variants: list<content-variant>,
+    /// Projection only. Authority is the exact `soil:content` grant plus the
+    /// book grant plus `soil:principal`; this record never grants access.
+    acl: acl,
+    /// True when this host owns placement (VFS/Records), false for a read-only
+    /// remote catalog projection.
+    managed: bool,
+    updated-at-ms: u64,
+  }
+
+  record acl {
+    /// `soil:principal` actor id, when the host attests one.
+    owner: option<string>,
+    /// Actions this host will consider. Still gated by exact grants.
+    grants: list<action>,
+  }
+
+  record replica {
+    /// Mycelium node/peer id or host label. Never an address.
+    node: string,
+    role: replica-role,
+    hydration: hydration,
+    /// When the host last verified this replica. Absent when assumed.
+    verified-at-ms: option<u64>,
+    /// Host text, e.g. `upstream_not_verified`.
+    detail: option<string>,
+  }
+
+  record placement {
+    policy: placement-policy,
+    replicas: list<replica>,
+    evictable: bool,
+    /// Nodes the host may replicate to, by id only.
+    replication-targets: list<string>,
+    /// Host rationale, e.g. `missing_proton_runtime`.
+    reason: string,
+  }
+
+  record availability {
+    content-id: content-id,
+    state: hydration,
+    placement: placement,
+    checked-at-ms: u64,
+  }
+
+  record page {
+    contents: list<content>,
+    /// Offset for the next page, or none at the end.
+    next: option<u64>,
+  }
+
+  record binding {
+    content: option<string>,
+    view: option<string>,
+  }
+
+  record open-options {
+    /// A specific `content-variant.id`; none lets the host choose the best admitted one.
+    variant-id: option<string>,
+    start-ms: option<u64>,
+    /// Extra requirements for this open only.
+    requirements: list<requirement>,
+  }
+
+  record status {
+    phase: session-phase,
+    logical-id: string,
+    content-id: content-id,
+    variant-id: option<string>,
+    /// Host sentence for a failure, or none.
+    detail: option<string>,
+    started-at-ms: u64,
+    updated-at-ms: u64,
+  }
+
+  variant event {
+    phase(status),
+    position(u64),
+    availability(availability),
+    ended(string),
+  }
+
+  variant change {
+    upserted(content),
+    removed(string),
+  }
+}
+
+/// Read-only catalog and capability resolution.
+interface catalog {
+  use types.{
+    availability, binding, change, content, error, kind, page, requirement,
+    content-variant, variant-kind,
+  };
+
+  /// Contents visible to this caller, in the host's order. Pages are bounded.
+  contents: func(kind: option<kind>, cursor: option<u64>, limit: u32) -> result<page, error>;
+
+  /// One content record by logical id.
+  get: func(logical-id: string) -> result<content, error>;
+
+  /// Variants of one content, in the host's order.
+  variants: func(logical-id: string) -> result<list<content-variant>, error>;
+
+  /// Resolve whether this host can serve the content under the given
+  /// requirements. Never names a provider, endpoint or lease; returns an
+  /// availability/placement projection only.
+  resolve: func(logical-id: string, requirements: list<requirement>) -> result<availability, error>;
+
+  /// Resolve a specific variant class (e.g. a 4K movie variant or a q4 model
+  /// quantization) under the requirements.
+  resolve-variant: func(
+    logical-id: string,
+    variant-kind: option<variant-kind>,
+    requirements: list<requirement>,
+  ) -> result<availability, error>;
+
+  /// The launch intent the host chose for this surface (a window bound to one
+  /// content, or a library wall with none).
+  intent: func() -> binding;
+
+  subscribe: func() -> result<subscription, error>;
+
+  resource subscription {
+    next: func(timeout-ms: u32) -> result<option<change>, error>;
+  }
+}
+
+/// Host-owned placement. Reads are safe; mutations require the corresponding
+/// exact grant and are refused for a read-only caller.
+interface placement {
+  use types.{content-id, error};
+
+  pin: func(content-id: content-id) -> result<_, error>;
+  unpin: func(content-id: content-id) -> result<_, error>;
+
+  /// Ask the host to place a replica on a visible node. The host decides
+  /// whether the node is eligible; an ineligible node is `unsupported` with a
+  /// host reason, never a silent copy.
+  replicate: func(content-id: content-id, node: string) -> result<_, error>;
+}
+
+/// Host-mediated open/attach/stop. The host owns transport, decode, placement
+/// and leases; the guest gets a bounded session resource.
+interface session {
+  use types.{
+    content-id, error, event, open-options, status,
+  };
+
+  resource session {
+    status: func() -> result<status, error>;
+    /// Poll for phase/position/availability/ended events. `none` means the
+    /// timeout elapsed. The durable lifecycle is also published on Unibus.
+    next: func(timeout-ms: u32) -> result<option<event>, error>;
+    stop: func() -> result<_, error>;
+    /// Release this viewer/controller while retaining the resource until lease
+    /// expiry; a later `open` may reattach.
+    detach: func() -> result<_, error>;
+    close: func() -> result<_, error>;
+  }
+
+  open: func(logical-id: string, options: open-options) -> result<session, error>;
+}
+
+world host {
+  import catalog;
+  import placement;
+  import session;
+}
+
+world guest {
+  import catalog;
+  import session;
+}
+
+// Durable user state and session lifecycle are deliberately NOT new interfaces:
+//
+//   Records schemas (same book `fpl/avery/library`, new schema ids):
+//     fungos.library/content@1              logical id, manifest content id,
+//                                           title, kind, licence, attributes
+//     fungos.library/content_variant@1      variant id, content id, requirements
+//     fungos.library/content_placement@1    policy, replicas, reasons
+//     fungos.library/content_user_state@1   favourite, progress, last variant,
+//                                           controller profile, save ref
+//     fungos.library/content_session@1      session id, phase, content id,
+//                                           variant, started/ended, lease epoch
+//
+//   Unibus kinds (reuse the existing content kinds + lifecycle):
+//     unibus.content.fetch.v1 / data.v1 / error.v1 / available.v1  (hydration)
+//     content.session.requested.v1 / started.v1 / heartbeat.v1 /
+//       ended.v1 / failed.v1                                      (lifecycle)
+//     content.replica.changed.v1                                  (placement)
+//
+// No new identity, grant, revision, CID, or transport registry is introduced.

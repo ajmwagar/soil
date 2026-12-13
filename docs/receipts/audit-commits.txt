@@ -1,0 +1,22 @@
+# Audited surfaces and commits
+captured_at=2026-12-13T01:08:35Z
+
+soil (contracts):            d4593f743bc30fc134859e649ebdbba67b5a0949
+canvas (arcade slice):       52b4c8c1ef51f9f16fb8a510cffb084916730a87
+sunshine (host slice):       f1da5109ab81861950f1e6a24818f63d86873e68
+steam managed spore:         bf312903637c08c4a8c3a67ba92d5f92d4826a50
+fungos-vfs:                  /home/ajmwagar/fungos-vfs (source tree, no .git in this copy)
+fungos-vfs live replica:     /home/ajmwagar/.local/bin/fungos-vfs --root /home/ajmwagar/.config/fungos/shelf-root replica serve --name shelf --listen 100.80.85.86:7202
+fungos-content crate:        crates/fungos-content (see docs/fungos-content.md)
+
+## existing content identity types (crates/fungos-content)
+26:pub struct ContentId {
+67:pub enum Locator {
+86:pub struct BlobRef {
+266:pub struct IndexEntry {
+274:pub struct ContentStore {
+336:pub struct ContentIndex {
+
+## docs/fungos-content next-step line
+28:5. `fungos:content` host capability for Soil components.
+29:6. Range reads, pin/unpin, provider health, and LOD policy.

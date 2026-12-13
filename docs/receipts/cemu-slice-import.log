@@ -1,0 +1,166 @@
+# Cemu Space Game VFS import
+captured_at=2026-12-13T01:05:01Z
+## source files
+c3e4b82c2d90f0c2962ffd4cd4b2c4c3c15ee67a7e6a6d475a00aae3fd9bae3e  /home/ajmwagar/.local/share/mycelium/emulators/cemu-homebrew/spacegame/space.elf
+7acf035b828360f0d8931909a8be9ba52434243ec0a753859431f147cdf9ae71  /home/ajmwagar/.local/share/mycelium/emulators/cemu-homebrew/spacegame/LICENSE.wiiu-space
+ab4a7c817bb29157042eeb45c99f1bac88e5b01174f24058a93bff4f074ff7e1  /home/ajmwagar/.local/share/mycelium/emulators/cemu-homebrew/spacegame/spacegame.mp3
+## put
+{
+  "path": "games/space-game/variants/space.elf",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 2637660,
+  "media_type": "application/x-wiiu-elf",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901109
+}
+{
+  "path": "games/space-game/LICENSE.wiiu-space",
+  "content_id": "blake3:21db8e23df1a7f1fa8e25bb941bc41d03072a8031c49d75a920c6a7516e9e0be",
+  "size": 1053,
+  "media_type": "text/plain",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901112
+}
+{
+  "path": "games/space-game/variants/spacegame.mp3",
+  "content_id": "blake3:342698cd581e2835d33269dabf1aa128ece4afe1e87d2dce11d82302f0045c35",
+  "size": 2251994,
+  "media_type": "audio/mpeg",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901118
+}
+## stat
+{
+  "path": "games/space-game/variants/space.elf",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 2637660,
+  "media_type": "application/x-wiiu-elf",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901109
+}
+{
+  "path": "games/space-game/LICENSE.wiiu-space",
+  "content_id": "blake3:21db8e23df1a7f1fa8e25bb941bc41d03072a8031c49d75a920c6a7516e9e0be",
+  "size": 1053,
+  "media_type": "text/plain",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901112
+}
+{
+  "path": "games/space-game/variants/spacegame.mp3",
+  "content_id": "blake3:342698cd581e2835d33269dabf1aa128ece4afe1e87d2dce11d82302f0045c35",
+  "size": 2251994,
+  "media_type": "audio/mpeg",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123901118
+}
+elf_content_id=blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595
+{
+  "path": "models/demo/model.safetensors",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 1103,
+  "media_type": "application/octet-stream",
+  "version": 1,
+  "hydration": "placeholder",
+  "pinned": false,
+  "updated_at_ms": 1797123901166
+}
+{
+  "path": "models/demo/model.safetensors",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 1103,
+  "media_type": "application/octet-stream",
+  "version": 1,
+  "hydration": "placeholder",
+  "pinned": false,
+  "updated_at_ms": 1797123901166
+}
+## synthetic model + placeholder (consistent CID/size)
+{
+  "path": "models/demo/source/model.bin",
+  "content_id": "blake3:45ea6e923fe0dcf8fae9189d1e86e4243580391dee9e585813b1d7881b196d90",
+  "size": 1103,
+  "media_type": "application/octet-stream",
+  "version": 1,
+  "hydration": "present",
+  "pinned": false,
+  "updated_at_ms": 1797123910461
+}
+model_content_id=blake3:45ea6e923fe0dcf8fae9189d1e86e4243580391dee9e585813b1d7881b196d90 size=1103
+{
+  "path": "models/demo/model.safetensors",
+  "content_id": "blake3:45ea6e923fe0dcf8fae9189d1e86e4243580391dee9e585813b1d7881b196d90",
+  "size": 1103,
+  "media_type": "application/octet-stream",
+  "version": 1,
+  "hydration": "placeholder",
+  "pinned": false,
+  "updated_at_ms": 1797123910489
+}
+{
+  "path": "models/demo/model.safetensors",
+  "content_id": "blake3:45ea6e923fe0dcf8fae9189d1e86e4243580391dee9e585813b1d7881b196d90",
+  "size": 1103,
+  "media_type": "application/octet-stream",
+  "version": 1,
+  "hydration": "placeholder",
+  "pinned": false,
+  "updated_at_ms": 1797123910489
+}
+## pin + lease ELF
+{
+  "path": "games/space-game/variants/space.elf",
+  "owner": "cemu-qual",
+  "expires_at_ms": 1797123970499
+}
+{
+  "path": "games/space-game/variants/space.elf",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 2637660,
+  "media_type": "application/x-wiiu-elf",
+  "version": 1,
+  "hydration": "present",
+  "pinned": true,
+  "updated_at_ms": 1797123901109
+}
+## evict --max-bytes 0 (pinned ELF must survive; unpinned mp3 becomes placeholder)
+2
+{
+  "path": "games/space-game/variants/space.elf",
+  "content_id": "blake3:9cdd1b61a0d79345bd0f1f07718c670bf57a94d976a0cb68b373c1cc48c76595",
+  "size": 2637660,
+  "media_type": "application/x-wiiu-elf",
+  "version": 1,
+  "hydration": "present",
+  "pinned": true,
+  "updated_at_ms": 1797123901109
+}
+{
+  "path": "games/space-game/variants/spacegame.mp3",
+  "content_id": "blake3:342698cd581e2835d33269dabf1aa128ece4afe1e87d2dce11d82302f0045c35",
+  "size": 2251994,
+  "media_type": "audio/mpeg",
+  "version": 1,
+  "hydration": "placeholder",
+  "pinned": false,
+  "updated_at_ms": 1797123901118
+}
+## byte readback
+32e4144e1199ed543f8bf4f5409681b2e13f0f9d4c4e663e87a55160586bfdfc  /tmp/readback-space.elf
+c3e4b82c2d90f0c2962ffd4cd4b2c4c3c15ee67a7e6a6d475a00aae3fd9bae3e  /home/ajmwagar/.local/share/mycelium/emulators/cemu-homebrew/spacegame/space.elf
+## byte readback (correct --output path)
+c3e4b82c2d90f0c2962ffd4cd4b2c4c3c15ee67a7e6a6d475a00aae3fd9bae3e  /tmp/readback-space.elf
+c3e4b82c2d90f0c2962ffd4cd4b2c4c3c15ee67a7e6a6d475a00aae3fd9bae3e  /home/ajmwagar/.local/share/mycelium/emulators/cemu-homebrew/spacegame/space.elf
+readback identical

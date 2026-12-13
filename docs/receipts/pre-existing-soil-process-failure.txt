@@ -1,0 +1,17 @@
+# Pre-existing unrelated failure (confirmed on pristine main worktree)
+captured_at=2026-12-13T01:10:22Z
+base: d4593f743bc30fc134859e649ebdbba67b5a0949 (branch pi/soil-process)
+
+test: cargo test -p soil-abi --test wit_contract
+result: FAILED only in every_capability_contract_parses_with_its_reviewed_package_name
+cause: wit/soil-process.wit:20 uses 'i32' (WIT requires 's32')
+introduced_by: efdd9a9 process: add soil:process capability for spawning child processes with pipes
+reproduced_on_pristine_main: yes (see command output below)
+
+test every_capability_contract_parses_with_its_reviewed_package_name ... FAILED
+wit/soil-process.wit must be valid WIT: name `i32` is not defined
+     --> wit/soil-process.wit:20:29
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+The proposal branch does not touch wit/soil-process.wit or soil_abi::CONTRACTS.
+cargo test -p soil-abi --test soil_content_proposal passes (see proposal-test.txt).

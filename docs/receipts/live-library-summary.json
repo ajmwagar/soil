@@ -1,0 +1,178 @@
+{
+  "book": "fpl/avery/library",
+  "source": "artifacts/steam-library-discovery-1211/records-list-live-policy.json",
+  "total_records": 50,
+  "by_schema": {
+    "mycelium.library/steam_app@1": 39,
+    "mycelium.library/steam_fixture_file@1": 2,
+    "mycelium.library/steam_import@1": 1,
+    "mycelium.library/steam_library@1": 2,
+    "mycelium.library/steam_placement_policy@1": 5,
+    "mycelium.library/steam_policy_run@1": 1
+  },
+  "sample_app_fields": {
+    "appid": "1054490",
+    "installdir": "Wingspan",
+    "provider": "steam",
+    "version": "19244498",
+    "manifest": {
+      "bytes": 844,
+      "cache_label": "steam-library/1054490/appmanifest_1054490.acf",
+      "cas_content_id": "blake3:01bda13cdf0688ae63965247a740c60a6c91499075239f16af6361fda665b57b",
+      "integrity": {
+        "authorize_before_path_denied": true,
+        "authorized": true,
+        "authorized_bytes": 844,
+        "bytes_equal": true,
+        "cache_path_label": "steam-library/1054490/appmanifest_1054490.acf",
+        "content_id": "blake3:01bda13cdf0688ae63965247a740c60a6c91499075239f16af6361fda665b57b",
+        "deny_all_denied": true,
+        "direct_bytes": 844,
+        "output": null,
+        "size": 844,
+        "source_bytes": 844,
+        "source_sha256": "1bb6a616b8c8512eb94e9801ce4b518a5c5b02ce135af6592481e10d2facdd24"
+      },
+      "sha256": "1bb6a616b8c8512eb94e9801ce4b518a5c5b02ce135af6592481e10d2facdd24"
+    },
+    "rehydration": {
+      "appid": "1054490",
+      "availability": "assumed",
+      "buildid": "19244498",
+      "depots": [
+        {
+          "depot_id": "1054491",
+          "manifest_gid": "8363764347411909073"
+        }
+      ],
+      "method": "steam-depot-download",
+      "note": "Depot manifest identity is present; Steam CDN/entitlement was not queried without login.",
+      "provider": "steam",
+      "requires": [
+        "steam-login",
+        "entitlement",
+        "network"
+      ],
+      "verified": false,
+      "verified_at": null
+    },
+    "recoverability": {
+      "known": false,
+      "reason": "local ACF and depot ids present; upstream availability not verified",
+      "status": "assumed_recoverable"
+    },
+    "placement": {
+      "auto_evict": false,
+      "candidate_nodes": [
+        {
+          "eligible": false,
+          "gpu": "NVIDIA GeForce RTX 3060",
+          "node": "agora-one",
+          "reason": "missing_proton_runtime",
+          "runtime": {
+            "proton": false,
+            "proton_dirs": [],
+            "steam": true,
+            "steam_version": "1:1.0.0.85~ds-2build1"
+          },
+          "source": "Mycelium doctor/peers/resources + local nvidia-smi/findmnt/df",
+          "storage_free_gib": 58
+        },
+        {
+          "eligible": true,
+          "gpu": "NVIDIA GeForce RTX 3060",
+          "node": "agora-one-proton",
+          "reason": "eligible",
+          "runtime": {
+            "proton": true,
+            "proton_dirs": [],
+            "steam": true,
+            "steam_version": "1:1.0.0.85~ds-2build1"
+          },
+          "source": "counterfactual copy of canonical Agora discovery with Proton present",
+          "storage_free_gib": 58
+        },
+        {
+          "eligible": false,
+          "gpu": "unknown",
+          "node": "firetv-afttiff43",
+          "reason": "display_only_no_steam_runtime",
+          "runtime": {
+            "proton": false,
+            "steam": false
+          },
+          "source": "authorized ADB read-only probe; not a canonical Mycelium peer",
+          "storage_free_gib": 0
+        }
+      ],
+      "content_class": "rehydratable_game_bytes",
+      "demand_driven": true,
+      "eligible": false,
+      "local_copies": "not_placed",
+      "node": "agora-one",
+      "node_evidence": {
+        "agora-one": {
+          "arch": "x86_64",
+          "canonical_mycelium_peer": true,
+          "display_only": false,
+          "gpu": "NVIDIA GeForce RTX 3060",
+          "gpu_observed_label": "0x2487",
+          "gpu_resource_id": "gpu/a0985aa30a07401621832132",
+          "node_id": "87a7134985e83ac40cbb0e3e3d4d889093f9c8564db4f3ec5aab28eeebe3a67f",
+          "platform": "linux",
+          "runtime": {
+            "proton": false,
+            "proton_dirs": [],
+            "steam": true,
+            "steam_version": "1:1.0.0.85~ds-2build1"
+          },
+          "source": "Mycelium doctor/peers/resources + local nvidia-smi/findmnt/df",
+          "storage_free_gib": 58,
+          "storage_resource_id": "storage/aeb5aca3af1edd923bcaa306"
+        },
+        "agora-one-proton": {
+          "arch": "x86_64",
+          "canonical_mycelium_peer": true,
+          "display_only": false,
+          "gpu": "NVIDIA GeForce RTX 3060",
+          "gpu_observed_label": "0x2487",
+          "gpu_resource_id": "gpu/a0985aa30a07401621832132",
+          "node_id": "87a7134985e83ac40cbb0e3e3d4d889093f9c8564db4f3ec5aab28eeebe3a67f",
+          "platform": "linux",
+          "runtime": {
+            "proton": true,
+            "proton_dirs": [],
+            "steam": true,
+            "steam_version": "1:1.0.0.85~ds-2build1"
+          },
+          "source": "counterfactual copy of canonical Agora discovery with Proton present",
+          "storage_free_gib": 58,
+          "storage_resource_id": "storage/aeb5aca3af1edd923bcaa306"
+        },
+        "firetv-afttiff43": {
+          "arch": "armeabi-v7a",
+          "canonical_mycelium_peer": false,
+          "display_only": true,
+          "gpu": "unknown",
+          "gpu_observed_label": null,
+          "gpu_resource_id": null,
+          "node_id": null,
+          "platform": "android",
+          "runtime": {
+            "proton": false,
+            "steam": false
+          },
+          "source": "authorized ADB read-only probe; not a canonical Mycelium peer",
+          "storage_free_gib": 0,
+          "storage_resource_id": null
+        }
+      },
+      "pin": false,
+      "reason": "missing_proton_runtime",
+      "rehydratable": true,
+      "replication": "none",
+      "replication_targets": [],
+      "retain_existing": true
+    }
+  }
+}

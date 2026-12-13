@@ -1,0 +1,11 @@
+# live Mycelium resource projection
+kinds ['gpu', 'storage']
+gpu ['gpu/059d211c7cf59b397372793a', 'gpu/10105f413a3033ab897bf405', 'gpu/1a4663cce6f0120eaaa59608']
+storage ['storage/0060f20f5aaa678511339ced', 'storage/01ba64a6f728ae1c5d73f517', 'storage/032125c5c5c574a409bdd70c']
+
+# no existing soil:content package before this proposal
+grep package soil:content:
+(empty above = no existing package)
+
+# existing content host stub docs
+28:5. `fungos:content` host capability for Soil components.
