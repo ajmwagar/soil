@@ -40,13 +40,13 @@ mkdir -p "$HERE/bin" "$HERE/consumer"
 cp "$TM/target/release/transmog-engineering-host" "$HERE/bin/transmog-engineering-host"
 chmod 755 "$HERE/bin/transmog-engineering-host"
 
-CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="${ADAPTER_TARGET:-$HERE/.adapter-target}" \
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="${ADAPTER_TARGET:-${TMPDIR:-/tmp}/engineering-adapter-target}" \
   cargo build --offline --target wasm32-wasip2 --release --manifest-path "$HERE/adapter/Cargo.toml"
-cp "${ADAPTER_TARGET:-$HERE/.adapter-target}/wasm32-wasip2/release/fpl_engineering_adapter.wasm" "$HERE/module.wasm"
+cp "${ADAPTER_TARGET:-${TMPDIR:-/tmp}/engineering-adapter-target}/wasm32-wasip2/release/fpl_engineering_adapter.wasm" "$HERE/module.wasm"
 
-CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="${CONSUMER_TARGET:-$HERE/.consumer-target}" \
+CARGO_NET_OFFLINE=true CARGO_TARGET_DIR="${CONSUMER_TARGET:-${TMPDIR:-/tmp}/engineering-consumer-target}" \
   cargo build --offline --target wasm32-wasip2 --release --manifest-path "$HERE/consumer/Cargo.toml"
-cp "${CONSUMER_TARGET:-$HERE/.consumer-target}/wasm32-wasip2/release/fpl_engineering_client.wasm" "$HERE/consumer/module.wasm"
+cp "${CONSUMER_TARGET:-${TMPDIR:-/tmp}/engineering-consumer-target}/wasm32-wasip2/release/fpl_engineering_client.wasm" "$HERE/consumer/module.wasm"
 
 loam plugin pack "$HERE"
 loam plugin verify "$HERE" --allow-unsigned-dev
