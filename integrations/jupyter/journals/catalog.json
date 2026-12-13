@@ -1374,7 +1374,7 @@
       "renderer": "MuWaveLabAnimation 0.3.0",
       "replay": "wavelab_replay.html (scene + fixed renderer embedded; no kernel)",
       "source": "integrations/jupyter/journals/WaveLabAnimation.ipynb",
-      "source_sha256": "d1ffca040cd6f5ee36c9ddb7c5def7d367dfc4a10ae8e7f397e0a588b32c78b8",
+      "source_sha256": "f326b62e4cedcfc69e3c1a5bd716919507d69e9a705781fc95f7d3fa5c416ce9",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabAnimation.ipynb",
       "verified": {
         "cold_reopen": {
@@ -1436,7 +1436,7 @@
       },
       "renderer": "MuWaveLabAnimation 0.3.0",
       "source": "integrations/jupyter/journals/WaveLabLive.ipynb",
-      "source_sha256": "0413d0656cad837c997c569a797ffbbbc429a7299539ab18aef2caf7e915b618",
+      "source_sha256": "a89443e41c927224310e6ef20d1077ec4c0fd3c4d5892bb23b9b1568a655ffe9",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
       "verified": {
         "actual_mode": "webgpu",
