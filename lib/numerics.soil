@@ -253,6 +253,8 @@
                                (numerics/opt opts :sigma 10) "dimensionless")
     (numerics/lorenz-parameter "rho" "lorenz/rho" "ρ" 10 40 1
                                (numerics/opt opts :rho 28) "dimensionless")
+    (numerics/lorenz-parameter "beta" "lorenz/beta" "β" 1.5 4 0.01
+                               (numerics/opt opts :beta (/ 8 3)) "dimensionless")
     (numerics/lorenz-parameter "epsilon" "lorenz/epsilon" "initial Δx" 1e-6 1e-2 1e-6
                                (numerics/opt opts :epsilon 0.001) "dimensionless")))
 
@@ -304,3 +306,4 @@
                       (list :provider (numerics/provider))
                       (list :deterministic #t)))))
           (list :source "soil:numerics@1.0.0; declarative lorenz-live; classical RK4; dimensionless")))))
+)

@@ -28,6 +28,7 @@
       "workbench/WorktreeImage.ipynb",
       "workbench/ProjectAnalytics.ipynb",
       "workbench/LorenzTrails.ipynb",
+      "workbench/ChaosLabLive.ipynb",
       "workbench/EngineeringLab.ipynb"
     ],
     "aliases": {
@@ -51,7 +52,8 @@
       "Libraries and Development/Core.ipynb": "workbench/Core.ipynb",
       "Libraries and Development/LoamSession.ipynb": "workbench/LoamSession.ipynb",
       "Libraries and Development/MuGallery.ipynb": "workbench/MuGallery.ipynb",
-      "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb"
+      "Libraries and Development/MuPreview.ipynb": "workbench/MuPreview.ipynb",
+      "Experiments/ChaosLabLive.ipynb": "workbench/ChaosLabLive.ipynb"
     },
     "getting_started_alias_root": "Getting Started/",
     "root": "workbench/"
@@ -1052,7 +1054,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1218,6 +1220,73 @@
     },
     {
       "cell_ids": [
+        "chaoslab-live-cached",
+        "chaoslab-live-method",
+        "chaoslab-live-params",
+        "chaoslab-live-experiment",
+        "chaoslab-live-limits"
+      ],
+      "cached_result": "workbench/chaoslab-live-1212/lorenz_trajectory_replay.html",
+      "contract": "soil.trajectory3d.scene.v1",
+      "declarative_api": "numerics/lorenz-live + mu/trajectory3d",
+      "executed": "workbench/ChaosLabLive.ipynb",
+      "executed_sha256": "b819138325626d430756a13ea31301de54a76a92354d0d9a47088c8adfb8d283",
+      "id": "ChaosLabLive",
+      "kind": "live-soil-numerics-3d-webgpu",
+      "live_recompute": "library-owned numerics/lorenz-live through existing Loam typed image; sigma/rho/beta/epsilon controls",
+      "quality": {
+        "data": "Deterministic Lorenz-63 twin trajectories; classical RK4; 350 steps dt=0.05; no random seed; compact float32 buffers.",
+        "evidence": [
+          "docs/receipts/journals-chaoslab-live-1212.md",
+          "artifacts/chaoslab-live-1212/media-receipt.json",
+          "artifacts/chaoslab-live-1212/live-browser.json"
+        ],
+        "gap": "Public workbench preview; release-owner promotion and push remain external to this lane.",
+        "outputs": [
+          "typed soil.trajectory3d.scene.v1 MIME",
+          "deterministic SVG/PNG/text fallback",
+          "live WebGPU line/point scene",
+          "z(t) and separation log10 plots",
+          "cached replay and short MP4/WebM"
+        ],
+        "persistence": "Cached last-good typed scene, poster and standalone replay; saved notebook has no widget-view dependency.",
+        "prerequisites": [
+          "soil-mu-3d-1212 kernel",
+          "lorenz-3d-1212 isolated image",
+          "verified Tend context with lib/numerics.soil 1.0.0"
+        ],
+        "purpose": "Live ChaosLab twin Lorenz flow with optional trail length, local orbit/zoom/play/scrub, and actual time/separation plots over the generic Mu trajectory contract.",
+        "renderer": "MuTrajectory3D 0.2.0 WebGPU lines+points + WebGL2/Canvas2D fallback",
+        "run_policy": "explicit-run; safe pure cell restore",
+        "status": "pass",
+        "test": "integrations/jupyter/tests/test_mu_trajectory3d*.py, test_lorenz_trajectory_declarative.py, live Run All + parameter changes",
+        "tier": "P1-live-webgpu"
+      },
+      "renderer": "MuTrajectory3D 0.2.0",
+      "source": "integrations/jupyter/journals/ChaosLabLive.ipynb",
+      "source_sha256": "b819138325626d430756a13ea31301de54a76a92354d0d9a47088c8adfb8d283",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/ChaosLabLive.ipynb",
+      "verified": {
+        "actual_mode": "webgpu",
+        "adapter": "nvidia/ampere hardware",
+        "browser": "actual authenticated local JupyterLab preview",
+        "cell_errors": 0,
+        "code_cells": 2,
+        "cold_reopen": "cached poster/replay and static SVG/PNG without kernel",
+        "console_errors": 0,
+        "kernel": "soil-mu-3d-1212",
+        "parameter_changes": [
+          "rho 28 -> 35",
+          "beta 8/3 -> 3.5",
+          "epsilon 0.001 -> 0.005"
+        ],
+        "saved_widget_state": false,
+        "status": "preview-public-workbench"
+      },
+      "vfs": "vfs://fpl/artifacts/journals-chaoslab-live-1212/VFS-MANIFEST.json"
+    },
+    {
+      "cell_ids": [
         "wavelab-intro",
         "wavelab-method",
         "wavelab-params",
@@ -1322,7 +1391,7 @@
         "preview_verified": true,
         "probe_validation": "ok, max_abs_error 1.63e-8 over 25 Soil points",
         "production_promoted": false,
-        "release_owner": "262ea530\u2026 (P0 receipt reference)",
+        "release_owner": "262ea530… (P0 receipt reference)",
         "status": "preview-public-workbench"
       },
       "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json"
@@ -1384,11 +1453,11 @@
           "samples": 60
         },
         "parameter_changes": [
-          "wavelength 0.020\u21920.030 m",
-          "separation 0.080\u21920.120 m"
+          "wavelength 0.020→0.030 m",
+          "separation 0.080→0.120 m"
         ],
         "production_promoted": false,
-        "release_owner": "262ea530\u2026 (P0 receipt reference)",
+        "release_owner": "262ea530… (P0 receipt reference)",
         "status": "preview-public-workbench"
       },
       "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json"

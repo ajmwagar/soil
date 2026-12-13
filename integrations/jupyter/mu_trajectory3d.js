@@ -28,7 +28,13 @@ const STYLE = `
 .mu-traj3d .mt-status{margin-left:auto}.mu-traj3d .mt-fallback{color:#b45309}
 .mu-traj3d .mt-parameters{display:flex;gap:10px;align-items:center;padding:7px 12px;border-top:1px solid #edf1f6;background:#fff;flex-wrap:wrap;font-size:11px;color:#475569}
 .mu-traj3d .mt-parameters label{display:flex;gap:5px;align-items:center}.mu-traj3d .mt-parameters input[type=range]{width:90px}.mu-traj3d .mt-parameters input[type=number]{width:66px;border:1px solid #cbd5e1;border-radius:4px;padding:2px 4px;font:11px ui-monospace,monospace}
-@media(max-width:640px){.mu-traj3d .mt-head{flex-wrap:wrap}.mu-traj3d .mt-status{width:100%;margin-left:0}.mu-traj3d .mt-wrap{min-height:320px}}
+.mu-traj3d .mt-plots{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px;border-top:1px solid #e6ebf2;background:#fff}
+.mu-traj3d .mt-plot-card{min-width:0;border:1px solid #e6ebf2;border-radius:7px;padding:6px 7px;background:#fbfcff}
+.mu-traj3d .mt-plot-card span{display:block;font:10.5px/1.3 ui-monospace,monospace;color:#475569;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mu-traj3d canvas.mt-chart{display:block;width:100%;height:104px}
+.mu-traj3d label.mt-trail{display:flex;gap:5px;align-items:center;font:11px ui-monospace,monospace;color:#475569}
+.mu-traj3d label.mt-trail input[type=range]{width:86px;accent-color:#2563eb}.mu-traj3d .mt-trail-value{min-width:34px;text-align:right}
+@media(max-width:640px){.mu-traj3d .mt-head{flex-wrap:wrap}.mu-traj3d .mt-status{width:100%;margin-left:0}.mu-traj3d .mt-wrap{min-height:320px}.mu-traj3d .mt-plots{grid-template-columns:1fr}}
 `;
 
 const LINE_WGSL = `
@@ -61,7 +67,7 @@ fn ramp(t: f32) -> vec3<f32> {
   return mix(c4,c5,(t-0.8)/0.2);
 }
 @fragment fn fs_main(x: VOut) -> @location(0) vec4<f32> {
-  let t = clamp((x.v-u.range.x)/max(1e-9,u.range.y-u.range.x),0.0,1.0); t = 0.15+0.85*t;
+  let t = 0.15+0.85*clamp((x.v-u.range.x)/max(1e-9,u.range.y-u.range.x),0.0,1.0);
   let l = 0.40 + 0.60*abs(dot(normalize(x.n), normalize(u.light.xyz)));
   return vec4<f32>(ramp(t)*l, 1.0);
 }
@@ -245,6 +251,25 @@ function projectPoint(mvp,p,width,height){
   return {x:(x/w*0.5+0.5)*width,y:(1-(y/w*0.5+0.5))*height,w};
 }
 function hexColor(hex){ const n=parseInt(String(hex||'#2563eb').replace('#',''),16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255,1]; }
+function trailRange(count, progress, lengthPercent=100){
+  const end=Math.max(2,Math.min(count,Math.floor(clamp(finite(progress,0),0,1)*(count-1))+1));
+  const keep=Math.max(2,Math.ceil(count*clamp(finite(lengthPercent,100),10,100)/100));
+  const first=Math.max(0,end-keep);
+  return {first,count:end-first,end};
+}
+function separationSeries(scene){
+  if(!scene.trails||scene.trails.length<2) return null;
+  const a=scene.trails[0], b=scene.trails[1];
+  const count=Math.min(a.points,b.points);
+  const values=new Float64Array(count), times=new Float64Array(count);
+  let max=0;
+  for(let i=0;i<count;i+=1){
+    const dx=a.positions[i*3]-b.positions[i*3], dy=a.positions[i*3+1]-b.positions[i*3+1], dz=a.positions[i*3+2]-b.positions[i*3+2];
+    const d=Math.sqrt(dx*dx+dy*dy+dz*dz); values[i]=d; if(d>max) max=d;
+    const dt=a.dt||b.dt||scene.time.dt||0; times[i]=(a.t0||scene.time.start||0)+i*dt;
+  }
+  return {count,values,times,max,initial:values[0]||0,final:values[count-1]||0};
+}
 
 async function createWebGpu(canvas, scene, onLost){
   if(!navigator.gpu) throw new Error('navigator.gpu is absent');
@@ -255,9 +280,17 @@ async function createWebGpu(canvas, scene, onLost){
   const format=navigator.gpu.getPreferredCanvasFormat();
   context.configure({device,format,alphaMode:'opaque',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
   const lineModule=device.createShaderModule({code:LINE_WGSL});
+  const lineLayout=device.createBindGroupLayout({entries:[{binding:0,visibility:GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT,buffer:{type:'uniform'}}]});
+  const linePipelineLayout=device.createPipelineLayout({bindGroupLayouts:[lineLayout]});
   const linePipeline=device.createRenderPipeline({
-    layout:'auto', vertex:{module:lineModule,entryPoint:'vs_main',buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
+    layout:linePipelineLayout, vertex:{module:lineModule,entryPoint:'vs_main',buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
     fragment:{module:lineModule,entryPoint:'fs_main',targets:[{format}]},primitive:{topology:'line-strip'},
+    depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'},
+  });
+  const pointPipeline=device.createRenderPipeline({
+    layout:linePipelineLayout,
+    vertex:{module:lineModule,entryPoint:'vs_main',buffers:[{arrayStride:12,attributes:[{shaderLocation:0,offset:0,format:'float32x3'}]}]},
+    fragment:{module:lineModule,entryPoint:'fs_main',targets:[{format}]},primitive:{topology:'point-list'},
     depthStencil:{format:'depth24plus',depthWriteEnabled:true,depthCompare:'less'},
   });
   const meshModule=device.createShaderModule({code:MESH_WGSL});
@@ -271,7 +304,7 @@ async function createWebGpu(canvas, scene, onLost){
   const software=isFallback||/swiftshader|llvmpipe|softpipe|software|mesa offscreen/i.test(text);
   const info={vendor:rawInfo.vendor||'',architecture:rawInfo.architecture||'',device:rawInfo.device||'',description:rawInfo.description||'',backend:rawInfo.backend||'',isFallbackAdapter:isFallback,software,class:software?'software':'hardware'};
   let resources=null, depth=null, depthSize='';
-  function destroyResources(){ if(!resources) return; try{ if(resources.kind==='mesh'){resources.vertex.destroy();resources.uniform.destroy();} else {for(const r of resources.trails){r.positions.destroy();r.uniform.destroy();}} }catch(_){} resources=null; }
+  function destroyResources(){ if(!resources) return; try{ if(resources.kind==='mesh'){resources.vertex.destroy();resources.uniform.destroy();} else {for(const r of resources.trails){r.positions.destroy();r.pointPositions.destroy();r.uniform.destroy();}} }catch(_){} resources=null; }
   function configure(scene){
     destroyResources();
     if(scene.kind==='mesh'){
@@ -284,14 +317,16 @@ async function createWebGpu(canvas, scene, onLost){
       resources={kind:'trails',trails:scene.trails.map(t=>{
         const positions=device.createBuffer({size:t.positions.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
         device.queue.writeBuffer(positions,0,t.positions);
+        const pointPositions=device.createBuffer({size:t.positions.byteLength,usage:GPUBufferUsage.VERTEX|GPUBufferUsage.COPY_DST});
+        device.queue.writeBuffer(pointPositions,0,t.positions);
         const uniform=device.createBuffer({size:80,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
-        const bindGroup=device.createBindGroup({layout:linePipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer:uniform}}]});
-        return {positions,uniform,bindGroup,count:t.points,color:hexColor(t.color)};
+        const bindGroup=device.createBindGroup({layout:lineLayout,entries:[{binding:0,resource:{buffer:uniform}}]});
+        return {positions,pointPositions,uniform,bindGroup,count:t.points,color:hexColor(t.color)};
       })};
     }
   }
   function ensureDepth(width,height){ const key=`${width}x${height}`; if(depth&&depthSize===key) return; if(depth) try{depth.destroy();}catch(_){}; depth=device.createTexture({size:[width,height,1],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT}); depthSize=key; }
-  function render(scene,progress,wantRead=false){
+  function render(scene,progress,wantRead=false,trailLength=100){
     if(!resources) throw new Error('GPU scene is not configured');
     const width=canvas.width,height=canvas.height; ensureDepth(width,height);
     const {mvp}=cameraMatrices(scene,width/height);
@@ -334,7 +369,7 @@ async function createWebGpu(canvas, scene, onLost){
 
 function createWebGl(canvas,scene){
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,preserveDrawingBuffer:true}); if(!gl) throw new Error('no WebGL2 context');
-  const vsLine=`#version 300 es\nin vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);}`;
+  const vsLine=`#version 300 es\nin vec3 p;uniform mat4 mvp;void main(){gl_Position=mvp*vec4(p,1.0);gl_PointSize=3.0;}`;
   const fsLine=`#version 300 es\nprecision mediump float;uniform vec4 color;out vec4 outColor;void main(){outColor=color;}`;
   const vsMesh=`#version 300 es\nin vec3 p;in vec3 n;in float v;uniform mat4 mvp;out vec3 vn;out float vv;void main(){vn=n;vv=v;gl_Position=mvp*vec4(p,1.0);}`;
   const fsMesh=`#version 300 es\nprecision mediump float;in vec3 vn;in float vv;uniform vec2 range;out vec4 outColor;
@@ -345,16 +380,16 @@ function createWebGl(canvas,scene){
   const locLineP=gl.getAttribLocation(lineProgram,'p'), locLineM=gl.getUniformLocation(lineProgram,'mvp'), locLineC=gl.getUniformLocation(lineProgram,'color');
   const locMeshP=gl.getAttribLocation(meshProgram,'p'), locMeshN=gl.getAttribLocation(meshProgram,'n'), locMeshV=gl.getAttribLocation(meshProgram,'v'), locMeshM=gl.getUniformLocation(meshProgram,'mvp'), locMeshR=gl.getUniformLocation(meshProgram,'range');
   let resources=null;
-  function configure(scene){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails) gl.deleteBuffer(b.buffer); }
+  function configure(scene){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails){gl.deleteBuffer(b.buffer);gl.deleteBuffer(b.pointBuffer);} }
     if(scene.kind==='mesh'){ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,scene.mesh.vertices,gl.STATIC_DRAW); resources={kind:'mesh',buffer,count:scene.mesh.triangleCount*3,field:scene.mesh.field}; }
-    else resources={kind:'trails',trails:scene.trails.map(t=>{ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); return {buffer,count:t.points,color:hexColor(t.color)}; })};
+    else resources={kind:'trails',trails:scene.trails.map(t=>{ const buffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); const pointBuffer=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,pointBuffer); gl.bufferData(gl.ARRAY_BUFFER,t.positions,gl.STATIC_DRAW); return {buffer,pointBuffer,count:t.points,color:hexColor(t.color)}; })};
   }
-  function render(scene,progress){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); gl.clearColor(0.985,0.99,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height);
+  function render(scene,progress,trailLength=100){ const width=canvas.width,height=canvas.height; gl.viewport(0,0,width,height); gl.clearColor(0.985,0.99,1,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); const {mvp}=cameraMatrices(scene,width/height);
     if(resources.kind==='mesh'){ gl.useProgram(meshProgram);gl.uniformMatrix4fv(locMeshM,false,mvp);gl.uniform2f(locMeshR,resources.field?resources.field.min:0,resources.field?resources.field.max:1);gl.bindBuffer(gl.ARRAY_BUFFER,resources.buffer);gl.enableVertexAttribArray(locMeshP);gl.vertexAttribPointer(locMeshP,3,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(locMeshN);gl.vertexAttribPointer(locMeshN,3,gl.FLOAT,false,28,12);gl.enableVertexAttribArray(locMeshV);gl.vertexAttribPointer(locMeshV,1,gl.FLOAT,false,28,24);gl.drawArrays(gl.TRIANGLES,0,resources.count); }
-    else { gl.useProgram(lineProgram);gl.enableVertexAttribArray(locLineP);gl.uniformMatrix4fv(locLineM,false,mvp);for(const b of resources.trails){const n=Math.max(2,Math.min(b.count,Math.floor(progress*(b.count-1))+1));gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.uniform4fv(locLineC,b.color);gl.drawArrays(gl.LINE_STRIP,0,n);} }
+    else { gl.useProgram(lineProgram);gl.enableVertexAttribArray(locLineP);gl.uniformMatrix4fv(locLineM,false,mvp);for(const b of resources.trails){const range=trailRange(b.count,progress,trailLength);gl.bindBuffer(gl.ARRAY_BUFFER,b.buffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.uniform4fv(locLineC,b.color);gl.drawArrays(gl.LINE_STRIP,range.first,range.count);gl.bindBuffer(gl.ARRAY_BUFFER,b.pointBuffer);gl.vertexAttribPointer(locLineP,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.POINTS,range.first,range.count);} }
   }
   function readPixels(){ const width=canvas.width,height=canvas.height; const raw=new Uint8Array(width*height*4); gl.readPixels(0,0,width,height,gl.RGBA,gl.UNSIGNED_BYTE,raw); const flipped=new Uint8Array(raw.length); for(let y=0;y<height;y+=1) flipped.set(raw.subarray((height-1-y)*width*4,(height-y)*width*4),y*width*4); return flipped; }
-  return {kind:'webgl',adapterInfo:{vendor:'',architecture:'',class:'webgl2'},configure,render,readPixels,destroy(){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails) gl.deleteBuffer(b.buffer); } gl.deleteProgram(lineProgram); gl.deleteProgram(meshProgram); }};
+  return {kind:'webgl',adapterInfo:{vendor:'',architecture:'',class:'webgl2'},configure,render,readPixels,destroy(){ if(resources){ if(resources.kind==='mesh') gl.deleteBuffer(resources.buffer); else for(const b of resources.trails) gl.deleteBuffer(b.buffer); } if(resources&&resources.kind!=='mesh') for(const b of resources.trails){gl.deleteBuffer(b.pointBuffer);} gl.deleteProgram(lineProgram); gl.deleteProgram(meshProgram); }};
 }
 
 function base64Bytes(bytes){ let binary=''; const chunk=0x8000; for(let i=0;i<bytes.length;i+=chunk) binary+=String.fromCharCode.apply(null,bytes.subarray(i,i+chunk)); return btoa(binary); }
@@ -362,21 +397,21 @@ function base64Bytes(bytes){ let binary=''; const chunk=0x8000; for(let i=0;i<by
 export async function mount(el,rawScene,opts={}){
   ensureStyle();
   if(!el.dataset.mtReady){
-    el.innerHTML=`<div class="mu-traj3d"><div class="mt-head"><strong class="mt-title"></strong><span class="mt-mode"></span></div><div class="mt-wrap"><canvas class="mt-gpu" aria-label="3D trajectory"></canvas><canvas class="mt-gl" aria-label="3D trajectory fallback" hidden></canvas><canvas class="mt-overlay" role="img"></canvas><div class="mt-tip" role="status"></div></div><div class="mt-parameters"></div><div class="mt-controls"><button data-a="play" type="button">Pause</button><button data-a="start" type="button">Start</button><button data-a="step-back" type="button">−1</button><button data-a="step" type="button">+1</button><button data-a="reset" type="button">Reset view</button><input class="mt-time" data-a="time" type="range" min="0" max="1" step="0.001" aria-label="Trajectory time"><span class="mt-clock"></span><span class="mt-status"></span></div></div>`;
+    el.innerHTML=`<div class="mu-traj3d"><div class="mt-head"><strong class="mt-title"></strong><span class="mt-mode"></span></div><div class="mt-wrap"><canvas class="mt-gpu" aria-label="3D trajectory"></canvas><canvas class="mt-gl" aria-label="3D trajectory fallback" hidden></canvas><canvas class="mt-overlay" role="img"></canvas><div class="mt-tip" role="status"></div></div><div class="mt-parameters"></div><div class="mt-plots"><div class="mt-plot-card"><span class="mt-time-label">z(t) · reference and perturbed</span><canvas class="mt-chart mt-time-chart" role="img" aria-label="State versus time"></canvas></div><div class="mt-plot-card"><span class="mt-sep-label">separation |Δ(t)| · log₁₀</span><canvas class="mt-chart mt-sep-chart" role="img" aria-label="Trajectory separation versus time"></canvas></div></div><div class="mt-controls"><button data-a="play" type="button">Pause</button><button data-a="start" type="button">Start</button><button data-a="step-back" type="button">−1</button><button data-a="step" type="button">+1</button><button data-a="reset" type="button">Reset view</button><label class="mt-trail">Trail <input data-a="trail-length" type="range" min="10" max="100" step="5" value="100" aria-label="Visible trail length percent"><span class="mt-trail-value">100%</span></label><input class="mt-time" data-a="time" type="range" min="0" max="1" step="0.001" aria-label="Trajectory time"><span class="mt-clock"></span><span class="mt-status"></span></div></div>`;
     el.dataset.mtReady='1';
   }
-  const root=el.querySelector('.mu-traj3d'), gpuCanvas=el.querySelector('.mt-gpu'), glCanvas=el.querySelector('.mt-gl'), overlay=el.querySelector('.mt-overlay'), ctx=overlay.getContext('2d'), tip=el.querySelector('.mt-tip'), status=el.querySelector('.mt-status'), clock=el.querySelector('.mt-clock'), range=el.querySelector('[data-a=time]');
+  const root=el.querySelector('.mu-traj3d'), gpuCanvas=el.querySelector('.mt-gpu'), glCanvas=el.querySelector('.mt-gl'), overlay=el.querySelector('.mt-overlay'), ctx=overlay.getContext('2d'), tip=el.querySelector('.mt-tip'), status=el.querySelector('.mt-status'), clock=el.querySelector('.mt-clock'), range=el.querySelector('[data-a=time]'), trailRangeInput=el.querySelector('[data-a=trail-length]'), trailValue=el.querySelector('.mt-trail-value'), timeChart=el.querySelector('.mt-time-chart'), sepChart=el.querySelector('.mt-sep-chart');
   const onEvent=typeof opts.onEvent==='function'?opts.onEvent:()=>{};
   const onParameterChange=typeof opts.onParameterChange==='function'?opts.onParameterChange:null;
   let scene=normalizeScene(rawScene);
   let gpu=null,gl=null,mode='canvas',fallbackReason='',destroyed=false,raf=0,lastTick=0;
-  const state={time:clamp(finite(opts.time,0),0,scene.time.duration),playing:scene.kind==='mesh'?false:opts.autoplay!==false,selectedMarker:opts.selectedMarker||scene.selectedMarker||null,lastRenderMs:null,renderSamples:[],startupMs:null,interactionSamples:[],hover:null,drag:null,deviceLost:null,lastEvent:null};
+  const state={time:clamp(finite(opts.time,0),0,scene.time.duration),playing:scene.kind==='mesh'?false:opts.autoplay!==false,trailLength:clamp(finite(opts.trailLength,100),10,100),selectedMarker:opts.selectedMarker||scene.selectedMarker||null,lastRenderMs:null,renderSamples:[],startupMs:null,interactionSamples:[],hover:null,drag:null,deviceLost:null,lastEvent:null};
   const size=()=>{ const rect=gpuCanvas.parentElement.getBoundingClientRect(); const cssW=Math.max(320,rect.width),cssH=Math.max(320,rect.height); let dpr=clamp(window.devicePixelRatio||1,1,MAX_DPR),w=Math.round(cssW*dpr),h=Math.round(cssH*dpr); if(w>MAX_FRAMEBUFFER_DIM||h>MAX_FRAMEBUFFER_DIM){ const s=Math.min(MAX_FRAMEBUFFER_DIM/w,MAX_FRAMEBUFFER_DIM/h); w=Math.floor(w*s);h=Math.floor(h*s);dpr=w/cssW; } for(const c of [gpuCanvas,glCanvas,overlay]){ c.width=w;c.height=h;c.style.width='100%';c.style.height='100%'; } return {cssW,cssH,w,h,dpr}; };
   const activeCanvas=()=>mode==='webgpu'?gpuCanvas:mode==='webgl'?glCanvas:overlay;
   const progress=()=>clamp((state.time-scene.time.start)/scene.time.duration,0,1);
   const emit=(kind,extra={})=>{ const event={schema:'soil.trajectory3d.event.v1',kind,time:state.time,progress:progress(),...extra,ts:Date.now()}; state.lastEvent=event; onEvent(event); return event; };
   const fieldRamp=(t)=>{ t=clamp(finite(t,0),0,1); t=0.15+0.85*t; const stops=[[48,18,59],[70,107,227],[40,187,235],[56,231,153],[161,252,60],[255,199,38],[255,99,31],[207,42,20],[122,4,3]].map(c=>c.map(x=>x/255)); const u=t*8, i=Math.min(7,Math.floor(u)), a=stops[i], b=stops[i+1], k=u-i; return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k]; };
-  const updateChrome=()=>{ const mesh=scene.kind==='mesh'; const count=mesh?scene.mesh.triangleCount:scene.trails.reduce((n,x)=>n+x.points,0); range.style.display=mesh?'none':''; clock.style.display=mesh?'none':''; for(const k of ['play','start','step-back','step']) el.querySelector(`[data-a=${k}]`).style.display=mesh?'none':''; if(!mesh){ range.max=String(scene.time.duration); range.value=String(clamp(state.time,0,scene.time.duration)); const t=state.time; clock.textContent=`t=${t.toFixed(3)} / ${scene.time.duration.toFixed(3)} ${scene.units.t||'s'}`; } const a=gpu?.adapterInfo||{}; const at=a.vendor||a.architecture?` · ${a.vendor||''} ${a.architecture||''}`.trimEnd():''; status.textContent=`${mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D fallback'}${at} · ${count.toLocaleString()} ${mesh?'tris':'pts'} · ${state.lastRenderMs==null?'—':state.lastRenderMs.toFixed(2)} ms`; status.classList.toggle('mt-fallback',mode==='canvas'); el.querySelector('[data-a=play]').textContent=state.playing?'Pause':'Play'; el.querySelector('.mt-title').textContent=scene.title; el.querySelector('.mt-mode').innerHTML=`<b>${esc(scene.provider)}</b> · ${esc(scene.schema)} · ${mesh?`${scene.mesh.vertexCount} verts / ${scene.mesh.triangleCount} tris`:`${scene.trails.length} trails`} · ${esc(scene.parameters?.model||scene.provenance?.model||(mesh?(scene.mesh.field?.label||'mesh'):'trajectory'))}`; if(state.deviceLost) status.textContent=`WebGPU device lost (${state.deviceLost.reason}); ${mode==='webgl'?'WebGL2':'Canvas2D'} fallback`; };
+  const updateChrome=()=>{ const mesh=scene.kind==='mesh'; const count=mesh?scene.mesh.triangleCount:scene.trails.reduce((n,x)=>n+x.points,0); range.style.display=mesh?'none':''; clock.style.display=mesh?'none':''; for(const k of ['play','start','step-back','step']) el.querySelector(`[data-a=${k}]`).style.display=mesh?'none':''; if(!mesh){ range.max=String(scene.time.duration); range.value=String(clamp(state.time,0,scene.time.duration)); const t=state.time; clock.textContent=`t=${t.toFixed(3)} / ${scene.time.duration.toFixed(3)} ${scene.units.t||'s'}`; if(trailRangeInput){trailRangeInput.value=String(state.trailLength);trailRangeInput.disabled=false;} if(trailValue) trailValue.textContent=`${Math.round(state.trailLength)}%`; } else { if(trailRangeInput) trailRangeInput.disabled=true; } const a=gpu?.adapterInfo||{}; const at=a.vendor||a.architecture?` · ${a.vendor||''} ${a.architecture||''}`.trimEnd():''; status.textContent=`${mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D fallback'}${at} · ${count.toLocaleString()} ${mesh?'tris':'pts'} · ${state.lastRenderMs==null?'—':state.lastRenderMs.toFixed(2)} ms`; status.classList.toggle('mt-fallback',mode==='canvas'); el.querySelector('[data-a=play]').textContent=state.playing?'Pause':'Play'; el.querySelector('.mt-title').textContent=scene.title; el.querySelector('.mt-mode').innerHTML=`<b>${esc(scene.provider)}</b> · ${esc(scene.schema)} · ${mesh?`${scene.mesh.vertexCount} verts / ${scene.mesh.triangleCount} tris`:`${scene.trails.length} trails`} · ${esc(scene.parameters?.model||scene.provenance?.model||(mesh?(scene.mesh.field?.label||'mesh'):'trajectory'))}`; if(state.deviceLost) status.textContent=`WebGPU device lost (${state.deviceLost.reason}); ${mode==='webgl'?'WebGL2':'Canvas2D'} fallback`; };
   const drawOverlay=()=>{
     const w=overlay.width, h=overlay.height, matrices=cameraMatrices(scene,w/h); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,w,h);
     const scale=w/Math.max(1,gpuCanvas.parentElement.clientWidth); const f=(n)=>n*scale;
@@ -413,19 +448,61 @@ export async function mount(el,rawScene,opts={}){
     const params=scene.kind==='mesh'?(scene.mesh.field?`${scene.mesh.field.method||'field'} · ${scene.mesh.field.source||''}`:''):(scene.parametersSchema.length?scene.parametersSchema.map(p=>`${p.name}=${fmt(p.value)}${p.unit?' '+p.unit:''}`).join(' · '):'');
     ctx.fillStyle='#475569'; ctx.font=`${Math.round(f(10.5))}px ui-monospace,monospace`; ctx.fillText(params, f(16), h-f(18)); ctx.textAlign='right'; ctx.fillText(`orbit: drag · pan: shift+drag · zoom: wheel · ${scene.units.x||'x'}, ${scene.units.y||'y'}, ${scene.units.z||'z'}`,w-f(16),h-f(18));ctx.textAlign='left';
   };
+  const chartContext=(canvas,hCss=104)=>{
+    if(!canvas) return null;
+    const rect=canvas.parentElement.getBoundingClientRect(); const dpr=clamp(window.devicePixelRatio||1,1,MAX_DPR);
+    const width=Math.max(180,Math.round(rect.width*dpr)), height=Math.max(80,Math.round(hCss*dpr));
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;}
+    const c=canvas.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); const w=width/dpr,h=height/dpr;
+    c.clearRect(0,0,w,h); return {ctx:c,w,h};
+  };
+  const drawChartPanel=(canvas,title,series,logScale=false)=>{
+    const chart=chartContext(canvas); if(!chart) return;
+    const {ctx:c,w,h}=chart; const pad={l:34,r:10,t:8,b:18}; const iw=Math.max(1,w-pad.l-pad.r), ih=Math.max(1,h-pad.t-pad.b);
+    c.fillStyle='#fbfcff';c.fillRect(0,0,w,h);
+    c.strokeStyle='#e2e8f0';c.lineWidth=1;c.strokeRect(.5,.5,w-1,h-1);
+    let lo=Infinity,hi=-Infinity;
+    const value=(d)=>logScale?Math.log10(Math.max(1e-12,d)):d;
+    for(const s of series) for(const v of s.values){const n=value(v); if(Number.isFinite(n)){lo=Math.min(lo,n);hi=Math.max(hi,n);}}
+    if(!Number.isFinite(lo)||!Number.isFinite(hi)){lo=0;hi=1;}
+    if(!(hi>lo)){hi=lo+1;}
+    const padY=(hi-lo)*0.08; lo-=padY; hi+=padY;
+    const x=(i,n)=>pad.l+(n<=1?0:i/(n-1))*iw;
+    const y=(v)=>pad.t+(1-(value(v)-lo)/(hi-lo))*ih;
+    c.strokeStyle='#eef2f7';c.beginPath();
+    for(let k=0;k<=3;k+=1){const yy=pad.t+ih*k/3;c.moveTo(pad.l,yy);c.lineTo(pad.l+iw,yy);} c.stroke();
+    c.font='9.5px ui-monospace,monospace';c.fillStyle='#64748b';
+    const label=(v)=>logScale?`${v.toFixed(1)}`:(Math.abs(v)>=100?v.toFixed(0):v.toFixed(1));
+    c.fillText(label(hi),2,pad.t+7);c.fillText(label(lo),2,pad.t+ih);
+    for(const s of series){
+      c.beginPath(); for(let i=0;i<s.values.length;i+=1){const px=x(i,s.values.length),py=y(s.values[i]); if(i===0)c.moveTo(px,py);else c.lineTo(px,py);} c.strokeStyle=s.color;c.lineWidth=1.5;c.stroke();
+    }
+    const current=clamp(progress(),0,1); const cx=pad.l+current*iw;
+    c.strokeStyle='rgba(37,99,235,.55)';c.setLineDash([3,3]);c.beginPath();c.moveTo(cx,pad.t);c.lineTo(cx,pad.t+ih);c.stroke();c.setLineDash([]);
+    for(const s of series){const idx=Math.min(s.values.length-1,Math.max(0,Math.floor(current*(s.values.length-1)))); const py=y(s.values[idx]);c.fillStyle=s.color;c.beginPath();c.arc(cx,py,2.5,0,Math.PI*2);c.fill();}
+    c.fillStyle='#475569';c.font='9.5px ui-monospace,monospace';c.fillText(title,pad.l+4,pad.t+9);
+  };
+  const drawPlots=()=>{
+    if(scene.kind==='mesh'||!scene.trails.length) return;
+    const a=scene.trails[0], b=scene.trails[1]||scene.trails[0];
+    const zs=[{values:Array.from({length:a.points},(_,i)=>a.positions[i*3+2]),color:a.color},{values:Array.from({length:b.points},(_,i)=>b.positions[i*3+2]),color:b.color}];
+    drawChartPanel(timeChart,'z(t)',zs,false);
+    const sep=separationSeries(scene);
+    if(sep){ drawChartPanel(sepChart,`log₁₀ |Δ| · final ${fmt(sep.final)}`, [{values:Array.from(sep.values),color:'#7c3aed'}], true); if(el.querySelector('.mt-sep-label')) el.querySelector('.mt-sep-label').textContent=`separation |Δ(t)| · log₁₀ · final ${fmt(sep.final)}`; }
+  };
   const pointerData=(event)=>{ const box=activeCanvas().getBoundingClientRect(); return {x:event.clientX-box.left,y:event.clientY-box.top,w:box.width,h:box.height}; };
   const renderFrame=async(options={})=>{
     if(destroyed) throw new Error('trajectory is destroyed');
     const start=performance.now(); let readback=null,pixels=null;
-    if(mode==='webgpu'&&gpu){ readback=gpu.render(scene,progress(),!!options.readPixels); pixels=gpu&&readback?await gpu.finish(readback):(gpu?(await gpu.finish(null),null):null); }
-    else if(mode==='webgl'&&gl){ gl.render(scene,progress()); if(options.readPixels) pixels=gl.readPixels(); }
-    drawOverlay(); state.lastRenderMs=performance.now()-start; state.renderSamples.push(state.lastRenderMs); if(state.renderSamples.length>240) state.renderSamples.shift(); updateChrome(); return {time:state.time,progress:progress(),ms:state.lastRenderMs,mode,pixels};
+    if(mode==='webgpu'&&gpu){ readback=gpu.render(scene,progress(),!!options.readPixels,state.trailLength); pixels=gpu&&readback?await gpu.finish(readback):(gpu?(await gpu.finish(null),null):null); }
+    else if(mode==='webgl'&&gl){ gl.render(scene,progress(),state.trailLength); if(options.readPixels) pixels=gl.readPixels(); }
+    drawOverlay(); drawPlots(); state.lastRenderMs=performance.now()-start; state.renderSamples.push(state.lastRenderMs); if(state.renderSamples.length>240) state.renderSamples.shift(); updateChrome(); return {time:state.time,progress:progress(),ms:state.lastRenderMs,mode,pixels};
   };
   const setTime=async(time,options={})=>{ let t=finite(time,0); if(scene.time.loop) t=((t-scene.time.start)%scene.time.duration+scene.time.duration)%scene.time.duration+scene.time.start; else t=clamp(t,scene.time.start,scene.time.start+scene.time.duration); state.time=t; state.playing=false; cancelAnimationFrame(raf); const r=await renderFrame(options); emit('seek'); return r; };
   const schedule=()=>{ cancelAnimationFrame(raf); if(destroyed||!state.playing) return; raf=requestAnimationFrame(async now=>{ if(destroyed||!state.playing) return; const dt=Math.max(0,now-(lastTick||now)); lastTick=now; let next=state.time+dt/1000; const end=scene.time.start+scene.time.duration; if(next>end) next=scene.time.loop?scene.time.start+((next-scene.time.start)%scene.time.duration):end; if(next>=end&&!scene.time.loop){state.playing=false;} state.time=next; try{await renderFrame();}catch(e){fallback(e);} if(state.playing) schedule(); }); };
   const play=()=>{state.playing=true;lastTick=performance.now();emit('play');updateChrome();schedule();};
   const pause=()=>{state.playing=false;cancelAnimationFrame(raf);emit('pause');updateChrome();};
-  const fallback=(error)=>{ if(destroyed) return; fallbackReason=error?.message?String(error.message):String(error||'renderer unavailable'); state.deviceLost=state.deviceLost||{reason:mode==='webgpu'?'device':'error',message:fallbackReason}; if(gpu){try{gpu.destroy();}catch(_){} gpu=null;} if(gl){try{gl.destroy();}catch(_){} gl=null;} mode='canvas'; gpuCanvas.hidden=true;glCanvas.hidden=true;drawOverlay();updateChrome();emit('fallback',{reason:fallbackReason}); };
+  const fallback=(error)=>{ if(destroyed) return; fallbackReason=error?.message?String(error.message):String(error||'renderer unavailable'); state.deviceLost=state.deviceLost||{reason:mode==='webgpu'?'device':'error',message:fallbackReason}; if(gpu){try{gpu.destroy();}catch(_){} gpu=null;} if(gl){try{gl.destroy();}catch(_){} gl=null;} mode='canvas'; gpuCanvas.hidden=true;glCanvas.hidden=true;drawOverlay();drawPlots();updateChrome();emit('fallback',{reason:fallbackReason}); };
   const configureRenderers=async()=>{ size(); try{ gpu=await createWebGpu(gpuCanvas,scene,lost=>{state.deviceLost=lost;fallback(new Error(`device lost: ${lost.reason||'unknown'}`));}); gpu.configure(scene); mode='webgpu'; gpuCanvas.hidden=false;glCanvas.hidden=true;return; }catch(e){fallbackReason=e?.message?String(e.message):String(e);} try{ gl=createWebGl(glCanvas,scene); gl.configure(scene); mode='webgl'; gpuCanvas.hidden=true;glCanvas.hidden=false;return; }catch(e){fallbackReason=`${fallbackReason}; ${e?.message||e}`;} mode='canvas';gpuCanvas.hidden=true;glCanvas.hidden=true; };
   const syncParameters=()=>{ const host=el.querySelector('.mt-parameters'); const key=scene.parametersSchema.map((p)=>`${p.name}:${p.label}:${p.unit}:${p.min}:${p.max}:${p.step}:${p.type}`).join('|'); if(host.dataset.schemaKey!==key){ host.innerHTML=''; host.dataset.schemaKey=key; for(const p of scene.parametersSchema){ const label=document.createElement('label'); label.textContent=`${p.label} (${p.unit||'—'})`; const input=document.createElement('input'); input.type=p.type==='range'?'range':'number'; if(p.type==='range'){input.min=String(p.min);input.max=String(p.max);input.step=String(p.step);} input.dataset.param=p.name; input.addEventListener('change',async()=>{ const value=Number(input.value); const next={...scene.parameters,[p.name]:value}; p.value=value; emit('parameter',{parameter:p.name,value,phase:'commit'}); if(onParameterChange) await onParameterChange(p.name,value,scene); if(typeof opts.recompute==='function'){ try{ const nextScene=await opts.recompute(next,scene); if(nextScene) await api.replaceScene(nextScene,{preserve:{time:state.time,camera:scene.camera}}); }catch(e){ fallbackReason=`recompute: ${e?.message||e}`; updateChrome(); emit('recompute-failed',{reason:fallbackReason}); } } }); label.appendChild(input);host.appendChild(label);} } for(const p of scene.parametersSchema){ const input=host.querySelector(`input[data-param="${p.name}"]`); if(input && document.activeElement!==input) input.value=String(p.value); } };
   const validateProbe=()=>{ const probe=scene.probe; if(!probe) return null; const indices=Array.isArray(probe.indices)?probe.indices:[]; const ref=Array.isArray(probe.reference)?probe.reference:[]; const per=Array.isArray(probe.perturbed)?probe.perturbed:[]; let max=0,count=0; for(let k=0;k<indices.length;k+=1){ const i=Math.floor(finite(indices[k],0)); for(let t=0;t<Math.min(scene.trails.length,2);t+=1){ const expected=(t===0?ref:per)[k]; const trail=scene.trails[t]; if(!expected||!trail||i>=trail.points) continue; const p=[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]]; max=Math.max(max,Math.abs(p[0]-finite(expected[0])),Math.abs(p[1]-finite(expected[1])),Math.abs(p[2]-finite(expected[2]))); count+=1; } } return {ok:max<=1e-5,max_abs_error:max,points:count,schema:'soil.trajectory3d.probe_validation.v1'}; };
@@ -435,13 +512,13 @@ export async function mount(el,rawScene,opts={}){
     renderFrame,setTime,play,pause,
     resetView(){ scene.camera={...scene.camera,target:[(scene.bounds.x[0]+scene.bounds.x[1])/2,(scene.bounds.y[0]+scene.bounds.y[1])/2,(scene.bounds.z[0]+scene.bounds.z[1])/2],yaw:0.62,pitch:0.36,distance:1.9,zoom:1}; emit('reset-view'); return renderFrame(); },
     async selectMarker(id){ state.selectedMarker=id==null?null:String(id); scene.selectedMarker=state.selectedMarker; emit('select-marker',{id:state.selectedMarker}); return renderFrame(); },
-    async replaceScene(next,options={}){ const preserve=options.preserve||{}; scene=normalizeScene(next); if(preserve.time!=null) state.time=clamp(preserve.time,scene.time.start,scene.time.start+scene.time.duration); if(preserve.camera) scene.camera={...scene.camera,...preserve.camera}; if(preserve.selectedMarker!==undefined) state.selectedMarker=preserve.selectedMarker; if(mode==='webgpu'&&gpu) gpu.configure(scene); else if(mode==='webgl'&&gl) gl.configure(scene); syncParameters(); await renderFrame(); return scene; },
+    async replaceScene(next,options={}){ const preserve=options.preserve||{}; scene=normalizeScene(next); if(preserve.time!=null) state.time=clamp(preserve.time,scene.time.start,scene.time.start+scene.time.duration); if(preserve.camera) scene.camera={...scene.camera,...preserve.camera}; if(preserve.trailLength!=null) state.trailLength=clamp(finite(preserve.trailLength,state.trailLength),10,100); if(preserve.selectedMarker!==undefined) state.selectedMarker=preserve.selectedMarker; if(mode==='webgpu'&&gpu) gpu.configure(scene); else if(mode==='webgl'&&gl) gl.configure(scene); syncParameters(); await renderFrame(); return scene; },
     pickAt(clientX,clientY){ if(scene.kind==='mesh') return {hit:null,ms:0}; const p=pointerData({clientX,clientY}); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); let best=null,bd=18*Math.max(1,overlay.width/Math.max(1,p.w)); for(const trail of scene.trails){ const idx=Math.min(trail.points-1,Math.max(0,Math.floor(progress()*(trail.points-1)))); const q=projectPoint(mvp,[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]],overlay.width,overlay.height); if(!q) continue; const d=Math.hypot(q.x-p.x*overlay.width/p.w,q.y-p.y*overlay.height/p.h); if(d<bd){bd=d;best={trail:trail.id,label:trail.label,index:idx,time:trail.t0+idx*trail.dt,point:[trail.positions[idx*3],trail.positions[idx*3+1],trail.positions[idx*3+2]]};} } return best?{hit:best,ms:0}:{hit:null,ms:0}; },
     screenPoint(trailId,index){ if(scene.kind==='mesh') return null; const trail=scene.trails.find(t=>t.id===trailId); if(!trail) return null; const i=clamp(Math.floor(index),0,trail.points-1); const {mvp}=cameraMatrices(scene,overlay.width,overlay.height); return projectPoint(mvp,[trail.positions[i*3],trail.positions[i*3+1],trail.positions[i*3+2]],overlay.width,overlay.height); },
     validateProbe,
     async readPixels(){ return (await renderFrame({readPixels:true})).pixels; },
     readPixelsBase64(){ return api.readPixels().then(p=>p?base64Bytes(p):null); },
-    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,bounds:scene.bounds,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
+    evidence(){ const sorted=state.renderSamples.slice(-90).sort((a,b)=>a-b); const p50=sorted.length?sorted[Math.floor(sorted.length/2)]:null; const p95=sorted.length?sorted[Math.min(sorted.length-1,Math.floor(sorted.length*0.95))]:null; return {schema:'soil.trajectory3d.gpu_evidence.v1',mode,backend:mode==='webgpu'?'WebGPU':mode==='webgl'?'WebGL2':'Canvas2D',adapter:gpu?.adapterInfo||gl?.adapterInfo||null,fallbackReason:mode==='canvas'?fallbackReason:null,deviceLost:state.deviceLost,startup_ms:state.startupMs,highDpi:{cssWidth:gpuCanvas.parentElement.clientWidth,cssHeight:gpuCanvas.parentElement.clientHeight,framebufferWidth:gpuCanvas.width,framebufferHeight:gpuCanvas.height,devicePixelRatio:window.devicePixelRatio||1,cap:MAX_FRAMEBUFFER_DIM},scene:{schema:scene.schema,kind:scene.kind||'trajectory',trails:scene.trails.length,points:scene.kind==='mesh'?scene.mesh.triangleCount:scene.trails.reduce((n,t)=>n+t.points,0),duration_s:scene.time.duration,fps:scene.time.fps,parameters:scene.parameters,provenance:scene.provenance,field:scene.kind==='mesh'?scene.mesh.field:null,bounds:scene.bounds,markers:scene.kind==='mesh'?scene.markers.length:0,selected_marker:state.selectedMarker,trail_length_percent:state.trailLength,gpu_buffers:scene.kind==='mesh'?{mesh:true}:{line:true,point:true},charts:scene.kind==='mesh'?[]:['z-time','separation-log10'],separation:scene.kind==='mesh'?null:(()=>{const s=separationSeries(scene);return s?{initial:s.initial,final:s.final,log10_final:Math.log10(Math.max(1e-12,s.final))}:null;})()},timing_ms:{p50,p95,samples:sorted.length,startup:state.startupMs,interaction_p50:state.interactionSamples.length?state.interactionSamples.slice().sort((a,b)=>a-b)[Math.floor(state.interactionSamples.length/2)]:null},probe_validation:validateProbe()}; },
     destroy(){ destroyed=true;cancelAnimationFrame(raf);try{gpu?.destroy();}catch(_){}try{gl?.destroy();}catch(_){}gpu=null;gl=null; },
     testHooks:opts.testHooks?{loseDevice(){gpu?.device.destroy();},get gpu(){return gpu;},get gl(){return gl;}}:undefined,
   };
@@ -459,6 +536,7 @@ export async function mount(el,rawScene,opts={}){
   gpuCanvas.addEventListener('wheel',onWheel,{passive:false}); glCanvas.addEventListener('wheel',onWheel,{passive:false}); overlay.addEventListener('wheel',onWheel,{passive:false});
   function onWheel(event){ event.preventDefault(); scene.camera.zoom=clamp(scene.camera.zoom*(event.deltaY<0?1.12:0.89),0.2,12); emit('zoom',{zoom:scene.camera.zoom}); renderFrame().catch(fallback); }
   range.addEventListener('input',()=>{setTime(Number(range.value)).catch(fallback);});
+  trailRangeInput?.addEventListener('input',()=>{state.trailLength=clamp(finite(trailRangeInput.value,100),10,100); if(trailValue) trailValue.textContent=`${Math.round(state.trailLength)}%`; emit('trail-length',{percent:state.trailLength}); renderFrame().catch(fallback);});
   el.querySelector('[data-a=play]').onclick=()=>{if(state.playing)pause();else play();};
   el.querySelector('[data-a=start]').onclick=()=>{setTime(scene.time.start).catch(fallback);};
   el.querySelector('[data-a=reset]').onclick=()=>{api.resetView().catch(fallback);};

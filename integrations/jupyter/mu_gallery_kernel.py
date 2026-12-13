@@ -22,6 +22,7 @@ from mu_static import mime_bundle
 from mu_wavelab_animation_present import MU_WAVELAB_RENDERER_VERSION, MuWaveLabAnimation, validate_scene
 from mu_trajectory3d_present import MU_TRAJECTORY3D_RENDERER_VERSION, MuTrajectory3D
 from mu_trajectory3d_present import validate_scene as validate_trajectory_scene
+from mu_trajectory3d_static import mime_bundle as trajectory_mime_bundle
 from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
@@ -283,16 +284,33 @@ class MuGalleryKernel(Kernel):
         }
 
     def _trajectory_data(self, scene, model_id, metadata):
-        return {
-            "application/vnd.jupyter.widget-view+json": {
-                "model_id": model_id, "version_major": 2, "version_minor": 0,
-            },
-            "text/html": ('<div class="mu-traj3d-live"><strong>Live Lorenz trajectory scene</strong>'
-                          '<p>Rho and initial-condition controls recompute through the host-owned '
-                          'typed trajectory bridge.</p></div>'),
-            "text/plain": "Live soil.trajectory3d.scene.v1 trajectory",
-            "application/json": {"schema": scene.get("schema"), "provider": scene.get("provider")},
+        # Ship the typed scene and deterministic SVG/PNG/text fallback beside the
+        # widget. The saved output remains the last-good scene if the widget
+        # model or kernel is absent on reopen.
+        data = {"application/vnd.mu.trajectory3d.v1+json": scene}
+        try:
+            data.update(trajectory_mime_bundle(scene))
+        except Exception as error:  # noqa: BLE001 - fallback failure is visible
+            data["text/plain"] = (
+                "Live soil.trajectory3d.scene.v1 trajectory\n"
+                f"static fallback unavailable: {error}"
+            )
+        data["application/vnd.jupyter.widget-view+json"] = {
+            "model_id": model_id, "version_major": 2, "version_minor": 0,
         }
+        data["text/html"] = ('<div class="mu-traj3d-live"><strong>Live Lorenz trajectory scene</strong>'
+                             '<p>σ, ρ, β and initial Δx controls recompute through the host-owned '
+                             'Loam trajectory bridge. The saved SVG/PNG and typed scene are the '
+                             'last-good fallback when the kernel is stopped.</p></div>')
+        data["text/plain"] = (
+            "ChaosLab Live · twin Lorenz trails\n"
+            "schema: soil.trajectory3d.scene.v1\n"
+            f"trails: {len(scene.get('trails') or [])} × {int((scene.get('trails') or [{}])[0].get('point-count', 0))} points\n"
+            f"rho={scene.get('parameters', {}).get('rho')} final separation="
+            f"{scene.get('probe', {}).get('final_separation')}\n"
+            "static fallback saved; cached replay: workbench/chaoslab-live-1212/lorenz_trajectory_replay.html"
+        )
+        return data
 
     @staticmethod
     def _valid_reactive(bundle):
