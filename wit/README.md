@@ -39,6 +39,7 @@ canonical package (currently `wasi:webgpu` for `soil:present`) is vendored under
 | `soil:agents@0.1.0` | contract | the set of agents for a principal or shared desktop: phase, goal, owner, activity, prompts, answers |
 | `fungos:actions@1.0.0` | wired | action bus plus presentation catalog |
 | `soil:ble@1.2.0` | wired | BLE host and COLMI ring Spore |
+| `soil:bluetooth@0.1.0` | wired | direct DualSense/Xbox/HID controller pairing; scoped Desktop ACL, bounded discovery, no blanket trust |
 | `soil:canvas@1.0.0` | wired | owner surface, `soil-scene` document, guest SDK and component host |
 | `soil:scene@1.0.0` | wired | scene payload negotiation: `supports` and `budget` |
 | `soil:spore@0.3.0` | wired | installed-Spore catalog, host-owned launch, running and install |

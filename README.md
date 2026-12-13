@@ -74,6 +74,7 @@ Principles:
 | [`fungos:actions@1.0.0`](wit/fungos-actions.wit) | exact action id/version grants | granted catalog + bounded invoke; Canvas uses the catalog projection |
 | [`soil:device@0.1.0`](wit/soil-device.wit) | `soil:device` | semantic battery/estimate/lid contracts; runtime uses core-Wasm lowering |
 | [`soil:ble@1.2.0`](wit/soil-ble.wit) | `soil:ble.observe`, `soil:ble.connect`, `soil:ble.write` | WIT + host + COLMI ring Spore |
+| [`soil:bluetooth@0.1.0`](wit/soil-bluetooth.wit) | `soil:bluetooth` | direct controller pairing/connection; Loam host + Canvas panel |
 | [`soil:canvas@1.0.0`](wit/soil-canvas.wit) | `soil:canvas` | WIT + input normalizer + S22 runtime + Android JNI |
 | [`soil:scene@1.0.0`](wit/soil-scene.wit) | link `soil:scene` | scene payload negotiation: `supports` and `budget` |
 | [`soil:present@0.1.0`](wit/soil-present.wit) | link `soil:present` | texture/RGBA delivery for component and core-Wasm guests |

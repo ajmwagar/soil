@@ -262,6 +262,25 @@ pub const CONTRACTS: &[Contract] = &[
         )],
     },
     Contract {
+        file: "wit/soil-bluetooth.wit",
+        source: include_str!("../../../wit/soil-bluetooth.wit"),
+        package: "soil:bluetooth@0.1.0",
+        interfaces: &[(
+            "bluetooth",
+            &[
+                "adapter",
+                "known",
+                "scan",
+                "pair",
+                "connect",
+                "disconnect",
+                "status",
+                "battery",
+                "max-links",
+            ],
+        )],
+    },
+    Contract {
         file: "wit/soil-notify.wit",
         source: include_str!("../../../wit/soil-notify.wit"),
         package: "soil:notify@1.1.0",
