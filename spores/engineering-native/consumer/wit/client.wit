@@ -1,0 +1,5 @@
+package fpl:engineering-client@0.1.0;
+world client {
+  import fpl:engineering/native@0.1.0;
+  export wasi:cli/run@0.2.4;
+}

@@ -1,0 +1,7 @@
+spore-lock 1
+spore fpl.engineering.native
+version 0.1.0
+file f9af51cb7a43069e534e133c90f7e296a44486c27dec92aa0f38bae5ffe1cea3 5145024 bin/transmog-engineering-host
+file a70ad98d2d16bfa1faced46654ad7dbc57f7b0e4d5ef04aca538e715b65d0dc4 190658 module.wasm
+file a759009bf1f4c40bfb56e1f91c84070b006c2dde3fbc11f26d31ec4a906965c9 503 spore.toml
+digest c02226c63524a812a9c4cfeff8e696b2e76959a851fa4fc3fc1a85e04ab50529

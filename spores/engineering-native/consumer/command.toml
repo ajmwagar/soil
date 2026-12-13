@@ -1,0 +1,12 @@
+schema = 1
+[command]
+name = "engineering"
+version = "0.1.0"
+summary = "bounded Transmog + black_book engineering provider"
+module = "module.wasm"
+requires = ["fpl:engineering/native@0.1.0"]
+[limits]
+timeout_ms = 180000
+max_stdout_bytes = 8388608
+max_stderr_bytes = 1048576
+max_memory_bytes = 536870912

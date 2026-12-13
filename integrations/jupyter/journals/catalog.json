@@ -29,7 +29,8 @@
       "workbench/ProjectAnalytics.ipynb",
       "workbench/LorenzTrails.ipynb",
       "workbench/ChaosLabLive.ipynb",
-      "workbench/EngineeringLab.ipynb"
+      "workbench/EngineeringLab.ipynb",
+      "workbench/EngineeringProviderLab.ipynb"
     ],
     "aliases": {
       "Analysis/FplScrum.ipynb": "workbench/FplScrum.ipynb",
@@ -1054,7 +1055,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1391,7 +1392,7 @@
         "preview_verified": true,
         "probe_validation": "ok, max_abs_error 1.63e-8 over 25 Soil points",
         "production_promoted": false,
-        "release_owner": "262ea530… (P0 receipt reference)",
+        "release_owner": "262ea530\u2026 (P0 receipt reference)",
         "status": "preview-public-workbench"
       },
       "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json"
@@ -1453,11 +1454,11 @@
           "samples": 60
         },
         "parameter_changes": [
-          "wavelength 0.020→0.030 m",
-          "separation 0.080→0.120 m"
+          "wavelength 0.020\u21920.030 m",
+          "separation 0.080\u21920.120 m"
         ],
         "production_promoted": false,
-        "release_owner": "262ea530… (P0 receipt reference)",
+        "release_owner": "262ea530\u2026 (P0 receipt reference)",
         "status": "preview-public-workbench"
       },
       "vfs": "vfs://fpl/artifacts/journals-mu-webgpu-animation-gpu-1212/VFS-MANIFEST.json"
@@ -1538,7 +1539,7 @@
         "persistence": "Cached report + deterministic PNG/SVG/text; no kernel required for the poster.",
         "prerequisites": [
           "cached Transmog CLI/service JSON",
-          "packages/transmog (journals-transmog@0.1.0)",
+          "packages/transmog (journals-transmog@0.2.0)",
           "MuMesh3D existing 3D engine with marker selection"
         ],
         "purpose": "Benign Transmog enclosure coupon with actual rich DFM: rule, severity, family, feature/face references, process passes and ray wall field.",
@@ -1570,6 +1571,63 @@
         ],
         "renderer": "MuMesh3D mesh + marker selection",
         "status": "ok"
+      }
+    },
+    {
+      "id": "EngineeringProviderLab",
+      "kind": "native-transmog-blackbook-provider",
+      "source": "integrations/jupyter/journals/EngineeringProviderLab.ipynb",
+      "source_sha256": "9dabf96ab3af98905d969589c9f0335b27d10bdb5367dcd58eb559f7e9b9c233",
+      "executed": "workbench/EngineeringProviderLab.ipynb",
+      "executed_sha256": "6541879afa9e447fa5cb83f37150cb9b73f8258140f9cfc92e6a0bff5067cd07",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/EngineeringProviderLab.ipynb",
+      "quality": {
+        "purpose": "Live provider-backed Transmog geometry/DFM, ISO 2768-1 stack-up and black_book planar FK/IK from the actual Rust owners.",
+        "status": "pass",
+        "tier": "P1-provider",
+        "run_policy": "safe",
+        "data": "actual Transmog enclosure report via fpl:engineering/native@0.1.0; 4 DFM findings; 1764-triangle mesh; ISO 2768-m stack-up; planar 2R FK/IK",
+        "outputs": [
+          "provider geometry/DFM tables",
+          "stack-up result",
+          "FK/IK residual",
+          "typed soil.mesh3d.scene.v1 mesh/field/marker scene",
+          "cached SVG poster",
+          "Chromium WebGPU browser screenshot"
+        ],
+        "persistence": "Executed notebook, JSON, SVG and browser evidence cached in VFS; browser check reruns from the provider scene.",
+        "prerequisites": [
+          "isolated Loam roots with fpl.engineering.native@0.1.0 and engineering consumer",
+          "packages/transmog (journals-transmog@0.2.0)",
+          "MuMesh3D existing 3D engine",
+          "Playwright Chromium for browser evidence"
+        ],
+        "renderer": "MuMesh3D (existing mu_trajectory3d engine, mesh + marker selection)",
+        "test": "packages/transmog/tests/transmog.soil, spore sidecar contract, browser_check_engineering_provider.py",
+        "evidence": [
+          "artifacts/journals-transmog-provider-1213/provider-verification.json",
+          "artifacts/journals-transmog-provider-1213/browser-evidence.json",
+          "vfs://fpl/artifacts/journals-transmog-provider-1213/VFS-MANIFEST.json"
+        ]
+      },
+      "verified": {
+        "status": "ok",
+        "actual": [
+          "Transmog kernel/DFM via Loam IPC",
+          "transmog-dfm ISO 2768-1 stack-up",
+          "black_book f5a7c0b FK/IK",
+          "Chromium WebGPU mesh render"
+        ],
+        "browser": "Chromium 1440x960, NVIDIA Ampere, WebGPU",
+        "code_cells": 8,
+        "renderer": "MuMesh3D mesh + marker selection",
+        "not_claimed": [
+          "FEA",
+          "CFD",
+          "toolpath",
+          "manufacturing release",
+          "weapon optimization or targeting"
+        ]
       }
     }
   ],

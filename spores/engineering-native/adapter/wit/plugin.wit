@@ -1,0 +1,5 @@
+package fpl:engineering-adapter@0.1.0;
+world plugin {
+  import loam:plugin/ipc@0.1.0;
+  export fpl:engineering/native@0.1.0;
+}

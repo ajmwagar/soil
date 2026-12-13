@@ -1,0 +1,4 @@
+{"ok": true, "mode": "webgpu", "triangles": 1764, "markers": 5, "screenshot": "/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/transmog-provider-1213/engineering-provider-browser.png"}
+127.0.0.1 - - [12/Dec/2026 23:44:15] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 23:44:15] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 23:44:15] "GET /scene.json HTTP/1.1" 200 -

@@ -1,0 +1,77 @@
+   Compiling transmog-core v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-core)
+   Compiling getrandom v0.4.3
+   Compiling crossbeam-deque v0.8.8
+   Compiling transmog-occt v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-occt)
+   Compiling num-rational v0.4.2
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling rawpointer v0.2.1
+   Compiling byteorder v1.5.0
+   Compiling heapless v0.8.0
+   Compiling hash32 v0.3.1
+   Compiling matrixmultiply v0.3.11
+   Compiling moxcms v0.8.1
+   Compiling png v0.18.1
+   Compiling digest v0.10.7
+   Compiling rayon-core v1.13.0
+   Compiling rand v0.10.3
+   Compiling simba v0.10.2
+   Compiling num-iter v0.1.46
+   Compiling smallvec v1.16.3
+   Compiling cpufeatures v0.2.17
+   Compiling stable_deref_trait v1.2.1
+   Compiling image v0.25.10
+   Compiling sha2 v0.10.9
+   Compiling num v0.4.3
+   Compiling nalgebra v0.35.0
+   Compiling transmog-kernel v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-kernel)
+   Compiling transmog-fit v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-fit)
+   Compiling rand_distr v0.6.0
+   Compiling rayon v1.12.0
+   Compiling itertools v0.14.0
+   Compiling i_float v1.6.0
+   Compiling anyhow v1.0.104
+   Compiling allocator-api2 v0.2.21
+   Compiling hashbrown v0.16.1
+   Compiling imageproc v0.27.0
+   Compiling i_shape v1.6.0
+   Compiling transmog-pipeline v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-pipeline)
+   Compiling rstar v0.12.2
+   Compiling itertools v0.11.0
+   Compiling i_tree v0.8.3
+   Compiling robust v1.2.0
+   Compiling i_key_sort v0.2.0
+   Compiling earcutr v0.4.3
+   Compiling i_overlay v1.9.4
+   Compiling spade v2.15.1
+   Compiling geo-types v0.7.20
+   Compiling transmog-raster v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-raster)
+   Compiling geographiclib-rs v0.2.7
+   Compiling xml-rs v0.8.29
+   Compiling float_next_after v1.0.0
+   Compiling log v0.4.34
+   Compiling transmog-drawing-parse v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-drawing-parse)
+   Compiling geo v0.29.3
+   Compiling transmog-draft v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-draft)
+   Compiling transmog-cam v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-cam)
+   Compiling transmog-dfm v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-dfm)
+   Compiling transmog-engineering-provider v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-engineering-provider)
+error[E0599]: no method named `map_err` found for enum `Option<T>` in the current scope
+    --> crates/transmog-engineering-provider/main.rs:136:42
+     |
+ 136 |     let mesh_mp = mesh.mass_properties().map_err(|_| fail("invalid"))?;
+     |                                          ^^^^^^^
+     |
+help: there is a method `map_or` with a similar name, but with different arguments
+    --> /home/ajmwagar/.rustup/toolchains/1.98.1-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/core/src/option.rs:1222:5
+     |
+1222 | /     pub const fn map_or<U, F>(self, default: U, f: F) -> U
+1223 | |     where
+1224 | |         F: [const] FnOnce(T) -> U + [const] Destruct,
+1225 | |         U: [const] Destruct,
+     | |____________________________^
+
+For more information about this error, try `rustc --explain E0599`.
+error: could not compile `transmog-engineering-provider` (bin "transmog-engineering-host") due to 1 previous error
+   Compiling transmog-engineering-provider v0.1.1-drafting (/home/ajmwagar/tm-build-oXxDH8/crates/transmog-engineering-provider)
+    Finished `release` profile [optimized] target(s) in 2.02s

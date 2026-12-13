@@ -67,7 +67,7 @@ fn ramp(t: f32) -> vec3<f32> {
   return mix(c4,c5,(t-0.8)/0.2);
 }
 @fragment fn fs_main(x: VOut) -> @location(0) vec4<f32> {
-  let t = 0.15+0.85*clamp((x.v-u.range.x)/max(1e-9,u.range.y-u.range.x),0.0,1.0);
+  var t = 0.15+0.85*clamp((x.v-u.range.x)/max(1e-9,u.range.y-u.range.x),0.0,1.0);
   let l = 0.40 + 0.60*abs(dot(normalize(x.n), normalize(u.light.xyz)));
   return vec4<f32>(ramp(t)*l, 1.0);
 }

@@ -11,11 +11,57 @@
 ;;; notebook loads the cached Transmog artifacts through those or through the
 ;;; already-authorized kernel filesystem seam.
 
-(defun transmog/version () "0.1.0")
+(defun transmog/version () "0.2.0")
 (defun transmog/provider () "transmog-kernel@0.1.1-drafting")
+(defun transmog/native-provider () "fpl:engineering/native@0.1.0")
+(defun transmog/native-owners ()
+  (list "transmog-kernel@0.1.1-drafting"
+        "transmog-dfm@0.1.1-drafting"
+        "transmog-draft ISO 2768-1:1989"
+        "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2"))
 (defun transmog/capabilities ()
   (list "geometry-report" "dfm-report" "feature-surfaces" "process-families"
-        "mesh-field-scene" "finding-selection"))
+        "mesh-field-scene" "finding-selection"
+        "native-geometry" "native-stackup" "native-fk" "native-ik"))
+
+(defun transmog/geometry-request (design-ron label)
+  (list (list :schema "fpl.engineering.geometry-request.v1")
+        (list :provider (transmog/native-provider))
+        (list :design-ron design-ron)
+        (list :label label)))
+
+(defun transmog/stackup-request (outer-d-mm inner-d-mm pitch-mm tolerance-class)
+  (list (list :schema "fpl.engineering.stackup-request.v1")
+        (list :provider (transmog/native-provider))
+        (list :outer-d-mm outer-d-mm)
+        (list :inner-d-mm inner-d-mm)
+        (list :pitch-mm pitch-mm)
+        (list :tolerance-class tolerance-class)))
+
+(defun transmog/fk-request (link1-mm link2-mm q1-rad q2-rad)
+  (list (list :schema "fpl.engineering.fk-request.v1")
+        (list :provider (transmog/native-provider))
+        (list :link1-mm link1-mm)
+        (list :link2-mm link2-mm)
+        (list :q1-rad q1-rad)
+        (list :q2-rad q2-rad)))
+
+(defun transmog/ik-request (link1-mm link2-mm target initial-q1-rad initial-q2-rad)
+  (list (list :schema "fpl.engineering.ik-request.v1")
+        (list :provider (transmog/native-provider))
+        (list :link1-mm link1-mm)
+        (list :link2-mm link2-mm)
+        (list :target target)
+        (list :initial-q1-rad initial-q1-rad)
+        (list :initial-q2-rad initial-q2-rad)))
+
+(defun transmog/provider-evidence (result)
+  (list (list :schema (field result :schema))
+        (list :provider (field result :provider))
+        (list :operation (field result :operation))
+        (list :converged (field result :converged))
+        (list :margin-mm (field result :margin_mm))
+        (list :position-error-mm (field result :position_error_mm))))
 
 (defun transmog/finding-rows (dfm)
   (map (lambda (finding)

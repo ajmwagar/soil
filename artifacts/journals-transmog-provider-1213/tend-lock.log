@@ -1,0 +1,1 @@
+(ok ((:schema "tend.lock.v1") (:manifest "journals-runtime.tend.soil") (:packages 4) (:root-sources 14) (:sources 18) (:lock "tend.lock.json") (:context "tend.context.soil") (:write-lock true)))

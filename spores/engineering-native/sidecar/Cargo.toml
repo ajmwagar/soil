@@ -1,0 +1,24 @@
+[package]
+name = "transmog-engineering-provider"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "transmog-engineering-host"
+path = "main.rs"
+
+[dependencies]
+black_book.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+transmog-core.workspace = true
+transmog-dfm.workspace = true
+transmog-draft.workspace = true
+transmog-kernel.workspace = true
+transmog-pipeline.workspace = true
+
+[lints]
+workspace = true

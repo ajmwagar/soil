@@ -1,0 +1,62 @@
+{
+  "fk": {
+    "model": "planar-2r (revolute z, link lengths in mm at input; SE(3) math in m)",
+    "ok": true,
+    "operation": "fk",
+    "pose": {
+      "qw": 0.9800665778412416,
+      "qx": 0.0,
+      "qy": 0.0,
+      "qz": -0.19866933079506127,
+      "x-mm": 1317.4787836862197,
+      "y-mm": 410.5666818525008,
+      "z-mm": 0.0
+    },
+    "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+    "schema": "black_book.robotics.fk.v1",
+    "_argv": [
+      "/usr/local/bin/loam",
+      "run",
+      "--root",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/commands",
+      "--root",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/spores",
+      "engineering",
+      "fk",
+      "{\"link1_mm\":1000.0,\"link2_mm\":600.0,\"q1_rad\":0.7,\"q2_rad\":-1.1}"
+    ]
+  },
+  "ik": {
+    "converged": true,
+    "iterations": 4,
+    "model": "planar-2r (revolute z, link lengths in mm at input; SE(3) math in m)",
+    "ok": true,
+    "operation": "ik",
+    "orientation_error_rad": 2.3077678656946432e-10,
+    "pose": {
+      "qw": 0.9800665778183176,
+      "qx": 0.0,
+      "qy": 0.0,
+      "qz": -0.1986693309081496,
+      "x-mm": 1317.4787840795575,
+      "y-mm": 410.5666811939602,
+      "z-mm": 0.0
+    },
+    "position_error_mm": 7.670661432009928e-07,
+    "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+    "q1_rad": 0.6999999993057326,
+    "q2_rad": -1.0999999995365095,
+    "schema": "black_book.robotics.ik.v1",
+    "_argv": [
+      "/usr/local/bin/loam",
+      "run",
+      "--root",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/commands",
+      "--root",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/spores",
+      "engineering",
+      "ik",
+      "{\"link1_mm\":1000.0,\"link2_mm\":600.0,\"target\":{\"qw\":0.9800665778412416,\"qx\":0.0,\"qy\":0.0,\"qz\":-0.19866933079506127,\"x-mm\":1317.4787836862197,\"y-mm\":410.5666818525008,\"z-mm\":0.0},\"initial_q1_rad\":0.0,\"initial_q2_rad\":0.0,\"max_iterations\":200,\"position_tolerance_mm\":1e-06,\"orientation_tolerance_rad\":1e-06}"
+    ]
+  }
+}
