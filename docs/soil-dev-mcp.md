@@ -59,6 +59,8 @@ MCP (streamable HTTP, JSON-RPC, loopback only, `POST /mcp`):
 | `soil_dev_apply` | `apply` + `--enable-apply` | checkpoint the function table, evaluate changed forms, write the source atomically; a failure restores the checkpoint and writes nothing |
 | `soil_dev_rollback` | `apply` + `--enable-apply` | restore the previous applied revision |
 | `soil_dev_export` | `read` | current/staged diff, `spore.toml` digest, git HEAD/commit when the source is in a checkout |
+| `soil_dispatch` | `eval` | durable idempotent evaluation: write an intent, execute once, write a terminal receipt; replay never re-executes |
+| `soil_receipt` | `read` | reconcile one dispatch key as completed, failed, pending, uncertain-after-restart, or unknown |
 | `soil_symbols` | `read` | fingerprints of every definition in the live image; what a patch binds to |
 | `soil_patch_list` / `soil_patch_inspect` | `read` | installed durable patches, activation, quarantine, evidence |
 | `soil_patch_install` | `patch` | verify + store an immutable signed manifest/payload, run its tests, record evidence |
@@ -78,6 +80,30 @@ profiles in an existing `fungos-vfs` root, and `--profile-scope org --org-device
 enables the explicit ACL. See `soil-patch-sync-canary.md` for a two-host run.
 
 Also `GET /healthz` on the same loopback listener (instance, revision, uptime).
+
+### Durable dispatch and receipts
+
+`soil_dispatch` is the only new durable path. It is deliberately narrower than
+`soil_dev_eval`: one caller-owned idempotency key, one bounded evaluation, and
+two durable journal entries in `--receipt-dir` (default: `receipts/` beside the
+instance state).
+
+1. The key is validated (1..=256 printable bytes).
+2. An `intent` is written with a temp file, `fsync`, atomic rename and a
+directory `fsync` **before** evaluation.
+3. A `completed` or `failed` receipt is written after evaluation. A completed
+   receipt contains the typed result, revision and generation.
+4. Repeating the same key never executes again. A completed call returns the
+   stored result; a failed call stays failed; an intent that outlived its
+   process is `uncertain`, not retried.
+5. `soil_receipt` reconciles the journal without inventing a step. It
+distinguishes `pending` (same process, no terminal receipt yet), `uncertain`
+(intent from an earlier process), `completed`, `failed`, and `unknown`.
+
+This is a dispatch/receipt contract for the closed eval vocabulary. It does not
+make host effects transactional: if the image was opened with Records/VFS
+grants, an evaluation that writes has already written when a crash is observed.
+The journal records what is known and refuses to replay uncertain work.
 
 ### Bound
 
@@ -178,7 +204,7 @@ chmod 600 /tmp/subjects.json
 cargo run -p soil-lang --bin soil-dev-mcp -- \
   --source /tmp/image.soil --listen 127.0.0.1:8801 --enable-apply \
   --steps 20000 --timeout-ms 500 --subjects-file /tmp/subjects.json \
-  --audit /tmp/audit.jsonl
+  --audit /tmp/audit.jsonl --receipt-dir /tmp/receipts
 ```
 
 ## Registering it with the existing MCP front door

@@ -33,6 +33,7 @@ cargo run --release -p soil-lang --bin soil-dev-mcp -- \
   --listen 127.0.0.1:8801 \
   --subjects-file /path/to/subjects.json   # chmod 600 \
   --audit /path/to/soil-dev-audit.jsonl \
+  --receipt-dir /path/to/receipts \
   --enable-apply                            # only on a disposable dev image
 ```
 
