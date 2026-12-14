@@ -6676,6 +6676,576 @@
       "version": "1.1.0"
     },
     {
+      "docs": "Durable, content-addressed Soil patches and their activation profiles.\n\nThe payload is immutable and signed. Activation is per-instance desired\nstate, versioned and replicable; the applied image is whatever this device\ncould verify locally. Loam owns install/enable/disable/reconcile/rollback on\na desktop; VFS owns persistence and replication; Soil owns the execution\nsemantics (add/replace/wrap, quarantine, stated reload).\n\nA patch never edits the base source. Composition is `base + ordered enabled\npatches`, rebuilt from the base; disabling is reconstruction, not reverse\nedits. A base revision change or a symbol fingerprint mismatch quarantines a\npatch with a diagnostic and never silently rebases it.",
+      "id": "soil:patch@0.1.0",
+      "interfaces": [
+        {
+          "docs": "Desired activation state: versioned, replicable, conflict-surfacing.",
+          "functions": [
+            {
+              "docs": "The desired profile for this instance, after merging local and peer ops.",
+              "kind": "freestanding",
+              "lua": "current",
+              "member": "current",
+              "name": "current",
+              "params": [],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "disable",
+              "member": "disable",
+              "name": "disable",
+              "params": [
+                {
+                  "name": "cid",
+                  "type": "string"
+                }
+              ],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "enable",
+              "member": "enable",
+              "name": "enable",
+              "params": [
+                {
+                  "name": "cid",
+                  "type": "string"
+                }
+              ],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "last_applied",
+              "member": "last-applied",
+              "name": "last-applied",
+              "params": [],
+              "resource": null,
+              "result": "result<applied, error>"
+            },
+            {
+              "docs": "Merge a peer profile. `expect-revision` is the CAS guard for this device's\ncurrent profile. Concurrent contradictory operations surface as conflicts;\nnothing is silently overwritten.",
+              "kind": "freestanding",
+              "lua": "merge",
+              "member": "merge",
+              "name": "merge",
+              "params": [
+                {
+                  "name": "profile",
+                  "type": "profile"
+                },
+                {
+                  "name": "expect-revision",
+                  "type": "option<string>"
+                }
+              ],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": "Device-local override; never exported or synced.",
+              "kind": "freestanding",
+              "lua": "override",
+              "member": "override",
+              "name": "override",
+              "params": [
+                {
+                  "name": "cid",
+                  "type": "string"
+                },
+                {
+                  "name": "enabled",
+                  "type": "bool"
+                }
+              ],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": "Reconcile desired state against this device: signature trust, Spore id,\nbase revision, fingerprints, grants, dependencies, local readiness.",
+              "kind": "freestanding",
+              "lua": "reconcile",
+              "member": "reconcile",
+              "name": "reconcile",
+              "params": [],
+              "resource": null,
+              "result": "result<applied, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "reorder",
+              "member": "reorder",
+              "name": "reorder",
+              "params": [
+                {
+                  "name": "cids",
+                  "type": "list<string>"
+                }
+              ],
+              "resource": null,
+              "result": "result<profile, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "rollback",
+              "member": "rollback",
+              "name": "rollback",
+              "params": [],
+              "resource": null,
+              "result": "result<profile, error>"
+            }
+          ],
+          "id": "soil:patch@0.1.0/activation",
+          "name": "activation",
+          "types": [
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Applied",
+              "name": "applied",
+              "type": "applied"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Conflict",
+              "name": "conflict",
+              "type": "conflict"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Error",
+              "name": "error",
+              "type": "error"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Profile",
+              "name": "profile",
+              "type": "profile"
+            }
+          ]
+        },
+        {
+          "docs": "Reading and evaluating the live image a patch targets.",
+          "functions": [
+            {
+              "docs": "Bounded evaluation in the live image. A step budget is host policy.",
+              "kind": "freestanding",
+              "lua": "eval",
+              "member": "eval",
+              "name": "eval",
+              "params": [
+                {
+                  "name": "source",
+                  "type": "string"
+                }
+              ],
+              "resource": null,
+              "result": "result<string, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "fingerprints",
+              "member": "fingerprints",
+              "name": "fingerprints",
+              "params": [],
+              "resource": null,
+              "result": "result<symbols, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "inspect",
+              "member": "inspect",
+              "name": "inspect",
+              "params": [],
+              "resource": null,
+              "result": "result<symbols, error>"
+            }
+          ],
+          "id": "soil:patch@0.1.0/image",
+          "name": "image",
+          "types": [
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Error",
+              "name": "error",
+              "type": "error"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Symbols",
+              "name": "symbols",
+              "type": "symbols"
+            }
+          ]
+        },
+        {
+          "docs": "Authoring and storing immutable payloads.",
+          "functions": [
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "inspect",
+              "member": "inspect",
+              "name": "inspect",
+              "params": [
+                {
+                  "name": "cid",
+                  "type": "string"
+                }
+              ],
+              "resource": null,
+              "result": "result<manifest, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "install",
+              "member": "install",
+              "name": "install",
+              "params": [
+                {
+                  "name": "manifest",
+                  "type": "string"
+                },
+                {
+                  "name": "payload",
+                  "type": "string"
+                }
+              ],
+              "resource": null,
+              "result": "result<manifest, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "installed",
+              "member": "installed",
+              "name": "installed",
+              "params": [],
+              "resource": null,
+              "result": "result<list<manifest>, error>"
+            },
+            {
+              "docs": "Reviewable source diff for a selected set; never a commit or a merge.",
+              "kind": "freestanding",
+              "lua": "render",
+              "member": "render",
+              "name": "render",
+              "params": [
+                {
+                  "name": "cids",
+                  "type": "list<string>"
+                }
+              ],
+              "resource": null,
+              "result": "result<string, error>"
+            }
+          ],
+          "id": "soil:patch@0.1.0/store",
+          "name": "store",
+          "types": [
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Error",
+              "name": "error",
+              "type": "error"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Manifest",
+              "name": "manifest",
+              "type": "manifest"
+            },
+            {
+              "docs": null,
+              "kind": "type",
+              "lua": "Quarantine",
+              "name": "quarantine",
+              "type": "quarantine"
+            }
+          ]
+        },
+        {
+          "docs": null,
+          "functions": [],
+          "id": "soil:patch@0.1.0/types",
+          "name": "types",
+          "types": [
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "enabled",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "effective-revision",
+                  "type": "string"
+                },
+                {
+                  "name": "quarantined",
+                  "type": "list<quarantine>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Applied",
+              "name": "applied"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "target",
+                  "type": "string"
+                },
+                {
+                  "name": "a",
+                  "type": "string"
+                },
+                {
+                  "name": "b",
+                  "type": "string"
+                },
+                {
+                  "name": "detail",
+                  "type": "string"
+                }
+              ],
+              "kind": "record",
+              "lua": "Conflict",
+              "name": "conflict"
+            },
+            {
+              "cases": [
+                "denied",
+                "not-found",
+                "invalid",
+                "unsupported",
+                "stale",
+                "conflict",
+                "incompatible",
+                "io"
+              ],
+              "docs": null,
+              "kind": "enum",
+              "lua": "Error",
+              "name": "error"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "schema",
+                  "type": "u32"
+                },
+                {
+                  "name": "spore",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "version",
+                  "type": "string"
+                },
+                {
+                  "name": "author-subject",
+                  "type": "string"
+                },
+                {
+                  "name": "author-key",
+                  "type": "string"
+                },
+                {
+                  "name": "payload",
+                  "type": "string"
+                },
+                {
+                  "name": "cid",
+                  "type": "string"
+                },
+                {
+                  "name": "base",
+                  "type": "string"
+                },
+                {
+                  "name": "grants",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "depends",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "conflicts",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "order",
+                  "type": "s64"
+                }
+              ],
+              "kind": "record",
+              "lua": "Manifest",
+              "name": "manifest"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "id",
+                  "type": "string"
+                },
+                {
+                  "name": "actor",
+                  "type": "string"
+                },
+                {
+                  "name": "lamport",
+                  "type": "u64"
+                },
+                {
+                  "name": "kind",
+                  "type": "string"
+                },
+                {
+                  "name": "target",
+                  "type": "string"
+                },
+                {
+                  "name": "payload",
+                  "type": "string"
+                },
+                {
+                  "name": "at-ms",
+                  "type": "u64"
+                }
+              ],
+              "kind": "record",
+              "lua": "Operation",
+              "name": "operation"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "schema",
+                  "type": "u32"
+                },
+                {
+                  "name": "spore",
+                  "type": "string"
+                },
+                {
+                  "name": "scope",
+                  "type": "visibility"
+                },
+                {
+                  "name": "acl",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "device",
+                  "type": "string"
+                },
+                {
+                  "name": "revision",
+                  "type": "string"
+                },
+                {
+                  "name": "ops",
+                  "type": "list<operation>"
+                },
+                {
+                  "name": "conflicts",
+                  "type": "list<conflict>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Profile",
+              "name": "profile"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "cid",
+                  "type": "string"
+                },
+                {
+                  "name": "name",
+                  "type": "string"
+                },
+                {
+                  "name": "reason",
+                  "type": "string"
+                }
+              ],
+              "kind": "record",
+              "lua": "Quarantine",
+              "name": "quarantine"
+            },
+            {
+              "docs": null,
+              "fields": [
+                {
+                  "name": "base-revision",
+                  "type": "string"
+                },
+                {
+                  "name": "effective-revision",
+                  "type": "string"
+                },
+                {
+                  "name": "values",
+                  "type": "list<tuple<string, string>>"
+                }
+              ],
+              "kind": "record",
+              "lua": "Symbols",
+              "name": "symbols"
+            },
+            {
+              "cases": [
+                "personal",
+                "org"
+              ],
+              "docs": null,
+              "kind": "enum",
+              "lua": "Visibility",
+              "name": "visibility"
+            }
+          ]
+        }
+      ],
+      "name": "patch",
+      "namespace": "soil",
+      "version": "0.1.0"
+    },
+    {
       "docs": "How a Spore hands over what it rendered.\n\nOne interface, two deliveries. A Spore either hands over the pixels it\nrasterized (`rgba`) or the texture it rendered (`texture`); the host turns\nwhichever it receives into the next frame. The extent is always the host's:\n`size()` is the only authority, so a Spore cannot choose or resize a display.\n\nBoth deliveries are bytes-free of documents on purpose: no scene graph, no\nJSON, no per-frame schema negotiation. A frame is an extent and a buffer, or\na texture handle.\n\nThis interface is bound two ways, and that is an implementation detail of the\nhost, not a second contract:\n\n* a component host binds it directly through the canonical ABI\n  (`soil-webgpu`, `canvas-winit`);\n* a core-Wasm host lowers the same functions by hand\n  (`soil-runtime`, see `docs/abi-core-wasm.md`).\n\nA Spore targets `surface` once and runs against either.",
       "id": "soil:present@0.1.0",
       "interfaces": [
@@ -7161,6 +7731,137 @@
         }
       ],
       "name": "principal",
+      "namespace": "soil",
+      "version": "0.1.0"
+    },
+    {
+      "docs": "Process spawning with bidirectional pipes.\n\nThe host owns child processes and their stdio pipes. Soil gets opaque\nhandles. This is the native adapter behind `soil:process`; it is\ndeliberately opt-in (`--allow-process`) like `session.exec`.",
+      "id": "soil:process@0.1.0",
+      "interfaces": [
+        {
+          "docs": null,
+          "functions": [
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "close",
+              "member": "close",
+              "name": "[method]child.close",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                }
+              ],
+              "resource": "child",
+              "result": "result<s32, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "read",
+              "member": "read",
+              "name": "[method]child.read",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "resource": "child",
+              "result": "result<option<list<u8>>, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "read_stderr",
+              "member": "read-stderr",
+              "name": "[method]child.read-stderr",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "max",
+                  "type": "u32"
+                }
+              ],
+              "resource": "child",
+              "result": "result<option<list<u8>>, error>"
+            },
+            {
+              "docs": null,
+              "kind": "method",
+              "lua": "write",
+              "member": "write",
+              "name": "[method]child.write",
+              "params": [
+                {
+                  "name": "self",
+                  "type": "borrow<child>"
+                },
+                {
+                  "name": "data",
+                  "type": "list<u8>"
+                }
+              ],
+              "resource": "child",
+              "result": "result<u64, error>"
+            },
+            {
+              "docs": null,
+              "kind": "freestanding",
+              "lua": "spawn",
+              "member": "spawn",
+              "name": "spawn",
+              "params": [
+                {
+                  "name": "command",
+                  "type": "string"
+                },
+                {
+                  "name": "args",
+                  "type": "list<string>"
+                },
+                {
+                  "name": "cwd",
+                  "type": "option<string>"
+                }
+              ],
+              "resource": null,
+              "result": "result<own<child>, error>"
+            }
+          ],
+          "id": "soil:process@0.1.0/process",
+          "name": "process",
+          "types": [
+            {
+              "docs": null,
+              "kind": "resource",
+              "lua": "Child",
+              "name": "child"
+            },
+            {
+              "cases": [
+                "denied",
+                "not-found",
+                "invalid",
+                "io"
+              ],
+              "docs": null,
+              "kind": "enum",
+              "lua": "Error",
+              "name": "error"
+            }
+          ]
+        }
+      ],
+      "name": "process",
       "namespace": "soil",
       "version": "0.1.0"
     },
