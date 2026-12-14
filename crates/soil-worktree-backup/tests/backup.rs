@@ -148,8 +148,14 @@ fn dirty_worktree_backup_restores_staged_untracked_refs_and_excludes_secrets() {
     assert!(!dest.join(".env").exists());
     assert!(!dest.join("id_rsa").exists());
     assert!(restored.refs.contains_key("refs/heads/feat/alpha"));
-    assert!(restored.base_materialized, "recorded base must be checked out");
-    assert!(restored.checkout_error.is_none(), "clean restore must not report a checkout error");
+    assert!(
+        restored.base_materialized,
+        "recorded base must be checked out"
+    );
+    assert!(
+        restored.checkout_error.is_none(),
+        "clean restore must not report a checkout error"
+    );
     assert_eq!(
         git(&dest, &["rev-parse", "refs/heads/feat/alpha"]).trim(),
         manifest.git.refs["refs/heads/feat/alpha"]
@@ -209,7 +215,14 @@ fn incremental_backup_and_alerts_use_existing_stores() {
     );
     assert!(second.stats.reused_files >= 1);
 
-    let inventory = inventory(&[target.clone()], &f.vfs, Some(&f.cas), None, "agora-one").unwrap();
+    let inventory = inventory(
+        std::slice::from_ref(&target),
+        &f.vfs,
+        Some(&f.cas),
+        None,
+        "agora-one",
+    )
+    .unwrap();
     assert!(
         inventory
             .worktrees
@@ -273,4 +286,135 @@ fn incremental_backup_and_alerts_use_existing_stores() {
     .unwrap();
     assert!(stale.stale);
     assert!(stale.reasons.iter().any(|reason| reason == "stale"));
+}
+
+#[test]
+fn exact_index_preserves_staged_and_unstaged_same_file_and_deletions() {
+    let f = fixture();
+    // Add one more base file so an unstaged deletion and a staged deletion can
+    // be exercised independently.
+    write(&f.repo, "unstaged-delete.txt", "delete me from worktree\n");
+    git(&f.repo, &["add", "unstaged-delete.txt"]);
+    git(&f.repo, &["commit", "-qm", "add delete fixture"]);
+
+    // MM: staged content differs from both HEAD and working tree.
+    write(&f.repo, "tracked.txt", "staged version\n");
+    git(&f.repo, &["add", "tracked.txt"]);
+    write(&f.repo, "tracked.txt", "unstaged version\n");
+
+    // AM: a staged addition that also has a later unstaged edit.
+    write(&f.repo, "new-staged.txt", "staged addition\n");
+    git(&f.repo, &["add", "new-staged.txt"]);
+    write(&f.repo, "new-staged.txt", "staged addition plus worktree\n");
+
+    // Staged deletion (removed from both index and worktree).
+    git(&f.repo, &["rm", "-q", "bin/run.sh"]);
+
+    // Unstaged deletion (file gone, index still points at HEAD blob).
+    fs::remove_file(f.repo.join("unstaged-delete.txt")).unwrap();
+
+    // Untracked file (must not enter the index).
+    write(&f.repo, "new-untracked.txt", "untracked\n");
+
+    let source_status = git(
+        &f.repo,
+        &[
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--no-renames",
+        ],
+    );
+    let target = Target {
+        name: "exact-index".to_string(),
+        path: f.repo.clone(),
+        repo: Some(f.repo.clone()),
+    };
+    let roots = vec![f.base.clone()];
+    let report = backup(
+        &target,
+        &f.vfs,
+        Some(&f.cas),
+        &roots,
+        &["node-b".to_string()],
+        "owner:avery",
+        &[],
+        true,
+    )
+    .expect("backup");
+
+    assert!(report.dirty.dirty());
+    let manifest = read_manifest(&target.name, None, &f.vfs, Some(&f.cas)).unwrap();
+    assert_eq!(manifest.index_version, 1);
+    assert!(manifest.index.contains_key("tracked.txt"));
+    assert!(manifest.index.contains_key("new-staged.txt"));
+    assert!(
+        manifest
+            .index_deleted
+            .iter()
+            .any(|path| path == "bin/run.sh")
+    );
+    assert!(!manifest.index.contains_key("new-untracked.txt"));
+
+    let dest = f.base.join("restored");
+    let restored = restore(
+        &target.name,
+        None,
+        &f.vfs,
+        Some(&f.cas),
+        &dest,
+        &roots,
+        "node-b",
+        true,
+    )
+    .expect("restore exact index");
+    assert!(restored.base_materialized);
+    assert_eq!(restored.index_applied, 2);
+    assert_eq!(restored.index_removed, 1);
+
+    // Index content is the staged content, worktree content is the unstaged
+    // content, for the same path.
+    assert_eq!(git(&dest, &["show", ":tracked.txt"]), "staged version\n");
+    assert_eq!(
+        fs::read_to_string(dest.join("tracked.txt")).unwrap(),
+        "unstaged version\n"
+    );
+    assert_eq!(
+        git(&dest, &["show", ":new-staged.txt"]),
+        "staged addition\n"
+    );
+    assert_eq!(
+        fs::read_to_string(dest.join("new-staged.txt")).unwrap(),
+        "staged addition plus worktree\n"
+    );
+
+    // Staged deletion is absent from the index; unstaged deletion remains in
+    // the index while the worktree file is gone; untracked stays untracked.
+    assert!(git(&dest, &["ls-files", "bin/run.sh"]).trim().is_empty());
+    assert!(!dest.join("bin/run.sh").exists());
+    assert_eq!(
+        git(&dest, &["ls-files", "unstaged-delete.txt"]).trim(),
+        "unstaged-delete.txt"
+    );
+    assert!(!dest.join("unstaged-delete.txt").exists());
+    assert!(
+        git(&dest, &["ls-files", "new-untracked.txt"])
+            .trim()
+            .is_empty()
+    );
+    assert_eq!(
+        fs::read_to_string(dest.join("new-untracked.txt")).unwrap(),
+        "untracked\n"
+    );
+
+    let restored_status = git(
+        &dest,
+        &[
+            "status",
+            "--porcelain=v1",
+            "--untracked-files=all",
+            "--no-renames",
+        ],
+    );
+    assert_eq!(restored_status, source_status);
 }
