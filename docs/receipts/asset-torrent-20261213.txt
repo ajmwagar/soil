@@ -1,0 +1,95 @@
+Asset acquisition torrent slice — evidence
+Date: 2026-12-13 UTC
+Marble: asset-acquisition-profiles
+Branch: feat/asset-torrent-acquisition
+Commit: 43123ec
+
+Scope: single-file .torrent + magnet metadata over BEP 9/10, explicit/local
+peers, bounded active jobs, SHA-1 piece verification, BLAKE3 whole-file
+verification, resumable staging, optional fungos-vfs registration, direct
+and protected egress profiles. No tracker announce, DHT, public seeding,
+global host route change or firewall change.
+
+$ cargo test -p fungos-torrent --offline
+     Running unittests src/lib.rs (target/debug/deps/fungos_torrent-0d87bf10f19eda74)
+
+running 17 tests
+test bencode::tests::parse_prefix_stops_at_header ... ok
+test bencode::tests::reports_trailing_bytes ... ok
+test bencode::tests::parses_and_round_trips ... ok
+test metainfo::tests::parses_hex_and_base32_magnets ... ok
+test metainfo::tests::rejects_multi_file_torrents ... ok
+test peer::tests::bitset_parsing ... ok
+test metainfo::tests::parses_a_single_file_torrent ... ok
+test transport::tests::fixture_loss_refuses_before_connect ... ok
+test transport::tests::direct_profile_connects_normally ... ok
+test local_tests::protected_profile_fails_closed_when_tunnel_is_absent ... ok
+test local_tests::protected_profile_downloads_when_fixture_tunnel_is_up ... ok
+test local_tests::torrent_download_verifies_and_registers ... ok
+test local_tests::magnet_download_uses_peer_metadata_exchange ... ok
+test local_tests::protected_profile_stops_when_tunnel_is_lost_mid_download ... ok
+test local_tests::cancel_removes_partial_staging ... ok
+test local_tests::active_jobs_are_bounded ... ok
+test local_tests::pause_keeps_verified_pieces_and_resume_finishes ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+
+   Doc-tests fungos_torrent
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+$ cargo test -p fungos-torrent --features vfs --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.33s
+     Running unittests src/lib.rs (target/debug/deps/fungos_torrent-ecf37ee6b348381b)
+
+running 18 tests
+test bencode::tests::parse_prefix_stops_at_header ... ok
+test bencode::tests::parses_and_round_trips ... ok
+test bencode::tests::reports_trailing_bytes ... ok
+test metainfo::tests::parses_a_single_file_torrent ... ok
+test metainfo::tests::parses_hex_and_base32_magnets ... ok
+test metainfo::tests::rejects_multi_file_torrents ... ok
+test peer::tests::bitset_parsing ... ok
+test transport::tests::direct_profile_connects_normally ... ok
+test transport::tests::fixture_loss_refuses_before_connect ... ok
+test local_tests::protected_profile_fails_closed_when_tunnel_is_absent ... ok
+test local_tests::magnet_download_uses_peer_metadata_exchange ... ok
+test local_tests::protected_profile_downloads_when_fixture_tunnel_is_up ... ok
+test local_tests::torrent_download_verifies_and_registers ... ok
+test local_tests::vfs_registrar_writes_a_verified_namespace_entry ... ok
+test local_tests::protected_profile_stops_when_tunnel_is_lost_mid_download ... ok
+test local_tests::cancel_removes_partial_staging ... ok
+test local_tests::active_jobs_are_bounded ... ok
+test local_tests::pause_keeps_verified_pieces_and_resume_finishes ... ok
+
+test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+   Doc-tests fungos_torrent
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+$ cargo test -p soil-abi --test soil_content_proposal --offline
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.29s
+     Running tests/soil_content_proposal.rs (target/debug/deps/soil_content_proposal-7e085ea6f685b0e4)
+
+running 1 test
+test proposed_soil_content_contract_is_valid_wit ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+Additional checks:
+- 18/18 tests repeated 5 times under --features vfs with no failures.
+- cargo check -p fungos-torrent --features vfs --offline passed.
+- Protected-profile tests use FixtureTunnel only; no interface/route/firewall
+  mutation. Absent tunnel: zero peer accepts and no registration. Tunnel
+  lost mid-download: job Failed, downloaded_bytes < total, no registration.
+- VFS test opens a disposable temp VFS, downloads the self-created payload,
+  and reads back the registered namespace entry with the verified ContentId.
+- No paid resource, ACL change, bulk download or wider Director work.
