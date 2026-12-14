@@ -50,6 +50,7 @@ def small_scene(points=4):
     }
 
 
+@unittest.skipIf(MuTrajectory3D is None, "anywidget/traitlets not installed")
 class TrajectoryContractTest(unittest.TestCase):
     def test_schema_is_versioned_and_bounded(self):
         self.assertEqual(SCHEMA, "soil.trajectory3d.scene.v1")

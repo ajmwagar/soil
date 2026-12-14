@@ -16,6 +16,7 @@ except ImportError as exc:  # pragma: no cover - optional integration deps
     IMPORT_ERROR = exc
 
 
+@unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
 class MuPresentTest(unittest.TestCase):
     @unittest.skipIf(MuPresent is None, "anywidget/traitlets not installed")
     def test_version_and_typed_contract(self):

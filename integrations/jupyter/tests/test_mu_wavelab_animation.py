@@ -45,6 +45,7 @@ def make_scene(nx=5, ny=4, frames=3):
     }
 
 
+@unittest.skipIf(MuWaveLabAnimation is None, "anywidget/traitlets not installed")
 class WaveLabContractTest(unittest.TestCase):
     def test_schema_is_versioned_and_bounded(self):
         self.assertEqual(SCHEMA, "soil.field.scalar.animation.v1")

@@ -16,7 +16,11 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent))
 
-from mu_trajectory3d_present import MESH_SCHEMA, MuMesh3D, validate_scene
+try:
+    from mu_trajectory3d_present import MESH_SCHEMA, MuMesh3D, validate_scene
+except ImportError as exc:  # optional integration deps (anywidget/traitlets)
+    MESH_SCHEMA = MuMesh3D = validate_scene = None
+    IMPORT_ERROR = exc
 from mu_trajectory3d_static import mime_bundle, trajectory_svg
 
 CACHE = ROOT / "artifacts" / "journals-transmog-enclosure-1212" / "scene-cache.json"
@@ -59,6 +63,7 @@ def degenerate_scene():
     }
 
 
+@unittest.skipIf(MuMesh3D is None, "anywidget/traitlets not installed")
 class Mesh3DContractTest(unittest.TestCase):
     def test_schema_is_bounded_and_validates_real_transmog_scene(self):
         value = scene()

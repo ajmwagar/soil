@@ -57,6 +57,10 @@ class TrajectoryBridgeTest(unittest.TestCase):
             self.assertFalse(last_good.exists())
 
     def test_warm_browser_recompute_is_actual_soil_wasm(self):
+        try:
+            import playwright  # noqa: F401
+        except ImportError:
+            self.skipTest("playwright not installed")
         from soil_browser_eval import evaluate_expression
 
         receipt = evaluate_expression("(+ 40 2)", timeout=60)
