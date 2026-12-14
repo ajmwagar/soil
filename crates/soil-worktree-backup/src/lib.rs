@@ -113,6 +113,22 @@ pub struct WorktreeState {
     pub gitmyc_refs: BTreeMap<String, String>,
 }
 
+/// One staged index entry that differs from the recorded HEAD tree. The blob
+/// bytes live in VFS so a restore can reconstruct the exact Git index without
+/// needing the source repository's object database. This keeps a staged
+/// addition or modification distinct from the working-tree bytes, including
+/// when the same path has both staged and unstaged changes.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IndexEntry {
+    /// Git mode in octal form (for example 0o100644 for a regular file).
+    pub mode: u32,
+    /// Git blob object id the index entry names.
+    pub oid: String,
+    /// VFS content id of the same blob bytes.
+    pub content_id: String,
+    pub size: u64,
+}
+
 /// A file recorded in a backup. `content_id` is absent only for a deletion.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct FileRecord {
@@ -164,6 +180,17 @@ pub struct Manifest {
     pub git: WorktreeState,
     pub previous: Option<String>,
     pub files: BTreeMap<String, FileRecord>,
+    /// Exact staged index changes relative to `git.head`. Present when
+    /// `index_version >= 1`; older manifests deserialize with an empty map and
+    /// keep the legacy restore behaviour.
+    #[serde(default)]
+    pub index: BTreeMap<String, IndexEntry>,
+    /// Paths present in HEAD but absent from the index (staged deletions).
+    #[serde(default)]
+    pub index_deleted: Vec<String>,
+    /// 1 means `index`/`index_deleted` are authoritative exact-index state.
+    #[serde(default)]
+    pub index_version: u32,
     pub excluded: Vec<ExcludedPath>,
     #[serde(default)]
     pub excluded_patterns_digest: String,
@@ -221,6 +248,10 @@ pub struct RestoreReport {
     pub files_removed: usize,
     pub refs: BTreeMap<String, String>,
     pub staged: usize,
+    #[serde(default)]
+    pub index_applied: usize,
+    #[serde(default)]
+    pub index_removed: usize,
     pub bundle: bool,
     #[serde(default)]
     pub base_materialized: bool,
@@ -347,6 +378,50 @@ fn git(path: &Path, args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
+fn git_bytes(path: &Path, args: &[&str]) -> Result<Vec<u8>> {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(path)
+        .args(args)
+        .output()
+        .with_context(|| format!("run git {} in {}", args.join(" "), path.display()))?;
+    if !output.status.success() {
+        bail!(
+            "git {}: {}",
+            args.join(" "),
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(output.stdout)
+}
+
+fn hash_object_stdin(root: &Path, bytes: &[u8]) -> Result<String> {
+    use std::io::Write as _;
+    use std::process::Stdio;
+    let mut child = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["hash-object", "-w", "--stdin"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .with_context(|| format!("spawn git hash-object in {}", root.display()))?;
+    child
+        .stdin
+        .as_mut()
+        .context("git hash-object stdin")?
+        .write_all(bytes)?;
+    let output = child.wait_with_output()?;
+    if !output.status.success() {
+        bail!(
+            "git hash-object: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+    }
+    Ok(String::from_utf8_lossy(&output.stdout).trim().to_string())
+}
+
 fn slug(value: &str) -> String {
     let mut out = String::new();
     for ch in value.chars() {
@@ -388,7 +463,17 @@ fn canonical_allow_missing(path: &Path) -> Result<PathBuf> {
 }
 
 fn under(path: &Path, roots: &[PathBuf]) -> bool {
-    roots.iter().any(|root| path.starts_with(root))
+    roots.iter().any(|root| {
+        if path.starts_with(root) {
+            return true;
+        }
+        // A caller may name a symlinked root (for example /var on macOS while
+        // the working tree canonicalizes to /private/var). Compare canonical
+        // paths so the authorization boundary is not host-path dependent.
+        canonical(root)
+            .or_else(|_| canonical_allow_missing(root))
+            .is_ok_and(|resolved| path.starts_with(resolved))
+    })
 }
 
 fn validate_relative(path: &str) -> Result<PathBuf> {
@@ -535,60 +620,60 @@ pub fn inventory(
         let mut current: Option<PathBuf> = None;
         for line in listing.lines() {
             if let Some(path) = line.strip_prefix("worktree ") {
-                if let Some(previous) = current.take() {
-                    if seen.insert(previous.clone()) {
-                        if !previous.is_dir() {
-                            warnings.push(format!(
-                                "worktree metadata points at missing path {}",
-                                previous.display()
-                            ));
-                            continue;
-                        }
-                        let name = if canonical(&previous).ok().as_ref() == Some(&root) {
-                            target.name.clone()
-                        } else {
-                            previous
-                                .file_name()
-                                .unwrap_or_default()
-                                .to_string_lossy()
-                                .into_owned()
-                        };
-                        let state = worktree_state(&Target {
-                            name,
-                            path: previous,
-                            repo: Some(root.clone()),
-                        })?;
-                        worktrees.push(state);
+                if let Some(previous) = current.take()
+                    && seen.insert(previous.clone())
+                {
+                    if !previous.is_dir() {
+                        warnings.push(format!(
+                            "worktree metadata points at missing path {}",
+                            previous.display()
+                        ));
+                        continue;
                     }
+                    let name = if canonical(&previous).ok().as_ref() == Some(&root) {
+                        target.name.clone()
+                    } else {
+                        previous
+                            .file_name()
+                            .unwrap_or_default()
+                            .to_string_lossy()
+                            .into_owned()
+                    };
+                    let state = worktree_state(&Target {
+                        name,
+                        path: previous,
+                        repo: Some(root.clone()),
+                    })?;
+                    worktrees.push(state);
                 }
                 current = Some(PathBuf::from(path));
             }
         }
-        if let Some(previous) = current {
-            if seen.insert(previous.clone()) {
-                if !previous.is_dir() {
-                    warnings.push(format!(
-                        "worktree metadata points at missing path {}",
-                        previous.display()
-                    ));
-                    continue;
-                }
-                let name = if canonical(&previous).ok().as_ref() == Some(&root) {
-                    target.name.clone()
-                } else {
-                    previous
-                        .file_name()
-                        .unwrap_or_default()
-                        .to_string_lossy()
-                        .into_owned()
-                };
-                let state = worktree_state(&Target {
-                    name,
-                    path: previous,
-                    repo: Some(root.clone()),
-                })?;
-                worktrees.push(state);
+        if let Some(previous) = current
+            && seen.insert(previous.clone())
+        {
+            if !previous.is_dir() {
+                warnings.push(format!(
+                    "worktree metadata points at missing path {}",
+                    previous.display()
+                ));
+                continue;
             }
+            let name = if canonical(&previous).ok().as_ref() == Some(&root) {
+                target.name.clone()
+            } else {
+                previous
+                    .file_name()
+                    .unwrap_or_default()
+                    .to_string_lossy()
+                    .into_owned()
+            };
+            let state = worktree_state(&Target {
+                name,
+                path: previous,
+                repo: Some(root.clone()),
+            })?;
+            worktrees.push(state);
         }
     }
     let vfs = Vfs::open_with(vfs_root, NodeRole::Full, cas)?;
@@ -605,24 +690,24 @@ pub fn inventory(
         }
     }
     let mut gitmyc = BTreeMap::new();
-    if let Some(path) = gitmyc_refs {
-        if path.exists() {
-            let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-            let mut stmt = conn.prepare("SELECT repo,name,sha FROM refs ORDER BY repo,name")?;
-            let rows = stmt.query_map([], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                ))
-            })?;
-            for row in rows {
-                let (repo, name, sha) = row?;
-                gitmyc
-                    .entry(repo)
-                    .or_insert_with(BTreeMap::new)
-                    .insert(name, sha);
-            }
+    if let Some(path) = gitmyc_refs
+        && path.exists()
+    {
+        let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let mut stmt = conn.prepare("SELECT repo,name,sha FROM refs ORDER BY repo,name")?;
+        let rows = stmt.query_map([], |row| {
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, String>(2)?,
+            ))
+        })?;
+        for row in rows {
+            let (repo, name, sha) = row?;
+            gitmyc
+                .entry(repo)
+                .or_insert_with(BTreeMap::new)
+                .insert(name, sha);
         }
     }
     Ok(InventoryReport {
@@ -678,7 +763,99 @@ fn put_manifest(vfs: &mut Vfs, manifest: &Manifest) -> Result<(String, u64)> {
     Ok((id, bytes.len() as u64))
 }
 
+/// Capture the exact staged index delta against HEAD. Only paths whose index
+/// entry differs from HEAD are stored; clean paths are already recreated by a
+/// checkout of the recorded head. Blob bytes are written into VFS separately
+/// from working-tree bytes so staged and unstaged content for the same path do
+/// not overwrite each other.
+fn index_snapshot(
+    root: &Path,
+    vfs: &mut Vfs,
+    target_slug: &str,
+    secret: &GlobSet,
+    build: &GlobSet,
+    stats: &mut Stats,
+) -> Result<(BTreeMap<String, IndexEntry>, Vec<String>)> {
+    let head_listing = git_bytes(root, &["ls-tree", "-r", "-z", "--full-tree", "HEAD"])?;
+    let mut head: BTreeMap<String, (u32, String)> = BTreeMap::new();
+    for record in head_listing.split(|byte| *byte == 0) {
+        if record.is_empty() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(record);
+        let Some((meta, path)) = text.split_once('\t') else {
+            continue;
+        };
+        let mut fields = meta.split_whitespace();
+        let Some(mode) = fields.next() else { continue };
+        let Some(kind) = fields.next() else { continue };
+        let Some(oid) = fields.next() else { continue };
+        if kind != "blob" {
+            continue;
+        }
+        let mode = u32::from_str_radix(mode, 8).unwrap_or(0o100644);
+        head.insert(path.to_string(), (mode, oid.to_string()));
+    }
+
+    let index_listing = git_bytes(root, &["ls-files", "--stage", "-z"])?;
+    let mut index: BTreeMap<String, (u32, String)> = BTreeMap::new();
+    for record in index_listing.split(|byte| *byte == 0) {
+        if record.is_empty() {
+            continue;
+        }
+        let text = String::from_utf8_lossy(record);
+        let Some((meta, path)) = text.split_once('\t') else {
+            continue;
+        };
+        let mut fields = meta.split_whitespace();
+        let Some(mode) = fields.next() else { continue };
+        let Some(oid) = fields.next() else { continue };
+        let Some(stage) = fields.next() else { continue };
+        // Merge-conflict stages have no single index entry to reproduce; leave
+        // them untouched rather than inventing a resolution.
+        if stage != "0" {
+            continue;
+        }
+        let mode = u32::from_str_radix(mode, 8).unwrap_or(0o100644);
+        index.insert(path.to_string(), (mode, oid.to_string()));
+    }
+
+    let mut entries = BTreeMap::new();
+    for (path, (mode, oid)) in &index {
+        if head.get(path) == Some(&(*mode, oid.clone())) {
+            continue;
+        }
+        let _ = validate_relative(path)?;
+        if secret_match(secret, path) || build.is_match(path) {
+            continue;
+        }
+        let bytes = git_bytes(root, &["cat-file", "blob", oid])?;
+        let content_id = ContentId::from_bytes(&bytes).to_string();
+        let vpath = format!("backups/{target_slug}/index/{path}");
+        vfs.put(&vpath, &bytes, "application/octet-stream", Expect::Any)?;
+        stats.bytes_read += bytes.len() as u64;
+        stats.bytes_written += bytes.len() as u64;
+        stats.stored_files += 1;
+        entries.insert(
+            path.clone(),
+            IndexEntry {
+                mode: *mode,
+                oid: oid.clone(),
+                content_id,
+                size: bytes.len() as u64,
+            },
+        );
+    }
+    let deleted: Vec<String> = head
+        .keys()
+        .filter(|path| !index.contains_key(*path))
+        .cloned()
+        .collect();
+    Ok((entries, deleted))
+}
+
 /// Back up one dirty worktree incrementally.
+#[allow(clippy::too_many_arguments)]
 pub fn backup(
     target: &Target,
     vfs_root: &Path,
@@ -810,6 +987,10 @@ pub fn backup(
         stats.bytes_written += bytes.len() as u64;
     }
 
+    let target_slug = slug(&target.name);
+    let (index, index_deleted) =
+        index_snapshot(&root, &mut vfs, &target_slug, &secret, &build, &mut stats)?;
+
     let mut bundle = None;
     let mut bundle_error = None;
     if carry_bundle {
@@ -909,6 +1090,9 @@ pub fn backup(
         git: state.clone(),
         previous: previous.as_ref().map(|manifest| manifest.backup_id.clone()),
         files,
+        index,
+        index_deleted,
+        index_version: 1,
         excluded: excluded.clone(),
         excluded_patterns_digest,
         replicas: Vec::new(),
@@ -938,6 +1122,7 @@ pub fn backup(
 }
 
 /// Restore a manifest into an empty or existing directory on an authorized node.
+#[allow(clippy::too_many_arguments)]
 pub fn restore(
     target_name: &str,
     backup_id: Option<&str>,
@@ -1032,9 +1217,34 @@ pub fn restore(
         let _ = fs::remove_file(&bundle_path);
         bundle_written = true;
     }
+    let mut index_applied = 0usize;
+    let mut index_removed = 0usize;
+    if apply_index && bundle_written && manifest.index_version >= 1 {
+        for rel in &manifest.index_deleted {
+            let _ = validate_relative(rel)?;
+            git(&dest, &["update-index", "--force-remove", rel])
+                .with_context(|| format!("stage deletion of {rel} in {}", dest.display()))?;
+            index_removed += 1;
+        }
+        for (rel, entry) in &manifest.index {
+            let _ = validate_relative(rel)?;
+            let bytes = vfs.get(&format!("backups/{}/index/{}", slug(target_name), rel))?;
+            let oid = hash_object_stdin(&dest, &bytes)?;
+            if oid != entry.oid {
+                bail!(
+                    "stored index blob for {rel} hashed to {oid}, expected {}",
+                    entry.oid
+                );
+            }
+            let cacheinfo = format!("{:o},{},{}", entry.mode, oid, rel);
+            git(&dest, &["update-index", "--add", "--cacheinfo", &cacheinfo])
+                .with_context(|| format!("restore index entry for {rel}"))?;
+            index_applied += 1;
+        }
+    }
     let mut written = 0usize;
     let mut removed = 0usize;
-    let mut staged = 0usize;
+    let mut staged = index_applied;
     for (rel, record) in &manifest.files {
         let relative = validate_relative(rel)?;
         let target = dest.join(&relative);
@@ -1062,7 +1272,7 @@ pub fn restore(
             fs::set_permissions(&target, fs::Permissions::from_mode(record.mode))?;
         }
         written += 1;
-        if apply_index && record.staged && bundle_written {
+        if manifest.index_version == 0 && apply_index && record.staged && bundle_written {
             let status = Command::new("git")
                 .arg("-C")
                 .arg(&dest)
@@ -1084,6 +1294,8 @@ pub fn restore(
         files_removed: removed,
         refs: restored_refs,
         staged,
+        index_applied,
+        index_removed,
         bundle: bundle_written,
         base_materialized,
         checkout_error,
@@ -1095,31 +1307,28 @@ fn project_id(state: &WorktreeState) -> String {
         return format!("path:{}", state.path.display());
     };
     let remote = remote.trim().trim_end_matches(".git");
-    if !remote.contains("://") {
-        if let Some((_, path)) = remote.split_once(':') {
-            return path.trim_start_matches('/').to_string();
-        }
+    if !remote.contains("://")
+        && let Some((_, path)) = remote.split_once(':')
+    {
+        return path.trim_start_matches('/').to_string();
     }
-    if let Some((_, rest)) = remote.split_once("://") {
-        if let Some((_, path)) = rest.split_once('/') {
-            return path.trim_start_matches('/').to_string();
-        }
+    if let Some((_, rest)) = remote.split_once("://")
+        && let Some((_, path)) = rest.split_once('/')
+    {
+        return path.trim_start_matches('/').to_string();
     }
     format!("path:{}", state.path.display())
 }
 
 fn role_for(state: &WorktreeState) -> String {
-    if let Some(repo) = &state.repo {
-        if let Ok(listing) = git(repo, &["worktree", "list", "--porcelain"]) {
-            if let Some(first) = listing
-                .lines()
-                .find_map(|line| line.strip_prefix("worktree "))
-            {
-                if canonical(Path::new(first)).ok() == canonical(&state.path).ok() {
-                    return "primary".to_string();
-                }
-            }
-        }
+    if let Some(repo) = &state.repo
+        && let Ok(listing) = git(repo, &["worktree", "list", "--porcelain"])
+        && let Some(first) = listing
+            .lines()
+            .find_map(|line| line.strip_prefix("worktree "))
+        && canonical(Path::new(first)).ok() == canonical(&state.path).ok()
+    {
+        return "primary".to_string();
     }
     "worktree".to_string()
 }

@@ -1,4 +1,9 @@
-use std::{fs, path::PathBuf, thread, time::Duration};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    thread,
+    time::Duration,
+};
 
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand};
@@ -162,7 +167,7 @@ enum Command {
     },
 }
 
-fn name_for(path: &PathBuf, name: Option<String>) -> String {
+fn name_for(path: &Path, name: Option<String>) -> String {
     name.unwrap_or_else(|| {
         path.file_name()
             .map(|value| value.to_string_lossy().into_owned())
@@ -170,7 +175,7 @@ fn name_for(path: &PathBuf, name: Option<String>) -> String {
     })
 }
 
-fn roots(values: &[PathBuf], target: &PathBuf) -> Vec<PathBuf> {
+fn roots(values: &[PathBuf], target: &Path) -> Vec<PathBuf> {
     if !values.is_empty() {
         return values
             .iter()
