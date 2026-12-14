@@ -274,3 +274,14 @@ was downloaded.
    variant can be hydrated or replicated? No model content is included here.
 6. **Migration**: add generic schemas alongside `mycelium.library/steam_*@1`
    (recommended) and never rename the live Steam records in place.
+
+## Torrent acquisition slice
+
+`crates/fungos-torrent` is the first host implementation behind the proposed
+`acquisition` interface (single-file torrents, explicit/local peers, magnet
+metadata over BEP 9/10, piece and whole-file verification, resumable staging,
+bounded concurrency, and optional `fungos-vfs` registration). It is
+host-side only. See [`asset-acquisition.md`](asset-acquisition.md) for the
+fail-closed transport profile, partial-state rules, durability provenance and
+local-peer test evidence. Tracker announce/DHT, multi-file torrents and
+streaming VFS ingest are deliberately not claimed by this slice.

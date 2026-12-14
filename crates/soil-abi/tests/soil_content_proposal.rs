@@ -18,7 +18,7 @@ fn proposed_soil_content_contract_is_valid_wit() {
     let package = &resolve.packages[id];
     assert_eq!(package.name.to_string(), "soil:content@0.1.0");
 
-    for interface in ["types", "catalog", "placement", "session"] {
+    for interface in ["types", "catalog", "placement", "session", "acquisition"] {
         assert!(
             package.interfaces.contains_key(interface),
             "proposal is missing interface `{interface}`"
@@ -54,4 +54,22 @@ fn proposed_soil_content_contract_is_valid_wit() {
         session.functions.contains_key("open"),
         "session is missing `open`"
     );
+
+    let acquisition = &resolve.interfaces[package.interfaces["acquisition"]];
+    for function in [
+        "add-torrent",
+        "add-magnet",
+        "status",
+        "statuses",
+        "start",
+        "start-pending",
+        "pause",
+        "resume",
+        "cancel",
+    ] {
+        assert!(
+            acquisition.functions.contains_key(function),
+            "acquisition is missing `{function}`"
+        );
+    }
 }
