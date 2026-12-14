@@ -3,6 +3,7 @@
 //! and Wasm backends.
 
 pub mod core;
+pub mod diagnostic_log;
 pub mod eval;
 pub mod http_stream;
 pub mod lisp;

@@ -4,6 +4,7 @@ use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
 
+use crate::diagnostic_log::DiagnosticSink;
 use crate::sexp::Value;
 use crate::Host;
 
@@ -42,6 +43,7 @@ impl Host for ProcessHost {
                     .map(|l| l.iter().filter_map(Value::as_str).map(String::from).collect())
                     .unwrap_or_default();
                 let cwd = args.get(2).and_then(Value::as_str);
+                let log_path = args.get(3).and_then(Value::as_str).map(std::path::PathBuf::from);
 
                 let mut cmd = Command::new(command);
                 cmd.args(&cmd_args).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -54,14 +56,23 @@ impl Host for ProcessHost {
                         let stderr = child.stderr.take().unwrap();
                         let (stx, srx) = mpsc::channel();
                         let (etx, erx) = mpsc::channel();
-                        thread::spawn(move || { let mut b=[0u8;4096]; let mut r=stdout; loop { match r.read(&mut b) { Ok(0)|Err(_)=>break, Ok(n)=>{ if stx.send(b[..n].to_vec()).is_err(){break;} } } } });
-                        thread::spawn(move || { let mut b=[0u8;4096]; let mut r=stderr; loop { match r.read(&mut b) { Ok(0)|Err(_)=>break, Ok(n)=>{ if etx.send(b[..n].to_vec()).is_err(){break;} } } } });
+                        let stdout_sink = log_path.clone().map(DiagnosticSink::open);
+                        let stderr_sink = log_path.map(DiagnosticSink::open);
+                        thread::spawn(move || { let mut b=[0u8;4096]; let mut r=stdout; loop { match r.read(&mut b) { Ok(0)|Err(_)=>break, Ok(n)=>{ if let Some(sink)=&stdout_sink { sink.record("stdout", &b[..n]); } if stx.send(b[..n].to_vec()).is_err(){break;} } } } });
+                        thread::spawn(move || { let mut b=[0u8;4096]; let mut r=stderr; loop { match r.read(&mut b) { Ok(0)|Err(_)=>break, Ok(n)=>{ if let Some(sink)=&stderr_sink { sink.record("stderr", &b[..n]); } if etx.send(b[..n].to_vec()).is_err(){break;} } } } });
                         let id = self.next_id;
                         self.next_id += 1;
                         self.children.insert(id, ChildPipes { child, stdin, stdout_rx: srx, stderr_rx: erx });
                         Ok(ok(Value::Int(id)))
                     }
                     Err(_) => Ok(err("io")),
+                }
+            }
+            "[method]child.pid" => {
+                let id = match args.first().and_then(Value::as_f64) { Some(f) => f as i64, None => return Ok(err("invalid")) };
+                match self.children.get(&id) {
+                    Some(pipes) => Ok(ok(Value::Int(pipes.child.id() as i64))),
+                    None => Ok(err("invalid")),
                 }
             }
             "[method]child.write" => {
