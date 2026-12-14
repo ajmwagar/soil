@@ -103,6 +103,13 @@ route/target credential for the native endpoint and verify health-gated
 selection. The current native endpoint uses a local bearer subject; the
 frontdoor currently strips/replaces `authorization` per target.
 
+## Root tunnel owner action
+
+The root `iroh-tun` owner must repair own-overlay local service delivery (or
+document the supported bind address for services) before a native listener can
+advertise its `fd7a` address. The current workaround uses the existing
+Tailscale overlay address and does not change the root LaunchDaemon.
+
 ## Gaps
 
 - **Cross-endpoint dispatch dedupe is not shared.** Each endpoint has its own
