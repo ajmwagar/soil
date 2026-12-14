@@ -2,6 +2,7 @@
 """Cold-reopen fallback tests for typed Mu specs."""
 import base64
 import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -40,6 +41,7 @@ class MuStaticTest(unittest.TestCase):
         self.assertIn("mu-field", svg)
         self.assertIn("amplitude", svg)
 
+    @unittest.skipUnless(shutil.which("rsvg-convert"), "rsvg-convert unavailable")
     def test_png_is_optional_but_real_when_tool_exists(self):
         data = mu_static.mime_bundle(LINE)
         self.assertIn("image/png", data)

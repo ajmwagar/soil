@@ -86,7 +86,7 @@ def read_image_link(project: str, desktop: str = "fpl", *, root: str | None = No
     root = root or os.environ.get("LOAM_VFS_ROOT", "/home/ajmwagar/.local/share/fungos/desktops/fpl")
     vfs_bin = vfs_bin or os.environ.get("FUNGOS_VFS_BIN") or shutil.which("fungos-vfs")
     if vfs_bin is None:
-        pinned = Path("/home/ajmwagar/.local/bin/fungos-vfs")
+        pinned = Path.home() / ".local" / "bin" / "fungos-vfs"
         vfs_bin = str(pinned) if pinned.exists() else "fungos-vfs"
     path = f"projects/{desktop}/{project}/image-links.json"
     try:
