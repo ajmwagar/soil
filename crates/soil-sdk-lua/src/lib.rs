@@ -128,6 +128,7 @@ end
 "#,
     );
     let mut declared = BTreeSet::new();
+    let mut aliases = BTreeSet::new();
     let mut package_json = Vec::new();
 
     for package in &packages {
@@ -218,10 +219,7 @@ end
                 .count()
                 == 1
         {
-            lua.push_str(&format!(
-                "{package_path} = {package_path}.{}\n",
-                lua_ident(name)
-            ));
+            aliases.insert((package_path.clone(), lua_ident(name)));
         }
 
         package_json.push(json!({
@@ -234,6 +232,16 @@ end
         }));
     }
 
+    // A package path can be shared by more than one contract version (for
+    // example soil:inference@0.3.0 and @0.4.0). Alias the package to its sole
+    // interface only after every interface has been emitted; doing it inside
+    // the package loop replaces the shared table and makes the next version's
+    // nested paths index nil.
+    for (package_path, interface_name) in aliases {
+        lua.push_str(&format!(
+            "{package_path} = {package_path}.{interface_name}\n"
+        ));
+    }
     lua.push_str("\nreturn M\n");
     let manifest = serde_json::to_string_pretty(&json!({
         "schema": 1,
