@@ -87,6 +87,29 @@ pub const CONTRACTS: &[Contract] = &[
         interfaces: &[("index", &["browse", "search", "knn", "state", "refresh"])],
     },
     Contract {
+        file: "wit/soil-patch.wit",
+        source: include_str!("../../../wit/soil-patch.wit"),
+        package: "soil:patch@0.1.0",
+        interfaces: &[
+            ("image", &["inspect", "eval", "fingerprints"]),
+            ("store", &["install", "installed", "inspect", "render"]),
+            (
+                "activation",
+                &[
+                    "current",
+                    "merge",
+                    "enable",
+                    "disable",
+                    "reorder",
+                    "override",
+                    "reconcile",
+                    "last-applied",
+                    "rollback",
+                ],
+            ),
+        ],
+    },
+    Contract {
         file: "wit/soil-records.wit",
         source: include_str!("../../../wit/soil-records.wit"),
         package: "soil:records@0.1.0",
