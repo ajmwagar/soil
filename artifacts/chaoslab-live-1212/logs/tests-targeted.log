@@ -1,0 +1,52 @@
+test_esm_has_real_gpu_fallbacks_bounded_buffers_and_no_execution (integrations.jupyter.tests.test_mu_trajectory3d.TrajectoryContractTest.test_esm_has_real_gpu_fallbacks_bounded_buffers_and_no_execution) ... ok
+test_real_generated_scene_passes_contract_and_probe (integrations.jupyter.tests.test_mu_trajectory3d.TrajectoryContractTest.test_real_generated_scene_passes_contract_and_probe) ... ok
+test_schema_is_versioned_and_bounded (integrations.jupyter.tests.test_mu_trajectory3d.TrajectoryContractTest.test_schema_is_versioned_and_bounded) ... ok
+test_static_fallback_is_script_free_and_deterministic (integrations.jupyter.tests.test_mu_trajectory3d.TrajectoryContractTest.test_static_fallback_is_script_free_and_deterministic) ... ok
+test_widget_preserves_typed_scene (integrations.jupyter.tests.test_mu_trajectory3d.TrajectoryContractTest.test_widget_preserves_typed_scene) ... ok
+test_chromium_actual_adapter_startup_latency_and_readback (integrations.jupyter.tests.test_mu_trajectory3d_browser.Trajectory3dBrowserTest.test_chromium_actual_adapter_startup_latency_and_readback) ... 127.0.0.1 - - [12/Dec/2026 18:10:01] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:01] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:01] "GET /scene.json HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:01] "GET /scene-rho35.json HTTP/1.1" 200 -
+ok
+test_orbit_pan_zoom_play_scrub_and_rho_recompute (integrations.jupyter.tests.test_mu_trajectory3d_browser.Trajectory3dBrowserTest.test_orbit_pan_zoom_play_scrub_and_rho_recompute) ... 127.0.0.1 - - [12/Dec/2026 18:10:02] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:02] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:02] "GET /scene.json HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:02] "GET /scene-rho35.json HTTP/1.1" 200 -
+ok
+test_webkit_feature_detects_webgl_or_canvas_and_replays_without_kernel (integrations.jupyter.tests.test_mu_trajectory3d_browser.Trajectory3dBrowserTest.test_webkit_feature_detects_webgl_or_canvas_and_replays_without_kernel) ... 127.0.0.1 - - [12/Dec/2026 18:10:05] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:05] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:05] "GET /scene.json HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:05] "GET /scene-rho35.json HTTP/1.1" 200 -
+ok
+test_cancel_before_compute_does_not_commit (integrations.jupyter.tests.test_mu_trajectory3d_bridge.TrajectoryBridgeTest.test_cancel_before_compute_does_not_commit) ... ok
+test_decodes_quoted_and_bare_json (integrations.jupyter.tests.test_mu_trajectory3d_bridge.TrajectoryBridgeTest.test_decodes_quoted_and_bare_json) ... ok
+test_expression_is_bounded_and_uses_existing_numerics_library (integrations.jupyter.tests.test_mu_trajectory3d_bridge.TrajectoryBridgeTest.test_expression_is_bounded_and_uses_existing_numerics_library) ... ok
+test_failed_recompute_returns_explicit_last_good_scene (integrations.jupyter.tests.test_mu_trajectory3d_bridge.TrajectoryBridgeTest.test_failed_recompute_returns_explicit_last_good_scene) ... ok
+test_warm_browser_recompute_is_actual_soil_wasm (integrations.jupyter.tests.test_mu_trajectory3d_bridge.TrajectoryBridgeTest.test_warm_browser_recompute_is_actual_soil_wasm) ... 127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /artifacts/.soil-browser-eval-id2ooxqt/index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /site/repl/soil_repl_wasm.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /site/repl/soil_repl_wasm_bg.wasm HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /core/prelude.soil HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /core/json.soil HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:06] "GET /lib/numerics.soil HTTP/1.1" 200 -
+ok
+test_kernel_has_separate_loader_and_version_probe_and_trajectory_output (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_kernel_has_separate_loader_and_version_probe_and_trajectory_output) ... ok
+test_libraries_expose_declarative_lorenz_and_generic_trajectory (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_libraries_expose_declarative_lorenz_and_generic_trajectory) ... ok
+test_live_notebook_has_beta_perturbation_and_cached_restore (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_live_notebook_has_beta_perturbation_and_cached_restore) ... ok
+test_notebook_is_soil_only_and_declarative (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_notebook_is_soil_only_and_declarative) ... ok
+test_static_fallback_is_saved_without_widget_dependency (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_static_fallback_is_saved_without_widget_dependency) ... ok
+test_declared_scalar_range_must_cover_measured_values (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_declared_scalar_range_must_cover_measured_values) ... ok
+test_degenerate_geometry_flat_scalar_range_and_finite_svg (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_degenerate_geometry_flat_scalar_range_and_finite_svg) ... ok
+test_esm_reuses_one_engine_and_has_mesh_pipeline (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_esm_reuses_one_engine_and_has_mesh_pipeline) ... ok
+test_non_finite_bounds_field_and_marker_are_rejected (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_non_finite_bounds_field_and_marker_are_rejected) ... ok
+test_schema_is_bounded_and_validates_real_transmog_scene (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_schema_is_bounded_and_validates_real_transmog_scene) ... ok
+test_static_fallback_is_script_free_and_uses_measured_field (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_static_fallback_is_script_free_and_uses_measured_field) ... ok
+test_widget_accepts_mesh_scene_and_can_switch_variant (integrations.jupyter.tests.test_mu_mesh3d.Mesh3DContractTest.test_widget_accepts_mesh_scene_and_can_switch_variant) ... ok
+test_mesh_renders_orbit_switches_variant_and_captures (integrations.jupyter.tests.test_mu_mesh3d_browser.Mesh3DBrowserTest.test_mesh_renders_orbit_switches_variant_and_captures) ... 127.0.0.1 - - [12/Dec/2026 18:10:08] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:08] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 18:10:08] "GET /scene-cache.json HTTP/1.1" 200 -
+ok
+
+----------------------------------------------------------------------
+Ran 26 tests in 9.050s
+
+OK

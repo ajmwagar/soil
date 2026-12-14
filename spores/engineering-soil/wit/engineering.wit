@@ -1,0 +1,159 @@
+// Bounded native engineering bridge.
+//
+// This interface is an adapter over two existing Rust owners, not a new math
+// engine:
+//   * Transmog: DesignDocument -> kernel assembly -> transmog-dfm DFM/wall,
+//     and transmog-dfm mating stack-up / ISO 2768-1 tolerance tables.
+//   * black_book: planar serial-chain forward and damped-least-squares inverse
+//     kinematics.
+//
+// The Wasm adapter only forwards JSON to a native sidecar through
+// loam:plugin/ipc. The sidecar links the actual owner crates at pinned
+// revisions. Civil engineering only; no weapon, targeting or terminal-effects
+// workflow is exposed.
+package fpl:engineering@0.1.0;
+
+interface native {
+  enum error {
+    denied,
+    invalid,
+    unsupported,
+    limits-exceeded,
+    unavailable,
+    io,
+  }
+
+  record limits {
+    max-input-bytes: u32,
+    max-output-bytes: u32,
+    timeout-ms: u32,
+  }
+
+  record geometry-request {
+    design-ron: string,
+    label: string,
+    limits: limits,
+  }
+
+  record geometry-result {
+    schema: string,
+    provider: string,
+    design-sha256: string,
+    mesh-content-hash: string,
+    /// `transmog.engineering.geometry.v1` object as JSON text.
+    geometry-json: string,
+    /// `soil.mesh3d.scene.v1` object as JSON text.
+    scene-json: string,
+  }
+
+  record stackup-request {
+    outer-d-mm: f64,
+    inner-d-mm: f64,
+    pitch-mm: option<f64>,
+    /// One of f, m, c, v (ISO 2768-1).
+    tolerance-class: string,
+    limits: limits,
+  }
+
+  record stackup-result {
+    schema: string,
+    provider: string,
+    tolerance-class: string,
+    nominal-clearance-mm: f64,
+    worst-clearance-mm: f64,
+    worst-mismatch-mm: f64,
+    diameter-tolerance-mm: f64,
+    pitch-tolerance-mm: f64,
+    assembles: bool,
+    margin-mm: f64,
+  }
+
+  record pose {
+    x-mm: f64,
+    y-mm: f64,
+    z-mm: f64,
+    qw: f64,
+    qx: f64,
+    qy: f64,
+    qz: f64,
+  }
+
+  record fk-request {
+    link1-mm: f64,
+    link2-mm: f64,
+    q1-rad: f64,
+    q2-rad: f64,
+    limits: limits,
+  }
+
+  record fk-result {
+    schema: string,
+    provider: string,
+    model: string,
+    pose: pose,
+  }
+
+  record ik-request {
+    link1-mm: f64,
+    link2-mm: f64,
+    target: pose,
+    initial-q1-rad: f64,
+    initial-q2-rad: f64,
+    max-iterations: u32,
+    position-tolerance-mm: f64,
+    orientation-tolerance-rad: f64,
+    limits: limits,
+  }
+
+  record ik-result {
+    schema: string,
+    provider: string,
+    model: string,
+    q1-rad: f64,
+    q2-rad: f64,
+    iterations: u32,
+    position-error-mm: f64,
+    orientation-error-rad: f64,
+    converged: bool,
+    pose: pose,
+  }
+
+  record joint-position {
+    x-mm: f64,
+    y-mm: f64,
+    z-mm: f64,
+  }
+
+  record articulation-sample {
+    u: f64,
+    q1-rad: f64,
+    q2-rad: f64,
+    base: joint-position,
+    elbow: joint-position,
+    end: joint-position,
+  }
+
+  record articulation-request {
+    link1-mm: f64,
+    link2-mm: f64,
+    q1-start-rad: f64,
+    q2-start-rad: f64,
+    q1-end-rad: f64,
+    q2-end-rad: f64,
+    count: u32,
+    limits: limits,
+  }
+
+  geometry: func(request: geometry-request) -> result<geometry-result, error>;
+  stackup: func(request: stackup-request) -> result<stackup-result, error>;
+  forward-kinematics: func(request: fk-request) -> result<fk-result, error>;
+  inverse-kinematics: func(request: ik-request) -> result<ik-result, error>;
+  articulation: func(request: articulation-request) -> result<list<articulation-sample>, error>;
+}
+
+
+world host {
+  import native;
+  import fpl:symbolic/math@0.1.0;
+  export loam:image/source@0.1.0;
+}

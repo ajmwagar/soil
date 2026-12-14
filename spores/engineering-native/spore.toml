@@ -1,0 +1,26 @@
+schema = 1
+
+[spore]
+id = "fpl.engineering.native"
+name = "engineering-native"
+title = "Engineering native bridge"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Bounded adapter over actual Transmog geometry/DFM/stack-up and black_book planar FK/IK; civil engineering only"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "canvas"
+surfaces = ["canvas"]
+
+[plugin]
+sidecar = "bin/transmog-engineering-host"
+
+[grants]
+"loam:plugin" = "0.1.0"

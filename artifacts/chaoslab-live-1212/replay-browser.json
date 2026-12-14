@@ -1,0 +1,77 @@
+{
+  "schema": "soil.journals.chaoslab_live.replay.v1",
+  "url": "https://jupyter.fpl.dev/files/workbench/chaoslab-live-1212/lorenz_trajectory_replay.html",
+  "mode": "webgpu",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "device": "",
+    "description": "",
+    "backend": "",
+    "isFallbackAdapter": false,
+    "software": false,
+    "class": "hardware"
+  },
+  "scene": {
+    "schema": "soil.trajectory3d.scene.v1",
+    "kind": "trajectory",
+    "trails": 2,
+    "points": 702,
+    "duration_s": 17.5,
+    "fps": 30,
+    "parameters": {
+      "beta": 2.6666666666666665,
+      "dt": 0.05,
+      "epsilon": 0.001,
+      "rho": 28,
+      "sigma": 10,
+      "steps": 350
+    },
+    "provenance": {
+      "deterministic": true,
+      "integrator": "classical-rk4",
+      "model": "lorenz-63",
+      "provider": "soil:numerics@1.0.0",
+      "schema": "soil.trajectory3d.provenance.v1",
+      "source": "lib/numerics.soil"
+    },
+    "field": null,
+    "bounds": {
+      "x": [
+        -15.852532386779785,
+        19.460384368896484
+      ],
+      "y": [
+        -20.325014114379883,
+        27.14328956604004
+      ],
+      "z": [
+        0.9634556174278259,
+        46.62807846069336
+      ]
+    },
+    "markers": 0,
+    "selected_marker": null,
+    "trail_length_percent": 100,
+    "gpu_buffers": {
+      "line": true,
+      "point": true
+    },
+    "charts": [
+      "z-time",
+      "separation-log10"
+    ],
+    "separation": {
+      "initial": 0.001000046730041504,
+      "final": 0.20265650531971388,
+      "log10_final": -0.6932394507473111
+    }
+  },
+  "console": [],
+  "page_errors": [],
+  "screenshot": {
+    "path": "chaoslab-live-replay.png",
+    "bytes": 85920
+  },
+  "kernel_required": false
+}

@@ -1,0 +1,55 @@
+ssssssssssss..ssss...........s............ss...............................s..127.0.0.1 - - [12/Dec/2026 02:39:08] "GET /index.html?kind=analytic HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:08] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:09] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:09] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:11] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:11] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:13] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:13] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:14] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:14] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:15] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:15] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:16] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:16] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:18] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:18] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:19] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:19] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:21] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:24] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:25] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:25] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:31] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:31] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:36] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:36] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:42] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:43] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:43] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 02:39:43] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 02:39:43] "GET /mu_present.mjs HTTP/1.1" 200 -
+........sssss.........................
+----------------------------------------------------------------------
+Ran 140 tests in 42.112s
+
+OK (skipped=25)

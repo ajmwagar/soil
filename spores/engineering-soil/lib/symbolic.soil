@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Typed Soil bindings for the installed fpl:symbolic/math provider.
+
+(defun symbolic/limits ()
+  (list (list :max-expression-bytes 1048576)
+        (list :max-result-bytes 1048576)
+        (list :max-terms 10000)
+        (list :timeout-ms 10000)))
+
+(defun symbolic/derivative (expression variable)
+  (host-call "fpl:symbolic/math" "derivative"
+    (list expression variable (symbolic/limits))))
+
+(defun symbolic/simplify (expression)
+  (host-call "fpl:symbolic/math" "simplify"
+    (list expression (symbolic/limits))))
+
+(defun symbolic/evaluate (expression assignments)
+  (host-call "fpl:symbolic/math" "evaluate"
+    (list expression assignments (symbolic/limits))))

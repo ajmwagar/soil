@@ -4,6 +4,14 @@
 `tools/devex/presentation.soil` typed `repl-result` protocol. It is ordinary
 Soil source, not a Spore and not a parallel package registry.
 
+## Journals libraries
+
+The Journals runtime adds versioned root members beside this presentation
+package: `lib/mu.soil` 2.0.0, `lib/mu_api.soil` 1.0.0, `lib/signal.soil`
+1.0.0, `lib/math.soil` 1.0.0, `lib/data.soil` 1.0.0 and `lib/mycelium.soil` 1.0.0. They are described in
+`docs/libraries/` and are verified through the canonical `journals-runtime`
+Tend context. They do not add a second resolver or copy a package body.
+
 ## Package manifest
 
 `lib/tend.soil` uses the existing Tend data syntax:

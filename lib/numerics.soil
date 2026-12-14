@@ -1,0 +1,309 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil numerical-methods library.
+;;;
+;;; Host-free RK4 integration, Lorenz dynamics, phase projections and initial
+;;; condition sensitivity. All numbers are ordinary double-precision Soil
+;;; values. The caller supplies initial states and explicit step/step-count
+;;; bounds; there is no hidden clock, entropy, device, or Python helper.
+
+(defun numerics/version () "1.0.0")
+(defun numerics/provider () "soil:numerics@1.0.0")
+(defun numerics/pi () 3.141592653589793)
+(defun numerics/two-pi () 6.283185307179586)
+
+(defun numerics/capabilities ()
+  (list "rk4" "lorenz" "phase-portrait" "initial-condition-sensitivity"
+        "convergence" "known-solution" "trig" "sqrt" "log10"))
+
+(defun numerics/abs (x) (if (< x 0) (- 0 x) x))
+(defun numerics/idiv (n d) (int (/ n d)))
+(defun numerics/floor (x)
+  (let ((t (int x)))
+    (if (and (< x 0) (not (= x t))) (- t 1) t)))
+(defun numerics/mod (n d)
+  (if (or (nil? d) (= d 0)) 0 (- n (* d (numerics/floor (/ n d))))))
+
+;;; Square root by Newton iteration. The fixed iteration cap is a CPU bound;
+;;; the result is accurate to well below plotting resolution.
+(defun numerics/sqrt-iter (x guess n)
+  (if (or (>= n 32) (= guess 0)) guess
+      (numerics/sqrt-iter x (/ (+ guess (/ x guess)) 2) (+ n 1))))
+(defun numerics/sqrt (x)
+  (if (<= x 0) 0 (numerics/sqrt-iter x (if (< x 1) 1 x) 0)))
+
+;;; Range-reduced Taylor sine/cosine. Reduction is to [-pi, pi]; eleven terms
+;;; keep the absolute error well below 1e-6 over that interval.
+(defun numerics/sin-core (x n term sum)
+  (if (>= n 11) sum
+      (let ((next (/ (* (- 0 term) x x) (* (+ (* 2 n) 2) (+ (* 2 n) 3)))))
+        (numerics/sin-core x (+ n 1) next (+ sum next)))))
+(defun numerics/sin (x)
+  (let ((r (numerics/mod (+ x (numerics/pi)) (numerics/two-pi))))
+    (let ((z (- r (numerics/pi))))
+      (numerics/sin-core z 0 z z))))
+(defun numerics/cos (x) (numerics/sin (+ x (/ (numerics/pi) 2))))
+
+;;; Bounded field-sampling variants. They use the same range reduction but fewer
+;;; series terms / Newton steps so a typed field can be recomputed inside the
+;;; live image's evaluation step budget. Scalar scientific tests use the full
+;;; precision functions above.
+(defun numerics/sin-fast-core (x n term sum)
+  (if (>= n 7) sum
+      (let ((next (/ (* (- 0 term) x x) (* (+ (* 2 n) 2) (+ (* 2 n) 3)))))
+        (numerics/sin-fast-core x (+ n 1) next (+ sum next)))))
+(defun numerics/sin-fast (x)
+  (let ((r (numerics/mod (+ x (numerics/pi)) (numerics/two-pi))))
+    (let ((z (- r (numerics/pi))))
+      (numerics/sin-fast-core z 0 z z))))
+(defun numerics/cos-fast (x) (numerics/sin-fast (+ x (/ (numerics/pi) 2))))
+(defun numerics/sqrt-fast-iter (x guess n)
+  (if (or (>= n 10) (= guess 0)) guess
+      (numerics/sqrt-fast-iter x (/ (+ guess (/ x guess)) 2) (+ n 1))))
+(defun numerics/sqrt-fast (x)
+  (if (<= x 0) 0 (numerics/sqrt-fast-iter x (if (< x 1) 1 x) 0)))
+
+(defun numerics/pow10 (n)
+  (if (<= n 0) 1 (* 10 (numerics/pow10 (- n 1)))))
+(defun numerics/log10-count (x n)
+  (if (< x 10) n (numerics/log10-count (/ x 10) (+ n 1))))
+(defun numerics/atanh-z (z power n sum)
+  (if (>= n 28) sum
+      (let ((term (/ power (+ (* 2 n) 1))))
+        (numerics/atanh-z z (* power z z) (+ n 1) (+ sum term)))))
+(defun numerics/log10 (x)
+  (if (or (<= x 0) (nil? x)) nil
+      (let ((e (numerics/log10-count x 0)))
+        (let ((m (/ x (numerics/pow10 e))))
+          (let ((z (/ (- m 1) (+ m 1))))
+            (+ e (/ (* 2 (numerics/atanh-z z z 0 0)) 2.302585092994046)))))))
+
+;;; Vector helpers. A state is an ordinary Soil list.
+(defun numerics/vadd (a b)
+  (if (nil? a) nil (cons (+ (first a) (first b)) (numerics/vadd (rest a) (rest b)))))
+(defun numerics/vsub (a b)
+  (if (nil? a) nil (cons (- (first a) (first b)) (numerics/vsub (rest a) (rest b)))))
+(defun numerics/vscale (s a)
+  (if (nil? a) nil (cons (* s (first a)) (numerics/vscale s (rest a)))))
+(defun numerics/vsum-sq (a acc)
+  (if (nil? a) acc (numerics/vsum-sq (rest a) (+ acc (* (first a) (first a))))))
+(defun numerics/norm (a) (numerics/sqrt (numerics/vsum-sq a 0)))
+(defun numerics/distance (a b) (numerics/norm (numerics/vsub a b)))
+
+;;; One classical fourth-order Runge-Kutta step. F receives (state time).
+(defun numerics/rk4-step (f y t dt)
+  (let ((k1 (apply f (list y t))))
+    (let ((k2 (apply f (list (numerics/vadd y (numerics/vscale (/ dt 2) k1)) (+ t (/ dt 2))))))
+      (let ((k3 (apply f (list (numerics/vadd y (numerics/vscale (/ dt 2) k2)) (+ t (/ dt 2))))))
+        (let ((k4 (apply f (list (numerics/vadd y (numerics/vscale dt k3)) (+ t dt)))))
+          (numerics/vadd y
+            (numerics/vscale (/ dt 6)
+              (numerics/vadd k1
+                (numerics/vadd (numerics/vscale 2 k2)
+                  (numerics/vadd (numerics/vscale 2 k3) k4))))))))))
+
+(defun numerics/rk4-loop (f y t dt steps n out)
+  (if (>= n steps) (reverse (cons (list t y) out))
+      (numerics/rk4-loop f (numerics/rk4-step f y t dt) (+ t dt) dt steps (+ n 1)
+                         (cons (list t y) out))))
+;;; Integrate F for STEPS steps and return ((time state) ...) including t0.
+(defun numerics/rk4 (f y0 t0 dt steps)
+  (numerics/rk4-loop f y0 t0 dt steps 0 nil))
+
+;;; Lorenz-63 vector field. Parameters are the standard dimensionless values
+;;; sigma, rho and beta; states are dimensionless.
+(defun numerics/lorenz-deriv (state sigma rho beta)
+  (let ((x (nth 0 state)) (y (nth 1 state)) (z (nth 2 state)))
+    (list (* sigma (- y x))
+          (- (* x (- rho z)) y)
+          (- (* x y) (* beta z)))))
+(defun numerics/lorenz-run (initial sigma rho beta dt steps)
+  (numerics/rk4
+    (lambda (state t) (numerics/lorenz-deriv state sigma rho beta))
+    initial 0 dt steps))
+
+(defun numerics/state-at (trajectory index)
+  (nth 1 (nth index trajectory)))
+(defun numerics/time-at (trajectory index)
+  (nth 0 (nth index trajectory)))
+(defun numerics/states (trajectory) (map (lambda (row) (nth 1 row)) trajectory))
+
+(defun numerics/phase-points-from (rows ix iy out)
+  (if (nil? rows) (reverse out)
+      (let ((state (nth 1 (first rows))))
+        (numerics/phase-points-from (rest rows) ix iy
+          (cons (list (nth ix state) (nth iy state)) out)))))
+(defun numerics/phase-points (trajectory ix iy)
+  (numerics/phase-points-from trajectory ix iy nil))
+
+(defun numerics/sensitivity-points-from (a b out)
+  (if (nil? a) (reverse out)
+      (let ((sep (numerics/distance (nth 1 (first a)) (nth 1 (first b)))))
+        (numerics/sensitivity-points-from (rest a) (rest b)
+          (cons (list (nth 0 (first a))
+                      (numerics/log10 (max sep 1e-12))) out)))))
+(defun numerics/sensitivity-points (a b)
+  (numerics/sensitivity-points-from a b nil))
+
+;;; Analytic harmonic oscillator y' = (velocity, -position), exact solution
+;;; (cos t, -sin t) from (1, 0). Used for convergence and known-solution tests.
+(defun numerics/oscillator-deriv (state)
+  (list (nth 1 state) (- 0 (nth 0 state))))
+(defun numerics/oscillator-run (initial dt steps)
+  (numerics/rk4 (lambda (state t) (numerics/oscillator-deriv state))
+                initial 0 dt steps))
+(defun numerics/oscillator-error (dt steps)
+  (let ((last (numerics/state-at (numerics/oscillator-run (list 1 0) dt steps)
+                                 steps))
+        (t (* dt steps)))
+    (numerics/distance last (list (numerics/cos t) (- 0 (numerics/sin t))))))
+
+;;; One bounded Lorenz experiment bundle for Journal composition: reference and
+;;; perturbed trajectories, two phase projections, a log10 separation series and
+;;; honest summary rows. No parameter is inferred from data or the host.
+(defun numerics/lorenz-experiment (initial perturbation sigma rho beta dt steps)
+  (let ((near (list (+ (nth 0 initial) perturbation)
+                    (nth 1 initial) (nth 2 initial))))
+    (let ((a (numerics/lorenz-run initial sigma rho beta dt steps))
+          (b (numerics/lorenz-run near sigma rho beta dt steps)))
+      (let ((final (numerics/distance (numerics/state-at a steps)
+                                      (numerics/state-at b steps))))
+        (list
+          (list :schema "soil.numerics.lorenz.experiment.v1")
+          (list :provider (numerics/provider))
+          (list :sigma sigma) (list :rho rho) (list :beta beta)
+          (list :dt dt) (list :steps steps)
+          (list :perturbation perturbation)
+          (list :final-separation final)
+          (list :phase-xz
+            (list (list (list :name "reference x–z") (list :color "#2f6fed")
+                        (list :points (numerics/phase-points a 0 2)))
+                  (list (list :name "perturbed x–z") (list :color "#d97706")
+                        (list :points (numerics/phase-points b 0 2)))))
+          (list :phase-yz
+            (list (list (list :name "reference y–z") (list :color "#0f766e")
+                        (list :points (numerics/phase-points a 1 2)))
+                  (list (list :name "perturbed y–z") (list :color "#be123c")
+                        (list :points (numerics/phase-points b 1 2)))))
+          (list :sensitivity (numerics/sensitivity-points a b))
+          (list :summary
+            (list (list "integrator" "classical RK4")
+                  (list "dt" (str dt " (dimensionless)"))
+                  (list "steps" (str steps))
+                  (list "initial separation" (str perturbation))
+                  (list "final separation" (str final))
+                  (list "sigma" (str sigma)) (list "rho" (str rho))
+                  (list "beta" (str beta)))))))))
+
+;;; Twin 3D Lorenz trails for a typed trajectory scene. The returned payload is
+;;; ordinary Soil data; the renderer transcodes the points into compact float32
+;;; buffers and never recomputes the flow.
+(defun numerics/lorenz-trails (initial perturbation sigma rho beta dt steps)
+  (let ((near (list (+ (nth 0 initial) perturbation)
+                    (nth 1 initial) (nth 2 initial))))
+    (let ((a (numerics/lorenz-run initial sigma rho beta dt steps))
+          (b (numerics/lorenz-run near sigma rho beta dt steps)))
+      (list
+        (list :schema "soil.trajectory3d.lorenz.v1")
+        (list :provider (numerics/provider))
+        (list :model "lorenz-63")
+        (list :integrator "classical-rk4")
+        (list :parameters
+          (list (list :sigma sigma) (list :rho rho) (list :beta beta)
+                (list :perturbation perturbation) (list :dt dt) (list :steps steps)))
+        (list :trails
+          (list
+            (list (list :id "reference") (list :label "reference")
+                  (list :initial initial) (list :points (numerics/states a))
+                  (list :times (map (lambda (row) (nth 0 row)) a)))
+            (list (list :id "perturbed") (list :label "perturbed Δx")
+                  (list :initial near) (list :points (numerics/states b))
+                  (list :times (map (lambda (row) (nth 0 row)) b)))))
+        (list :probe
+          (list (list :indices (list 0 (numerics/idiv steps 4)
+                                     (numerics/idiv steps 2)
+                                     (numerics/idiv (* 3 steps) 4) steps))
+                (list :reference (map (lambda (i) (numerics/state-at a i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :perturbed (map (lambda (i) (numerics/state-at b i))
+                                      (list 0 (numerics/idiv steps 4)
+                                            (numerics/idiv steps 2)
+                                            (numerics/idiv (* 3 steps) 4) steps)))
+                (list :final_separation (numerics/distance
+                                          (numerics/state-at a steps)
+                                          (numerics/state-at b steps)))))))))
+ 
+;;; Declarative Lorenz trajectory experiment. The notebook declares only
+;;; scientific overrides; this library owns controls, scene clock, compact
+;;; trail records, probe and provenance.
+(defun numerics/opt (opts key fallback)
+  (if (nil? opts) fallback
+      (let ((value (field opts key)))
+        (if (nil? value) fallback value))))
+
+(defun numerics/lorenz-parameter (id definition label min max step value unit)
+  (list (list :id id) (list :name id) (list :definition definition) (list :label label)
+        (list :kind "range") (list :min min) (list :max max)
+        (list :step step) (list :value value) (list :unit unit)))
+
+(defun numerics/lorenz-parameters (opts)
+  (list
+    (numerics/lorenz-parameter "sigma" "lorenz/sigma" "σ" 4 18 0.5
+                               (numerics/opt opts :sigma 10) "dimensionless")
+    (numerics/lorenz-parameter "rho" "lorenz/rho" "ρ" 10 40 1
+                               (numerics/opt opts :rho 28) "dimensionless")
+    (numerics/lorenz-parameter "beta" "lorenz/beta" "β" 1.5 4 0.01
+                               (numerics/opt opts :beta (/ 8 3)) "dimensionless")
+    (numerics/lorenz-parameter "epsilon" "lorenz/epsilon" "initial Δx" 1e-6 1e-2 1e-6
+                               (numerics/opt opts :epsilon 0.001) "dimensionless")))
+
+(defun numerics/lorenz-live (opts)
+  (let ((sigma (numerics/opt opts :sigma 10))
+        (rho (numerics/opt opts :rho 28))
+        (beta (numerics/opt opts :beta (/ 8 3)))
+        (epsilon (numerics/opt opts :epsilon 0.001))
+        (dt (numerics/opt opts :dt 0.05))
+        (steps (numerics/opt opts :steps 350))
+        (fps (numerics/opt opts :fps 30)))
+    (let ((raw (numerics/lorenz-trails (list 1 1 1) epsilon sigma rho beta dt steps)))
+      (let ((trails (field raw :trails)))
+        (list
+          (list :controls (numerics/lorenz-parameters opts))
+          (list :scene
+            (list
+              (list :schema "soil.trajectory3d.scene.v1")
+              (list :provider (str "soil:numerics@1.0.0 · " (numerics/provider)))
+              (list :title "ChaosLab · twin Lorenz trails")
+              (list :subtitle "Lorenz-63, classical RK4, two nearby initial conditions")
+              (list :source "soil:numerics@1.0.0; numerics/lorenz-trails; classical RK4; no fitted Lyapunov exponent")
+              (list :units (list (list :x "dimensionless") (list :y "dimensionless")
+                                 (list :z "dimensionless") (list :t "dimensionless")))
+              (list :parameters (list (list :sigma sigma) (list :rho rho)
+                                      (list :beta beta) (list :epsilon epsilon)
+                                      (list :dt dt) (list :steps steps)))
+              (list :parameters-schema (numerics/lorenz-parameters opts))
+              (list :time (list (list :start 0.0) (list :duration (* dt steps))
+                                (list :dt dt) (list :fps fps) (list :loop #t)))
+              (list :camera (list (list :yaw 0.62) (list :pitch 0.36)
+                                  (list :distance 1.9) (list :zoom 1.0) (list :fov_deg 42)))
+              (list :trails
+                (list
+                  (list (list :id "reference") (list :label "reference")
+                        (list :color "#2f6fed") (list :t0 0.0) (list :dt dt)
+                        (list :point-count (+ steps 1))
+                        (list :points (field (nth 0 trails) :points)))
+                  (list (list :id "perturbed") (list :label "perturbed Δx")
+                        (list :color "#d97706") (list :t0 0.0) (list :dt dt)
+                        (list :point-count (+ steps 1))
+                        (list :points (field (nth 1 trails) :points)))))
+              (list :probe (field raw :probe))
+              (list :provenance
+                (list (list :schema "soil.trajectory3d.provenance.v1")
+                      (list :model "lorenz-63")
+                      (list :integrator "classical-rk4")
+                      (list :source "lib/numerics.soil")
+                      (list :provider (numerics/provider))
+                      (list :deterministic #t)))))
+          (list :source "soil:numerics@1.0.0; declarative lorenz-live; classical RK4; dimensionless")))))
+)

@@ -1,0 +1,9 @@
+; Host-free Project Analytics snapshot test. The issue objects are a minimal
+;; fixture for arithmetic only; production runs read data/observatory/*.json
+;; captured from fpl/avery/marbles. No counts are added to production state.
+(defun obs-snapshot-test/fixture ()
+  (json-decode "{\"schema\":\"journals.marbles.project-analytics.snapshot.v1\",\"captured_at\":\"2026-12-12T00:00:00Z\",\"captured_at_epoch\":1797033600,\"source\":\"test fixture\",\"issues\":[{\"id\":\"a\",\"project\":\"mycelium-program\",\"status\":\"open\",\"created_at\":1796947200,\"closed_at\":null,\"updated_at\":1796950000,\"title\":\"a\"},{\"id\":\"b\",\"project\":\"mycelium-program\",\"status\":\"closed\",\"created_at\":1796947200,\"closed_at\":1797033600,\"updated_at\":1797033600,\"title\":\"b\"},{\"id\":\"c\",\"project\":\"other\",\"status\":\"open\",\"created_at\":1796947200,\"closed_at\":null,\"updated_at\":1796950000,\"title\":\"c\"}]}"))
+
+(let ((report (observatory/project-report-snapshot
+                "mycelium-program" 1797033600 7 (obs-snapshot-test/fixture))))
+  (println report))

@@ -6,8 +6,8 @@
 ;;; from typed values; callers can override any field with a keyword record.
 ;;; The low-level Mu functions remain public for advanced or custom plots.
 
-(defun mu/api-version () "1.0.0")
-(defun mu/api-provider () "soil:mu/api@1.0.0")
+(defun mu/api-version () "1.2.0")
+(defun mu/api-provider () "soil:mu/api@1.2.0")
 
 (defun mu/api-opt (opts key fallback)
   (if (nil? opts)
@@ -89,6 +89,60 @@
                   (list :color "#be123c")
                   (list :points (mu/spectrum-points-from 0 mags rate bins)))))))))
 
+;;; Compose a typed equal-width histogram into the canonical Mu bar plot.
+(defun mu/api-histogram-points (rows index out)
+  (if (nil? rows)
+      (reverse out)
+      (let ((row (first rows)))
+        (mu/api-histogram-points (rest rows) (+ index 1)
+          (cons (list (list :x (field row :bin))
+                      (list :y (field row :count))
+                      (list :label (str (field row :lo) " – " (field row :hi))))
+                out)))))
+
+(defun mu/histogram (histogram opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title (mu/api-opt opts :title "Distribution"))
+      (list :source (mu/api-opt opts :source "soil:data@1.0.0 → soil:mu/api@1.0.0; typed histogram"))
+      (list :x-label (mu/api-opt opts :x-label "bin"))
+      (list :y-label (mu/api-opt opts :y-label "count"))
+      (list :legend #f)
+      (list :series
+        (list
+          (list (list :name (mu/api-opt opts :name "samples"))
+                (list :points (mu/api-histogram-points (field histogram :rows) 0 nil))))))))
+
+;;; Compose typed (label value) rows into the canonical Mu bar plot. This is the
+;;; reusable widget seam for fleet/service/resource counts and other small
+;;; categorical summaries; callers supply numbers, not prebuilt JSON.
+(defun mu/api-bar-points (rows index out)
+  (if (nil? rows)
+      (reverse out)
+      (let ((row (first rows)))
+        (mu/api-bar-points (rest rows) (+ index 1)
+          (cons (list (list :x index)
+                      (list :y (nth 1 row))
+                      (list :label (first row)))
+                out)))))
+
+(defun mu/bars (title rows opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "bars")
+      (list :title (mu/api-opt opts :title title))
+      (list :source (mu/api-opt opts :source "typed Soil rows → soil:mu/api@1.0.0"))
+      (list :x-label (mu/api-opt opts :x-label "category"))
+      (list :y-label (mu/api-opt opts :y-label "count"))
+      (list :legend #f)
+      (list :series
+        (list
+          (list (list :name (mu/api-opt opts :name "count"))
+                (list :points (mu/api-bar-points rows 0 nil))))))))
+
 ;;; One reactive Signal Lab bundle from typed signals and typed Mu controls.
 ;;; The notebook keeps only parameter definitions and this composition call.
 (defun mu/signal-lab (title signals controls source)
@@ -106,3 +160,70 @@
                     (signal/analysis-rows-from mix spectrum)))
           (mu/audio-output "audio" (signal/wav-base64 mix) (field mix :rate) 1 16))
         source))))
+
+;;; Generic typed-XY composition for phase portraits, convergence and other
+;;; ordinary computed point series. Callers supply points, not prebuilt SVG.
+(defun mu/api-xy-series (series index out)
+  (if (nil? series) (reverse out)
+      (let ((item (first series)))
+        (mu/api-xy-series (rest series) (+ index 1)
+          (cons
+            (list
+              (list :name (field item :name))
+              (list :color (if (nil? (field item :color))
+                               (nth (numerics/mod index 6) (mu/api-colors))
+                               (field item :color)))
+              (list :points (field item :points)))
+            out)))))
+(defun mu/xy-lines (title series opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "line")
+      (list :title (mu/api-opt opts :title title))
+      (list :source (mu/api-opt opts :source "typed Soil point series → soil:mu/api@1.0.0"))
+      (list :x-label (mu/api-opt opts :x-label "x"))
+      (list :y-label (mu/api-opt opts :y-label "y"))
+      (list :legend (mu/api-opt opts :legend #t))
+      (list :series (mu/api-xy-series series 0 nil)))))
+
+;;; Portable scalar-field heatmap. The field is the typed
+;;; soil.field.scalar.v1 value produced by lib/waves.soil; the renderer owns
+;;; the discrete colour scale, axes and hover readout. NX*NY stays bounded by
+;;; the caller and the renderer caps the number of painted cells.
+(defun mu/heatmap (field opts)
+  (json-encode
+    (list
+      (list :schema "soil.mu.plot.v1")
+      (list :kind "heatmap")
+      (list :title (mu/api-opt opts :title "Scalar field"))
+      (list :source (mu/api-opt opts :source "soil:waves@1.0.0 → soil:mu/api@1.0.0; typed scalar field"))
+      (list :x-label (mu/api-opt opts :x-label "x (m)"))
+      (list :y-label (mu/api-opt opts :y-label "y (m)"))
+      (list :z-label (mu/api-opt opts :z-label (if (nil? (field field :unit)) "value" (field field :unit))))
+      (list :field field))))
+
+;;; Generic animated-field presentation. The experiment record owns typed
+;;; controls, the portable scene and source/provenance text; Mu owns the reactive
+;;; bundle and output routing. No notebook-specific renderer or event code.
+(defun mu/animation-output (id scene)
+  (list (list :id id) (list :kind "animation") (list :spec scene)))
+
+(defun mu/field (title experiment)
+  (mu/reactive
+    title
+    (field experiment :controls)
+    (list (mu/animation-output "field" (field experiment :scene)))
+    (field experiment :source)))
+
+;;; Generic 3D trajectory presentation. The experiment record owns controls,
+;;; the portable trajectory scene and provenance; Mu owns the reactive bundle.
+(defun mu/trajectory3d-output (id scene)
+  (list (list :id id) (list :kind "trajectory3d") (list :spec scene)))
+
+(defun mu/trajectory3d (title experiment)
+  (mu/reactive
+    title
+    (field experiment :controls)
+    (list (mu/trajectory3d-output "trails" (field experiment :scene)))
+    (field experiment :source)))

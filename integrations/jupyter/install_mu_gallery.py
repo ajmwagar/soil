@@ -21,6 +21,7 @@ HERE = Path(__file__).resolve().parent
 DEFAULT_ROOT = Path("/home/ajmwagar/swiss-watch/jupyter-preview/venv/share/jupyter/kernels")
 SOURCES = (
     "mu_present.py",
+    "mu_static.py",
     "mu_gallery_kernel.py",
     "mu_gallery_launch.py",
     "loam_image_kernel.py",
@@ -74,7 +75,7 @@ def main() -> int:
         "backups": [],
         "files": {},
         "image_mutation": False,
-        "renderer": "MuPresent 0.4.0 SVG-first",
+        "renderer": "MuPresent 0.6.0 SVG-first with static fallback",
     }
     for name in SOURCES:
         source = HERE / name
@@ -109,7 +110,7 @@ def main() -> int:
         "metadata": {
             "soil_journal": {
                 "name": "journals/mu-gallery",
-                "renderer": "MuPresent 0.4.0",
+                "renderer": "MuPresent 0.6.0",
                 "mode": "mu-gallery",
                 "library": "lib/mu.soil",
                 "first_paint": "svg",

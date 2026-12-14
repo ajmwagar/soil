@@ -1,0 +1,86 @@
+{
+  "schema": "mycelium.mcp.vfs_get.verification.v1",
+  "desktop": "fpl",
+  "session_id": "mu-observatory-1212",
+  "manifest_path": "artifacts/transcripts/mu-observatory-1212/attachments.json",
+  "auth": "host-signed short-lived delegation (no caller identity headers)",
+  "retrievals": [
+    {
+      "id": "project_analytics_light",
+      "path": "artifacts/transcripts/mu-observatory-1212/project-analytics-light.png",
+      "ok": true,
+      "content_id": "blake3:c2cf4d591ba7e9067ffaa79c6f9b079629324b26c71d9fb9b3eb29fd168281c4",
+      "size": 125039,
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "sha256": "1df491a3b34a92c114fe9bff61c6673b35725073682e12b25b6ec21f89f790c7",
+      "mime_type": "image/png",
+      "manifest": {
+        "path": "artifacts/transcripts/mu-observatory-1212/attachments.json",
+        "content_id": "blake3:47425bdbb4791b1f88c3266baf1ec5f3b2fc64433f2bb6ca2ae86191328d9eab",
+        "size": 5695
+      }
+    },
+    {
+      "id": "project_analytics_dark",
+      "path": "artifacts/transcripts/mu-observatory-1212/project-analytics-dark.png",
+      "ok": true,
+      "content_id": "blake3:fa2b98c0fc252ccd633c06c1b9c3a74176a2ed461c6856f9fddc8e736e488191",
+      "size": 138616,
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "sha256": "69344f913fc66a2bbec8ef042595bbb92c2db98d77f501a1216ffd9bb0ef633e",
+      "mime_type": "image/png",
+      "manifest": {
+        "path": "artifacts/transcripts/mu-observatory-1212/attachments.json",
+        "content_id": "blake3:47425bdbb4791b1f88c3266baf1ec5f3b2fc64433f2bb6ca2ae86191328d9eab",
+        "size": 5695
+      }
+    },
+    {
+      "id": "fleet_observatory_light",
+      "path": "artifacts/transcripts/mu-observatory-1212/fleet-observatory-light.png",
+      "ok": true,
+      "content_id": "blake3:b6619a27e2ea020212bb909fb1c1f6dbd726b6aee185b3258b1714e418e8154c",
+      "size": 135608,
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "sha256": "2aa3bb8579af68e57717cdfb6939e2b5a9592625548b5b9b9e922fac111aa16d",
+      "mime_type": "image/png",
+      "manifest": {
+        "path": "artifacts/transcripts/mu-observatory-1212/attachments.json",
+        "content_id": "blake3:47425bdbb4791b1f88c3266baf1ec5f3b2fc64433f2bb6ca2ae86191328d9eab",
+        "size": 5695
+      }
+    },
+    {
+      "id": "fleet_observatory_dark",
+      "path": "artifacts/transcripts/mu-observatory-1212/fleet-observatory-dark.png",
+      "ok": true,
+      "content_id": "blake3:868582dafec49670a389ace76946178b9a84bb483720d1d3b8f4900ee6d64f9d",
+      "size": 155280,
+      "dimensions": {
+        "width": 1440,
+        "height": 1400
+      },
+      "sha256": "1e2aee5fca127fffdf40d9fa192de769e7354d3f87ba7040f748201e9f4f83c6",
+      "mime_type": "image/png",
+      "manifest": {
+        "path": "artifacts/transcripts/mu-observatory-1212/attachments.json",
+        "content_id": "blake3:47425bdbb4791b1f88c3266baf1ec5f3b2fc64433f2bb6ca2ae86191328d9eab",
+        "size": 5695
+      }
+    }
+  ],
+  "transcript_attachments": {
+    "ok": true,
+    "total": 4
+  },
+  "all_ok": true
+}

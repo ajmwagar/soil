@@ -1,0 +1,53 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Typed Soil bindings for the installed fpl:engineering/native provider.
+;;; These call the native WIT import through the canonical host-call boundary.
+;;; No engineering math lives here.
+
+(defun engineering/version () "0.1.0")
+(defun engineering/provider () "fpl.engineering.native@0.1.0")
+(defun engineering/transmog-provider () "transmog-kernel@0.1.1-drafting")
+(defun engineering/blackbook-provider () "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2")
+(defun engineering/interface () "fpl:engineering/native@0.1.0")
+
+(defun engineering/limits ()
+  (list (list :max-input-bytes 1048576)
+        (list :max-output-bytes 4194304)
+        (list :timeout-ms 120000)))
+
+(defun engineering/geometry (design-ron label)
+  (host-call "fpl:engineering/native" "geometry"
+    (list (list :design-ron design-ron) (list :label label)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/stackup (outer-d inner-d pitch class)
+  (host-call "fpl:engineering/native" "stackup"
+    (list (list :outer-d-mm outer-d) (list :inner-d-mm inner-d)
+          (list :pitch-mm pitch) (list :tolerance-class class)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/fk (link1 link2 q1 q2)
+  (host-call "fpl:engineering/native" "forward-kinematics"
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :q1-rad q1) (list :q2-rad q2)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/ik (link1 link2 target q1 q2)
+  (host-call "fpl:engineering/native" "inverse-kinematics"
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :target target)
+          (list :initial-q1-rad q1) (list :initial-q2-rad q2)
+          (list :max-iterations 200)
+          (list :position-tolerance-mm 0.000001)
+          (list :orientation-tolerance-rad 0.000001)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/articulation (link1 link2 q1-start q2-start q1-end q2-end count)
+  (host-call "fpl:engineering/native" "articulation"
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :q1-start-rad q1-start) (list :q2-start-rad q2-start)
+          (list :q1-end-rad q1-end) (list :q2-end-rad q2-end)
+          (list :count count) (list :limits (engineering/limits)))))
+
+(defun engineering/pose (x y z qw qx qy qz)
+  (list (list :x-mm x) (list :y-mm y) (list :z-mm z)
+        (list :qw qw) (list :qx qx) (list :qy qy) (list :qz qz)))

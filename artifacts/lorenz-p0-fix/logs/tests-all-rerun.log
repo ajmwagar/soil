@@ -1,0 +1,64 @@
+ssssssssssss..ssss...........s............ss...................................s..127.0.0.1 - - [12/Dec/2026 03:28:51] "GET /index.html?kind=analytic HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:28:51] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:28:54] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:28:54] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:28:59] "GET /index.html?kind=array HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:28:59] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:06] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:06] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:07] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:07] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:09] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:09] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:11] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:11] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+F127.0.0.1 - - [12/Dec/2026 03:29:16] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:16] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:21] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:21] "GET /mu_wavelab_animation.js HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:23] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:23] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:24] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:24] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:24] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:24] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:27] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:27] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:28] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:36] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:36] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:41] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:41] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:47] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:47] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:47] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:48] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:48] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:48] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:48] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /mu_present.mjs HTTP/1.1" 200 -
+.127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [12/Dec/2026 03:29:49] "GET /mu_present.mjs HTTP/1.1" 200 -
+........sssss.........................
+======================================================================
+FAIL: test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded (test_mu_wavelab_interaction_browser.WaveLabInteractionBrowserTest.test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/ajmwagar/work/journals-wavelab-p0-interaction-1212/integrations/jupyter/tests/test_mu_wavelab_interaction_browser.py", line 108, in test_rapid_input_is_local_coalesced_and_paint_latency_is_bounded
+    self.assertLess(result["p95"], 50)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+AssertionError: 82.30000019073486 not less than 50
+
+----------------------------------------------------------------------
+Ran 144 tests in 69.270s
+
+FAILED (failures=1, skipped=25)

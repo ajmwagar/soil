@@ -1,0 +1,26 @@
+{
+  "captured_at": "2026-12-12T08:15:15Z",
+  "schema": "journals.metrics.fleet-snapshots.v1",
+  "snapshots": [
+    {
+      "body_text": "302 Found: redirecting to sign in",
+      "captured_at": "2026-12-12T08:15:15Z",
+      "captured_at_epoch": 1797063316,
+      "http_status": 302,
+      "name": "prom.fpl.dev (SSO)",
+      "query": "sum(up)",
+      "schema": "journals.metrics.promql.snapshot.v1",
+      "source": "https://prom.fpl.dev"
+    },
+    {
+      "body_text": "{\"status\":\"success\",\"data\":{\"resultType\":\"vector\",\"result\":[]}}",
+      "captured_at": "2026-12-12T08:15:15Z",
+      "captured_at_epoch": 1797063316,
+      "http_status": 200,
+      "name": "prometheus-loopback",
+      "query": "sum(up)",
+      "schema": "journals.metrics.promql.snapshot.v1",
+      "source": "http://127.0.0.1:39091"
+    }
+  ]
+}

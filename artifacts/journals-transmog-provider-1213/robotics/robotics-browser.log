@@ -1,0 +1,4 @@
+{"ok": true, "mode": "webgpu", "articulation": {"schema": "soil.trajectory3d.articulation.v1", "frames": 32, "links": 2, "joints": 3, "target": [1081.5602911788455, 967.5532535569482, 0]}, "poses": 6, "media": {"gif": true, "mp4": true, "webm": true}}
+127.0.0.1 - - [13/Dec/2026 00:56:38] "GET /index.html HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 00:56:38] "GET /mu_trajectory3d.js HTTP/1.1" 200 -
+127.0.0.1 - - [13/Dec/2026 00:56:38] "GET /scene.json HTTP/1.1" 200 -

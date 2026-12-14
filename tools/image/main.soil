@@ -7,6 +7,7 @@
 ;
 ; Request:  {"op":"ping"}
 ;           {"op":"attach","session":"s1"}
+;           {"op":"start","session":"s1"}
 ;           {"op":"load","session":"s1","path":"lib.soil"}
 ;           {"op":"eval","session":"s1","path":"lib.soil","source":"..."}
 ;           {"op":"eval","session":"s1","source":"(+ 1 2)"}
@@ -96,7 +97,7 @@
         (image/response-ok
           (list (list :sessions (if attached (list session) nil))
                 (list :images (if attached (list session) nil)))))
-      ((= op "attach")
+      ((or (= op "attach") (= op "start"))
         (image/response-ok
           (list (list :session session)
                 (list :image session)
@@ -226,7 +227,7 @@
                     (image/write response)
                     (image/run request-session
                       (cond
-                        ((= op "attach") #t)
+                        ((or (= op "attach") (= op "start")) #t)
                         ((= op "detach") #f)
                         (else attached))
                       (image/next-loaded request op loaded))))))))))

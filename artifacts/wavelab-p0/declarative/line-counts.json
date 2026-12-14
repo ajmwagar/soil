@@ -1,0 +1,22 @@
+{
+  "schema": "soil.waves.declarative_line_counts.v1",
+  "before": {
+    "code_cells": 2,
+    "lines": 53,
+    "nonblank_lines": 51,
+    "chars": 3249,
+    "sha256": "1a569edbffa06d7c38d276abfe9f052e94b552dd595c37508d74815fdb07601a"
+  },
+  "after": {
+    "code_cells": 2,
+    "lines": 9,
+    "nonblank_lines": 9,
+    "chars": 315,
+    "sha256": "676f16184e60009d22483db5f8e23c69f77638972ebf248a187a003dcf3d4a0d"
+  },
+  "reduction": {
+    "lines": 44,
+    "line_percent": 83.0,
+    "chars_percent": 90.3
+  }
+}

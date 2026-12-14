@@ -1,0 +1,34 @@
+schema = 1
+
+[spore]
+id = "fpl.engineering.soil.image"
+name = "engineering-soil-image"
+title = "Engineering Soil image"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Persistent canonical core/image over granted engineering and symbolic providers"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[[commands]]
+name = "engineering-image"
+summary = "entrypoint for the external command image runtime"
+module = "module.wasm"
+
+[launch]
+default = "canvas"
+surfaces = ["canvas"]
+
+
+[deps]
+"fpl.engineering.native" = "0.1.0"
+"fpl.symbolic.symengine" = "0.1.0"
+
+[grants]
+"fpl:engineering/native@0.1.0" = "managed engineering provider"
+"fpl:symbolic/math@0.1.0" = "managed symbolic provider"
+
+[image]
+imports = ["fpl:engineering/native@0.1.0", "fpl:symbolic/math@0.1.0"]

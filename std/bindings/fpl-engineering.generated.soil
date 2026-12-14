@@ -1,0 +1,177 @@
+(define-package "fpl:engineering@0.1.0" :base "fpl:engineering" :version "0.1.0")
+
+(define-enum fpl:engineering/native.error denied invalid unsupported limits-exceeded unavailable io)
+
+(define-record fpl:engineering/native.limits
+  (max-input-bytes u32)
+  (max-output-bytes u32)
+  (timeout-ms u32)
+)
+
+(define-record fpl:engineering/native.geometry-request
+  (design-ron string)
+  (label string)
+  (limits fpl:engineering/native.limits)
+)
+
+(define-record fpl:engineering/native.geometry-result
+  (schema string)
+  (provider string)
+  (design-sha256 string)
+  (mesh-content-hash string)
+  (geometry-json string)
+  (scene-json string)
+)
+
+(define-record fpl:engineering/native.stackup-request
+  (outer-d-mm f64)
+  (inner-d-mm f64)
+  (pitch-mm (option f64))
+  (tolerance-class string)
+  (limits fpl:engineering/native.limits)
+)
+
+(define-record fpl:engineering/native.stackup-result
+  (schema string)
+  (provider string)
+  (tolerance-class string)
+  (nominal-clearance-mm f64)
+  (worst-clearance-mm f64)
+  (worst-mismatch-mm f64)
+  (diameter-tolerance-mm f64)
+  (pitch-tolerance-mm f64)
+  (assembles bool)
+  (margin-mm f64)
+)
+
+(define-record fpl:engineering/native.pose
+  (x-mm f64)
+  (y-mm f64)
+  (z-mm f64)
+  (qw f64)
+  (qx f64)
+  (qy f64)
+  (qz f64)
+)
+
+(define-record fpl:engineering/native.fk-request
+  (link1-mm f64)
+  (link2-mm f64)
+  (q1-rad f64)
+  (q2-rad f64)
+  (limits fpl:engineering/native.limits)
+)
+
+(define-record fpl:engineering/native.fk-result
+  (schema string)
+  (provider string)
+  (model string)
+  (pose fpl:engineering/native.pose)
+)
+
+(define-record fpl:engineering/native.ik-request
+  (link1-mm f64)
+  (link2-mm f64)
+  (target fpl:engineering/native.pose)
+  (initial-q1-rad f64)
+  (initial-q2-rad f64)
+  (max-iterations u32)
+  (position-tolerance-mm f64)
+  (orientation-tolerance-rad f64)
+  (limits fpl:engineering/native.limits)
+)
+
+(define-record fpl:engineering/native.ik-result
+  (schema string)
+  (provider string)
+  (model string)
+  (q1-rad f64)
+  (q2-rad f64)
+  (iterations u32)
+  (position-error-mm f64)
+  (orientation-error-rad f64)
+  (converged bool)
+  (pose fpl:engineering/native.pose)
+)
+
+(define-record fpl:engineering/native.joint-position
+  (x-mm f64)
+  (y-mm f64)
+  (z-mm f64)
+)
+
+(define-record fpl:engineering/native.articulation-sample
+  (u f64)
+  (q1-rad f64)
+  (q2-rad f64)
+  (base fpl:engineering/native.joint-position)
+  (elbow fpl:engineering/native.joint-position)
+  (end fpl:engineering/native.joint-position)
+)
+
+(define-record fpl:engineering/native.articulation-request
+  (link1-mm f64)
+  (link2-mm f64)
+  (q1-start-rad f64)
+  (q2-start-rad f64)
+  (q1-end-rad f64)
+  (q2-end-rad f64)
+  (count u32)
+  (limits fpl:engineering/native.limits)
+)
+
+(define-capability fpl:engineering/native.geometry
+  :interface "fpl:engineering"
+  :function "geometry"
+  :grant "fpl:engineering"
+  :version "0.1.0"
+  :params ((request fpl:engineering/native.geometry-request))
+  :result (result fpl:engineering/native.geometry-result fpl:engineering/native.error))
+
+(defun fpl:engineering/native.geometry (request)
+  (host-call "fpl:engineering" "geometry" (list request)))
+
+(define-capability fpl:engineering/native.stackup
+  :interface "fpl:engineering"
+  :function "stackup"
+  :grant "fpl:engineering"
+  :version "0.1.0"
+  :params ((request fpl:engineering/native.stackup-request))
+  :result (result fpl:engineering/native.stackup-result fpl:engineering/native.error))
+
+(defun fpl:engineering/native.stackup (request)
+  (host-call "fpl:engineering" "stackup" (list request)))
+
+(define-capability fpl:engineering/native.forward-kinematics
+  :interface "fpl:engineering"
+  :function "forward-kinematics"
+  :grant "fpl:engineering"
+  :version "0.1.0"
+  :params ((request fpl:engineering/native.fk-request))
+  :result (result fpl:engineering/native.fk-result fpl:engineering/native.error))
+
+(defun fpl:engineering/native.forward-kinematics (request)
+  (host-call "fpl:engineering" "forward-kinematics" (list request)))
+
+(define-capability fpl:engineering/native.inverse-kinematics
+  :interface "fpl:engineering"
+  :function "inverse-kinematics"
+  :grant "fpl:engineering"
+  :version "0.1.0"
+  :params ((request fpl:engineering/native.ik-request))
+  :result (result fpl:engineering/native.ik-result fpl:engineering/native.error))
+
+(defun fpl:engineering/native.inverse-kinematics (request)
+  (host-call "fpl:engineering" "inverse-kinematics" (list request)))
+
+(define-capability fpl:engineering/native.articulation
+  :interface "fpl:engineering"
+  :function "articulation"
+  :grant "fpl:engineering"
+  :version "0.1.0"
+  :params ((request fpl:engineering/native.articulation-request))
+  :result (result (list fpl:engineering/native.articulation-sample) fpl:engineering/native.error))
+
+(defun fpl:engineering/native.articulation (request)
+  (host-call "fpl:engineering" "articulation" (list request)))
+

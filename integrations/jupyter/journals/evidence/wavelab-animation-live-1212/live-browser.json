@@ -1,0 +1,98 @@
+{
+  "schema": "soil.wavelab.live_browser.v1",
+  "workspace": "wllive-1939faeb",
+  "url": "https://jupyter.fpl.dev/lab/tree/workbench/WaveLabLive.ipynb",
+  "initial": {
+    "wavelength_m": 0.02,
+    "separation_m": 0.08,
+    "speed_m_s": 0.1,
+    "controls": 3,
+    "evidence": {
+      "mode": "webgpu",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "highDpi": {
+        "cssWidth": 1006,
+        "cssHeight": 360,
+        "framebufferWidth": 1006,
+        "framebufferHeight": 360,
+        "framebufferBytes": 1448640,
+        "plotFramebuffer": {
+          "x": 64,
+          "y": 44,
+          "w": 830,
+          "h": 258
+        },
+        "devicePixelRatio": 1,
+        "cap": 4096
+      },
+      "timing_ms": {
+        "p50": 3.9000000953674316,
+        "p95": 10,
+        "samples": 60
+      },
+      "scene": {
+        "grid": {
+          "nx": 128,
+          "ny": 128,
+          "x0": -0.15,
+          "x1": 0.15,
+          "y0": -0.15,
+          "y1": 0.15
+        },
+        "frames": 121,
+        "duration_s": 2,
+        "fps": 60,
+        "z_min": -0.55,
+        "z_max": 0.55,
+        "actual_z_min": -0.55,
+        "actual_z_max": 0.55,
+        "display_clipped": true,
+        "analytic": true,
+        "evaluation": "wgsl-fragment",
+        "model_kind": "two-source-interference@1",
+        "sources": 2,
+        "fallback_grid": [
+          128,
+          128
+        ]
+      }
+    }
+  },
+  "after_wavelength": {
+    "wavelength_m": 0.03,
+    "status": "ready",
+    "renderer": "webgpu:nvidia",
+    "scene_keys": [
+      "cached-replay",
+      "field",
+      "grid",
+      "model",
+      "playback",
+      "provider",
+      "schema",
+      "source",
+      "subtitle",
+      "title",
+      "units",
+      "controls"
+    ]
+  },
+  "after_separation": {
+    "source_x": -0.06,
+    "separation_m": 0.12
+  },
+  "screenshots": [
+    "live-before-wavelength.png",
+    "live-after-wavelength.png",
+    "live-after-separation.png"
+  ]
+}

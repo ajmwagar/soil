@@ -1,0 +1,9 @@
+test_kernel_has_separate_loader_and_version_probe_and_trajectory_output (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_kernel_has_separate_loader_and_version_probe_and_trajectory_output) ... ok
+test_libraries_expose_declarative_lorenz_and_generic_trajectory (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_libraries_expose_declarative_lorenz_and_generic_trajectory) ... ok
+test_notebook_is_soil_only_and_declarative (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_notebook_is_soil_only_and_declarative) ... ok
+test_static_fallback_is_saved_without_widget_dependency (integrations.jupyter.tests.test_lorenz_trajectory_declarative.LorenzTrajectoryDeclarativeTest.test_static_fallback_is_saved_without_widget_dependency) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.010s
+
+OK

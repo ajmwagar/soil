@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>
+html,body{margin:0;background:#07111f;overflow:hidden}#root{width:100vw;height:100vh}
+.mt-fullbleed{border:0!important;border-radius:0!important;height:100vh!important;display:block!important;background:#07111f!important}
+.mt-fullbleed .mt-head,.mt-fullbleed .mt-parameters,.mt-fullbleed .mt-plots,.mt-fullbleed .mt-controls{display:none!important}
+.mt-fullbleed .mt-wrap{height:100vh!important;min-height:0!important;background:#07111f!important}
+</style></head><body><div id="root"></div><script type="module">
+import { mount } from './mu_trajectory3d.js';
+window.events=[];
+const scene=await fetch('./scene.json').then(r=>r.json());
+window.api=await mount(document.getElementById('root'), scene, {autoplay:false,testHooks:true,onEvent:e=>window.events.push(e)});
+document.querySelector('.mu-traj3d')?.classList.add('mt-fullbleed');
+window.initial=api.evidence();
+window.ready=true;
+</script></body></html>

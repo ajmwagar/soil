@@ -1,0 +1,348 @@
+{
+  "schema": "soil.journals.continue_qualification.v1",
+  "generated_at": "2026-12-12T11:44:21Z",
+  "upstream": {
+    "branch": "feat/journals-wavelab-p0-interaction-1212",
+    "head": "de1b861eada2828b8dc19ca1b5c53ac4622daf53",
+    "base": "82b5e103c291eb8d8ac5d8a1bc4815dcd3790bc4",
+    "base_label": "82b5e10 feat/journals-mu-webgpu-animation-1212",
+    "commits": [
+      "de1b861 journals: commit once on sustained slider pointer drag (journals-wavelab-p0-interaction-1212)",
+      "0ee5178 evidence: qualifying Lorenz live fix, WaveLab sustained latency, merge handoff (journals-lorenz-p0-fix-1212)",
+      "41809b7 evidence: pin LorenzTrails P0 root cause, live fix and VFS receipt (journals-lorenz-p0-fix-1212)",
+      "d244f19 journals: fix LorenzTrails Soil kernel/context and declarative trajectory (journals-lorenz-p0-fix-1212)",
+      "bfe211b evidence: pin declarative WaveLab source/line/performance evidence (journals-wavelab-declarative-1212)",
+      "0296c8f journals: make WaveLab declarative over versioned wave/Mu libraries (journals-wavelab-declarative-1212)",
+      "0c29e5d evidence: pin WaveLab P0 interaction before/after and VFS manifest (journals-wavelab-p0-interaction-1212)",
+      "a3cc5be journals: make WaveLab interaction local-first and stale-safe (journals-wavelab-p0-interaction-1212)"
+    ],
+    "remote": "none pushed; local branch only",
+    "push_pr": "no push credential/PR; release owner merge required",
+    "merge_target": "mycelium-program-kqhd cross-lane release coordination"
+  },
+  "lorenz_fresh_live": {
+    "notebook": "workbench/LorenzTrails.ipynb",
+    "notebook_sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909",
+    "kernel": "soil-mu-3d-1212",
+    "fresh_session": true,
+    "run_all_widgets": 1,
+    "cell_errors": 0,
+    "console_errors": 0,
+    "parameters": {
+      "before": {
+        "label": "before",
+        "names": [
+          "sigma",
+          "rho",
+          "epsilon"
+        ],
+        "values": [
+          "10",
+          "28",
+          "0.001"
+        ],
+        "rho": 28,
+        "sigma": 10,
+        "sep": 0.20265554651861437,
+        "mode": "webgpu",
+        "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 7.90 ms"
+      },
+      "rho35": {
+        "label": "rho35",
+        "names": [
+          "sigma",
+          "rho",
+          "epsilon"
+        ],
+        "values": [
+          "10",
+          "35",
+          "0.001"
+        ],
+        "rho": 35,
+        "sigma": 10,
+        "sep": 4.302199011843561,
+        "mode": "webgpu",
+        "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 4.90 ms"
+      },
+      "sigma12": {
+        "label": "sigma12",
+        "names": [
+          "sigma",
+          "rho",
+          "epsilon"
+        ],
+        "values": [
+          "12",
+          "35",
+          "0.001"
+        ],
+        "rho": 35,
+        "sigma": 12,
+        "sep": 15.813218982634577,
+        "mode": "webgpu",
+        "status": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 3.50 ms"
+      }
+    },
+    "screenshot": "artifacts/lorenz-p0-fix/final-live/lorenz-final-live-rho35-sigma12.png"
+  },
+  "wavelab_sustained": {
+    "drag": {
+      "inputs": 32,
+      "input_phase": 31,
+      "change_phase": 1,
+      "dom_rebuilds": 0,
+      "drag_ms": 7236.300000190735,
+      "input_to_paint_ms": {
+        "n": 31,
+        "p50": 16.5,
+        "p95": 18.199999809265137,
+        "p99": 24.700000286102295,
+        "max": 24.700000286102295
+      },
+      "frame_intervals_ms": {
+        "n": 797,
+        "p50": 16.69999999999709,
+        "p95": 16.799999999995634,
+        "p99": 16.80000000000291,
+        "max": 33.400000000001455
+      },
+      "long_tasks_all_ms": {
+        "n": 9,
+        "total": 1229,
+        "max": 305
+      },
+      "long_tasks_during_drag_ms": {
+        "n": 0,
+        "total": 0,
+        "p95": null,
+        "max": null
+      },
+      "long_tasks_after_release_ms": {
+        "n": 0,
+        "total": 0,
+        "max": null
+      },
+      "status_changes": 119,
+      "status_tail": [
+        {
+          "t": 39187.40000009537,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms"
+        },
+        {
+          "t": 39353.59999990463,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.20 ms"
+        },
+        {
+          "t": 39436.5,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms"
+        },
+        {
+          "t": 39520,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.20 ms"
+        },
+        {
+          "t": 39686.7000002861,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms"
+        },
+        {
+          "t": 39770,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.40 ms"
+        },
+        {
+          "t": 39853.5,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.10 ms"
+        },
+        {
+          "t": 40020.7000002861,
+          "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.90 ms"
+        }
+      ],
+      "renderer_evidence": {
+        "schema": "soil.wavelab.gpu_evidence.v1",
+        "mode": "webgpu",
+        "backend": "WebGPU",
+        "adapter": {
+          "vendor": "nvidia",
+          "architecture": "ampere",
+          "device": "",
+          "description": "",
+          "backend": "",
+          "isFallbackAdapter": false,
+          "software": false,
+          "class": "hardware"
+        },
+        "fallbackReason": null,
+        "deviceLost": null,
+        "highDpi": {
+          "cssWidth": 953,
+          "cssHeight": 360,
+          "framebufferWidth": 953,
+          "framebufferHeight": 360,
+          "framebufferBytes": 1372320,
+          "plotFramebuffer": {
+            "x": 64,
+            "y": 44,
+            "w": 777,
+            "h": 258
+          },
+          "devicePixelRatio": 1,
+          "cap": 4096
+        },
+        "scene": {
+          "grid": {
+            "nx": 128,
+            "ny": 128,
+            "x0": -0.15,
+            "x1": 0.15,
+            "y0": -0.15,
+            "y1": 0.15
+          },
+          "frames": 121,
+          "duration_s": 2,
+          "fps": 60,
+          "z_min": -0.55,
+          "z_max": 0.55,
+          "actual_z_min": -0.55,
+          "actual_z_max": 0.55,
+          "display_clipped": true,
+          "analytic": true,
+          "evaluation": "wgsl-fragment",
+          "model_kind": "two-source-interference@1",
+          "sources": 2,
+          "fallback_grid": [
+            128,
+            128
+          ]
+        },
+        "timing_ms": {
+          "p50": 0.19999980926513672,
+          "p95": 0.9000000953674316,
+          "samples": 60
+        },
+        "interaction": {
+          "local_input_to_paint_ms": {
+            "n": 31,
+            "p50": 16.699999809265137,
+            "p95": 19.299999713897705,
+            "p99": 25,
+            "max": 25
+          },
+          "frame_intervals_ms": {
+            "n": 240,
+            "p50": 16.69999999999709,
+            "p95": 16.700000000004366,
+            "p99": 16.80000000000291,
+            "max": 16.80000000000291
+          },
+          "remote_latency_ms": {
+            "n": 1,
+            "p50": 99.09999990463257,
+            "p95": 99.09999990463257,
+            "p99": 99.09999990463257,
+            "max": 99.09999990463257
+          },
+          "long_tasks": {
+            "n": 9,
+            "total_ms": 1229,
+            "p95": 305,
+            "max": 305
+          },
+          "local_updates": 31,
+          "remote_requests": 1,
+          "remote_applied": 1,
+          "stale_ignored": 0,
+          "remote_pending": false,
+          "local_revision": 31
+        },
+        "probe_validation": {
+          "ok": true,
+          "max_abs_error": 4.234862127638905e-09,
+          "count": 25,
+          "t": 0.75
+        },
+        "analytic_model": {
+          "kind": "two-source-interference@1",
+          "evaluation": "wgsl-fragment",
+          "sources": 2,
+          "wavelength_m": 0.04,
+          "speed_m_s": 0.1,
+          "wavenumber_rad_m": 157.07963267948966,
+          "angular_frequency_rad_s": 15.707963267948966,
+          "regularization_m": 0.005
+        }
+      },
+      "duration_ms": 13311.900000095367
+    },
+    "drag_to_paint": {
+      "n": 31,
+      "p50": 16.5,
+      "p95": 18.199999809265137,
+      "p99": 24.700000286102295,
+      "max": 24.700000286102295
+    },
+    "frame_intervals": {
+      "n": 797,
+      "p50": 16.69999999999709,
+      "p95": 16.799999999995634,
+      "p99": 16.80000000000291,
+      "max": 33.400000000001455
+    },
+    "playback": {
+      "mode": "webgpu",
+      "frame_intervals_ms": {
+        "n": 240,
+        "p50": 16.69999999999709,
+        "p95": 16.700000000004366,
+        "p99": 16.80000000000291,
+        "max": 16.80000000000291
+      },
+      "timing_ms": {
+        "p50": 0.19999980926513672,
+        "p95": 1.0999999046325684,
+        "samples": 60
+      },
+      "local_updates": 0,
+      "long_tasks": {
+        "n": 10,
+        "total_ms": 1361,
+        "p95": 345,
+        "max": 345
+      },
+      "time": 1.5410840001907573,
+      "status": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 0.30 ms"
+    }
+  },
+  "vfs_retrieval": {
+    "verified_hashes": {
+      "lorenz/RECEIPT.md": "a50da63aedc3ee9fdafc2b70ba3fb5d2f36d02024f4eb8f1b22e68940527d375",
+      "lorenz/VFS-MANIFEST.json": "6d29de1b320f9a287f1cacbe07bdcbf05e213794a06bd310af44213d828a7532",
+      "lorenz/attachments.json": "ddbc7844d286724ddd6ca49ee766446c3c7b0f9710feed371c2ba63ee6630dc5",
+      "lorenz/live-actual-rho35.png": "7c872a5c3eec4686d93ff3b70ec56e5fee8bf01e51cfba1a15fd2747d5af9e50",
+      "wavelab/RECEIPT.md": "3d456da5aa89327e69df05b08cab2dd111d7deff951dd874ab44a4fb68d289e9",
+      "wavelab/VFS-MANIFEST.json": "12b35b387dbdb9f9f39a605e845b5cdb47e8683d4c9e938172ea985b4ee38527",
+      "wavelab/after-declarative-after-drag.png": "01b0725c967414751c37094068a07dc1437156f5865106893f0af4ab4084ca8b",
+      "wavelab/after-declarative-before-drag.png": "6cd5fae093f904ffa744f601bb6d25e693774973295e5821275c36b71c00f2b4",
+      "wavelab/attachments.json": "ad4f55ea1c32db40a5a128ac416d757424db6149c538ac3aa2180df70406261a"
+    },
+    "lorenz_receipt": "blake3:a50da63aedc3ee9fdafc2b70ba3fb5d2f36d02024f4eb8f1b22e68940527d375",
+    "lorenz_manifest": "blake3:6d29de1b320f9a287f1cacbe07bdcbf05e213794a06bd310af44213d828a7532",
+    "lorenz_attachment": "blake3:ddbc7844d286724ddd6ca49ee766446c3c7b0f9710feed371c2ba63ee6630dc5",
+    "wavelab_receipt": "blake3:3d456da5aa89327e69df05b08cab2dd111d7deff951dd874ab44a4fb68d289e9",
+    "wavelab_manifest": "blake3:12b35b387dbdb9f9f39a605e845b5cdb47e8683d4c9e938172ea985b4ee38527",
+    "wavelab_attachment": "blake3:ad4f55ea1c32db40a5a128ac416d757424db6149c538ac3aa2180df70406261a"
+  },
+  "handoff": {
+    "patch": {
+      "path": "handoff/lorenz-wavelab-p0-fixes.patch",
+      "sha256": "1753dc1e2ca2f43f05beefa15fd73cad775d718e5ab681147392872b85c28795",
+      "bytes": 672930
+    },
+    "bundle": {
+      "path": "handoff/lorenz-wavelab-p0-fixes.bundle",
+      "sha256": "bb8109e9b8f4763c6f3eecaa9ca78199572816b0790f7a9459a39eb86d6fbba2",
+      "bytes": 276578
+    },
+    "diffstat": " .../CONTINUE-ATTACHMENTS.json                      |  17 +\n .../continue-qualification/CONTINUE-MANIFEST.json  |  83 +++\n .../continue-qualification/CONTINUE-RECEIPT.md     |  89 +++\n .../continue-qualification/continue-summary.json   | 346 ++++++++++++\n .../continue-qualification/handoff/diffstat.txt    |  57 ++\n .../lorenz/live-param-results.json                 |  56 ++\n .../wavelab/playback-10s-metrics.json              |  24 +\n .../wavelab/sustained-drag-metrics.json            | 187 +++++++\n artifacts/lorenz-p0-fix/RECEIPT.md                 | 135 +++++\n artifacts/lorenz-p0-fix/VFS-MANIFEST.json          | 211 +++++++\n artifacts/lorenz-p0-fix/attachments.json           |  47 ++\n artifacts/lorenz-p0-fix/live-browser.json          |  16 +\n artifacts/lorenz-p0-fix/logs/tend-check.log        |   1 +\n artifacts/lorenz-p0-fix/logs/test-declarative.log  |   9 +\n artifacts/lorenz-p0-fix/logs/tests-all-rerun.log   |  64 +++\n artifacts/lorenz-p0-fix/logs/verify.log            |   1 +\n artifacts/lorenz-p0-fix/root-cause.json            |  48 ++\n artifacts/wavelab-p0/declarative/RECEIPT.md        | 156 ++++++\n artifacts/wavelab-p0/declarative/VFS-MANIFEST.json | 251 +++++++++\n artifacts/wavelab-p0/declarative/attachments.json  |  61 ++\n artifacts/wavelab-p0/declarative/line-counts.json  |  22 +\n .../declarative/numerical-equivalence.json         |  89 +++\n .../declarative/performance-summary.json           | 190 +++++++\n artifacts/wavelab-p0/declarative/source-after.soil |   9 +\n .../wavelab-p0/declarative/source-before.soil      |  53 ++\n .../wavelab-p0/declarative/tend-context-check.log  |   1 +\n .../wavelab-p0/declarative/tests-all-final.log     |  55 ++\n artifacts/wavelab-p0/evidence/RECEIPT.md           | 103 ++++\n artifacts/wavelab-p0/evidence/VFS-MANIFEST.json    | 259 +++++++++\n .../wavelab-p0/evidence/after-webgpu-metrics.json  | 187 +++++++\n .../wavelab-p0/evidence/after-webkit-metrics.json  | 161 ++++++\n artifacts/wavelab-p0/evidence/attachments.json     |  82 +++\n artifacts/wavelab-p0/evidence/before-metrics.json  |  74 +++\n artifacts/wavelab-p0/evidence/live-browser.json    | 332 +++++++++++\n .../wavelab-p0/evidence/logs/interaction-tests.log |  20 +\n artifacts/wavelab-p0/evidence/logs/tests-all.log   |  55 ++\n artifacts/wavelab-p0/evidence/logs/tests-final.log |  45 ++\n .../wavelab-p0/evidence/logs/verify-static.log     |   1 +\n artifacts/wavelab-p0/evidence/source-hashes.json   |  22 +\n docs/libraries/README.md                           |   4 +-\n docs/libraries/mu.md                               |  14 +-\n docs/libraries/waves.md                            |  42 +-\n docs/receipts/journals-lorenz-continue-1212.md     |  89 +++\n docs/receipts/journals-lorenz-p0-fix-1212.md       | 135 +++++\n docs/receipts/journals-wavelab-declarative-1212.md | 156 ++++++\n .../journals-wavelab-p0-interaction-1212.md        | 103 ++++\n integrations/jupyter/journals/LorenzTrails.ipynb   | 622 +++++++++++++++++++++\n integrations/jupyter/journals/WaveLabLive.ipynb    | 114 ++--\n integrations/jupyter/journals/catalog.json         |  76 ++-\n integrations/jupyter/mu_gallery_kernel.py          | 115 +++-\n integrations/jupyter/mu_trajectory3d.js            | 323 +++++++++++\n integrations/jupyter/mu_trajectory3d_present.py    | 110 ++++\n integrations/jupyter/mu_trajectory3d_static.py     | 236 ++++++++\n integrations/jupyter/mu_wavelab_animation.js       | 366 ++++++++++--\n .../tests/test_lorenz_trajectory_declarative.py    |  56 ++\n integrations/jupyter/tests/test_mu_present.py      |   8 +-\n integrations/jupyter/tests/test_mu_reactive.py     |  16 +-\n .../tests/test_mu_wavelab_interaction_browser.py   | 217 +++++++\n lib/mu_api.soil                                    |  29 +-\n lib/numerics.soil                                  | 112 ++++\n lib/tests/waves.soil                               |  38 +-\n lib/waves.soil                                     | 130 ++++-\n scripts/measure-wavelab-interaction.py             | 117 ++++\n tend.context.soil                                  |   2 +-\n tend.lock.json                                     |   2 +-\n 65 files changed, 6684 insertions(+), 167 deletions(-)\n"
+  }
+}

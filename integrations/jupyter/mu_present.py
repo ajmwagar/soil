@@ -11,7 +11,7 @@ canonical Present renderer remains the default for Journals.
 import anywidget
 import traitlets
 
-MU_RENDERER_VERSION = "0.5.0"
+MU_RENDERER_VERSION = "0.6.0"
 
 
 class MuPresent(anywidget.AnyWidget):
@@ -46,7 +46,60 @@ class MuPresent(anywidget.AnyWidget):
     function tickCount(pixels, lo, hi) {
       return Math.max(lo, Math.min(hi, Math.floor(pixels / 92)));
     }
+    const FIELD_STOPS = [
+      [0.00, [68, 1, 84]], [0.14, [72, 40, 120]], [0.28, [62, 74, 137]],
+      [0.42, [49, 104, 142]], [0.57, [38, 130, 142]], [0.71, [31, 158, 137]],
+      [0.85, [53, 183, 121]], [1.00, [253, 231, 37]],
+    ];
+    function fieldColor(t) {
+      const value = Math.max(0, Math.min(1, Number.isFinite(t) ? t : 0));
+      for (let i = 1; i < FIELD_STOPS.length; i += 1) {
+        const [at, rgb] = FIELD_STOPS[i];
+        const [before, prev] = FIELD_STOPS[i - 1];
+        if (value <= at) {
+          const u = (value - before) / Math.max(1e-12, at - before);
+          return `rgb(${Math.round(prev[0] + (rgb[0] - prev[0]) * u)},${Math.round(prev[1] + (rgb[1] - prev[1]) * u)},${Math.round(prev[2] + (rgb[2] - prev[2]) * u)})`;
+        }
+      }
+      return `rgb(${FIELD_STOPS[FIELD_STOPS.length - 1][1].join(',')})`;
+    }
+    function normalizeField(raw) {
+      const source = raw.field || {};
+      const nx = Math.max(1, Math.min(120, Math.floor(num(source.nx)) || 1));
+      const ny = Math.max(1, Math.min(120, Math.floor(num(source.ny)) || 1));
+      const rawValues = Array.isArray(source.values) ? source.values : [];
+      const values = [];
+      for (let index = 0; index < nx * ny; index += 1) {
+        const value = Number(rawValues[index]);
+        values.push(Number.isFinite(value) ? value : null);
+      }
+      let z0 = Number(source['z-min']);
+      let z1 = Number(source['z-max']);
+      if (!Number.isFinite(z0) || !Number.isFinite(z1)) {
+        let lo = Infinity, hi = -Infinity;
+        for (const value of values) if (value !== null) { lo = Math.min(lo, value); hi = Math.max(hi, value); }
+        z0 = Number.isFinite(lo) ? lo : 0;
+        z1 = Number.isFinite(hi) ? hi : 1;
+      }
+      if (!(z1 > z0)) z1 = z0 + 1;
+      let x0 = num(source.x0), x1 = num(source.x1);
+      let y0 = num(source.y0), y1 = num(source.y1);
+      if (!(x1 > x0)) x1 = x0 + 1;
+      if (!(y1 > y0)) y1 = y0 + 1;
+      const rows = [];
+      const cellW = (x1 - x0) / nx, cellH = (y1 - y0) / ny;
+      for (let j = 0; j < ny; j += 1) for (let i = 0; i < nx; i += 1) {
+        const value = values[j * nx + i];
+        rows.push({id: `${i}:${j}`, label: `i=${i}, j=${j}`,
+          series: raw.title || 'field', x: x0 + (i + 0.5) * cellW,
+          y: y0 + (j + 0.5) * cellH, z: value});
+      }
+      return {series: [], rows, bounds: {x0, x1, y0, y1}, total: nx * ny,
+        field: {nx, ny, x0, x1, y0, y1, z0, z1, values,
+          label: raw['z-label'] || source.unit || 'value', unit: source.unit || ''}};
+    }
     function normalize(raw) {
+      if (String(raw.kind || '').toLowerCase() === 'heatmap') return normalizeField(raw);
       const series = (raw.series || []).map((s, si) => ({
         name: s.name || `series ${si + 1}`,
         color: s.color || COLORS[si % COLORS.length],
@@ -156,6 +209,7 @@ class MuPresent(anywidget.AnyWidget):
         function pointKind() {
           const spec = model.get('spec') || {};
           const all = [spec.kind, ...(spec.series || []).map((s) => s.kind)].filter(Boolean).join(' ').toLowerCase();
+          if (/heatmap|field/.test(String(spec.kind || '').toLowerCase())) return 'heatmap';
           if (/bar|histogram/.test(all)) return 'bars';
           if (/scatter|point/.test(all)) return 'scatter';
           return 'line';
@@ -163,11 +217,12 @@ class MuPresent(anywidget.AnyWidget):
         function interaction() {
           const kind = pointKind();
           if (kind === 'bars') return 'bars';
+          if (kind === 'heatmap') return 'heatmap';
           return kind === 'scatter' ? 'scatter' : 'line';
         }
         function allowY() { return interaction() === 'scatter' && xyZoom; }
-        function allowXZoom() { return interaction() !== 'bars'; }
-        function allowPan() { return interaction() !== 'bars'; }
+        function allowXZoom() { return interaction() !== 'bars' && interaction() !== 'heatmap'; }
+        function allowPan() { return interaction() !== 'bars' && interaction() !== 'heatmap'; }
         function minSpan(lo, hi) { return Math.max((hi - lo) * MIN_SPAN_RATIO, 1e-9); }
         function clampX(x0, x1, anchor) {
           const total = full.x1 - full.x0;
@@ -223,8 +278,8 @@ class MuPresent(anywidget.AnyWidget):
           xyBtn.setAttribute('aria-checked', String(xyZoom));
           autoYBtn.textContent = autoY ? 'Auto-scale Y ✓' : 'Auto-scale Y';
           xyBtn.textContent = xyZoom ? 'Disable XY zoom' : 'Enable XY zoom (scatter)';
-          svg.style.touchAction = allowY() ? 'none' : 'pan-y';
-          svg.setAttribute('aria-label', `${(model.get('spec') || {}).title || 'Mu plot'}; ${kind === 'bars' ? 'bars; no continuous zoom' : kind === 'scatter' && xyZoom ? 'scatter; X and Y zoom enabled' : 'X zoom and horizontal pan; fixed Y domain'}; Home resets`);
+          svg.style.touchAction = 'pan-y';
+          svg.setAttribute('aria-label', `${(model.get('spec') || {}).title || 'Mu plot'}; ${kind === 'heatmap' ? 'scalar field; hover cells for values; no continuous zoom' : kind === 'bars' ? 'bars; no continuous zoom' : kind === 'scatter' && xyZoom ? 'scatter; X and Y zoom enabled' : 'X zoom and horizontal pan; fixed Y domain'}; Home resets`);
         }
 
         const color = (i) => data.series[i]?.color || COLORS[i % COLORS.length];
@@ -236,7 +291,7 @@ class MuPresent(anywidget.AnyWidget):
             schema: 'mu.present.event.v1', kind,
             id: row?.id ?? null, label: row?.label ?? null,
             series: row?.series ?? null, x: row?.x ?? null, y: row?.y ?? null,
-            ts: Date.now(), ...extra,
+            z: row?.z ?? null, ts: Date.now(), ...extra,
           };
           model.set('last_event', event);
           model.save_changes();
@@ -349,10 +404,95 @@ class MuPresent(anywidget.AnyWidget):
           return parts.join('');
         }
 
+        function drawField(spec) {
+          const dataField = data.field;
+          const field = dataField;
+          const valueAt = (i, j) => {
+            const value = field.values[j * field.nx + i];
+            return value === null || value === undefined ? null : Number(value);
+          };
+          const xt = ticks(view.x0, view.x1, tickCount(W - L - R, 4, 8));
+          const yt = ticks(view.y0, view.y1, tickCount(H - T - B, 4, 7));
+          const grid = [];
+          for (const y of yt) {
+            const py = sy(y);
+            grid.push(`<line x1="${L}" y1="${py.toFixed(2)}" x2="${W - R}" y2="${py.toFixed(2)}" stroke="var(--mu-grid)" stroke-dasharray="2 5"/>`);
+            grid.push(`<text x="${L - 8}" y="${(py + 3.5).toFixed(2)}" text-anchor="end" class="mu-tick">${esc(fmt(y))}</text>`);
+          }
+          for (const x of xt) {
+            const px = sx(x);
+            grid.push(`<text x="${px.toFixed(2)}" y="${H - B + 18}" text-anchor="middle" class="mu-tick">${esc(fmt(x))}</text>`);
+          }
+          grid.push(`<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="var(--mu-axis)"/>`);
+          grid.push(`<line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="var(--mu-axis)"/>`);
+          grid.push(`<text x="${L}" y="${H - 8}" class="mu-axis-label">${esc(spec['x-label'] || 'x')}</text>`);
+          grid.push(`<text x="13" y="${((T + H - B) / 2).toFixed(2)}" transform="rotate(-90 13 ${((T + H - B) / 2).toFixed(2)})" text-anchor="middle" class="mu-axis-label">${esc(spec['y-label'] || 'y')}</text>`);
+          const cellW = (field.x1 - field.x0) / field.nx;
+          const cellH = (field.y1 - field.y0) / field.ny;
+          const cells = [];
+          for (let j = 0; j < field.ny; j += 1) for (let i = 0; i < field.nx; i += 1) {
+            const value = valueAt(i, j);
+            if (value === null) continue;
+            const left = field.x0 + i * cellW;
+            const bottom = field.y0 + j * cellH;
+            const x = sx(left), y = sy(bottom + cellH);
+            const w = Math.max(0.5, sx(left + cellW) - x);
+            const h = Math.max(0.5, sy(bottom) - y);
+            const t = (value - field.z0) / (field.z1 - field.z0 || 1);
+            cells.push(`<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h.toFixed(2)}" fill="${fieldColor(t)}"><title>${esc(`${field.label}: ${fmt(value)}`)}</title></rect>`);
+          }
+          let highlight = '';
+          if (hover?.primary?.id) {
+            const [hi, hj] = String(hover.primary.id).split(':').map(Number);
+            if (Number.isFinite(hi) && Number.isFinite(hj)) {
+              const left = field.x0 + hi * cellW, bottom = field.y0 + hj * cellH;
+              highlight = `<rect x="${sx(left).toFixed(2)}" y="${sy(bottom + cellH).toFixed(2)}" width="${Math.max(1, sx(left + cellW) - sx(left)).toFixed(2)}" height="${Math.max(1, sy(bottom) - sy(bottom + cellH)).toFixed(2)}" fill="none" stroke="var(--mu-ink)" stroke-width="1.5"/>`;
+            }
+          }
+          if (selected?.row?.id) {
+            const [si, sj] = String(selected.row.id).split(':').map(Number);
+            if (Number.isFinite(si) && Number.isFinite(sj)) {
+              const left = field.x0 + si * cellW, bottom = field.y0 + sj * cellH;
+              highlight += `<rect x="${sx(left).toFixed(2)}" y="${sy(bottom + cellH).toFixed(2)}" width="${Math.max(1, sx(left + cellW) - sx(left)).toFixed(2)}" height="${Math.max(1, sy(bottom) - sy(bottom + cellH)).toFixed(2)}" fill="none" stroke="var(--mu-accent)" stroke-width="2"/>`;
+            }
+          }
+          const barX = W - R - 14, barY = T + 4, barH = Math.max(40, H - T - B - 8);
+          const bar = [];
+          const steps = 24;
+          bar.push(`<rect x="${barX - 2}" y="${barY - 2}" width="18" height="${barH + 4}" rx="3" fill="var(--mu-panel)" stroke="var(--mu-line)"/>`);
+          for (let k = 0; k < steps; k += 1) {
+            const y = barY + barH * k / steps;
+            bar.push(`<rect x="${barX}" y="${y.toFixed(2)}" width="14" height="${(barH / steps + 0.5).toFixed(2)}" fill="${fieldColor(1 - k / (steps - 1))}"/>`);
+          }
+          bar.push(`<text x="${barX + 7}" y="${barY - 7}" text-anchor="middle" class="mu-tick">${esc(field.label)}</text>`);
+          bar.push(`<text x="${barX + 7}" y="${barY + barH + 12}" text-anchor="middle" class="mu-tick">${esc(fmt(field.z0))}</text>`);
+          bar.push(`<text x="${barX + 7}" y="${barY + 8}" text-anchor="middle" class="mu-tick">${esc(fmt(field.z1))}</text>`);
+          svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+          svg.setAttribute('width', String(W));
+          svg.setAttribute('height', String(H));
+          svg.innerHTML = `<g class="mu-grid">${grid.join('')}</g><g class="mu-marks mu-field" clip-path="url(#${clipId})">${cells.join('')}</g><g class="mu-selection" clip-path="url(#${clipId})">${highlight}</g><g class="mu-colorbar">${bar.join('')}</g><defs><clipPath id="${clipId}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>`;
+          legend.innerHTML = `<span class="mu-key"><i style="background:${fieldColor(0.15)}"></i>${esc(field.label)} ${esc(fmt(field.z0))}</span><span class="mu-key"><i style="background:${fieldColor(0.85)}"></i>${esc(field.label)} ${esc(fmt(field.z1))}</span>`;
+          el._muView = {...view};
+          el._muMode = 'heatmap';
+          el._muAutoY = false;
+          el._muXyZoom = false;
+          el._muHover = hover;
+          el._muGeometry = {W, H, L, R, T, B};
+          el._muField = {nx: field.nx, ny: field.ny, z0: field.z0, z1: field.z1,
+            x0: field.x0, x1: field.x1, y0: field.y0, y1: field.y1, cells: field.nx * field.ny};
+          const cardEl = el.querySelector('.mu-card');
+          if (cardEl) { cardEl._muHover = hover; cardEl._muGeometry = el._muGeometry; cardEl._muField = el._muField; }
+        }
+
         function draw() {
           const spec = model.get('spec') || {};
           titleEl.textContent = spec.title || 'Mu plot';
-          statusEl.textContent = `${model.get('status') || 'ready'} · ${interaction() === 'bars' ? 'no continuous zoom' : allowY() ? 'XY zoom' : 'X zoom'}`;
+          const status = String(model.get('status') || 'ready');
+          const stale = /^(stale|error)\b/i.test(status);
+          statusEl.textContent = `${status} · ${interaction() === 'heatmap' ? 'field; hover cells' : interaction() === 'bars' ? 'no continuous zoom' : allowY() ? 'XY zoom' : 'X zoom'}`;
+          statusEl.classList.toggle('mu-stale', stale);
+          statusEl.setAttribute('aria-live', stale ? 'assertive' : 'polite');
+          if (interaction() === 'heatmap') { drawField(spec); return; }
           const xt = ticks(view.x0, view.x1, tickCount(W - L - R, 4, 8));
           const yt = ticks(view.y0, view.y1, tickCount(H - T - B, 4, 7));
           const grid = [];
@@ -406,8 +546,10 @@ class MuPresent(anywidget.AnyWidget):
 
         function renderTable() {
           const rows = data.rows;
-          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y === null ? 'missing' : (r.y ?? ''))}</td></tr>`).join('');
-          tableEl.innerHTML = `<table><caption>${rows.length} typed rows${rows.length > 300 ? ' (first 300 shown)' : ''}</caption><thead><tr><th>label</th><th>series</th><th>x</th><th>y</th></tr></thead><tbody>${body}</tbody></table>`;
+          const fieldMode = interaction() === 'heatmap';
+          const value = (r) => fieldMode ? (r.z === null ? 'missing' : (r.z ?? '')) : (r.y === null ? 'missing' : (r.y ?? ''));
+          const body = rows.slice(0, 300).map((r, i) => `<tr data-row="${i}" class="${selected && selected.row === r ? 'sel' : ''}"><td>${esc(r.label)}</td><td>${esc(r.series)}</td><td>${esc(r.x ?? '')}</td><td>${esc(r.y ?? '')}</td><td>${esc(value(r))}</td></tr>`).join('');
+          tableEl.innerHTML = `<table><caption>${rows.length} typed rows${rows.length > 300 ? ' (first 300 shown)' : ''}</caption><thead><tr><th>label</th><th>series</th><th>x</th><th>y</th><th>${fieldMode ? 'value' : 'y'}</th></tr></thead><tbody>${body}</tbody></table>`;
           tableEl.querySelectorAll('tr[data-row]').forEach((tr) => tr.addEventListener('click', () => {
             const row = data.rows[+tr.dataset.row];
             if (!row) return;
@@ -541,8 +683,26 @@ class MuPresent(anywidget.AnyWidget):
             y: best.point.y, exact: true, point: best.point, series: best.series.name};
           return {mode: 'scatter', anchorX: best.point.x, rows: [row], primary: row};
         }
+        function nearestField(event) {
+          const pos = pointerPosition(event);
+          if (!insidePlot(pos) || !data.field) return null;
+          const field = data.field;
+          const x = view.x0 + (pos.mx - L) / Math.max(1, W - L - R) * (view.x1 - view.x0);
+          const y = view.y0 + (1 - (pos.my - T) / Math.max(1, H - T - B)) * (view.y1 - view.y0);
+          const i = Math.max(0, Math.min(field.nx - 1, Math.floor((x - field.x0) / ((field.x1 - field.x0) / field.nx))));
+          const j = Math.max(0, Math.min(field.ny - 1, Math.floor((y - field.y0) / ((field.y1 - field.y0) / field.ny))));
+          const value = field.values[j * field.nx + i];
+          const cellW = (field.x1 - field.x0) / field.nx;
+          const cellH = (field.y1 - field.y0) / field.ny;
+          const row = {id: `${i}:${j}`, label: `i=${i}, j=${j}`,
+            series: (model.get('spec') || {}).title || 'field',
+            x: field.x0 + (i + 0.5) * cellW, y: field.y0 + (j + 0.5) * cellH,
+            z: value === null || value === undefined ? null : Number(value)};
+          return {mode: 'heatmap', anchorX: row.x, rows: [row], primary: row};
+        }
         function nearest(event) {
           const kind = interaction();
+          if (kind === 'heatmap') return nearestField(event);
           if (kind === 'scatter') return nearestScatter(event);
           return nearestXHover(event, kind);
         }
@@ -553,12 +713,19 @@ class MuPresent(anywidget.AnyWidget):
           const anchorScreenX = svgRect.left - plotRect.left + sx(hover.anchorX) * svgRect.width / W;
           const primaryY = hover.primary ? sy(hover.primary.y) : (T + H - B) / 2;
           const anchorScreenY = svgRect.top - plotRect.top + primaryY * svgRect.height / H;
-          tip.textContent = [`x = ${fmt(hover.anchorX)}`].concat(hover.rows.map((row) => {
-            const series = row.series || 'series';
-            if (row.y === null) return `${series}: missing`;
-            if (row.exact) return `${series}: ${fmt(row.y)}`;
-            return `${series}: ${fmt(row.y)} (nearest x = ${fmt(row.x)})`;
-          })).join('\n');
+          if (hover.mode === 'heatmap') {
+            const row = hover.primary;
+            const label = data.field?.label || 'value';
+            tip.textContent = [`x = ${fmt(row.x)}`, `y = ${fmt(row.y)}`,
+              row.z === null ? `${label}: missing` : `${label}: ${fmt(row.z)}`].join('\n');
+          } else {
+            tip.textContent = [`x = ${fmt(hover.anchorX)}`].concat(hover.rows.map((row) => {
+              const series = row.series || 'series';
+              if (row.y === null) return `${series}: missing`;
+              if (row.exact) return `${series}: ${fmt(row.y)}`;
+              return `${series}: ${fmt(row.y)} (nearest x = ${fmt(row.x)})`;
+            })).join('\n');
+          }
           tip.style.left = `${Math.max(0, anchorScreenX + 12)}px`;
           tip.style.top = `${Math.max(0, anchorScreenY + 12)}px`;
           tip.style.display = 'block';
@@ -612,15 +779,19 @@ class MuPresent(anywidget.AnyWidget):
         }
         function csv() {
           const quote = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-          const lines = [['id', 'label', 'series', 'x', 'y'].map(quote).join(',')];
-          exportRows().forEach((r) => lines.push([r.id, r.label, r.series, r.x, r.y].map(quote).join(',')));
+          const fieldMode = interaction() === 'heatmap';
+          const lines = [[...(fieldMode ? ['id', 'label', 'series', 'x', 'y', 'value'] : ['id', 'label', 'series', 'x', 'y'])].map(quote).join(',')];
+          exportRows().forEach((r) => lines.push([...(fieldMode ? [r.id, r.label, r.series, r.x, r.y, r.z] : [r.id, r.label, r.series, r.x, r.y])].map(quote).join(',')));
           download('mu-plot.csv', 'text/csv;charset=utf-8', lines.join('\n') + '\n');
         }
         function json() {
           const spec = model.get('spec') || {};
           download('mu-plot.json', 'application/json', JSON.stringify({
             schema: spec.schema || 'soil.mu.plot.v1', title: spec.title, source: spec.source || null,
-            kind: spec.kind, view: {...view}, rows: exportRows(),
+            kind: spec.kind, view: {...view}, field: data.field ? {nx: data.field.nx, ny: data.field.ny,
+              x0: data.field.x0, x1: data.field.x1, y0: data.field.y0, y1: data.field.y1,
+              z0: data.field.z0, z1: data.field.z1, label: data.field.label} : null,
+            rows: exportRows(),
           }, null, 2) + '\n');
         }
         function svgExport() {
@@ -721,6 +892,14 @@ class MuPresent(anywidget.AnyWidget):
               draw();
             }
           }
+        });
+        svg.addEventListener('click', (event) => {
+          if (interaction() !== 'heatmap' && interaction() !== 'bars') return;
+          const hit = nearest(event);
+          if (!hit?.primary) return;
+          selected = {row: hit.primary};
+          emit('click', hit.primary);
+          draw();
         });
         svg.addEventListener('pointerleave', () => {
           drag = null;
@@ -853,6 +1032,7 @@ class MuPresent(anywidget.AnyWidget):
     .mu-table table{border-collapse:collapse;width:100%;font-size:11px}.mu-table caption{caption-side:top;text-align:left;color:var(--mu-muted);font-size:10.5px;padding-bottom:4px}.mu-table th,.mu-table td{border-bottom:1px solid var(--mu-grid);padding:3px 5px;text-align:left;white-space:nowrap}.mu-table tr{cursor:pointer}.mu-table tr.sel{background:color-mix(in srgb,var(--mu-accent) 14%,transparent)}
     .mu-source{border-top:1px solid var(--mu-line);padding:7px 12px;color:var(--mu-muted);font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace}
     .mu-status{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+    .mu-status.mu-stale{position:static;display:block;width:auto;height:auto;overflow:visible;border-top:1px solid var(--mu-line);padding:7px 12px;color:var(--mu-ink);background:color-mix(in srgb,var(--mu-accent) 9%,var(--mu-panel));font:11px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
     @media(max-width:520px){.mu-head{padding:7px 9px}.mu-title{font-size:12.5px}.mu-controls{grid-template-columns:1fr;gap:6px;padding:7px 9px}.mu-plot{padding:4px 2px 0}.mu-legend{gap:4px 10px;font-size:10px;padding:0 8px 8px}.mu-menu{right:4px}.mu-table-wrap{padding:6px 8px}}
     @media(max-width:340px){.mu-title{font-size:12px}.mu-menu-btn{padding:2px 5px}.mu-legend{font-size:9.5px}}
     """

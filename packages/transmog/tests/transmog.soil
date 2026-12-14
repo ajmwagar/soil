@@ -1,0 +1,61 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Contract test over the actual cached Transmog enclosure report.
+
+(defun test/transmog-cache ()
+  (json-decode (value (fs/read "artifacts/journals-transmog-enclosure-1212/scene-cache.json"))))
+
+(defun test/transmog-public-contract ()
+  (let ((cache (test/transmog-cache)))
+    (let ((variant (first (field cache :variants)))
+          (report nil))
+      (let ((report (field variant :geometry))
+            (scene (field variant :scene)))
+        (and
+          (= (transmog/version) "0.2.0")
+          (= (transmog/provider) "transmog-kernel@0.1.1-drafting")
+          (= (field variant :id) "enclosure-coupon")
+          (= (field (field report :dfm) :verdict) "blocked")
+          (= (field (field (field report :dfm) :summary) :total) 4)
+          (= (length (transmog/finding-rows (field report :dfm))) 4)
+          (= (length (field report :features)) 5)
+          (= (length (field scene :markers)) 5)
+          (= (field (field scene :mesh) :triangle-count) 1764)
+          (= (field (first (field scene :fields)) :method)
+             "ray-cast both directions to nearest exit")
+          (= (length (transmog/families (field report :dfm))) 3)
+          (= (field (transmog/finding-feature report
+                     (first (field (field report :dfm) :findings))) :kind)
+             "pocket")
+          (= (length (field (transmog/finding-feature report
+                             (first (field (field report :dfm) :findings))) :surfaces)) 5)
+          (= (length (field (transmog/feature-summary
+                             (transmog/find-feature (field report :features) "feature-2")) :surfaces)) 5))))))
+
+;; The cached report is actual Transmog output; no analytical value is reimplemented here.
+(test/transmog-public-contract)
+
+;; Provider request/evidence contract. Actual provider calls run through the
+;; installed Loam plugin; these forms are the typed Soil side of that call.
+(defun test/transmog-provider-contract ()
+  (let ((geometry (transmog/geometry-request "(design)" "coupon"))
+        (stackup (transmog/stackup-request 10.770 10.160 82.55 "m"))
+        (fk (transmog/fk-request 1000.0 600.0 0.7 -1.1))
+        (ik (transmog/ik-request 1000.0 600.0 nil 0.0 0.0))
+        (evidence (transmog/provider-evidence
+                    (list (list :schema "fpl.engineering.stackup-result.v1")
+                          (list :provider "transmog-dfm::mating::stackup@0.1.1-drafting + transmog-draft ISO 2768-1:1989")
+                          (list :operation "stackup")
+                          (list :converged nil)
+                          (list :margin_mm -0.39)
+                          (list :position_error_mm nil)))))
+    (and
+      (= (transmog/native-provider) "fpl:engineering/native@0.1.0")
+      (= (length (transmog/native-owners)) 4)
+      (= (field geometry :schema) "fpl.engineering.geometry-request.v1")
+      (= (field stackup :tolerance-class) "m")
+      (= (field fk :q2-rad) -1.1)
+      (= (field ik :initial-q1-rad) 0.0)
+      (= (field evidence :operation) "stackup")
+      (= (field evidence :margin-mm) -0.39))))
+
+(test/transmog-provider-contract)

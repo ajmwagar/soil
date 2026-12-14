@@ -59,6 +59,74 @@ class MuReactiveTest(unittest.TestCase):
         self.assertTrue(gallery.mutation_command('(loam/image load "x")'))
         self.assertFalse(gallery.mutation_command("(mu/reactive \"t\" nil nil nil)"))
 
+    def test_animation_reactive_output_is_typed(self):
+        bundle = self.bundle(outputs=[{"id": "field", "kind": "animation", "spec": {
+            "schema": "soil.field.scalar.animation.v1",
+            "model": {"kind": "two-source-interference@1", "evaluation": "wgsl-fragment",
+                      "sources": [{"x": -0.04, "y": 0, "amplitude": 0.012, "phase": 0},
+                                   {"x": 0.04, "y": 0, "amplitude": 0.012, "phase": 0}],
+                      "wavelength_m": 0.02, "regularization_m": 0.005},
+            "grid": {"nx": 128, "ny": 128, "x0": -0.15, "x1": 0.15, "y0": -0.15, "y1": 0.15},
+        }}])
+        self.assertTrue(gallery.MuGalleryKernel._valid_reactive(bundle))
+        bad = self.bundle(outputs=[{"id": "field", "kind": "video", "spec": {}}])
+        self.assertFalse(gallery.MuGalleryKernel._valid_reactive(bad))
+
+    def test_live_notebook_is_declarative_and_hides_runtime_internals(self):
+        path = ROOT / "integrations/jupyter/journals/WaveLabLive.ipynb"
+        nb = json.loads(path.read_text())
+        source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])
+        self.assertIn("(mu/field", source)
+        self.assertIn("(waves/interference-live", source)
+        self.assertIn("(wavelab/wavelength)", source)
+        self.assertIn("wavelab_replay.html", source)
+        self.assertNotIn("(mu/reactive", source)
+        self.assertNotIn("soil.field.scalar.animation.v1", source)
+        self.assertNotIn(":evaluation", source)
+        self.assertNotIn(":probe", source)
+        self.assertNotIn("wavenumber", source)
+        self.assertNotIn("values-base64", source)
+        code_lines = sum(len([line for line in "".join(cell.get("source", [])).splitlines() if line.strip()])
+                         for cell in nb["cells"] if cell["cell_type"] == "code")
+        self.assertLessEqual(code_lines, 12)
+        self.assertEqual(nb["metadata"]["kernelspec"]["name"], "soil-wavelab-live")
+
+    def test_plot_data_includes_typed_spec_and_static_fallback(self):
+        spec = {"schema": "soil.mu.plot.v1", "kind": "line", "title": "saved",
+                "series": [{"name": "s", "points": [[0, 1], [1, 2]]}]}
+        data = gallery.MuGalleryKernel._plot_data(None, spec, "model1")
+        self.assertEqual(data["application/vnd.mu.present.v1+json"]["title"], "saved")
+        self.assertIn("image/svg+xml", data)
+        self.assertIn("image/png", data)
+        self.assertIn("text/plain", data)
+        self.assertEqual(data["application/vnd.jupyter.widget-view+json"]["model_id"], "model1")
+        self.assertNotIn("_model_id", data["application/vnd.mu.present.v1+json"])
+        self.assertNotIn("application/json", data)
+
+    def test_failure_keeps_last_good_spec_and_shows_stale_status(self):
+        class Widget:
+            def __init__(self):
+                self.spec = {"schema": "soil.mu.plot.v1", "kind": "line",
+                             "title": "last good", "series": [{"name": "s", "points": [[0, 1]]}]}
+                self.status = "ready"
+                self.sent = 0
+
+            def send_state(self):
+                self.sent += 1
+
+        widget = Widget()
+        original = json.loads(json.dumps(widget.spec))
+        context = {"key": "k", "widgets": {"out": widget}, "display_ids": {"out": "did"}}
+        calls = []
+        kernel = object.__new__(gallery.MuGalleryKernel)
+        kernel._display = lambda *args, **kwargs: calls.append((args, kwargs))
+        kernel._mark_reactive_error(context, "bad parameter")
+        self.assertEqual(widget.spec, original)
+        self.assertTrue(widget.status.startswith("stale: bad parameter"))
+        self.assertEqual(widget.sent, 1)
+        self.assertIn("Stale last-good output", calls[0][0][1]["text/html"])
+        self.assertTrue(calls[0][0][2]["mu"]["stale"])
+
     def test_signal_lab_has_real_controls_and_no_fake_note(self):
         nb = json.loads((ROOT / "integrations/jupyter/journals/SignalLab.ipynb").read_text())
         source = "".join("".join(cell.get("source", [])) for cell in nb["cells"])

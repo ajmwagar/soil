@@ -1,0 +1,450 @@
+{
+  "assembly": {
+    "body_id": 0,
+    "name": "Benign enclosure mounting coupon",
+    "note": "v1 reports one placed body; multi-body documents are refused rather than partially analysed",
+    "part_id": 0,
+    "placed_parts": 1
+  },
+  "dfm": {
+    "analysis": {
+      "engine": "transmog_dfm::analyse_process_with_view",
+      "families_present": [
+        "access",
+        "drilling",
+        "milling"
+      ],
+      "note": "core geometric/practice rules plus drilling, milling and turning process passes; machine-dependent tool-holding rules did not run because no machine was named",
+      "process_profile": "MTK 2026.6.0 compatibility profile, vendor defaults not a standard",
+      "tooling": "Taig CNC mill (default tooling)"
+    },
+    "features": 5,
+    "findings": [
+      {
+        "assumption": "smallest end mill 1.00 mm on Taig CNC mill (default tooling)",
+        "basis": {
+          "kind": "geometric"
+        },
+        "family": "milling",
+        "feature": 2,
+        "feature_id": "feature-2",
+        "hard": true,
+        "limit": 0.5,
+        "measured": 0.0,
+        "message": "pocket is modelled with sharp internal corners; milling leaves a corner radius of at least the cutter radius. Add R0.50 corners, or the mating part must clear them",
+        "rule": "sharp-internal-corner",
+        "severity": "blocker",
+        "units": "mm"
+      },
+      {
+        "assumption": "diameter measured on feature 3; MTK 2026.6.0 vendor default, recorded as a compatibility profile; not a published standard and not derived from a standard",
+        "basis": {
+          "kind": "practice",
+          "note": "MTK 2026.6.0 vendor default, recorded as a compatibility profile; not a published standard and not derived from a standard"
+        },
+        "family": "drilling",
+        "feature": 3,
+        "feature_id": "feature-3",
+        "hard": false,
+        "limit": 5.0,
+        "measured": 5.5,
+        "message": "hole is \u23005.500 mm, which is 0.500 mm off the nearest standard drill size \u23005.000 mm. Use the standard size, or expect a special tool, a reaming operation, or interpolating it with a smaller cutter",
+        "rule": "non-standard-hole-diameter",
+        "severity": "warning",
+        "units": "mm"
+      },
+      {
+        "assumption": "blind bore recovered with a planar floor; a twist drill leaves a conical point, so this floor was not drilled",
+        "basis": {
+          "kind": "geometric"
+        },
+        "family": "drilling",
+        "feature": 3,
+        "feature_id": "feature-3",
+        "hard": true,
+        "limit": 0.0,
+        "measured": 0.0,
+        "message": "\u23005.50 blind hole has a flat bottom. A drill cannot produce it; it needs an end mill, a flat-bottom drill or a boring bar, and the drawing should call that out",
+        "rule": "flat-bottom-hole",
+        "severity": "warning",
+        "units": "mm of point"
+      },
+      {
+        "assumption": "2 distinct access direction(s) across 5 feature(s)",
+        "basis": {
+          "kind": "practice",
+          "note": "distinct access directions are a LOWER BOUND on setups; the grouping may need more, and a 4th axis may need fewer"
+        },
+        "family": "access",
+        "feature": null,
+        "feature_id": null,
+        "hard": false,
+        "limit": 1.0,
+        "measured": 2.0,
+        "message": "part needs 2 setup(s) from 2 distinct access direction(s); on a small machine setup count dominates cost more than cycle time",
+        "rule": "setup-count",
+        "severity": "note",
+        "units": " setup(s)"
+      }
+    ],
+    "machine": null,
+    "machine_rules_ran": false,
+    "process_profile": "MTK 2026.6.0 compatibility profile, vendor defaults not a standard",
+    "schema": "transmog.dfm.report.v1",
+    "summary": {
+      "blockers": 1,
+      "notes": 1,
+      "total": 4,
+      "warnings": 2
+    },
+    "tooling": "Taig CNC mill (default tooling)",
+    "verdict": "blocked"
+  },
+  "features": [
+    {
+      "additive": true,
+      "id": "feature-0",
+      "index": 0,
+      "kind": "boss",
+      "placement": {
+        "axis": [
+          3.2367539328105826e-17,
+          5.124801241558899e-19,
+          1.0
+        ],
+        "origin_mm": [
+          -18.0,
+          -18.0,
+          10.0
+        ],
+        "ref_dir": [
+          1.0,
+          -1.6587720573488325e-35,
+          -3.2367539328105826e-17
+        ]
+      },
+      "source_geometry_keys": [
+        "25f6eb9c2fc5b76b97d7f965ef988f17879d530c123d247df3449bf8c89cabca",
+        "09d426d9c4e0a951eec8b2dd391188f017915157f72a21d42a8ffcdb9244419e"
+      ],
+      "summary": "\u230016.00 \u00d7 5.00",
+      "surfaces": [
+        {
+          "area_mm2": 200.91841299499947,
+          "centroid_mm": [
+            -18.00000000000001,
+            -18.000000000000014,
+            15.0
+          ],
+          "face": 0,
+          "kind": "plane",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "patch": 15,
+          "radius_mm": null,
+          "role": "cap"
+        }
+      ]
+    },
+    {
+      "additive": false,
+      "id": "feature-1",
+      "index": 1,
+      "kind": "bore",
+      "placement": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "origin_mm": [
+          18.0,
+          18.0,
+          0.0
+        ],
+        "ref_dir": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "source_geometry_keys": [
+        "a66bb0ac5e0aada6b7abf74a8bc098ecf29d41ac57a4c1a5503079b6993f6db8"
+      ],
+      "summary": "\u230012.00 \u00d7 10.00 through",
+      "surfaces": []
+    },
+    {
+      "additive": false,
+      "id": "feature-2",
+      "index": 2,
+      "kind": "pocket",
+      "placement": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "origin_mm": [
+          0.0,
+          0.0,
+          6.0
+        ],
+        "ref_dir": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "source_geometry_keys": [
+        "38777c56870a1c9ac14c6d73c7a4456d2cdff829a1a35a28f6c315037f95a6f4",
+        "49fc91be3cf7604161d602b327cf9cc977c7c37c49c348147da9c77959dd612b",
+        "9f0ba1bc610f33a5804e4dc471be0910be2a731eafb694155edf4414d4acf416",
+        "ac177852127f5da4629745c6780ea668144a8106b2de2774ad108d516082af0d",
+        "c39bbab3bc885c984ceeeecd6df859005f5cb21f42578beeece0ee63985d6351"
+      ],
+      "summary": "12.00 \u00d7 20.00 \u00d7 4.00 deep",
+      "surfaces": [
+        {
+          "area_mm2": 80.0,
+          "centroid_mm": [
+            0.0,
+            6.0,
+            8.0
+          ],
+          "face": 0,
+          "kind": "plane",
+          "normal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "patch": 10,
+          "radius_mm": null,
+          "role": "wall"
+        },
+        {
+          "area_mm2": 48.0,
+          "centroid_mm": [
+            -10.0,
+            0.0,
+            8.0
+          ],
+          "face": 1,
+          "kind": "plane",
+          "normal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "patch": 11,
+          "radius_mm": null,
+          "role": "wall"
+        },
+        {
+          "area_mm2": 80.0,
+          "centroid_mm": [
+            0.0,
+            -6.0,
+            8.0
+          ],
+          "face": 2,
+          "kind": "plane",
+          "normal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "patch": 12,
+          "radius_mm": null,
+          "role": "wall"
+        },
+        {
+          "area_mm2": 48.0,
+          "centroid_mm": [
+            10.0,
+            0.0,
+            8.0
+          ],
+          "face": 3,
+          "kind": "plane",
+          "normal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "patch": 13,
+          "radius_mm": null,
+          "role": "wall"
+        },
+        {
+          "area_mm2": 240.0,
+          "centroid_mm": [
+            0.0,
+            0.0,
+            6.0
+          ],
+          "face": 4,
+          "kind": "plane",
+          "normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "patch": 16,
+          "radius_mm": null,
+          "role": "floor"
+        }
+      ]
+    },
+    {
+      "additive": false,
+      "id": "feature-3",
+      "index": 3,
+      "kind": "bore",
+      "placement": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "origin_mm": [
+          -2.446772506060951e-16,
+          -18.0,
+          0.0
+        ],
+        "ref_dir": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "source_geometry_keys": [
+        "fbf3e5990ef306156aba7ae8db611fce46cb55f48b8ebb4100bae7396a2784d5",
+        "262eb425ff49ad4b02f4adcf2b85a6661d3de10c2d1f30566e49ac442ac73533"
+      ],
+      "summary": "\u23005.50 \u00d7 7.00 blind",
+      "surfaces": [
+        {
+          "area_mm2": 23.74133591054193,
+          "centroid_mm": [
+            -1.122319008980971e-16,
+            -18.0,
+            6.999999999999999
+          ],
+          "face": 0,
+          "kind": "plane",
+          "normal": [
+            0.0,
+            0.0,
+            -1.0
+          ],
+          "patch": 14,
+          "radius_mm": null,
+          "role": "floor"
+        }
+      ]
+    },
+    {
+      "additive": false,
+      "id": "feature-4",
+      "index": 4,
+      "kind": "bore",
+      "placement": {
+        "axis": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "origin_mm": [
+          -18.0,
+          18.0,
+          0.0
+        ],
+        "ref_dir": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "source_geometry_keys": [
+        "de7829d6d374faad5dc9b49642ddb2fe4ccd76b7c3ac574131fdaea5719716e3"
+      ],
+      "summary": "\u23004.00 \u00d7 10.00 through",
+      "surfaces": []
+    }
+  ],
+  "geometry": {
+    "bbox_mm": {
+      "max": [
+        30.0,
+        30.0,
+        15.0
+      ],
+      "min": [
+        -30.0,
+        -30.0,
+        0.0
+      ],
+      "size": [
+        60.0,
+        60.0,
+        15.0
+      ]
+    },
+    "centroid_mm": [
+      -1.0453112565877791,
+      -1.0895124064024782,
+      5.141795181449581
+    ],
+    "property_fidelity": "ExactBrep",
+    "surface_area_mm2": 10479.62938207896,
+    "triangles": 1764,
+    "vertices": 880,
+    "volume_inertia_mm5": {
+      "xx_mm5": 10954035.863471469,
+      "xy_mm5": 39430.704060852,
+      "xz_mm5": 130585.0723269727,
+      "yy_mm5": 10990706.69907678,
+      "yz_mm5": 134858.39395874608,
+      "zz_mm5": 21271739.18237375
+    },
+    "volume_mm3": 34622.364526613404
+  },
+  "label": "enclosure-coupon",
+  "material": {
+    "density_kg_m3": 2700.0,
+    "density_source": "black_book::materials (MatWeb/ASM datasheet transcription)",
+    "mass_kg": 0.0934803842218562,
+    "name": "Al6061",
+    "note": "mass is rho*V from the exact-or-tessellated volume; it is not a weigh-in"
+  },
+  "not_claimed": [
+    "no FEA solve",
+    "no CFD solve",
+    "no CAM toolpath generation",
+    "no manufacturing release",
+    "no weapon, targeting or terminal-effects workflow"
+  ],
+  "schema": "transmog.engineering.geometry.v1",
+  "source": {
+    "design": "inline DesignDocument (enclosure-coupon)",
+    "design_sha256": "e7612248ede67aab57b25f19d9a5d7901de1da235a86aeed0e0d1f9a96054e5a",
+    "mesh_content_hash": "5e91e08dd93c460c",
+    "software": "transmog-kernel 0.1.1-drafting",
+    "units": "mm"
+  },
+  "wall_thickness": {
+    "max_mm": 59.99999999999999,
+    "method": "ray (both directions, nearest exit)",
+    "min_mm": 3.0,
+    "sample_count": 1764,
+    "source": "transmog-dfm::wall::analyse",
+    "triangles_measured": 1764,
+    "triangles_total": 1764,
+    "vertices_without_sample": 0
+  }
+}

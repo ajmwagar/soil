@@ -1,0 +1,240 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Versioned Soil wave/field library.
+;;;
+;;; Analytic interference and standing-wave fields over ordinary Soil lists.
+;;; Lengths are metres, time seconds, frequency hertz and phase radians. The
+;;; scalar-field record is a portable typed value; Mu owns its presentation.
+
+(defun waves/version () "1.1.0")
+(defun waves/provider () "soil:waves@1.1.0")
+(defun waves/capabilities ()
+  (list "standing-wave" "two-source-interference" "scalar-field"
+        "double-slit-intensity" "units"))
+
+(defun waves/pi () (numerics/pi))
+(defun waves/two-pi () (numerics/two-pi))
+(defun waves/wavenumber (wavelength)
+  (if (<= wavelength 0) 0 (/ (waves/two-pi) wavelength)))
+(defun waves/angular-frequency (speed wavelength)
+  (if (<= wavelength 0) 0 (/ (waves/two-pi) wavelength)))
+(defun waves/wavelength (speed frequency)
+  (if (<= frequency 0) 0 (/ speed frequency)))
+
+;;; One-dimensional standing wave A sin(kx) cos(omega t).
+(defun waves/standing (amplitude k omega x t)
+  (* amplitude (numerics/sin (* k x)) (numerics/cos (* omega t))))
+
+(defun waves/standing-points-from (amplitude k omega x0 dx count t i out)
+  (if (>= i count) (reverse out)
+      (let ((x (+ x0 (* i dx))))
+        (waves/standing-points-from amplitude k omega x0 dx count t (+ i 1)
+          (cons (list x (waves/standing amplitude k omega x t)) out)))))
+(defun waves/standing-points (amplitude k omega x0 x1 count t)
+  (let ((dx (if (<= count 1) 0 (/ (- x1 x0) (- count 1)))))
+    (waves/standing-points-from amplitude k omega x0 dx count t 0 nil)))
+
+;;; A source is ((:x X) (:y Y) (:amplitude A) (:phase PHASE)). The common
+;;; wavelength and speed are passed separately. The 1/sqrt(r) amplitude is the
+;;; two-dimensional cylindrical spreading factor; r is clamped to avoid a
+;;; singularity at the source. This is a linear scalar model, not a nonlinear
+;;; fluid simulation.
+(defun waves/source-r (source x y)
+  (let ((dx (- x (field source :x))) (dy (- y (field source :y))))
+    (max (numerics/sqrt-fast (+ (* dx dx) (* dy dy))) 0.005)))
+(defun waves/source-value (source x y t k omega)
+  (let ((r (waves/source-r source x y)))
+    ;; source-r already applies the square root; divide by r for the 1/sqrt(r)
+    ;; cylindrical spreading amplitude.
+    (* (field source :amplitude)
+       (/ (numerics/sin-fast (+ (* k r) (- 0 (* omega t)) (field source :phase)))
+          r))))
+(defun waves/interference-sum (sources x y t k omega)
+  (if (nil? sources) 0
+      (+ (waves/source-value (first sources) x y t k omega)
+         (waves/interference-sum (rest sources) x y t k omega))))
+(defun waves/interference (sources wavelength speed t x y)
+  (waves/interference-sum sources x y t
+    (waves/wavenumber wavelength) (waves/angular-frequency speed wavelength)))
+
+;;; Portable typed scalar field, row-major. VALUES is a flat list of length
+;;; NX*NY. The caller owns a bounded NX*NY; this library does not allocate an
+;;; unbounded surface.
+(defun waves/field-rows (f nx ny x0 dx y0 dy j i out)
+  (if (>= j ny) (reverse out)
+      (if (>= i nx)
+          (waves/field-rows f nx ny x0 dx y0 dy (+ j 1) 0 out)
+          (waves/field-rows f nx ny x0 dx y0 dy j (+ i 1)
+            (cons (apply f (list (+ x0 (* i dx)) (+ y0 (* j dy)))) out)))))
+(defun waves/field-sample (f x0 x1 y0 y1 nx ny)
+  (let ((dx (if (<= nx 1) 0 (/ (- x1 x0) (- nx 1))))
+        (dy (if (<= ny 1) 0 (/ (- y1 y0) (- ny 1)))))
+    (waves/field-rows f nx ny x0 dx y0 dy 0 0 nil)))
+(defun waves/field-min (values best)
+  (if (nil? values) best
+      (waves/field-min (rest values) (min best (first values)))))
+(defun waves/field-max (values best)
+  (if (nil? values) best
+      (waves/field-max (rest values) (max best (first values)))))
+(defun waves/field (nx ny x0 x1 y0 y1 unit f)
+  (let ((values (waves/field-sample f x0 x1 y0 y1 nx ny)))
+    (list (list :schema "soil.field.scalar.v1")
+          (list :provider (waves/provider))
+          (list :nx nx) (list :ny ny)
+          (list :x0 x0) (list :x1 x1)
+          (list :y0 y0) (list :y1 y1)
+          (list :unit unit)
+          (list :values values)
+          (list :z-min (waves/field-min values (first values)))
+          (list :z-max (waves/field-max values (first values))))))
+
+(defun waves/interference-field (sources nx ny x0 x1 y0 y1 wavelength speed t)
+  (waves/field nx ny x0 x1 y0 y1 "amplitude"
+    (lambda (x y) (waves/interference sources wavelength speed t x y))))
+
+(defun waves/standing-field (amplitude kx ky omega nx ny x0 x1 y0 y1 t)
+  (waves/field nx ny x0 x1 y0 y1 "amplitude"
+    (lambda (x y)
+      (* amplitude (numerics/sin (* kx x)) (numerics/sin (* ky y))
+         (numerics/cos (* omega t))))))
+
+;;; Analytic far-field double-slit intensity, normalized to 1. X is the screen
+;;; coordinate in metres; LAMBDA and SLIT-SEPARATION are metres, L is metres.
+(defun waves/double-slit-intensity (x wavelength slit-separation screen-distance)
+  (if (or (<= wavelength 0) (<= screen-distance 0)) 0
+      (let ((phase (/ (* (waves/pi) slit-separation x)
+                      (* wavelength screen-distance))))
+        (* (numerics/cos phase) (numerics/cos phase)))))
+(defun waves/double-slit-points-from (lambda d L x0 dx count i out)
+  (if (>= i count) (reverse out)
+      (let ((x (+ x0 (* i dx))))
+        (waves/double-slit-points-from lambda d L x0 dx count (+ i 1)
+          (cons (list (* x 1000) (waves/double-slit-intensity x lambda d L)) out)))))
+(defun waves/double-slit-points (lambda d L x0 x1 count)
+  (let ((dx (if (<= count 1) 0 (/ (- x1 x0) (- count 1)))))
+    (waves/double-slit-points-from lambda d L x0 dx count 0 nil)))
+
+;;; Regularization-aware source helpers. The legacy helpers keep the historical
+;;; 0.005 m clamp; the declarative experiment passes its explicit model bound so
+;;; the Soil probe and the fixed WGSL evaluator use the same value.
+(defun waves/source-r-with (source x y regularization)
+  (let ((dx (- x (field source :x))) (dy (- y (field source :y))))
+    (max (numerics/sqrt-fast (+ (* dx dx) (* dy dy))) regularization)))
+(defun waves/source-value-with (source x y t k omega regularization)
+  (let ((r (waves/source-r-with source x y regularization)))
+    (* (field source :amplitude)
+       (/ (numerics/sin-fast (+ (* k r) (- 0 (* omega t)) (field source :phase)))
+          r))))
+(defun waves/interference-sum-with (sources x y t k omega regularization)
+  (if (nil? sources) 0
+      (+ (waves/source-value-with (first sources) x y t k omega regularization)
+         (waves/interference-sum-with (rest sources) x y t k omega regularization))))
+
+;;; Declarative WaveLab experiment API.
+;;;
+;;; The notebook declares only scientific overrides. This library owns the
+;;; typed controls, units, analytic model, probe, animation clock and compact
+;;; scene record. Mu owns control/event packaging and the renderer contract.
+(defun waves/opt (opts key fallback)
+  (if (nil? opts) fallback
+      (let ((value (field opts key)))
+        (if (nil? value) fallback value))))
+
+(defun waves/parameter (id definition label min max step value unit)
+  (list (list :id id) (list :definition definition) (list :label label)
+        (list :kind "range") (list :min min) (list :max max)
+        (list :step step) (list :value value) (list :unit unit)))
+
+(defun waves/interference-parameters (opts)
+  (list
+    (waves/parameter "wavelength" "wavelab/wavelength" "wavelength"
+                     0.01 0.04 0.001 (waves/opt opts :wavelength 0.02) "m")
+    (waves/parameter "separation" "wavelab/separation" "source separation"
+                     0.02 0.16 0.005 (waves/opt opts :separation 0.08) "m")
+    (waves/parameter "speed" "wavelab/speed" "wave speed"
+                     0.05 0.20 0.005 (waves/opt opts :speed 0.10) "m/s")))
+
+(defun waves/interference-sources (separation amplitude)
+  (list
+    (list (list :x (- 0 (/ separation 2))) (list :y 0)
+          (list :amplitude amplitude) (list :phase 0))
+    (list (list :x (/ separation 2)) (list :y 0)
+          (list :amplitude amplitude) (list :phase 0))))
+
+(defun waves/interference-values (opts)
+  (list
+    (list :wavelength_m (waves/opt opts :wavelength 0.02))
+    (list :separation_m (waves/opt opts :separation 0.08))
+    (list :speed_m_s (waves/opt opts :speed 0.10))
+    (list :amplitude (waves/opt opts :amplitude 0.012))
+    (list :regularization_m (waves/opt opts :regularization 0.005))
+    (list :grid (waves/opt opts :grid 128))
+    (list :domain_m (waves/opt opts :domain 0.15))
+    (list :duration_s (waves/opt opts :duration 2.0))
+    (list :fps (waves/opt opts :fps 60))))
+
+(defun waves/interference-scene (opts)
+  (let ((wavelength (waves/opt opts :wavelength 0.02))
+        (separation (waves/opt opts :separation 0.08))
+        (speed (waves/opt opts :speed 0.10))
+        (amplitude (waves/opt opts :amplitude 0.012))
+        (regularization (waves/opt opts :regularization 0.005))
+        (grid (waves/opt opts :grid 128))
+        (domain (waves/opt opts :domain 0.15))
+        (fps (waves/opt opts :fps 60))
+        (duration (waves/opt opts :duration 2.0))
+        (display-min (waves/opt opts :display-min -0.55))
+        (display-max (waves/opt opts :display-max 0.55))
+        (probe-time (waves/opt opts :probe-time 0.75))
+        (probe-grid (waves/opt opts :probe-grid 5))
+        (probe-domain (waves/opt opts :probe-domain 0.12)))
+    (let ((sources (waves/interference-sources separation amplitude)))
+      (let ((k (waves/wavenumber wavelength))
+            (omega (* (waves/wavenumber wavelength) speed)))
+        (let ((probe (waves/field-sample
+                       (lambda (x y)
+                         (waves/interference-sum-with sources x y probe-time k omega regularization))
+                       (- 0 probe-domain) probe-domain (- 0 probe-domain) probe-domain
+                       probe-grid probe-grid)))
+          (list
+            (list :schema "soil.field.scalar.animation.v1")
+            (list :provider (waves/provider))
+            (list :title "WaveLab · live GPU analytic interference")
+            (list :subtitle "Declarative Soil experiment; fixed WGSL fragment evaluation")
+            (list :source "soil:waves@1.1.0; analytic two-source interference; fixed module WGSL")
+            (list :units (list (list :x "m") (list :y "m")
+                               (list :z "normalized amplitude") (list :t "s")))
+            (list :grid (list (list :nx grid) (list :ny grid)
+                              (list :x0 (- 0 domain)) (list :x1 domain)
+                              (list :y0 (- 0 domain)) (list :y1 domain)))
+            (list :playback (list (list :fps fps) (list :loop #t)
+                                  (list :duration_s duration)))
+            (list :field (list (list :schema "soil.field.scalar.v1")
+                               (list :provider (waves/provider))
+                               (list :unit "normalized amplitude")))
+            (list :model
+              (list
+                (list :kind "two-source-interference@1")
+                (list :evaluation "wgsl-fragment")
+                (list :sources sources)
+                (list :wavelength_m wavelength)
+                (list :speed_m_s speed)
+                (list :wavenumber_rad_m k)
+                (list :angular_frequency_rad_s omega)
+                (list :regularization_m regularization)
+                (list :time (list (list :start_s 0.0) (list :duration_s duration)))
+                (list :display (list (list :z-min display-min) (list :z-max display-max)
+                                     (list :rule "explicit symmetric display clipping")))
+                (list :probe (list (list :t probe-time)
+                                   (list :nx probe-grid) (list :ny probe-grid)
+                                   (list :x0 (- 0 probe-domain)) (list :x1 probe-domain)
+                                   (list :y0 (- 0 probe-domain)) (list :y1 probe-domain)
+                                   (list :values probe)))))
+            (list :parameters (waves/interference-values opts))))))))
+
+;;; The notebook-facing record. Controls are ordinary typed Mu controls; the
+;;; scene is the portable GPU contract; source text keeps equations/units and
+;;; reproducibility visible without exposing clocks, buffers or renderer code.
+(defun waves/interference-live (opts)
+  (list (list :controls (waves/interference-parameters opts))
+        (list :scene (waves/interference-scene opts))
+        (list :source "soil:waves@1.1.0; two-source interference; k=2π/λ, ω=kc; RK4 not involved; deterministic analytic probe")))

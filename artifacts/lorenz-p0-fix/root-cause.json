@@ -1,0 +1,48 @@
+{
+  "schema": "soil.lorenz.p0_root_cause.v1",
+  "generated_at": "2026-12-12T11:30:27Z",
+  "reported_error": "loaded package context '(ok ((:schema \"tend.context.v1\") (:lock \"tend.lock.json\") (:lock-digest \"sha256:5d4e...\") (:sources 7)))' does not match Mu '2.0.0' / context '1.0.0'",
+  "root_cause": [
+    "LorenzTrails.ipynb was deployed with kernelspec soil-mu-gallery, not a kernel/image carrying Mu 2.1.0 + numerics 3D support.",
+    "soil-mu-gallery points at image journals-mu-tend whose gallery context is /home/ajmwagar/src/soil-mu-gallery-canonical-1209/tend.context.soil (lock digest 5d4e..., 7 sources, Mu 2.0.0).",
+    "TEND_CONTEXT was the relative string tend.context.soil, so the image resolved it inside its own canonical root, loading the gallery context rather than the Lorenz/P0 context.",
+    "The old kernel compared the text returned by the loader receipt against version strings instead of parsing a separate package-version probe, producing the misleading mismatch message. Digest verification succeeded; this was not a bypass.",
+    "The deployed notebook also contained Python setup/recompute cells in a Soil notebook from the previous preview deployment."
+  ],
+  "not_cause": [
+    "Tend digest verification failure",
+    "tampered lock",
+    "silent fallback/bypass",
+    "kernel version probe alone without loader receipt"
+  ],
+  "fix": [
+    "New isolated image lorenz-3d-1212 with canonical root /home/ajmwagar/work/journals-wavelab-p0-interaction-1212 and the corrected full Tend context.",
+    "New kernelspec soil-mu-3d-1212 with absolute TEND_CONTEXT, MU_LIBRARY_VERSION=2.1.0, TEND_CONTEXT_VERSION=1.0.0, image lorenz-3d-1212.",
+    "Kernel _ensure now validates structured (ok ... tend.context.v1 ...) loader receipt, then separately parses a two-element (mu/version, journals-runtime:version) probe; wrong image/context fails closed with a named stale-session error.",
+    "Notebook is pure Soil: lorenz parameter defuns + (mu/trajectory3d ... (numerics/lorenz-live ...)); host-owned kernel trajectory3d output owns the widget/bridge. Python cells removed."
+  ],
+  "actual_live_check": {
+    "url": "http://localhost:8890/lab/tree/workbench/LorenzTrails.ipynb",
+    "server": "real authenticated JupyterLab preview",
+    "kernel": "soil-mu-3d-1212",
+    "notebook_sha256": "8b2113e5d0d2021a27a00415cbe76a78d4d9ef09ab322a52c192a0f837290909",
+    "run_all_trajectory_widgets": 1,
+    "cell_errors": 0,
+    "console_errors": 0,
+    "mode": "webgpu",
+    "adapter": "nvidia ampere",
+    "rho_before": 28,
+    "rho_after": 35,
+    "final_separation_before": 0.20265554651861437,
+    "final_separation_after": 4.302199011843561,
+    "status_after": "WebGPU \u00b7 nvidia ampere \u00b7 702 pts \u00b7 5.30 ms"
+  },
+  "tests": {
+    "new_declarative": "4 OK",
+    "full_suite_first": "144 run, 2 load-sensitive WaveLab timing failures under host load avg >50; unrelated to Lorenz fix",
+    "full_suite_rerun": "144 run, 1 load-sensitive WaveLab timing failure under host load avg >50; Lorenz tests pass",
+    "verify": "OK 22 journals, 21 inventory notebooks, 11 landing files",
+    "tend_context": "OK"
+  },
+  "user_action": "Close any old LorenzTrails tab/session using soil-mu-gallery, reopen workbench/LorenzTrails.ipynb and select/restart with soil-mu-3d-1212 (or restart the existing kernel after reopening the corrected notebook). Existing images/sessions were not reset; the new image is scoped."
+}

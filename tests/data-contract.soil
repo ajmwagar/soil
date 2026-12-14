@@ -1,0 +1,6 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Standalone contract runner for docs/libraries/data.md.
+;;; Load after lib/data.soil and lib/tests/data.soil.
+
+(defun main ()
+  (println (str (test/data-public-contract))))

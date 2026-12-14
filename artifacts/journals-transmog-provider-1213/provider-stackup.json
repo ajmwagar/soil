@@ -1,0 +1,25 @@
+{
+  "assembles": false,
+  "diameter_tolerance_mm": 0.2,
+  "margin_mm": -0.39000000000000057,
+  "nominal_clearance_mm": 0.6099999999999994,
+  "ok": true,
+  "operation": "stackup",
+  "pitch_tolerance_mm": 0.3,
+  "provider": "transmog-dfm::mating::stackup@0.1.1-drafting + transmog-draft ISO 2768-1:1989",
+  "schema": "transmog.dfm.stackup.v1",
+  "tolerance_class": "ISO 2768-m",
+  "worst_clearance_mm": 0.2099999999999994,
+  "worst_mismatch_mm": 0.6,
+  "_argv": [
+    "/usr/local/bin/loam",
+    "run",
+    "--root",
+    "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/commands",
+    "--root",
+    "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/spores",
+    "engineering",
+    "stackup",
+    "{\"outer_d_mm\":10.77,\"inner_d_mm\":10.16,\"pitch_mm\":82.55,\"tolerance_class\":\"m\"}"
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "schema": "journals.engineering.provider.browser-evidence.v1",
+  "mode": "webgpu",
+  "adapter": {
+    "vendor": "nvidia",
+    "architecture": "ampere",
+    "device": "",
+    "description": "",
+    "backend": "",
+    "isFallbackAdapter": false,
+    "software": false,
+    "class": "hardware"
+  },
+  "initial": {
+    "schema": "soil.trajectory3d.gpu_evidence.v1",
+    "mode": "webgpu",
+    "backend": "WebGPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "fallbackReason": null,
+    "deviceLost": null,
+    "startup_ms": 691.5999999046326,
+    "highDpi": {
+      "cssWidth": 1438,
+      "cssHeight": 380,
+      "framebufferWidth": 2876,
+      "framebufferHeight": 760,
+      "devicePixelRatio": 2,
+      "cap": 4096
+    },
+    "scene": {
+      "schema": "soil.mesh3d.scene.v1",
+      "kind": "mesh",
+      "trails": 0,
+      "points": 1764,
+      "duration_s": 1,
+      "fps": 1,
+      "parameters": {
+        "label": "enclosure-coupon"
+      },
+      "provenance": {
+        "design_sha256": "e7612248ede67aab57b25f19d9a5d7901de1da235a86aeed0e0d1f9a96054e5a",
+        "dfm_schema": "transmog.dfm.report.v1",
+        "geometry_schema": "transmog.engineering.geometry.v1",
+        "mesh_content_hash": "5e91e08dd93c460c",
+        "schema": "soil.mesh3d.provenance.v1"
+      },
+      "field": {
+        "id": "wall_thickness",
+        "label": "ray wall thickness",
+        "unit": "mm",
+        "min": 3.4540100420218205,
+        "max": 15.793146719697486,
+        "method": "ray-cast both directions to nearest exit",
+        "source": "transmog-dfm::wall::analyse",
+        "approximation": false
+      },
+      "bounds": {
+        "x": [
+          -30,
+          30
+        ],
+        "y": [
+          -30,
+          30
+        ],
+        "z": [
+          0,
+          15
+        ]
+      },
+      "markers": 5,
+      "selected_marker": "feature-2",
+      "trail_length_percent": 100,
+      "gpu_buffers": {
+        "mesh": true
+      },
+      "charts": [],
+      "separation": null
+    },
+    "timing_ms": {
+      "p50": 24.90000009536743,
+      "p95": 24.90000009536743,
+      "samples": 1,
+      "startup": 691.5999999046326,
+      "interaction_p50": null
+    },
+    "probe_validation": null
+  },
+  "final": {
+    "schema": "soil.trajectory3d.gpu_evidence.v1",
+    "mode": "webgpu",
+    "backend": "WebGPU",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "fallbackReason": null,
+    "deviceLost": null,
+    "startup_ms": 691.5999999046326,
+    "highDpi": {
+      "cssWidth": 1438,
+      "cssHeight": 380,
+      "framebufferWidth": 2876,
+      "framebufferHeight": 760,
+      "devicePixelRatio": 2,
+      "cap": 4096
+    },
+    "scene": {
+      "schema": "soil.mesh3d.scene.v1",
+      "kind": "mesh",
+      "trails": 0,
+      "points": 1764,
+      "duration_s": 1,
+      "fps": 1,
+      "parameters": {
+        "label": "enclosure-coupon"
+      },
+      "provenance": {
+        "design_sha256": "e7612248ede67aab57b25f19d9a5d7901de1da235a86aeed0e0d1f9a96054e5a",
+        "dfm_schema": "transmog.dfm.report.v1",
+        "geometry_schema": "transmog.engineering.geometry.v1",
+        "mesh_content_hash": "5e91e08dd93c460c",
+        "schema": "soil.mesh3d.provenance.v1"
+      },
+      "field": {
+        "id": "wall_thickness",
+        "label": "ray wall thickness",
+        "unit": "mm",
+        "min": 3.4540100420218205,
+        "max": 15.793146719697486,
+        "method": "ray-cast both directions to nearest exit",
+        "source": "transmog-dfm::wall::analyse",
+        "approximation": false
+      },
+      "bounds": {
+        "x": [
+          -30,
+          30
+        ],
+        "y": [
+          -30,
+          30
+        ],
+        "z": [
+          0,
+          15
+        ]
+      },
+      "markers": 5,
+      "selected_marker": "feature-3",
+      "trail_length_percent": 100,
+      "gpu_buffers": {
+        "mesh": true
+      },
+      "charts": [],
+      "separation": null
+    },
+    "timing_ms": {
+      "p50": 3,
+      "p95": 38.799999713897705,
+      "samples": 14,
+      "startup": 691.5999999046326,
+      "interaction_p50": 0
+    },
+    "probe_validation": null
+  },
+  "orbit": {
+    "before_yaw": 0.72,
+    "after_yaw": 1.92
+  },
+  "zoom": {
+    "before": 1,
+    "after": 1.12
+  },
+  "selected_marker": "feature-3",
+  "page_errors": [],
+  "scene_dir": "/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/transmog-provider-1213/provider-scene",
+  "url": "http://127.0.0.1:40241/index.html"
+}

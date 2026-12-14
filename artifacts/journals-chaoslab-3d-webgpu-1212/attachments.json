@@ -1,0 +1,55 @@
+{
+  "schema": "mycelium.vfs.attachments.v1",
+  "generated_at": "2026-12-12T09:52:07Z",
+  "desktop": "fpl",
+  "principal": "avery@fpl.dev",
+  "transcript": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/",
+  "manifest": "artifacts/journals-chaoslab-3d-webgpu-1212/VFS-MANIFEST.json",
+  "manifest_content_id": "blake3:af5ed2b933607999d4c286432c70207fccd97288280d6073b6a5c65dfb5e3a30",
+  "notebook": "https://jupyter.fpl.dev/lab/tree/workbench/LorenzTrails.ipynb",
+  "notebook_sha256": "249c34e1e2c316a03634b2edd924a1c52fb1fd0335750d0863a358d00f38eee8",
+  "attachments": [
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/trajectory3d-poster.png",
+      "content_id": "blake3:2b92434ef4882bb788989e697690dddbd50eb0929e5d9b2028abf18bfa23ac56",
+      "bytes": 39910,
+      "media_type": "image/png",
+      "sha256": "a4827bc83ced3f6b7ce22694ec22c60bca7247164fb2681f33ab57a5c6758b21"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/trajectory3d-orbit.png",
+      "content_id": "blake3:9f2f9f7146755bc60a4d9e91a7db32c2d8b9b08ba691d73a6b107c24a2a5effb",
+      "bytes": 42863,
+      "media_type": "image/png",
+      "sha256": "57d10da2ed82648f7d183069a8f8802337f1a0a72080156d5dd1a5f67964bbdb"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/trajectory3d-webkit-fallback.png",
+      "content_id": "blake3:e91e42edb043d946d3831248fae566c6acbeb2566dea6cabafd92b4d8b1458eb",
+      "bytes": 73166,
+      "media_type": "image/png",
+      "sha256": "c8c6aa750585e7af21e749c6753f984a1ebeecbbe568782914dbad1812d24904"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/trajectory3d-rho35.png",
+      "content_id": "blake3:d735ead63bc34ae8385d7037b21d8d2f6f41fb3684f1ab9c42c4131831804883",
+      "bytes": 54832,
+      "media_type": "image/png",
+      "sha256": "b53921bb71efa9ca1ed5902c2cf616ba5ff0ff069e4798cb171e5af26b847b62"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/live-notebook-output.png",
+      "content_id": "blake3:2204f60a452e3e08d380e90b4737433c0e7e6adfc3d085552cd8c668b341c1ac",
+      "bytes": 363514,
+      "media_type": "image/png",
+      "sha256": "aca8bab3f7c1295c7046aafa254fff07b16bb991f72f5a79d0ccaba4a068c53d"
+    },
+    {
+      "path": "artifacts/transcripts/journals-chaoslab-3d-webgpu-1212/lorenz_trajectory_replay.html",
+      "content_id": "blake3:94f767dd671f9bc6d8a161591b2ab790e64262bf01bdd76c676ab9de22042191",
+      "bytes": 61221,
+      "media_type": "text/html",
+      "sha256": "ea23397f349cb2e5ec1f9fedf39d89843b8794e64d0ea34533468388ca616a7a"
+    }
+  ]
+}

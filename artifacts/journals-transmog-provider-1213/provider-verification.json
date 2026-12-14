@@ -1,0 +1,106 @@
+{
+  "schema": "journals.engineering.provider.verification.v1",
+  "provider": "transmog-kernel@0.1.1-drafting + transmog-dfm@0.1.1-drafting + black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+  "plugin": "fpl.engineering.native",
+  "interface": "fpl:engineering/native@0.1.0",
+  "tend_package": "journals-transmog@0.2.0",
+  "geometry": {
+    "volume_mm3": 34622.364526613404,
+    "mass_kg": 0.0934803842218562,
+    "vertices": 880,
+    "triangles": 1764,
+    "bbox_mm": {
+      "max": [
+        30.0,
+        30.0,
+        15.0
+      ],
+      "min": [
+        -30.0,
+        -30.0,
+        0.0
+      ],
+      "size": [
+        60.0,
+        60.0,
+        15.0
+      ]
+    },
+    "dfm_summary": {
+      "blockers": 1,
+      "notes": 1,
+      "total": 4,
+      "warnings": 2
+    },
+    "dfm_verdict": "blocked",
+    "wall_mm": {
+      "min": 3.0,
+      "max": 59.99999999999999
+    }
+  },
+  "stackup": {
+    "nominal_clearance_mm": 0.6099999999999994,
+    "worst_clearance_mm": 0.2099999999999994,
+    "worst_mismatch_mm": 0.6,
+    "diameter_tolerance_mm": 0.2,
+    "pitch_tolerance_mm": 0.3,
+    "margin_mm": -0.39000000000000057,
+    "assembles": false
+  },
+  "robotics": {
+    "fk": {
+      "qw": 0.9800665778412416,
+      "qx": 0.0,
+      "qy": 0.0,
+      "qz": -0.19866933079506127,
+      "x-mm": 1317.4787836862197,
+      "y-mm": 410.5666818525008,
+      "z-mm": 0.0
+    },
+    "ik": {
+      "q1_rad": 0.6999999993057326,
+      "q2_rad": -1.0999999995365095,
+      "iterations": 4,
+      "position_error_mm": 7.670661432009928e-07,
+      "orientation_error_rad": 2.3077678656946432e-10,
+      "converged": true
+    }
+  },
+  "browser": {
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "triangles": 1764,
+    "markers": 5,
+    "orbit": {
+      "before_yaw": 0.72,
+      "after_yaw": 1.92
+    },
+    "zoom": {
+      "before": 1,
+      "after": 1.12
+    }
+  },
+  "checks": {
+    "geometry": true,
+    "stackup": true,
+    "fk": true,
+    "ik": true,
+    "browser": true
+  },
+  "not_claimed": [
+    "no FEA solve",
+    "no CFD solve",
+    "no CAM toolpath",
+    "no manufacturing release",
+    "no weapon optimization or targeting"
+  ]
+}

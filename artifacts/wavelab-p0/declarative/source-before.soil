@@ -1,0 +1,53 @@
+(defun wavelab/wavelength () 0.02)
+(defun wavelab/separation () 0.08)
+(defun wavelab/speed () 0.10)(defun wavelab/scene ()
+  (let ((sources
+          (list (list (list :x (- 0 (/ (wavelab/separation) 2))) (list :y 0) (list :amplitude 0.012) (list :phase 0))
+                (list (list :x (/ (wavelab/separation) 2)) (list :y 0) (list :amplitude 0.012) (list :phase 0)))))
+    (let ((k (waves/wavenumber (wavelab/wavelength)))
+          (omega (* (waves/wavenumber (wavelab/wavelength)) (wavelab/speed))))
+      (let ((probe (waves/field-sample
+                     (lambda (x y) (waves/interference-sum sources x y 0.75 k omega))
+                     -0.12 0.12 -0.12 0.12 5 5)))
+        (list
+          (list :schema "soil.field.scalar.animation.v1")
+          (list :provider (waves/provider))
+          (list :title "WaveLab · live GPU analytic interference")
+          (list :subtitle "Loam typed parameters; fixed WGSL fragment evaluation; 60 fps")
+          (list :source "soil:waves@1.0.0; live typed parameters; fixed module WGSL")
+          (list :cached-replay "journals-mu-webgpu-animation-gpu-1212/wavelab_replay.html")
+          (list :units (list (list :x "m") (list :y "m") (list :z "normalized amplitude") (list :t "s")))
+          (list :grid (list (list :nx 128) (list :ny 128)
+                            (list :x0 -0.15) (list :x1 0.15)
+                            (list :y0 -0.15) (list :y1 0.15)))
+          (list :playback (list (list :fps 60) (list :loop #t) (list :duration_s 2.0)))
+          (list :field (list (list :schema "soil.field.scalar.v1") (list :provider (waves/provider)) (list :unit "normalized amplitude")))
+          (list :model
+            (list
+              (list :kind "two-source-interference@1")
+              (list :evaluation "wgsl-fragment")
+              (list :sources sources)
+              (list :wavelength_m (wavelab/wavelength))
+              (list :speed_m_s (wavelab/speed))
+              (list :wavenumber_rad_m k)
+              (list :angular_frequency_rad_s omega)
+              (list :regularization_m 0.005)
+              (list :time (list (list :start_s 0.0) (list :duration_s 2.0)))
+              (list :display (list (list :z-min -0.55) (list :z-max 0.55)
+                                   (list :rule "explicit symmetric display clipping")))
+              (list :probe (list (list :t 0.75) (list :nx 5) (list :ny 5)
+                                 (list :x0 -0.12) (list :x1 0.12)
+                                 (list :y0 -0.12) (list :y1 0.12)
+                                 (list :values probe))))))))))
+
+(defun wavelab/output ()
+  (list (list :id "field") (list :kind "animation") (list :spec (wavelab/scene))))
+
+(mu/reactive
+  "WaveLab · live GPU analytic field"
+  (list
+    (mu/control "wavelength" "wavelab/wavelength" "wavelength" "range" 0.01 0.04 0.001 (wavelab/wavelength) "m")
+    (mu/control "separation" "wavelab/separation" "source separation" "range" 0.02 0.16 0.005 (wavelab/separation) "m")
+    (mu/control "speed" "wavelab/speed" "wave speed" "range" 0.05 0.20 0.005 (wavelab/speed) "m/s"))
+  (list (wavelab/output))
+  "WaveLab live: typed parameters update declared Soil definitions; pure cell re-executes through existing Loam image; no mutation replay")

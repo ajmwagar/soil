@@ -1,0 +1,866 @@
+{
+  "schema": "journals.robotics.provider.verification.v1",
+  "provider": {
+    "provider_id": "fpl.engineering.native",
+    "provider_version": "0.1.0",
+    "interface": "fpl:engineering/native@0.1.0",
+    "kind": "native-sidecar",
+    "lock_digest": "1ad6adc7301c4f8b27eb05d3cb9b90a530e78182ba070d24bbd7a128019b9d74",
+    "signed": true,
+    "dev": false,
+    "command_roots": [
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/commands",
+      "/home/ajmwagar/work/journals-transmog-provider-1213/.scratch/engineering-provider/spores"
+    ]
+  },
+  "tend_package": "journals-transmog@0.2.0",
+  "fk": {
+    "q1_rad": 0.7,
+    "q2_rad": -1.1,
+    "pose": {
+      "qw": 0.9800665778412416,
+      "qx": 0.0,
+      "qy": 0.0,
+      "qz": -0.19866933079506127,
+      "x-mm": 1317.4787836862197,
+      "y-mm": 410.5666818525008,
+      "z-mm": 0.0
+    }
+  },
+  "ik": {
+    "target_q1_rad": 0.4,
+    "target_q2_rad": 0.9,
+    "q1_rad": 0.39999999999793,
+    "q2_rad": 0.9000000000013749,
+    "iterations": 4,
+    "position_error_mm": 2.351956839738459e-09,
+    "orientation_error_rad": 6.951106357178105e-13,
+    "converged": true
+  },
+  "trajectory": {
+    "samples": 32,
+    "duration_s": 1.0,
+    "articulation_frames": 32,
+    "links_per_frame": 2,
+    "joints_per_frame": 3,
+    "target_mm": [
+      1081.5602911788455,
+      967.5532535569482,
+      0.0
+    ],
+    "first": {
+      "base": {
+        "x_mm": 0.0,
+        "y_mm": 0.0,
+        "z_mm": 0.0
+      },
+      "elbow": {
+        "x_mm": 764.8421872844884,
+        "y_mm": 644.217687237691,
+        "z_mm": 0.0
+      },
+      "end": {
+        "x_mm": 1317.4787836862197,
+        "y_mm": 410.5666818525008,
+        "z_mm": 0.0
+      },
+      "q1_rad": 0.7,
+      "q2_rad": -1.1,
+      "u": 0.0
+    },
+    "last": {
+      "base": {
+        "x_mm": 0.0,
+        "y_mm": 0.0,
+        "z_mm": 0.0
+      },
+      "elbow": {
+        "x_mm": 921.0609940036912,
+        "y_mm": 389.4183423067439,
+        "z_mm": 0.0
+      },
+      "end": {
+        "x_mm": 1081.5602911788455,
+        "y_mm": 967.5532535569482,
+        "z_mm": 0.0
+      },
+      "q1_rad": 0.39999999999793,
+      "q2_rad": 0.9000000000013748,
+      "u": 1.0
+    }
+  },
+  "browser": {
+    "schema": "journals.robotics.provider.browser-evidence.v1",
+    "scope": "standalone browser test; not the deployed notebook and not the Loam IPC call",
+    "mode": "webgpu",
+    "adapter": {
+      "vendor": "nvidia",
+      "architecture": "ampere",
+      "device": "",
+      "description": "",
+      "backend": "",
+      "isFallbackAdapter": false,
+      "software": false,
+      "class": "hardware"
+    },
+    "initial": {
+      "schema": "soil.trajectory3d.gpu_evidence.v1",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "fallbackReason": null,
+      "deviceLost": null,
+      "startup_ms": 1216.9000000953674,
+      "highDpi": {
+        "cssWidth": 1000,
+        "cssHeight": 1000,
+        "framebufferWidth": 1996,
+        "framebufferHeight": 760,
+        "devicePixelRatio": 2,
+        "cap": 4096
+      },
+      "scene": {
+        "schema": "soil.trajectory3d.scene.v1",
+        "kind": "trajectory",
+        "trails": 1,
+        "points": 32,
+        "duration_s": 1,
+        "fps": 30,
+        "parameters": {
+          "model": "planar-2r",
+          "link1_mm": 1000,
+          "link2_mm": 600
+        },
+        "provenance": {
+          "schema": "soil.trajectory3d.provenance.v1",
+          "model": "planar-2r",
+          "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+          "source": "black_book::kinematics::forward_kinematics",
+          "deterministic": true
+        },
+        "field": null,
+        "bounds": {
+          "x": [
+            -100,
+            1700
+          ],
+          "y": [
+            -200,
+            1150
+          ],
+          "z": [
+            -50,
+            50
+          ]
+        },
+        "markers": 0,
+        "selected_marker": null,
+        "trail_length_percent": 100,
+        "gpu_buffers": {
+          "line": true,
+          "point": true
+        },
+        "charts": [
+          "z-time",
+          "separation-log10"
+        ],
+        "separation": null,
+        "articulation": {
+          "schema": "soil.trajectory3d.articulation.v1",
+          "frames": 32,
+          "links": 2,
+          "joints": 3,
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      "timing_ms": {
+        "p50": 38.299999713897705,
+        "p95": 38.299999713897705,
+        "samples": 1,
+        "startup": 1216.9000000953674,
+        "interaction_p50": null
+      },
+      "probe_validation": null
+    },
+    "poses": [
+      {
+        "index": 0,
+        "time": 0.0,
+        "screenshot": "robotics-browser-pose-00.png",
+        "state": {
+          "time": 0,
+          "frame": {
+            "index": 0,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  764.8421872844884,
+                  644.217687237691,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  764.8421872844884,
+                  644.217687237691,
+                  0
+                ],
+                "to": [
+                  1317.4787836862197,
+                  410.5666818525008,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  764.8421872844884,
+                  644.217687237691,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1317.4787836862197,
+                  410.5666818525008,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      {
+        "index": 1,
+        "time": 0.2,
+        "screenshot": "robotics-browser-pose-01.png",
+        "state": {
+          "time": 0.19999999999999996,
+          "frame": {
+            "index": 6,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  800.9383940975082,
+                  598.7467652192407,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  800.9383940975082,
+                  598.7467652192407,
+                  0
+                ],
+                "to": [
+                  1399.428102010686,
+                  556.2018533965671,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  800.9383940975082,
+                  598.7467652192407,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1399.428102010686,
+                  556.2018533965671,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      {
+        "index": 2,
+        "time": 0.4,
+        "screenshot": "robotics-browser-pose-02.png",
+        "state": {
+          "time": 0.3999999999999999,
+          "frame": {
+            "index": 12,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  834.3350052984491,
+                  551.257742742573,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  834.3350052984491,
+                  551.257742742573,
+                  0
+                ],
+                "to": [
+                  1414.4664510927616,
+                  704.3835263343677,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  834.3350052984491,
+                  551.257742742573,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1414.4664510927616,
+                  704.3835263343677,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      {
+        "index": 3,
+        "time": 0.6,
+        "screenshot": "robotics-browser-pose-03.png",
+        "state": {
+          "time": 0.6000000000000001,
+          "frame": {
+            "index": 19,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  869.736079997021,
+                  493.5171234632245,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  869.736079997021,
+                  493.5171234632245,
+                  0
+                ],
+                "to": [
+                  1350.2991164555349,
+                  852.7651825947568,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  869.736079997021,
+                  493.5171234632245,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1350.2991164555349,
+                  852.7651825947568,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      {
+        "index": 4,
+        "time": 0.8,
+        "screenshot": "robotics-browser-pose-04.png",
+        "state": {
+          "time": 0.8,
+          "frame": {
+            "index": 25,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  896.9100730407393,
+                  442.2129813540708,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  896.9100730407393,
+                  442.2129813540708,
+                  0
+                ],
+                "to": [
+                  1235.6106670888846,
+                  937.4724159854908,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  896.9100730407393,
+                  442.2129813540708,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1235.6106670888846,
+                  937.4724159854908,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      {
+        "index": 5,
+        "time": 0.95,
+        "screenshot": "robotics-browser-pose-05.png",
+        "state": {
+          "time": 0.95,
+          "frame": {
+            "index": 29,
+            "links": [
+              {
+                "id": "link1",
+                "label": "link 1",
+                "color": "#38bdf8",
+                "from": [
+                  0,
+                  0,
+                  0
+                ],
+                "to": [
+                  913.351821525976,
+                  407.171278598063,
+                  0
+                ]
+              },
+              {
+                "id": "link2",
+                "label": "link 2",
+                "color": "#f472b6",
+                "from": [
+                  913.351821525976,
+                  407.171278598063,
+                  0
+                ],
+                "to": [
+                  1136.1680489672476,
+                  964.2645641336544,
+                  0
+                ]
+              }
+            ],
+            "joints": [
+              {
+                "id": "base",
+                "label": "base",
+                "color": "#94a3b8",
+                "position": [
+                  0,
+                  0,
+                  0
+                ]
+              },
+              {
+                "id": "elbow",
+                "label": "elbow",
+                "color": "#fbbf24",
+                "position": [
+                  913.351821525976,
+                  407.171278598063,
+                  0
+                ]
+              },
+              {
+                "id": "end",
+                "label": "end",
+                "color": "#22d3ee",
+                "position": [
+                  1136.1680489672476,
+                  964.2645641336544,
+                  0
+                ]
+              }
+            ]
+          },
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      }
+    ],
+    "play": {
+      "before": {
+        "time": 0,
+        "yaw": 0.14,
+        "zoom": 1.18
+      },
+      "after": {
+        "time": 0.43969999999999987
+      }
+    },
+    "seek": {
+      "time": 0.95,
+      "duration": 1
+    },
+    "orbit": {
+      "before_yaw": 0.14,
+      "after_yaw": 1.3399999999999999
+    },
+    "zoom": {
+      "before": 1.18,
+      "after": 1.3216
+    },
+    "final": {
+      "schema": "soil.trajectory3d.gpu_evidence.v1",
+      "mode": "webgpu",
+      "backend": "WebGPU",
+      "adapter": {
+        "vendor": "nvidia",
+        "architecture": "ampere",
+        "device": "",
+        "description": "",
+        "backend": "",
+        "isFallbackAdapter": false,
+        "software": false,
+        "class": "hardware"
+      },
+      "fallbackReason": null,
+      "deviceLost": null,
+      "startup_ms": 1216.9000000953674,
+      "highDpi": {
+        "cssWidth": 1000,
+        "cssHeight": 1000,
+        "framebufferWidth": 2000,
+        "framebufferHeight": 2000,
+        "devicePixelRatio": 2,
+        "cap": 4096
+      },
+      "scene": {
+        "schema": "soil.trajectory3d.scene.v1",
+        "kind": "trajectory",
+        "trails": 1,
+        "points": 32,
+        "duration_s": 1,
+        "fps": 30,
+        "parameters": {
+          "model": "planar-2r",
+          "link1_mm": 1000,
+          "link2_mm": 600
+        },
+        "provenance": {
+          "schema": "soil.trajectory3d.provenance.v1",
+          "model": "planar-2r",
+          "provider": "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2",
+          "source": "black_book::kinematics::forward_kinematics",
+          "deterministic": true
+        },
+        "field": null,
+        "bounds": {
+          "x": [
+            -100,
+            1700
+          ],
+          "y": [
+            -200,
+            1150
+          ],
+          "z": [
+            -50,
+            50
+          ]
+        },
+        "markers": 0,
+        "selected_marker": null,
+        "trail_length_percent": 100,
+        "gpu_buffers": {
+          "line": true,
+          "point": true
+        },
+        "charts": [
+          "z-time",
+          "separation-log10"
+        ],
+        "separation": null,
+        "articulation": {
+          "schema": "soil.trajectory3d.articulation.v1",
+          "frames": 32,
+          "links": 2,
+          "joints": 3,
+          "target": [
+            1081.5602911788455,
+            967.5532535569482,
+            0
+          ]
+        }
+      },
+      "timing_ms": {
+        "p50": 3,
+        "p95": 29.90000009536743,
+        "samples": 47,
+        "startup": 1216.9000000953674,
+        "interaction_p50": 0
+      },
+      "probe_validation": null
+    },
+    "page_errors": [],
+    "url": "http://127.0.0.1:45893/index.html",
+    "media": {
+      "poses": [
+        "robotics-browser-pose-00.png",
+        "robotics-browser-pose-01.png",
+        "robotics-browser-pose-02.png",
+        "robotics-browser-pose-03.png",
+        "robotics-browser-pose-04.png",
+        "robotics-browser-pose-05.png"
+      ],
+      "gif": {
+        "path": "robotics-browser.gif",
+        "bytes": 37998,
+        "ok": true,
+        "stderr": ""
+      },
+      "mp4": {
+        "path": "robotics-browser.mp4",
+        "bytes": 92931,
+        "ok": true,
+        "stderr": ""
+      },
+      "webm": {
+        "path": "robotics-browser.webm",
+        "bytes": 168110,
+        "ok": true,
+        "stderr": ""
+      }
+    }
+  },
+  "media": {
+    "poses": [
+      "robotics-browser-pose-00.png",
+      "robotics-browser-pose-01.png",
+      "robotics-browser-pose-02.png",
+      "robotics-browser-pose-03.png",
+      "robotics-browser-pose-04.png",
+      "robotics-browser-pose-05.png"
+    ],
+    "gif": {
+      "path": "robotics-browser.gif",
+      "bytes": 37998,
+      "ok": true,
+      "stderr": ""
+    },
+    "mp4": {
+      "path": "robotics-browser.mp4",
+      "bytes": 92931,
+      "ok": true,
+      "stderr": ""
+    },
+    "webm": {
+      "path": "robotics-browser.webm",
+      "bytes": 168110,
+      "ok": true,
+      "stderr": ""
+    }
+  },
+  "scope": {
+    "browser": "standalone browser test",
+    "notebook": "deployed notebook",
+    "ipc": "Loam IPC provider call"
+  },
+  "last_good_preserved": true,
+  "not_claimed": [
+    "no FEA",
+    "no CFD",
+    "no CAM toolpath",
+    "no manufacturing release",
+    "no weapon optimization or targeting"
+  ]
+}

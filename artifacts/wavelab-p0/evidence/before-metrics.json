@@ -1,0 +1,74 @@
+{
+  "inputs": 5,
+  "input_phase": 4,
+  "change_phase": 1,
+  "dom_rebuilds": 2,
+  "drag_ms": 429.59999990463257,
+  "input_to_paint_ms": {
+    "n": 4,
+    "p50": 16.5,
+    "p95": 17,
+    "p99": 17,
+    "max": 17
+  },
+  "frame_intervals_ms": {
+    "n": 682,
+    "p50": 16.69999999999891,
+    "p95": 16.700000000000728,
+    "p99": 16.80000000000291,
+    "max": 100.09999999999854
+  },
+  "long_tasks_all_ms": {
+    "n": 15,
+    "total": 1712,
+    "max": 346
+  },
+  "long_tasks_during_drag_ms": {
+    "n": 0,
+    "total": 0,
+    "p95": null,
+    "max": null
+  },
+  "long_tasks_after_release_ms": {
+    "n": 0,
+    "total": 0,
+    "max": null
+  },
+  "status_changes": 658,
+  "status_tail": [
+    {
+      "t": 21799.199999809265,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 3.10 ms"
+    },
+    {
+      "t": 21818.5,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 6.30 ms"
+    },
+    {
+      "t": 21834.199999809265,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 5.40 ms"
+    },
+    {
+      "t": 21848.900000095367,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 2.80 ms"
+    },
+    {
+      "t": 21869,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 6.50 ms"
+    },
+    {
+      "t": 21885.199999809265,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 6.00 ms"
+    },
+    {
+      "t": 21898.599999904633,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 2.50 ms"
+    },
+    {
+      "t": 21916.699999809265,
+      "text": "WebGPU \u00b7 nvidia ampere \u00b7 analytic WGSL \u00b7 3.10 ms"
+    }
+  ],
+  "renderer_evidence": null,
+  "duration_ms": 11608.400000095367
+}

@@ -18,6 +18,11 @@ import sys
 import time
 
 from mu_present import MU_RENDERER_VERSION, MuPresent
+from mu_static import mime_bundle
+from mu_wavelab_animation_present import MU_WAVELAB_RENDERER_VERSION, MuWaveLabAnimation, validate_scene
+from mu_trajectory3d_present import MU_TRAJECTORY3D_RENDERER_VERSION, MuTrajectory3D
+from mu_trajectory3d_present import validate_scene as validate_trajectory_scene
+from mu_trajectory3d_static import mime_bundle as trajectory_mime_bundle
 from loam_image_kernel import ImageResult, execute_image, mutation_command
 from kernel_comm import ensure_comm
 
@@ -171,10 +176,19 @@ class MuGalleryKernel(Kernel):
         if not result.ok:
             raise MuImageFailure(result)
         context_text = _result_text(result.data) or ""
-        if context_text.lstrip().startswith("(err"):
+        if not context_text.lstrip().startswith("(ok"):
             raise MuImageFailure(ImageResult(
                 False, kind="package-context",
-                error="Tend package context failed closed: " + context_text[:800]))
+                error="Tend package context did not report structured success: "
+                      + context_text[:800]))
+        # The loader receipt is not the package version probe. Verify the
+        # receipt shape/digest first, then require a separate two-version list.
+        # Comparing the receipt itself to "2.0.0"/"1.0.0" was the P0 bug.
+        if ':schema "tend.context.v1"' not in context_text:
+            raise MuImageFailure(ImageResult(
+                False, kind="package-context",
+                error="Tend loader returned success without tend.context.v1: "
+                      + context_text[:800]))
         version = execute_image("(list (mu/version) (journals-runtime:version))",
                                 image_id=IMAGE_ID, actor=ACTOR, socket=SOCKET,
                                 loamd=LOAMD, allow_mutation=False, timeout=30)
@@ -183,15 +197,24 @@ class MuGalleryKernel(Kernel):
                 False, kind="stale-session",
                 error=("the loaded package context does not expose Mu and "
                        "journals-runtime versions; restart the kernel to reacquire "
-                       "the resolved Tend context. No cell was replayed.")))
+                       "the resolved Tend context. No cell was replayed. "
+                       + (version.error or ""))))
         text = _result_text(version.data) or ""
-        if LIBRARY_VERSION not in text or TEND_CONTEXT_VERSION not in text:
+        versions = re.findall(r'"([0-9][^"]*)"', text)
+        if text.lstrip().startswith("(ok") or len(versions) < 2:
             raise MuImageFailure(ImageResult(
                 False, kind="stale-session",
-                error=(f"loaded package context {text.strip()!r} does not match "
-                       f"Mu {LIBRARY_VERSION!r} / context {TEND_CONTEXT_VERSION!r}. "
-                       "Run `tend lock`, then use Kernel > Restart Kernel and Run All "
-                       "Cells. Image state is not replayed.")))
+                error=("the package-version probe returned a loader/context result "
+                       "instead of versions; the image/context is stale or the "
+                       "wrong image is bound. Loader receipt: "
+                       + context_text.strip()[:500] + "; probe: " + text.strip()[:500])))
+        if versions[0] != LIBRARY_VERSION or versions[1] != TEND_CONTEXT_VERSION:
+            raise MuImageFailure(ImageResult(
+                False, kind="stale-session",
+                error=(f"loaded package versions {versions[0]!r}/{versions[1]!r} "
+                       f"do not match Mu {LIBRARY_VERSION!r} / context {TEND_CONTEXT_VERSION!r}. "
+                       "Use the matching kernel/image/context; do not bypass digest "
+                       "verification. Restart this kernel after updating the context.")))
         self._library_ready = True
 
     @staticmethod
@@ -219,14 +242,75 @@ class MuGalleryKernel(Kernel):
             "transient": {"display_id": display_id},
         })
 
-    def _plot_data(self, spec):
+    def _plot_data(self, spec, model_id=None):
+        """Typed live view plus the standard cold-reopen MIME fallback.
+
+        The application/json spec remains the canonical payload; SVG/PNG/text
+        are deterministic exports of that same spec, never a second evaluator or
+        renderer. A missing widget model still leaves a visible saved plot.
+        """
+        typed = dict(spec)
+        model_id = model_id or typed.pop("_model_id", None)
+        # Keep the typed spec in the output without making JupyterLab choose its
+        # JSON tree renderer over the cold-reopen static view.
+        data = {"application/vnd.mu.present.v1+json": typed}
+        try:
+            data.update(mime_bundle(typed))
+        except Exception as error:
+            data["text/plain"] = (
+                f"Mu {typed.get('kind', 'plot')}: {typed.get('title', '')}\n"
+                f"typed spec retained; static fallback unavailable: {error}"
+            )
+        if model_id:
+            data["application/vnd.jupyter.widget-view+json"] = {
+                "model_id": model_id, "version_major": 2, "version_minor": 0,
+            }
+        return data
+
+    def _animation_data(self, scene, model_id, metadata):
+        cached = scene.get("cached-replay") or ""
+        link = ""
+        if cached:
+            link = ('<p><a href="%s">Open cached kernel-free replay</a></p>' % html.escape(str(cached)))
         return {
             "application/vnd.jupyter.widget-view+json": {
-                "model_id": spec.pop("_model_id"), "version_major": 2, "version_minor": 0,
+                "model_id": model_id, "version_major": 2, "version_minor": 0,
             },
-            "application/json": spec,
-            "text/plain": f"Mu {spec.get('kind', 'plot')}: {spec.get('title', '')}",
+            "text/html": ('<div class="mu-wavelab-live"><strong>Live WaveLab scene</strong>'
+                          '<p>Parameters below recompute through the existing Loam image. '
+                          'The cached replay remains playable when the kernel is stopped.</p>%s</div>' % link),
+            "text/plain": "Live WaveLab animation · parameters recompute through the existing Loam image",
+            "application/json": {"schema": scene.get("schema"), "model": scene.get("model"), "cached-replay": cached},
         }
+
+    def _trajectory_data(self, scene, model_id, metadata):
+        # Ship the typed scene and deterministic SVG/PNG/text fallback beside the
+        # widget. The saved output remains the last-good scene if the widget
+        # model or kernel is absent on reopen.
+        data = {"application/vnd.mu.trajectory3d.v1+json": scene}
+        try:
+            data.update(trajectory_mime_bundle(scene))
+        except Exception as error:  # noqa: BLE001 - fallback failure is visible
+            data["text/plain"] = (
+                "Live soil.trajectory3d.scene.v1 trajectory\n"
+                f"static fallback unavailable: {error}"
+            )
+        data["application/vnd.jupyter.widget-view+json"] = {
+            "model_id": model_id, "version_major": 2, "version_minor": 0,
+        }
+        data["text/html"] = ('<div class="mu-traj3d-live"><strong>Live Lorenz trajectory scene</strong>'
+                             '<p>σ, ρ, β and initial Δx controls recompute through the host-owned '
+                             'Loam trajectory bridge. The saved SVG/PNG and typed scene are the '
+                             'last-good fallback when the kernel is stopped.</p></div>')
+        data["text/plain"] = (
+            "ChaosLab Live · twin Lorenz trails\n"
+            "schema: soil.trajectory3d.scene.v1\n"
+            f"trails: {len(scene.get('trails') or [])} × {int((scene.get('trails') or [{}])[0].get('point-count', 0))} points\n"
+            f"rho={scene.get('parameters', {}).get('rho')} final separation="
+            f"{scene.get('probe', {}).get('final_separation')}\n"
+            "static fallback saved; cached replay: workbench/chaoslab-live-1212/lorenz_trajectory_replay.html"
+        )
+        return data
 
     @staticmethod
     def _valid_reactive(bundle):
@@ -253,6 +337,8 @@ class MuGalleryKernel(Kernel):
         for output in outputs:
             if not isinstance(output, dict) or not PARAM_ID_RE.match(str(output.get("id", ""))):
                 return False
+            if output.get("kind", "plot") not in ("plot", "table", "audio", "animation", "trajectory3d"):
+                return False
         return True
 
     def _render_reactive(self, source, bundle, silent):
@@ -263,6 +349,7 @@ class MuGalleryKernel(Kernel):
             "source": source, "key": key, "parameters": bundle["parameters"],
             "outputs": bundle["outputs"], "widgets": {}, "display_ids": {},
             "started": time.monotonic(), "runs": 0,
+            "latest_request_id": -1, "last_applied_request_id": -1,
         }
         self._reactive_cells[key] = context
         if not silent:
@@ -272,6 +359,9 @@ class MuGalleryKernel(Kernel):
         return "mu-reactive-%s-%s" % (context["key"], output_id)
 
     def _apply_bundle(self, context, bundle, initial=False):
+        request_id = bundle.get("reactive_request_id")
+        if isinstance(request_id, (int, float)) and int(request_id) < context.get("last_applied_request_id", -1):
+            return
         parameters = bundle["parameters"]
         outputs = bundle["outputs"]
         context["parameters"] = parameters
@@ -311,10 +401,68 @@ class MuGalleryKernel(Kernel):
                 else:
                     widget.spec = spec
                     model_id = widget.model_id
+                self._display(display_id, self._plot_data(spec, model_id), metadata,
+                              update=not initial)
+            elif kind == "animation":
+                scene = output.get("spec")
+                if isinstance(scene, str):
+                    scene = json.loads(scene)
+                if not isinstance(scene, dict) or scene.get("schema") != "soil.field.scalar.animation.v1":
+                    raise ValueError("animation output %s has no soil.field.scalar.animation.v1 scene" % output_id)
+                scene = dict(scene)
+                if "reactive_request_id" in bundle:
+                    scene["reactive_request_id"] = bundle["reactive_request_id"]
+                if isinstance(bundle.get("reactive_timing"), dict):
+                    scene["reactive_timing"] = bundle["reactive_timing"]
+                validate_scene(scene)
+                if first_plot:
+                    scene["controls"] = controls
+                    first_plot = False
+                widget = context["widgets"].get(output_id)
+                if widget is None:
+                    widget = MuWaveLabAnimation(scene=scene)
+                    context["widgets"][output_id] = widget
+                    widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                                   names="last_event")
+                    model_id = widget.model_id
+                else:
+                    widget.scene = scene
+                    model_id = widget.model_id
+                metadata["mu"].update({"renderer": "wavelab-webgpu",
+                                       "version": MU_WAVELAB_RENDERER_VERSION,
+                                       "contract": "soil.field.scalar.animation.v1"})
                 if initial:
-                    spec = dict(spec)
-                    spec["_model_id"] = model_id
-                    self._display(display_id, self._plot_data(spec), metadata)
+                    self._display(display_id, self._animation_data(scene, model_id, metadata), metadata)
+            elif kind == "trajectory3d":
+                scene = output.get("spec")
+                if isinstance(scene, str):
+                    scene = json.loads(scene)
+                if not isinstance(scene, dict) or scene.get("schema") != "soil.trajectory3d.scene.v1":
+                    raise ValueError("trajectory output %s has no soil.trajectory3d.scene.v1 scene" % output_id)
+                scene = dict(scene)
+                if "reactive_request_id" in bundle:
+                    scene["reactive_request_id"] = bundle["reactive_request_id"]
+                if isinstance(bundle.get("reactive_timing"), dict):
+                    scene["reactive_timing"] = bundle["reactive_timing"]
+                validate_trajectory_scene(scene)
+                if first_plot:
+                    scene["controls"] = controls
+                    first_plot = False
+                widget = context["widgets"].get(output_id)
+                if widget is None:
+                    widget = MuTrajectory3D(scene=scene)
+                    context["widgets"][output_id] = widget
+                    widget.observe(lambda change, ctx=context: self._reactive_event(ctx, change.get("new")),
+                                   names="last_event")
+                    model_id = widget.model_id
+                else:
+                    widget.replace_scene(scene)
+                    model_id = widget.model_id
+                metadata["mu"].update({"renderer": "trajectory3d",
+                                       "version": MU_TRAJECTORY3D_RENDERER_VERSION,
+                                       "contract": "soil.trajectory3d.scene.v1"})
+                if initial:
+                    self._display(display_id, self._trajectory_data(scene, model_id, metadata), metadata)
             elif kind == "table":
                 columns = output.get("columns") or []
                 rows = output.get("rows") or []
@@ -330,32 +478,48 @@ class MuGalleryKernel(Kernel):
                 self._display(display_id, data, metadata, update=not initial)
             else:
                 raise ValueError("unsupported reactive output kind %r" % kind)
+        if isinstance(request_id, (int, float)):
+            context["last_applied_request_id"] = max(context.get("last_applied_request_id", -1), int(request_id))
         for output_id, widget in context["widgets"].items():
             widget.status = "ready"
             widget.send_state()
+        stale_id = context.get("stale_display_id")
+        if stale_id:
+            self._display(stale_id, {"text/plain": "", "text/html": ""},
+                          {"mu": {"reactive": True, "stale": False}}, update=True)
 
     def _mark_reactive_error(self, context, message):
+        """Report a failed parameter update without destroying the last good view."""
         detail = str(message)[:1000]
-        controls = [dict(parameter) for parameter in context["parameters"]]
+        # Keep every successful spec and static fallback. The status is explicit
+        # and visible, but the last-good plot remains available for cold reopen
+        # and the next successful recompute.
         for output_id, widget in context["widgets"].items():
-            widget.spec = {
-                "schema": "soil.mu.plot.v1", "kind": "line",
-                "title": "Reactive update failed", "series": [],
-                "source": detail, "controls": controls,
-            }
             widget.status = "stale: " + detail
             widget.send_state()
-        for output_id, display_id in context["display_ids"].items():
-            if output_id in context["widgets"]:
-                continue
-            self._display(display_id, {
-                "text/plain": "Reactive update failed: " + detail,
-                "text/html": "<pre>%s</pre>" % html.escape("Reactive update failed: " + detail),
-            }, {"mu": {"reactive": True, "stale": True}}, update=True)
+        stale_id = "mu-stale-%s" % context["key"]
+        context["stale_display_id"] = stale_id
+        self._display(stale_id, {
+            "text/plain": "Stale last-good output: " + detail,
+            "text/html": "<div class=\"mu-stale-note\" role=\"status\"><strong>Stale last-good output</strong> "
+                         "(recompute failed): <code>%s</code>. The previous successful plot was kept; "
+                         "the failed cell was not replayed.</div>" % html.escape(detail),
+        }, {"mu": {"reactive": True, "stale": True}})
 
     def _reactive_event(self, context, event):
         if not isinstance(event, dict) or event.get("kind") != "parameter":
             return
+        if event.get("phase") == "input":
+            return
+        request_id = event.get("request_id")
+        if isinstance(request_id, bool) or not isinstance(request_id, (int, float)):
+            request_id = None
+        else:
+            request_id = int(request_id)
+            if request_id < context.get("latest_request_id", -1):
+                return
+            context["latest_request_id"] = max(context.get("latest_request_id", -1), request_id)
+        started = time.monotonic()
         parameter_id = str(event.get("parameter", ""))
         control = next((item for item in context["parameters"]
                         if str(item.get("id")) == parameter_id), None)
@@ -399,6 +563,18 @@ class MuGalleryKernel(Kernel):
         if not self._valid_reactive(bundle):
             self._mark_reactive_error(context, "reactive cell did not return its bundle")
             return
+        bundle = dict(bundle)
+        if request_id is not None:
+            bundle["reactive_request_id"] = request_id
+        finished = time.monotonic()
+        bundle["reactive_timing"] = {
+            "request_id": request_id,
+            "event_ts": event.get("ts"),
+            "sent_at": event.get("sent_at"),
+            "kernel_start_ms": round(started * 1000, 3),
+            "kernel_end_ms": round(finished * 1000, 3),
+            "compute_ms": round((finished - started) * 1000, 3),
+        }
         self._apply_bundle(context, bundle, initial=False)
 
     def do_execute(self, code, silent, store_history=True, user_expressions=None, allow_stdin=False, **_):

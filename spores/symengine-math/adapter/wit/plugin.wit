@@ -1,0 +1,6 @@
+package fpl:symbolic-adapter@0.1.0;
+
+world plugin {
+  import loam:plugin/ipc@0.1.0;
+  export fpl:symbolic/math@0.1.0;
+}

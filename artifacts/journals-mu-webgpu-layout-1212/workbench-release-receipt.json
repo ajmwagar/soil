@@ -1,0 +1,85 @@
+{
+  "schema": "soil.journals.layout-release.v2",
+  "created_at": "2026-12-13T02:28:12+00:00",
+  "renderer": "MuWaveLabAnimation 0.3.0",
+  "source_commit": "9c19aa5",
+  "source_notebook": "integrations/jupyter/journals/WaveLabLive.ipynb",
+  "release_notebook": "/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/releases/20261213T0230Z/WaveLabLive.ipynb",
+  "release_notebook_sha256": "84abfe21bb2a7e78243d5f5606b7a2f19258b9fe66f674b0d73dee34463ba274",
+  "asset_root": "/home/ajmwagar/swiss-watch/jupyter-preview/root/workbench/wavelab-layout-1212",
+  "assets": [
+    {
+      "target": "wavelab_layout_replay.html",
+      "sha256": "bd0e20248a6ef10e225983f25c3869549904a6c3de53cb4fdea5c7ca695de506",
+      "bytes": 69786
+    },
+    {
+      "target": "wavelab_layout_scene.json",
+      "sha256": "b1c44b8bfb67dbe4bf4c5da0b578e139855cfb1ae17151a9e62a3854aa3d7177",
+      "bytes": 3523
+    },
+    {
+      "target": "wide-dark.png",
+      "sha256": "05b01319008a7aec69dd86bd7e2d15236f8b517db7bcb0665709e71ae607e9d6",
+      "bytes": 741125
+    },
+    {
+      "target": "wide-dark-parameter.png",
+      "sha256": "583b115bfb3c60255453a5c4309186c31244d35ba09da3855f8177de2febd5c9",
+      "bytes": 542070
+    },
+    {
+      "target": "wide-dark-hover.png",
+      "sha256": "8a994e62af4d4e1038f3d464fdefc30eae6221eb43a7159e441c5d03c35a5adb",
+      "bytes": 541815
+    },
+    {
+      "target": "wide-light.png",
+      "sha256": "695239977f62b3397c748c4cfad1cefa3037eb975d367fc6f57956c7327ee3f8",
+      "bytes": 741236
+    },
+    {
+      "target": "narrow-dark.png",
+      "sha256": "51c14eea0c93230a22be60f4800aeccabafabf7fc354345bf516c33653d693b7",
+      "bytes": 395626
+    },
+    {
+      "target": "live-wide-dark.png",
+      "sha256": "811e654312ef54f4c5c388940c06ff462192cbb93b21f75e6f4e404973212c39",
+      "bytes": 730026
+    },
+    {
+      "target": "live-wide-dark-parameter.png",
+      "sha256": "833b3f02a54c9313e41afc045fc7e344456fedf0f65892fed606328ba417e554",
+      "bytes": 539085
+    },
+    {
+      "target": "live-narrow-dark.png",
+      "sha256": "21c72eeae0f49257f1831e5ff6ed937896867392aed580bd1c193044f39e1945",
+      "bytes": 239590
+    },
+    {
+      "target": "layout-browser.json",
+      "sha256": "caa2524cfbd9d1cc95adb65b3015ef8c0b16c50705621f9d8eaa5080d84b81aa",
+      "bytes": 23075
+    },
+    {
+      "target": "layout-browser.log",
+      "sha256": "e21cdebcda583917b77f6ff3e05b9aae87945d0477be97ab65d02da963520ddd",
+      "bytes": 2881
+    },
+    {
+      "target": "live-browser.json",
+      "sha256": "95105209811f369d14ca1ff0f97f8797b875b4ffd1cfb58929fec3cb626d45fc",
+      "bytes": 8821
+    },
+    {
+      "target": "live-browser.log",
+      "sha256": "b185f6749b7cacad554c01a163edaa08148c7d4454a154ec1044d49eee5d7fe5",
+      "bytes": 3067
+    }
+  ],
+  "top_level_policy": "existing workbench/WaveLabLive.ipynb was not overwritten because its deployed bytes differ from the catalog expected hash; this versioned release is additive.",
+  "kernelspec": "soil-wavelab-live points at /home/ajmwagar/work/journals-mu-webgpu-layout-1212 and isolated Loam image socket /home/ajmwagar/tmp/loam-layout-1212/loamd.sock; existing running kernels were not restarted.",
+  "verified": "Chromium WebGPU nvidia/ampere on secure loopback proxy, wide/narrow, dark/light, live parameter drag, probe validation."
+}

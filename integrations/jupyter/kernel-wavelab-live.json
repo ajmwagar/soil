@@ -1,0 +1,29 @@
+{
+ "argv": [
+  "/home/ajmwagar/swiss-watch/jupyter-preview/venv/bin/python",
+  "/home/ajmwagar/work/journals-mu-webgpu-animation-1212/integrations/jupyter/mu_gallery_launch.py",
+  "-f",
+  "{connection_file}"
+ ],
+ "display_name": "Soil WaveLab live \u00b7 WebGPU controls",
+ "language": "soil",
+ "env": {
+  "MU_IMAGE_ID": "journals-sci-1212",
+  "MU_IMAGE_SOCKET": "/home/ajmwagar/tmp/loam-sci-1212/loamd.sock",
+  "LOAMD_BIN": "/tmp/loamd-live",
+  "MU_IMAGE_ACTOR": "avery@fpl.dev",
+  "TEND_CONTEXT": "/home/ajmwagar/work/journals-scientific-showcase-1212/tend.context.soil",
+  "TEND_CONTEXT_VERSION": "1.0.0",
+  "MU_LIBRARY_VERSION": "2.1.0"
+ },
+ "metadata": {
+  "soil_journal": {
+   "name": "journals/wavelab-live-1212",
+   "renderer": "MuWaveLabAnimation 0.2.0 WebGPU + Loam typed recompute",
+   "mode": "mu-gallery-reactive-animation",
+   "library": "lib/waves.soil + lib/mu_api.soil",
+   "package_context": "tend.context.soil (tend.context.v1)",
+   "image": "journals-sci-1212"
+  }
+ }
+}

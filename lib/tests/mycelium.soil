@@ -1,0 +1,53 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Contract tests for the pure Mycelium snapshot client.
+
+(defun test/mycelium-observation (kind)
+  (assoc :value (assoc :kind kind nil) nil))
+
+(defun test/mycelium-kind-counts ()
+  (let ((snapshot
+          (assoc :observations
+            (list (test/mycelium-observation "gpu")
+                  (test/mycelium-observation "gpu")
+                  (test/mycelium-observation "storage"))
+            nil)))
+    (and (= (mycelium/version) "1.0.0")
+         (= (mycelium/provider) "soil:mycelium@1.0.0")
+         (= (mycelium/total snapshot) 3)
+         (= (mycelium/kind-count (mycelium/count-observations snapshot) "gpu") 2)
+         (= (mycelium/kind-count (mycelium/count-observations snapshot) "storage") 1))))
+
+(defun test/mycelium-frontdoor ()
+  (let ((frontdoor
+          (assoc :health
+            (assoc :body
+              (assoc :service_endpoints 10
+                (assoc :derived_routes 14
+                  (assoc :routes 30
+                    (assoc :ok #t nil))))
+              nil)
+            (assoc :routes_valid #t
+              (assoc :tls_verified #f
+                (assoc :frontdoor_listening #t nil))))))
+    (and (= (mycelium/frontdoor-value frontdoor (list :health :body :routes) 0) 30)
+         (= (mycelium/frontdoor-value frontdoor (list :health :body :derived_routes) 0) 14)
+         (= (mycelium/frontdoor-value frontdoor (list :health :body :service_endpoints) 0) 10))))
+
+(defun test/mycelium-overview-is-reactive ()
+  (let ((snapshot
+          (assoc :observations
+            (list (test/mycelium-observation "gpu"))
+            nil))
+        (frontdoor
+          (assoc :health
+            (assoc :body (assoc :ok #t nil) nil)
+            (assoc :routes_valid #t
+              (assoc :tls_verified #t
+                (assoc :frontdoor_listening #t nil))))))
+    (let ((bundle (mycelium/overview-bundle snapshot snapshot frontdoor "test")))
+      (string-contains? bundle "soil.mu.reactive.v1"))))
+
+(defun test/mycelium-public-contract ()
+  (and (test/mycelium-kind-counts)
+       (test/mycelium-frontdoor)
+       (test/mycelium-overview-is-reactive)))

@@ -16,6 +16,24 @@ sys.path.insert(0, HERE)
 import canonical_kernel as canonical  # noqa: E402
 
 
+def vfs_binary():
+    """Locate fungos-vfs portably: PATH first, then per-user/common installs."""
+    found = shutil.which("fungos-vfs")
+    if found:
+        return found
+    for candidate in (
+        Path.home() / ".local" / "bin" / "fungos-vfs",
+        Path("/usr/local/bin/fungos-vfs"),
+        Path("/opt/homebrew/bin/fungos-vfs"),
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
+VFS_BIN = vfs_binary()
+
+
 def alist(*pairs):
     return [[key, value] for key, value in pairs]
 
@@ -64,10 +82,9 @@ class RichOutputTest(unittest.TestCase):
         execution = canonical.Execution(True, text="[svg]", presentation=descriptor("svg", svg=unsafe))
         self.assertNotIn("image/svg+xml", canonical.rich_data(execution))
 
-    @unittest.skipUnless(shutil.which("fungos-vfs") or Path("/home/ajmwagar/.local/bin/fungos-vfs").exists(),
-                         "fungos-vfs is unavailable")
+    @unittest.skipUnless(VFS_BIN, "fungos-vfs is unavailable")
     def test_vfs_artifact_is_read_with_digest_and_mime_checks(self):
-        binary = shutil.which("fungos-vfs") or "/home/ajmwagar/.local/bin/fungos-vfs"
+        binary = VFS_BIN
         payload = base64.b64decode(
             "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9ZQmcAAAAASUVORK5CYII="
         )
@@ -122,6 +139,7 @@ class RichOutputTest(unittest.TestCase):
         self.assertIn("<audio controls", data["text/html"])
         self.assertIn("data:audio/wav;base64,", data["text/html"])
 
+    @unittest.skipUnless(VFS_BIN, "fungos-vfs is unavailable")
     def test_verified_0_6s_wav_artifact_renders_as_audio(self):
         fixture = Path(__file__).with_name("fixtures") / "soil-tone-0.6s.wav"
         with open(fixture, "rb") as stream:
@@ -144,7 +162,7 @@ class RichOutputTest(unittest.TestCase):
         old = canonical.VFS_BIN, canonical.VFS_ROOT, canonical.ASSET
         with tempfile.TemporaryDirectory(prefix="soil-audio-fixture-") as tmp:
             root = Path(tmp) / "vfs"
-            binary = shutil.which("fungos-vfs") or "/home/ajmwagar/.local/bin/fungos-vfs"
+            binary = VFS_BIN
             subprocess.run([binary, "--root", str(root), "put", str(fixture),
                             "artifacts/soil-jupyter-kernel-1209/soil-tone.wav"],
                            check=True, capture_output=True)
@@ -186,13 +204,14 @@ class RichOutputTest(unittest.TestCase):
         self.assertNotIn("audio/wav", data)
         self.assertEqual(data["text/plain"], "[audio/wav ../secret.wav]")
 
+    @unittest.skipUnless(VFS_BIN, "fungos-vfs is unavailable")
     def test_json_artifact_sniff_and_read(self):
         payload = b'{"soil":"dev","answer":42}\n'
         with tempfile.TemporaryDirectory(prefix="soil-json-vfs-") as tmp:
             root = Path(tmp) / "vfs"
             source = Path(tmp) / "demo.json"
             source.write_bytes(payload)
-            binary = shutil.which("fungos-vfs") or "/home/ajmwagar/.local/bin/fungos-vfs"
+            binary = VFS_BIN
             subprocess.run([binary, "--root", str(root), "put", str(source),
                             "artifacts/test/demo.json"], check=True,
                            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)

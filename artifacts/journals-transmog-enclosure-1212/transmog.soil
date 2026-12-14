@@ -1,0 +1,90 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; One coherent, versioned Tend package over canonical Transmog output.
+;;;
+;;; This is deliberately a reader/projection package, not a CAD, meshing, DFM,
+;;; CAM, FEA or CFD implementation. Transmog remains the engineering SDK; the
+;;; package consumes the exact JSON emitted by Transmog's existing CLI/service
+;;; and exposes only small composition helpers for Journals and Mu.
+;;;
+;;; No new WIT/provider interface is introduced. In this workspace the existing
+;;; generated capability bindings are the Soil VFS/records/HTTP bindings; the
+;;; notebook loads the cached Transmog artifacts through those or through the
+;;; already-authorized kernel filesystem seam.
+
+(defun transmog/version () "0.1.0")
+(defun transmog/provider () "transmog-kernel@0.1.1-drafting")
+(defun transmog/capabilities ()
+  (list "geometry-report" "dfm-report" "feature-surfaces" "process-families"
+        "mesh-field-scene" "finding-selection"))
+
+(defun transmog/finding-rows (dfm)
+  (map (lambda (finding)
+         (list (field finding :rule)
+               (field finding :severity)
+               (field finding :family)
+               (or (field finding :feature_id) "—")
+               (field finding :measured)
+               (field finding :limit)
+               (field finding :units)
+               (field finding :message)))
+       (field dfm :findings)))
+
+(defun transmog/finding-rules (dfm)
+  (map (lambda (finding) (field finding :rule)) (field dfm :findings)))
+
+(defun transmog/families (dfm)
+  (field (field dfm :analysis) :families_present))
+
+(defun transmog/find-feature (features id)
+  (if (nil? features) nil
+      (let ((feature (first features)))
+        (if (= (field feature :id) id) feature
+            (transmog/find-feature (rest features) id)))))
+
+(defun transmog/finding-feature (report finding)
+  (let ((id (field finding :feature_id)))
+    (if (nil? id) nil
+        (transmog/find-feature (field report :features) id))))
+
+(defun transmog/surface-summary (surface)
+  (list (list :face (field surface :face))
+        (list :patch (field surface :patch))
+        (list :role (field surface :role))
+        (list :kind (field surface :kind))
+        (list :radius-mm (field surface :radius_mm))
+        (list :centroid-mm (field surface :centroid_mm))
+        (list :normal (field surface :normal))
+        (list :area-mm2 (field surface :area_mm2))))
+
+(defun transmog/feature-summary (feature)
+  (list (list :id (field feature :id))
+        (list :index (field feature :index))
+        (list :kind (field feature :kind))
+        (list :summary (field feature :summary))
+        (list :surface-count (length (field feature :surfaces)))
+        (list :surfaces (map (lambda (surface) (transmog/surface-summary surface))
+                             (field feature :surfaces)))))
+
+(defun transmog/report-summary (report)
+  (let ((dfm (field report :dfm)))
+    (list
+      (list :schema (field report :schema))
+      (list :source (field report :source))
+      (list :geometry (field report :geometry))
+      (list :material (field report :material))
+      (list :dfm-summary (field dfm :summary))
+      (list :dfm-verdict (field dfm :verdict))
+      (list :analysis (field dfm :analysis))
+      (list :finding-rules (transmog/finding-rules dfm))
+      (list :feature-count (length (field report :features))))))
+
+(defun transmog/variant-summary (variant)
+  (let ((report (field variant :geometry)))
+    (list
+      (list :id (field variant :id))
+      (list :label (field variant :label))
+      (list :report (transmog/report-summary report))
+      (list :scene-schema (field (field variant :scene) :schema))
+      (list :triangles (field (field (field variant :scene) :mesh) :triangle-count))
+      (list :markers (length (field (field variant :scene) :markers)))
+      (list :wall-field (first (field (field variant :scene) :fields))))))

@@ -1,0 +1,32 @@
+schema = 1
+
+[spore]
+id = "fpl.engineering.soil.native.image"
+name = "engineering-soil-native-image"
+title = "Engineering Soil native image"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Native Soil source image over the typed fpl:engineering/native provider"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "native"
+surfaces = ["native"]
+
+[deps]
+"fpl.engineering.native" = "0.1.0"
+"fpl.symbolic.symengine" = "0.1.0"
+
+[grants]
+"fpl:engineering/native@0.1.0" = "typed native engineering provider"
+"fpl:symbolic/math@0.1.0" = "typed native symbolic provider"
+
+[image]
+imports = ["fpl:engineering/native@0.1.0", "fpl:symbolic/math@0.1.0"]
+tend_lock = "../../../tend.lock.json"
