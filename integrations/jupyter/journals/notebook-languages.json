@@ -1,0 +1,16 @@
+{
+  "schema": "soil.jupyter.notebook-languages.v1",
+  "migrated_soil": [
+    "EngineeringLabSoil.ipynb",
+    "EngineeringLabLiveSoil.ipynb",
+    "EngineeringProviderLabSoil.ipynb",
+    "RoboticsLabSoil.ipynb"
+  ],
+  "allowed_python": {
+    "EngineeringLab.ipynb": "preserved original cached Python demonstration; historical evidence only",
+    "EngineeringLabLive.ipynb": "preserved original Python/subprocess demonstration; rejected for accepted Soil showcase",
+    "EngineeringProviderLab.ipynb": "preserved original Python/subprocess demonstration; rejected for accepted Soil showcase",
+    "RoboticsLab.ipynb": "preserved original Python/subprocess articulation demonstration; renderer evidence only",
+    "WaveLabAnimation.ipynb": "Python artifact-poster notebook; preserved as explicit external/legacy evidence, not a scientific computation cell"
+  }
+}

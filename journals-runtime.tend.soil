@@ -1,6 +1,6 @@
 (tend
   (version 1)
-  (members "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/numerics.soil" "lib/waves.soil" "lib/mu_api.soil" "lib/data.soil" "lib/mycelium.soil"
+  (members "std/bindings/fpl-engineering.generated.soil" "lib/mu.soil" "lib/math.soil" "lib/signal.soil" "lib/numerics.soil" "lib/waves.soil" "lib/mu_api.soil" "lib/data.soil" "lib/mycelium.soil"
            "core/url.soil" "core/json.soil"
            "std/bindings/wasi-clocks.generated.soil"
            "std/bindings/soil-records.soil" "std/soil/records.soil"
@@ -10,4 +10,6 @@
   (dependency "journals-observatory@1.0.0"
     (path "packages/observatory"))
   (dependency "journals-transmog@0.2.0"
-    (path "packages/transmog")))
+    (path "packages/transmog"))
+  (dependency "journals-engineering@0.1.0"
+    (path "packages/engineering")))
