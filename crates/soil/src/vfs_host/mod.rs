@@ -159,7 +159,11 @@ impl VfsHost {
         let root = root.as_ref();
         let mut vfs = Vfs::open_with(root, role, store).context("open fungos-vfs")?;
         let mut index = SqliteIndex::open(index_path).context("open soil index")?;
-        index.refresh(&mut vfs).context("refresh soil index")?;
+        // Read-only Records commands (Director discovery) must not take the
+        // derived VFS index writer lock. VFS operations still refresh lazily.
+        if std::env::var("SOIL_VFS_SKIP_REFRESH").ok().as_deref() != Some("1") {
+            index.refresh(&mut vfs).context("refresh soil index")?;
+        }
         let staging = root.join(".fungos/staging");
         std::fs::create_dir_all(&staging).context("create VFS staging")?;
         Ok(Self {
