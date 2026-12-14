@@ -1,0 +1,29 @@
+{
+  "schema": "journals.soil-notebooks.qualification.v1",
+  "notebooks": {
+    "EngineeringLabSoil": {
+      "cells": 3,
+      "responses": 4,
+      "errors": 0,
+      "ok": true
+    },
+    "EngineeringLabLiveSoil": {
+      "cells": 4,
+      "responses": 5,
+      "errors": 0,
+      "ok": true
+    },
+    "EngineeringProviderLabSoil": {
+      "cells": 5,
+      "responses": 6,
+      "errors": 0,
+      "ok": true
+    },
+    "RoboticsLabSoil": {
+      "cells": 2,
+      "responses": 3,
+      "errors": 0,
+      "ok": true
+    }
+  }
+}

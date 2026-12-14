@@ -1,0 +1,150 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Tend wrapper over the generated fpl:engineering WIT lowering.
+;;; No host-call and no numerical algorithm lives here.
+
+(defun engineering/version () "0.1.0")
+(defun engineering/provider () "fpl.engineering.native@0.1.0")
+(defun engineering/interface () "fpl:engineering@0.1.0")
+(defun engineering/transmog-provider () "transmog-kernel@0.1.1-drafting")
+(defun engineering/blackbook-provider () "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2")
+
+(defun engineering/limits ()
+  (list (list :max-input-bytes 1048576)
+        (list :max-output-bytes 4194304)
+        (list :timeout-ms 120000)))
+
+(defun engineering/geometry (design-ron label)
+  (fpl:engineering/native.geometry
+    (list (list :design-ron design-ron) (list :label label)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/stackup (outer-d inner-d pitch class)
+  (fpl:engineering/native.stackup
+    (list (list :outer-d-mm outer-d) (list :inner-d-mm inner-d)
+          (list :pitch-mm pitch) (list :tolerance-class class)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/fk (link1 link2 q1 q2)
+  (fpl:engineering/native.forward-kinematics
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :q1-rad q1) (list :q2-rad q2)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/ik (link1 link2 target q1 q2)
+  (fpl:engineering/native.inverse-kinematics
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :target target)
+          (list :initial-q1-rad q1) (list :initial-q2-rad q2)
+          (list :max-iterations 200)
+          (list :position-tolerance-mm 0.000001)
+          (list :orientation-tolerance-rad 0.000001)
+          (list :limits (engineering/limits)))))
+
+(defun engineering/articulation (link1 link2 q1-start q2-start q1-end q2-end count)
+  (fpl:engineering/native.articulation
+    (list (list :link1-mm link1) (list :link2-mm link2)
+          (list :q1-start-rad q1-start) (list :q2-start-rad q2-start)
+          (list :q1-end-rad q1-end) (list :q2-end-rad q2-end)
+          (list :count count) (list :limits (engineering/limits)))))
+
+(defun engineering/pose (x y z qw qx qy qz)
+  (list (list :x-mm x) (list :y-mm y) (list :z-mm z)
+        (list :qw qw) (list :qx qx) (list :qy qy) (list :qz qz)))
+
+(defun engineering/mesh-scene (result)
+  (json-decode (field result :scene-json)))
+
+(defun engineering/joint-point (joint)
+  (list (list :x (field joint :x-mm)) (list :y (field joint :y-mm))
+        (list :z (field joint :z-mm))))
+
+(defun engineering/position (joint)
+  (list (field joint :x-mm) (field joint :y-mm) (field joint :z-mm)))
+
+(defun engineering/joint (id label color joint)
+  (list (list :id id) (list :label label) (list :color color)
+        (list :position (engineering/position joint))))
+
+(defun engineering/link (id label color from to)
+  (list (list :id id) (list :label label) (list :color color)
+        (list :from (engineering/position from))
+        (list :to (engineering/position to))))
+
+(defun engineering/frame (sample)
+  (let ((base (field sample :base))
+        (elbow (field sample :elbow))
+        (end (field sample :end)))
+    (list
+      (list :links
+        (list (engineering/link "link1" "link 1" "#38bdf8" base elbow)
+              (engineering/link "link2" "link 2" "#f472b6" elbow end)))
+      (list :joints
+        (list (engineering/joint "base" "base" "#94a3b8" base)
+              (engineering/joint "elbow" "elbow" "#fbbf24" elbow)
+              (engineering/joint "end" "end" "#22d3ee" end))))))
+
+(defun engineering/frames (samples out)
+  (if (nil? samples)
+      (reverse out)
+      (engineering/frames (rest samples) (cons (engineering/frame (first samples)) out))))
+
+(defun engineering/end-points (samples)
+  (map (lambda (sample) (engineering/position (field sample :end))) samples))
+
+(defun engineering/articulated-scene (samples title)
+  (let ((last (last-of samples)))
+    (list
+      (list :schema "soil.trajectory3d.scene.v1")
+      (list :provider (engineering/blackbook-provider))
+      (list :title title)
+      (list :subtitle "Native Black Book FK · articulated 2R links, joints and target")
+      (list :source "black_book::kinematics::forward_kinematics via fpl:engineering/native articulation")
+      (list :units (list (list :x "mm") (list :y "mm") (list :z "mm") (list :t "s")))
+      (list :parameters (list (list :model "planar-2r") (list :link1_mm 1000.0) (list :link2_mm 600.0)))
+      (list :parameters-schema nil)
+      (list :camera (list (list :yaw 0.14) (list :pitch 0.12) (list :distance 1.4)
+                          (list :zoom 1.18) (list :fov_deg 42)))
+      (list :bounds (list (list :x (list -100.0 1700.0))
+                          (list :y (list -200.0 1150.0))
+                          (list :z (list -50.0 50.0))))
+      (list :presentation (list (list :background "#07111f")
+                                (list :foreground "#cbd5e1")
+                                (list :show_bounds #f) (list :show_axes #f)))
+      (list :time (list (list :start 0.0) (list :duration 1.0)
+                        (list :dt (/ 1.0 (- (length samples) 1)))
+                        (list :fps 30) (list :loop #t)))
+      (list :trails
+        (list (list (list :id "end-effector-trace") (list :label "end-effector trace")
+                    (list :color "#2f6fed") (list :t0 0.0)
+                    (list :dt (/ 1.0 (- (length samples) 1)))
+                    (list :point-count (length samples))
+                    (list :points (engineering/end-points samples)))))
+      (list :articulation
+        (list (list :schema "soil.trajectory3d.articulation.v1")
+              (list :frames (engineering/frames samples nil))
+              (list :target (engineering/position (field last :end)))))
+      (list :provenance
+        (list (list :schema "soil.trajectory3d.provenance.v1")
+              (list :model "planar-2r")
+              (list :provider (engineering/blackbook-provider))
+              (list :source "black_book::kinematics::forward_kinematics")
+              (list :deterministic #t))))))
+
+(defun engineering/engineering-experiment (result title)
+  (list (list :controls nil)
+        (list :scene (engineering/mesh-scene result))
+        (list :source "fpl:engineering/native; Transmog kernel/DFM; Mu mesh scene")))
+
+(defun engineering/robotics-experiment (samples title)
+  (list (list :controls nil)
+        (list :scene (engineering/articulated-scene samples title))
+        (list :source "fpl:engineering/native; black_book articulation; Mu trajectory scene")))
+
+;;; Reactive defaults. The Mu gallery kernel replaces these definitions with
+;;; the declared parameter values on a control event; they are not Python
+;;; widget state.
+(defun engineering/hole-mode () "authored")
+(defun robotics/q1 () 0.7)
+(defun robotics/q2 () -1.1)
+(defun robotics/target-q1 () 0.4)
+(defun robotics/target-q2 () 0.9)

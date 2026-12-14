@@ -1,0 +1,7 @@
+(tend
+  (version 1)
+  (members "lib/*.soil")
+  (test "engineering"
+    (include "tests/*.soil")
+    (prelude "../../core/prelude.soil")
+    (bindings "../../std/wasi/fs.soil" "../../std/wasi/stdio.soil")))

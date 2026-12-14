@@ -1,0 +1,484 @@
+{
+  "schema": "journals.notebook-inventory.v1",
+  "policy": {
+    "schema": "soil.jupyter.notebook-languages.v1",
+    "migrated_soil": [
+      "EngineeringLabSoil.ipynb",
+      "EngineeringLabLiveSoil.ipynb",
+      "EngineeringProviderLabSoil.ipynb",
+      "RoboticsLabSoil.ipynb"
+    ],
+    "allowed_python": {
+      "EngineeringLab.ipynb": "preserved original cached Python demonstration; historical evidence only",
+      "EngineeringLabLive.ipynb": "preserved original Python/subprocess demonstration; rejected for accepted Soil showcase",
+      "EngineeringProviderLab.ipynb": "preserved original Python/subprocess demonstration; rejected for accepted Soil showcase",
+      "RoboticsLab.ipynb": "preserved original Python/subprocess articulation demonstration; renderer evidence only",
+      "WaveLabAnimation.ipynb": "Python artifact-poster notebook; preserved as explicit external/legacy evidence, not a scientific computation cell"
+    }
+  },
+  "notebooks": {
+    "ChaosLab.ipynb": {
+      "kernel": {
+        "name": "soil-mu-p0-1212",
+        "display_name": "Soil Mu persistent \u00b7 saved outputs",
+        "language": "soil"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "ChaosLabLive.ipynb": {
+      "kernel": {
+        "display_name": "Soil Lorenz 3D trajectory",
+        "language": "soil",
+        "name": "soil-mu-3d-1212"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "ContactGraph.ipynb": {
+      "kernel": {
+        "display_name": "Soil records \u00b7 private Personal (not installed)",
+        "language": "soil",
+        "name": "soil-records-private"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "Core.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 3,
+      "soil": 3,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "DataLab.ipynb": {
+      "kernel": {
+        "display_name": "Soil Mu gallery \u00b7 canonical Present",
+        "language": "soil",
+        "name": "soil-mu-gallery"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "EngineeringLab.ipynb": {
+      "kernel": {
+        "name": "python3",
+        "display_name": "Python 3",
+        "language": "python"
+      },
+      "code_cells": 3,
+      "soil": 0,
+      "python": 3,
+      "other": 0,
+      "empty": 0,
+      "status": "allowed-python"
+    },
+    "EngineeringLabLive.ipynb": {
+      "kernel": {
+        "display_name": "Python 3",
+        "language": "python",
+        "name": "python3"
+      },
+      "code_cells": 7,
+      "soil": 0,
+      "python": 4,
+      "other": 3,
+      "empty": 0,
+      "status": "allowed-python"
+    },
+    "EngineeringLabLiveSoil.ipynb": {
+      "kernel": {
+        "name": "soil-engineering",
+        "display_name": "Soil (engineering provider, source-qualified)",
+        "language": "soil"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "migrated-soil"
+    },
+    "EngineeringLabSoil.ipynb": {
+      "kernel": {
+        "name": "soil-engineering",
+        "display_name": "Soil (engineering provider, source-qualified)",
+        "language": "soil"
+      },
+      "code_cells": 3,
+      "soil": 3,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "migrated-soil"
+    },
+    "EngineeringProviderLab.ipynb": {
+      "kernel": {
+        "display_name": "Python 3",
+        "language": "python",
+        "name": "python3"
+      },
+      "code_cells": 7,
+      "soil": 0,
+      "python": 7,
+      "other": 0,
+      "empty": 0,
+      "status": "allowed-python"
+    },
+    "EngineeringProviderLabSoil.ipynb": {
+      "kernel": {
+        "name": "soil-engineering",
+        "display_name": "Soil (engineering provider, source-qualified)",
+        "language": "soil"
+      },
+      "code_cells": 5,
+      "soil": 5,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "migrated-soil"
+    },
+    "FleetLab.ipynb": {
+      "kernel": {
+        "display_name": "Soil Mu gallery \u00b7 canonical Present",
+        "language": "soil",
+        "name": "soil-mu-gallery"
+      },
+      "code_cells": 1,
+      "soil": 1,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "FleetObservatory.ipynb": {
+      "kernel": {
+        "display_name": "Soil Observatory \u00b7 canonical Records/Tend",
+        "language": "soil",
+        "name": "soil-observatory-1212"
+      },
+      "code_cells": 1,
+      "soil": 1,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "FplScrum.ipynb": {
+      "kernel": {
+        "display_name": "FPL scrum \u00b7 read-only Marbles",
+        "language": "soil",
+        "name": "soil-scrum-readonly"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "GettingStarted.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 3,
+      "soil": 3,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "LiveImage.ipynb": {
+      "kernel": {
+        "display_name": "Soil live image \u00b7 external",
+        "language": "soil",
+        "name": "soil-live-image"
+      },
+      "code_cells": 8,
+      "soil": 8,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "LoamSession.ipynb": {
+      "kernel": {
+        "display_name": "Soil Desktop image \u00b7 fpl/dev",
+        "language": "soil",
+        "name": "soil-dev-binding"
+      },
+      "code_cells": 6,
+      "soil": 6,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "LorenzTrails.ipynb": {
+      "kernel": {
+        "display_name": "Soil Lorenz 3D trajectory",
+        "language": "soil",
+        "name": "soil-mu-3d-1212"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "MathLab.ipynb": {
+      "kernel": {
+        "display_name": "Soil symbolic \u00b7 SymEngine",
+        "language": "soil",
+        "name": "symbolic"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "MuGallery.ipynb": {
+      "kernel": {
+        "display_name": "Soil Mu gallery \u00b7 canonical Present",
+        "language": "soil",
+        "name": "soil-mu-gallery"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "MuPreview.ipynb": {
+      "kernel": {
+        "display_name": "Soil Mu gallery \u00b7 canonical Present",
+        "language": "soil",
+        "name": "soil-mu-gallery"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "Present.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 8,
+      "soil": 8,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "ProjectAnalytics.ipynb": {
+      "kernel": {
+        "name": "soil-mu-p0-1212",
+        "display_name": "Soil Mu persistent \u00b7 saved outputs",
+        "language": "soil"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "RecordsReadonly.ipynb": {
+      "kernel": {
+        "display_name": "Soil records \u00b7 read-only fixture",
+        "language": "soil",
+        "name": "soil-records-readonly"
+      },
+      "code_cells": 3,
+      "soil": 3,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "RoboticsLab.ipynb": {
+      "kernel": {
+        "display_name": "Python 3",
+        "language": "python",
+        "name": "python3"
+      },
+      "code_cells": 7,
+      "soil": 0,
+      "python": 6,
+      "other": 1,
+      "empty": 0,
+      "status": "allowed-python"
+    },
+    "RoboticsLabSoil.ipynb": {
+      "kernel": {
+        "name": "soil-engineering",
+        "display_name": "Soil (engineering provider, source-qualified)",
+        "language": "soil"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "migrated-soil"
+    },
+    "SalesPipeline.ipynb": {
+      "kernel": {
+        "display_name": "Twenty pipeline \u00b7 read-only provider",
+        "language": "soil",
+        "name": "soil-twenty-pipeline"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "Showcase.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "Signal.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 3,
+      "soil": 3,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "SignalLab.ipynb": {
+      "kernel": {
+        "display_name": "Soil Mu gallery \u00b7 canonical Present",
+        "language": "soil",
+        "name": "soil-mu-gallery"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "WaveLab.ipynb": {
+      "kernel": {
+        "name": "soil-mu-p0-1212",
+        "display_name": "Soil Mu persistent \u00b7 saved outputs",
+        "language": "soil"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "WaveLabAnimation.ipynb": {
+      "kernel": {
+        "display_name": "Python 3 (artifact poster)",
+        "language": "python",
+        "name": "python3"
+      },
+      "code_cells": 1,
+      "soil": 0,
+      "python": 1,
+      "other": 0,
+      "empty": 0,
+      "status": "allowed-python"
+    },
+    "WaveLabLive.ipynb": {
+      "kernel": {
+        "display_name": "Soil WaveLab live \u00b7 WebGPU controls",
+        "language": "soil",
+        "name": "soil-wavelab-live"
+      },
+      "code_cells": 2,
+      "soil": 2,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "Workbench.ipynb": {
+      "kernel": {
+        "display_name": "Soil (canonical typed execution)",
+        "language": "soil",
+        "name": "soil"
+      },
+      "code_cells": 0,
+      "soil": 0,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    },
+    "WorktreeImage.ipynb": {
+      "kernel": {
+        "display_name": "Soil worktree patch \u00b7 iso-a",
+        "language": "soil",
+        "name": "soil-wt-binding"
+      },
+      "code_cells": 4,
+      "soil": 4,
+      "python": 0,
+      "other": 0,
+      "empty": 0,
+      "status": "soil"
+    }
+  },
+  "totals": {
+    "notebooks": 35,
+    "python_notebooks": 5,
+    "soil_notebooks": 30,
+    "code_cells": 117,
+    "python_cells": 21,
+    "soil_cells": 92
+  }
+}

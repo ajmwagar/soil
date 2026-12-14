@@ -1,0 +1,9 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+(defun test/engineering-public-contract ()
+  (and (= (engineering/version) "0.1.0")
+       (= (engineering/provider) "fpl.engineering.native@0.1.0")
+       (= (engineering/interface) "fpl:engineering@0.1.0")
+       (= (engineering/blackbook-provider) "black_book@f5a7c0b34635a48f29b70adad205995ca0f54dd2")
+       (= (field (engineering/limits) :max-input-bytes) 1048576)))
+
+(test/engineering-public-contract)

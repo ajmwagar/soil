@@ -1,0 +1,299 @@
+{
+  "notebooks": {
+    "ChaosLab.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "ChaosLabLive.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "ContactGraph.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "Core.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 3
+    },
+    "DataLab.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "EngineeringLab.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "python",
+      "other": 0,
+      "python": 3,
+      "soil": 0
+    },
+    "EngineeringLabLive.ipynb": {
+      "code_cells": 7,
+      "empty": 0,
+      "kernel_language": "python",
+      "other": 3,
+      "python": 4,
+      "soil": 0
+    },
+    "EngineeringLabLiveSoil.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    },
+    "EngineeringLabSoil.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 3
+    },
+    "EngineeringProviderLab.ipynb": {
+      "code_cells": 7,
+      "empty": 0,
+      "kernel_language": "python",
+      "other": 0,
+      "python": 7,
+      "soil": 0
+    },
+    "EngineeringProviderLabSoil.ipynb": {
+      "code_cells": 5,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 5
+    },
+    "FleetLab.ipynb": {
+      "code_cells": 1,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 1
+    },
+    "FleetObservatory.ipynb": {
+      "code_cells": 1,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 1
+    },
+    "FplScrum.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "GettingStarted.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 3
+    },
+    "LiveImage.ipynb": {
+      "code_cells": 8,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 8
+    },
+    "LoamSession.ipynb": {
+      "code_cells": 6,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 6
+    },
+    "LorenzTrails.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "MathLab.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    },
+    "MuGallery.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    },
+    "MuPreview.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    },
+    "Present.ipynb": {
+      "code_cells": 8,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 8
+    },
+    "ProjectAnalytics.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "RecordsReadonly.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 3
+    },
+    "RoboticsLab.ipynb": {
+      "code_cells": 7,
+      "empty": 0,
+      "kernel_language": "python",
+      "other": 1,
+      "python": 6,
+      "soil": 0
+    },
+    "RoboticsLabSoil.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "SalesPipeline.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "Showcase.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    },
+    "Signal.ipynb": {
+      "code_cells": 3,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 3
+    },
+    "SignalLab.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "WaveLab.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "WaveLabAnimation.ipynb": {
+      "code_cells": 1,
+      "empty": 0,
+      "kernel_language": "python",
+      "other": 0,
+      "python": 1,
+      "soil": 0
+    },
+    "WaveLabLive.ipynb": {
+      "code_cells": 2,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 2
+    },
+    "Workbench.ipynb": {
+      "code_cells": 0,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 0
+    },
+    "WorktreeImage.ipynb": {
+      "code_cells": 4,
+      "empty": 0,
+      "kernel_language": "soil",
+      "other": 0,
+      "python": 0,
+      "soil": 4
+    }
+  },
+  "python": [
+    "EngineeringLab.ipynb",
+    "EngineeringLabLive.ipynb",
+    "EngineeringProviderLab.ipynb",
+    "RoboticsLab.ipynb",
+    "WaveLabAnimation.ipynb"
+  ],
+  "schema": "soil.jupyter.notebook-language-report.v1",
+  "soil": [
+    "EngineeringLabLiveSoil.ipynb",
+    "EngineeringLabSoil.ipynb",
+    "EngineeringProviderLabSoil.ipynb",
+    "RoboticsLabSoil.ipynb"
+  ]
+}
+OK 4 migrated Soil notebooks; 5 explicitly allowed Python notebooks

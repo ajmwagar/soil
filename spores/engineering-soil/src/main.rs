@@ -106,7 +106,10 @@ const EMBEDDED: &[(&str, &str)] = &[
     ("core/json.soil", include_str!("../../../core/json.soil")),
     ("core/image.soil", include_str!("../../../core/image.soil")),
     ("tools/image/main.soil", include_str!("../../../tools/image/main.soil")),
-    ("lib/engineering.soil", include_str!("../lib/engineering.soil")),
+    ("std/bindings/fpl-engineering.generated.soil", include_str!("../../../std/bindings/fpl-engineering.generated.soil")),
+    ("lib/mu.soil", include_str!("../../../lib/mu.soil")),
+    ("lib/mu_api.soil", include_str!("../../../lib/mu_api.soil")),
+    ("packages/engineering/lib/engineering.soil", include_str!("../../../packages/engineering/lib/engineering.soil")),
     ("lib/symbolic.soil", include_str!("../lib/symbolic.soil")),
 ];
 
@@ -197,7 +200,11 @@ fn pose_from(value: &Value) -> Result<fpl::engineering::native::Pose, String> {
 
 fn engineering_call(_interface: &str, function: &str, args: &[Value]) -> Result<Value, String> {
     use fpl::engineering::native as eng;
-    let request = args;
+    let request = if args.len() == 1 {
+        args[0].as_list().unwrap_or(args)
+    } else {
+        args
+    };
     let limits = limits_from(field(request, "limits").unwrap_or(&Value::Nil));
     match function {
         "geometry" => {
@@ -364,7 +371,7 @@ fn symbolic_call(_interface: &str, function: &str, args: &[Value]) -> Result<Val
 
 impl Host for WasmHost {
     fn granted(&self, interface: &str, function: &str) -> bool {
-        if interface == "fpl:engineering/native" { return matches!(function, "geometry" | "stackup" | "forward-kinematics" | "inverse-kinematics" | "articulation"); }
+        if interface == "fpl:engineering" || interface == "fpl:engineering/native" { return matches!(function, "geometry" | "stackup" | "forward-kinematics" | "inverse-kinematics" | "articulation"); }
         if interface == "fpl:symbolic/math" { return matches!(function, "derivative" | "simplify" | "evaluate"); }
         matches!(
             (interface, function),
@@ -393,7 +400,7 @@ impl Host for WasmHost {
         function: &str,
         args: &[Value],
     ) -> std::result::Result<Value, String> {
-        if interface == "fpl:engineering/native" { return engineering_call(interface, function, args); }
+        if interface == "fpl:engineering" || interface == "fpl:engineering/native" { return engineering_call(interface, function, args); }
         if interface == "fpl:symbolic/math" { return symbolic_call(interface, function, args); }
         match (interface, function) {
             ("wasi:cli/stdin", "get-stdin") => {
