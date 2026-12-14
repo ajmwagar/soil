@@ -48,6 +48,7 @@ use std::process::Command;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use anyhow::{Context, Result, bail};
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -59,6 +60,12 @@ use soil_lang::{FakeHost, Host, HostChain, NativeHost, Runtime, SoilRecordsHost,
 
 const MAX_REQUEST_BYTES: u64 = 4 * 1024 * 1024;
 const MAX_OUTPUT_BYTES: usize = 1024 * 1024;
+/// Inline media is bounded independently of the text output ceiling. Larger
+/// files stay as a host VFS resource reference; they are not base64-bloated
+/// into `structuredContent`.
+const MAX_INLINE_MEDIA_BYTES: usize = 4 * 1024 * 1024;
+const MAX_MEDIA_BLOCKS: usize = 8;
+const MAX_RESOURCE_LINKS: usize = 8;
 const MAX_SOURCE_BYTES: usize = 256 * 1024;
 const MAX_HISTORY: usize = 8;
 
@@ -112,6 +119,163 @@ impl Perms {
 struct Subject {
     name: String,
     perms: Perms,
+}
+
+/// Durable dispatch intent and receipt journal.
+///
+/// One file per idempotency key, written with the same temp+fsync+rename
+/// discipline as the patch store. The journal distinguishes a call that is
+/// still in flight in this process from one whose process disappeared before a
+/// terminal receipt was written. A replay never re-executes: completed calls
+/// return their stored result, and an intent that outlived its process is
+/// reported as `uncertain` rather than being repeated.
+struct ReceiptStore {
+    dir: PathBuf,
+    instance: String,
+    boot_id: String,
+}
+
+impl ReceiptStore {
+    fn open(dir: PathBuf, instance: String) -> Result<Self> {
+        fs::create_dir_all(&dir)
+            .with_context(|| format!("create receipt dir {}", dir.display()))?;
+        Ok(Self {
+            dir,
+            instance,
+            boot_id: generated_token(),
+        })
+    }
+
+    fn path(&self, key: &str) -> PathBuf {
+        self.dir.join(format!("{}.json", digest(key.as_bytes())))
+    }
+
+    fn load(&self, key: &str) -> Result<Option<serde_json::Value>> {
+        let path = self.path(key);
+        let bytes = match fs::read(&path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(error).with_context(|| format!("read {}", path.display())),
+        };
+        if bytes.len() as u64 > MAX_REQUEST_BYTES {
+            bail!("receipt {} is larger than the bound", path.display());
+        }
+        let value: serde_json::Value = serde_json::from_slice(&bytes)
+            .with_context(|| format!("parse receipt {}", path.display()))?;
+        if value.get("key").and_then(serde_json::Value::as_str) != Some(key) {
+            bail!(
+                "receipt {} does not belong to this idempotency key",
+                path.display()
+            );
+        }
+        Ok(Some(value))
+    }
+
+    fn save(&self, key: &str, value: &serde_json::Value) -> Result<()> {
+        let path = self.path(key);
+        let text = serde_json::to_vec_pretty(value)?;
+        if text.len() as u64 > MAX_REQUEST_BYTES {
+            bail!("refusing to write a {} byte receipt", text.len());
+        }
+        let temp = self.dir.join(format!(
+            ".{}.tmp.{}.{}",
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .unwrap_or("receipt"),
+            std::process::id(),
+            now_ms()
+        ));
+        let result = (|| -> Result<()> {
+            let mut file = fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .open(&temp)
+                .with_context(|| format!("create {}", temp.display()))?;
+            file.write_all(&text)?;
+            file.sync_all()?;
+            fs::rename(&temp, &path)
+                .with_context(|| format!("rename {} to {}", temp.display(), path.display()))?;
+            if let Ok(directory) = fs::File::open(&self.dir) {
+                let _ = directory.sync_all();
+            }
+            Ok(())
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&temp);
+        }
+        result
+    }
+
+    fn record(
+        &self,
+        key: &str,
+        intent: serde_json::Value,
+        receipt: Option<serde_json::Value>,
+        events: Vec<serde_json::Value>,
+    ) -> serde_json::Value {
+        serde_json::json!({
+            "schema_version": 1,
+            "key": key,
+            "instance": self.instance,
+            "boot_id": self.boot_id,
+            "intent": intent,
+            "receipt": receipt,
+            "events": events,
+        })
+    }
+
+    fn view(&self, key: &str, record: Option<serde_json::Value>) -> serde_json::Value {
+        let Some(record) = record else {
+            return serde_json::json!({
+                "key": key,
+                "state": "unknown",
+                "diagnosis": "no intent or receipt was recorded for this key",
+            });
+        };
+        let receipt = record
+            .get("receipt")
+            .cloned()
+            .unwrap_or(serde_json::Value::Null);
+        let status = receipt.get("status").and_then(serde_json::Value::as_str);
+        let recorded_boot = record
+            .get("boot_id")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        let same_process = recorded_boot == self.boot_id;
+        let (state, diagnosis) = match status {
+            Some("completed") => (
+                "completed",
+                "terminal receipt recorded; a replay returns it",
+            ),
+            Some("failed") => (
+                "failed",
+                "terminal failure receipt recorded; not retried automatically",
+            ),
+            _ if record.get("intent").is_some() && same_process => (
+                "pending",
+                "intent recorded in this process; no terminal receipt yet",
+            ),
+            _ if record.get("intent").is_some() => (
+                "uncertain",
+                "intent outlived its process without a terminal receipt; not re-executed",
+            ),
+            _ => (
+                "unknown",
+                "record has neither a terminal receipt nor an intent",
+            ),
+        };
+        serde_json::json!({
+            "key": key,
+            "state": state,
+            "diagnosis": diagnosis,
+            "recorded_boot": recorded_boot,
+            "current_boot": self.boot_id,
+            "same_process": same_process,
+            "intent": record.get("intent").cloned().unwrap_or(serde_json::Value::Null),
+            "receipt": receipt,
+            "events": record.get("events").cloned().unwrap_or_else(|| serde_json::json!([])),
+        })
+    }
 }
 
 struct Limits {
@@ -1945,6 +2109,7 @@ struct Config {
     vfs_root: Option<PathBuf>,
     book: String,
     audit: Option<PathBuf>,
+    receipt_dir: Option<PathBuf>,
     subjects: Vec<(String, Perms, String)>,
     subjects_file: Option<PathBuf>,
     apply_enabled: bool,
@@ -1975,6 +2140,7 @@ fn parse_config() -> Result<Config> {
         vfs_root: None,
         book: "soil".into(),
         audit: None,
+        receipt_dir: None,
         subjects: Vec::new(),
         subjects_file: None,
         apply_enabled: false,
@@ -2012,6 +2178,7 @@ fn parse_config() -> Result<Config> {
             "--vfs-root" => config.vfs_root = Some(PathBuf::from(value("--vfs-root")?)),
             "--book" => config.book = value("--book")?,
             "--audit" => config.audit = Some(PathBuf::from(value("--audit")?)),
+            "--receipt-dir" => config.receipt_dir = Some(PathBuf::from(value("--receipt-dir")?)),
             "--subject" => {
                 let spec = value("--subject")?;
                 let mut parts = spec.splitn(3, ':');
@@ -2068,7 +2235,7 @@ fn parse_config() -> Result<Config> {
                      \x20  [--device-id ID] [--profile-scope personal|org] [--org-device ID]...\n\
                      \x20  [--patch-vfs-root DIR] [--vfs-bin PATH]]\n\
                      \x20 [--steps N] [--apply-steps N] [--depth N] [--timeout-ms N]\n\
-                     \x20 [--max-source-bytes N] [--audit FILE]\n\
+                     \x20 [--max-source-bytes N] [--audit FILE] [--receipt-dir DIR]\n\
                      \n\
                      PERMS is a comma list of read,eval,stage,apply. With no --subject a\n\
                      read+eval token is generated and printed once to stdout. --enable-apply\n\
@@ -2228,6 +2395,7 @@ struct ServerState {
     /// Digest of the bearer token, never the token: a table dump cannot be
     /// replayed, and an audit record has nothing to leak.
     tokens: HashMap<String, Subject>,
+    receipts: ReceiptStore,
     start: Instant,
 }
 
@@ -2286,6 +2454,11 @@ fn main() -> Result<()> {
         })
         .join(format!("{}.json", config.instance));
     let state_root = state_path.parent().unwrap_or(Path::new(".")).to_path_buf();
+    let receipt_dir = config
+        .receipt_dir
+        .clone()
+        .unwrap_or_else(|| state_root.join("receipts"));
+    let receipts = ReceiptStore::open(receipt_dir, config.instance.clone())?;
     let instance = Instance::open(
         config.instance.clone(),
         config.source.clone(),
@@ -2312,6 +2485,7 @@ fn main() -> Result<()> {
     let mut state = ServerState {
         instance,
         tokens,
+        receipts,
         start: Instant::now(),
     };
 
@@ -2413,11 +2587,19 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
                     true,
                 ),
             };
+            let media = if is_error {
+                Vec::new()
+            } else {
+                media_blocks(&body)
+            };
+            let body = bound_media(&body);
             let mut text = serde_json::to_string_pretty(&body)?;
             if text.len() > MAX_OUTPUT_BYTES {
                 text.truncate(MAX_OUTPUT_BYTES);
                 text.push_str("\n[soil-dev-mcp: output truncated]\n");
             }
+            let mut content = vec![serde_json::json!({"type": "text", "text": text})];
+            content.extend(media);
             respond_json(
                 request,
                 200,
@@ -2425,7 +2607,7 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
                     "jsonrpc": "2.0",
                     "id": id,
                     "result": {
-                        "content": [{"type": "text", "text": text}],
+                        "content": content,
                         "structuredContent": body,
                         "isError": is_error
                     }
@@ -2444,12 +2626,229 @@ fn handle(mut request: tiny_http::Request, state: &mut ServerState) -> Result<()
     }
 }
 
+/// Keep one inline representation bounded. A VFS chunk is identified by the
+/// existing `:content-id` + `:media-type` + `:data` fields; large or non-image
+/// chunks keep their identity but lose the inline byte array.
+fn bound_media(value: &serde_json::Value) -> serde_json::Value {
+    match value {
+        serde_json::Value::Array(items) => {
+            serde_json::Value::Array(items.iter().map(bound_media).collect())
+        }
+        serde_json::Value::Object(object) => {
+            if let Some(bytes) = chunk_bytes(value) {
+                let mime = object
+                    .get("media-type")
+                    .and_then(serde_json::Value::as_str)
+                    .unwrap_or_default();
+                let inline =
+                    bytes.len() <= MAX_INLINE_MEDIA_BYTES && (image_mime(mime) || text_mime(mime));
+                let mut object = object.clone();
+                object.remove("data");
+                object.insert("inline".into(), serde_json::Value::Bool(inline));
+                if !inline && let Some(uri) = resource_uri(value) {
+                    object.insert(
+                        "resource".into(),
+                        serde_json::json!({
+                            "uri": uri,
+                            "mimeType": mime,
+                        }),
+                    );
+                }
+                return serde_json::Value::Object(object);
+            }
+            serde_json::Value::Object(
+                object
+                    .iter()
+                    .map(|(key, value)| (key.clone(), bound_media(value)))
+                    .collect(),
+            )
+        }
+        _ => value.clone(),
+    }
+}
+
+/// Project existing Soil VFS chunk values into MCP's native content blocks.
+/// This adds no second storage API: the bytes came from `soil:vfs/read`.
+fn media_blocks(value: &serde_json::Value) -> Vec<serde_json::Value> {
+    let mut blocks = Vec::new();
+    let mut resources = 0usize;
+    collect_media(value, &mut blocks, &mut resources);
+    blocks.truncate(MAX_MEDIA_BLOCKS);
+    blocks
+}
+
+fn collect_media(
+    value: &serde_json::Value,
+    blocks: &mut Vec<serde_json::Value>,
+    resources: &mut usize,
+) {
+    if blocks.len() >= MAX_MEDIA_BLOCKS {
+        return;
+    }
+    if let Some(bytes) = chunk_bytes(value) {
+        let mime = value
+            .get("media-type")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default();
+        let path = value
+            .get("path")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("soil-vfs");
+        if image_mime(mime) && bytes.len() <= MAX_INLINE_MEDIA_BYTES {
+            blocks.push(serde_json::json!({
+                "type": "image",
+                "data": BASE64.encode(&bytes),
+                "mimeType": mime,
+            }));
+            return;
+        }
+        if text_mime(mime) && bytes.len() <= MAX_INLINE_MEDIA_BYTES {
+            if let Ok(text) = std::str::from_utf8(&bytes) {
+                blocks.push(serde_json::json!({"type": "text", "text": text}));
+                return;
+            }
+        }
+        if *resources < MAX_RESOURCE_LINKS
+            && let Some(uri) = resource_uri(value)
+        {
+            *resources += 1;
+            blocks.push(serde_json::json!({
+                "type": "resource_link",
+                "uri": uri,
+                "name": path,
+                "mimeType": mime,
+            }));
+        }
+        return;
+    }
+    match value {
+        serde_json::Value::Array(items) => {
+            for item in items {
+                collect_media(item, blocks, resources);
+            }
+        }
+        serde_json::Value::Object(object) => {
+            for item in object.values() {
+                collect_media(item, blocks, resources);
+            }
+        }
+        _ => {}
+    }
+}
+
+fn chunk_bytes(value: &serde_json::Value) -> Option<Vec<u8>> {
+    let object = value.as_object()?;
+    let content_id = object.get("content-id")?.as_str()?;
+    if content_id.is_empty() {
+        return None;
+    }
+    let data = object.get("data")?.as_array()?;
+    let mut bytes = Vec::with_capacity(data.len());
+    for item in data {
+        bytes.push(u8::try_from(item.as_u64()?).ok()?);
+    }
+    Some(bytes)
+}
+
+fn resource_uri(value: &serde_json::Value) -> Option<String> {
+    let id = value.get("content-id")?.as_str()?;
+    if id.is_empty()
+        || !id
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '-' | '_' | '.' | ':'))
+    {
+        return None;
+    }
+    Some(format!("soil-vfs://{id}"))
+}
+
+fn image_mime(mime: &str) -> bool {
+    matches!(
+        mime,
+        "image/png" | "image/jpeg" | "image/gif" | "image/webp"
+    )
+}
+
+fn text_mime(mime: &str) -> bool {
+    mime.starts_with("text/")
+        || matches!(
+            mime,
+            "application/json" | "application/ld+json" | "application/soil" | "application/x-soil"
+        )
+}
+
+#[cfg(test)]
+mod media_projection_tests {
+    use super::*;
+
+    fn chunk(mime: &str, bytes: &[u8]) -> serde_json::Value {
+        serde_json::json!({
+            "path": "demo/frame.png",
+            "media-type": mime,
+            "content-id": "blake3:e0ab2b2dfa4f5c31bf43bd7e533f0bf066d0a6cbbb7fbc51645909a772dfb3b2",
+            "offset": 0,
+            "data": bytes,
+            "eof": true,
+        })
+    }
+
+    #[test]
+    fn png_chunk_becomes_native_image_content() {
+        let body = serde_json::json!({"value": chunk("image/png", &[0x89, b'P', b'N', b'G'])});
+        let blocks = media_blocks(&body);
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0]["type"], "image");
+        assert_eq!(blocks[0]["mimeType"], "image/png");
+        assert_eq!(blocks[0]["data"], BASE64.encode([0x89, b'P', b'N', b'G']));
+    }
+
+    #[test]
+    fn text_stays_text_and_binary_gets_a_resource_link() {
+        let text = serde_json::json!({"value": chunk("text/plain", b"hello")});
+        let text_blocks = media_blocks(&text);
+        assert_eq!(text_blocks.len(), 1);
+        assert_eq!(text_blocks[0]["type"], "text");
+        assert_eq!(text_blocks[0]["text"], "hello");
+        assert!(bound_media(&text)["value"].get("data").is_none());
+
+        let binary = serde_json::json!({"value": chunk("application/pdf", b"%PDF")});
+        let bounded = bound_media(&binary);
+        assert!(bounded["value"].get("data").is_none());
+        assert_eq!(bounded["value"]["inline"], false);
+        let blocks = media_blocks(&binary);
+        assert_eq!(blocks.len(), 1);
+        assert_eq!(blocks[0]["type"], "resource_link");
+        assert_eq!(
+            blocks[0]["uri"],
+            "soil-vfs://blake3:e0ab2b2dfa4f5c31bf43bd7e533f0bf066d0a6cbbb7fbc51645909a772dfb3b2"
+        );
+        assert_eq!(blocks[0]["mimeType"], "application/pdf");
+    }
+
+    #[test]
+    fn multiple_chunks_produce_multiple_blocks() {
+        let body = serde_json::json!({"value": [
+            chunk("image/png", &[1]),
+            chunk("image/png", &[2]),
+            chunk("application/octet-stream", &[3]),
+        ]});
+        let blocks = media_blocks(&body);
+        assert_eq!(blocks.len(), 3);
+        assert_eq!(blocks[0]["type"], "image");
+        assert_eq!(blocks[1]["type"], "image");
+        assert_eq!(blocks[2]["type"], "resource_link");
+    }
+}
+
 fn call_tool(
     state: &mut ServerState,
     subject: &Subject,
     name: &str,
     arguments: &serde_json::Value,
 ) -> Result<serde_json::Value> {
+    if matches!(name, "soil_dispatch" | "soil_receipt") {
+        return receipt_tool(state, subject, name, arguments);
+    }
     let instance = &mut state.instance;
     match name {
         "soil_dev_inspect" => {
@@ -2628,6 +3027,129 @@ fn call_tool(
     }
 }
 
+/// Durable idempotent dispatch over the closed eval vocabulary.
+///
+/// The key is the authority: a completed call is replayed from its receipt; an
+/// intent with no terminal receipt is never re-executed. The call actually
+/// executed is `Instance::eval`, which is bounded and has no host effect unless
+/// the image itself was opened with Records/VFS grants.
+fn receipt_tool(
+    state: &mut ServerState,
+    subject: &Subject,
+    name: &str,
+    arguments: &serde_json::Value,
+) -> Result<serde_json::Value> {
+    match name {
+        "soil_receipt" => {
+            require(subject, "read")?;
+            let key = idempotency_key(arguments)?;
+            let record = state.receipts.load(&key)?;
+            Ok(state.receipts.view(&key, record))
+        }
+        "soil_dispatch" => {
+            require(subject, "eval")?;
+            let key = idempotency_key(arguments)?;
+            let source = string_arg(arguments, "source")?;
+            if source.len() > state.instance.limits.source_bytes {
+                bail!(
+                    "source is {} bytes, over the {} byte limit",
+                    source.len(),
+                    state.instance.limits.source_bytes
+                );
+            }
+            if let Some(record) = state.receipts.load(&key)? {
+                let view = state.receipts.view(&key, Some(record));
+                return Ok(serde_json::json!({
+                    "idempotency_key": key,
+                    "replayed": true,
+                    "executed": false,
+                    "result": view,
+                }));
+            }
+            let now = now_ms();
+            let intent = serde_json::json!({
+                "subject": subject.name,
+                "at_ms": now,
+                "instance": state.instance.name,
+                "revision": state.instance.revision,
+                "source_bytes": source.len(),
+                "source_digest": digest(source.as_bytes()),
+                "op": "eval",
+            });
+            let accepted = serde_json::json!({
+                "step": "accepted",
+                "at_ms": now,
+                "source": "intent",
+                "subject": subject.name,
+            });
+            let record = state
+                .receipts
+                .record(&key, intent.clone(), None, vec![accepted.clone()]);
+            state.receipts.save(&key, &record)?;
+
+            let outcome = state.instance.eval(source, &subject.name);
+            let finished = now_ms();
+            let (receipt, terminal) = match &outcome {
+                Ok(value) => (
+                    serde_json::json!({
+                        "status": "completed",
+                        "at_ms": finished,
+                        "revision": state.instance.revision,
+                        "generation": state.instance.generation,
+                        "value": value,
+                    }),
+                    serde_json::json!({
+                        "step": "completed",
+                        "at_ms": finished,
+                        "source": "receipt",
+                    }),
+                ),
+                Err(error) => (
+                    serde_json::json!({
+                        "status": "failed",
+                        "at_ms": finished,
+                        "revision": state.instance.revision,
+                        "error": format!("{error:#}"),
+                    }),
+                    serde_json::json!({
+                        "step": "failed",
+                        "at_ms": finished,
+                        "source": "receipt",
+                        "error": format!("{error:#}"),
+                    }),
+                ),
+            };
+            let record = state.receipts.record(
+                &key,
+                intent,
+                Some(receipt.clone()),
+                vec![accepted, terminal],
+            );
+            state.receipts.save(&key, &record)?;
+            match outcome {
+                Ok(value) => Ok(serde_json::json!({
+                    "idempotency_key": key,
+                    "replayed": false,
+                    "executed": true,
+                    "state": "completed",
+                    "receipt": receipt,
+                    "value": value,
+                })),
+                Err(error) => Err(error),
+            }
+        }
+        other => bail!("unknown receipt tool `{other}`"),
+    }
+}
+
+fn idempotency_key(arguments: &serde_json::Value) -> Result<String> {
+    let key = string_arg(arguments, "idempotency_key")?;
+    if key.is_empty() || key.len() > 256 || key.chars().any(char::is_control) {
+        bail!("`idempotency_key` must be 1..=256 printable bytes");
+    }
+    Ok(key.to_string())
+}
+
 fn require(subject: &Subject, permission: &str) -> Result<()> {
     let allowed = match permission {
         "read" => subject.perms.read,
@@ -2656,6 +3178,29 @@ fn string_arg<'a>(arguments: &'a serde_json::Value, name: &str) -> Result<&'a st
 
 fn tool_specs() -> Vec<serde_json::Value> {
     vec![
+        serde_json::json!({
+            "name": "soil_dispatch",
+            "description": "Run one bounded Soil evaluation as a durable, idempotent dispatch. The idempotency key is written as an intent before evaluation and a terminal receipt after it. Repeating the key never re-executes: a completed call returns its stored result, and an intent that outlived its process is reported as uncertain. Requires eval. Host effects (if the image was opened with Records/VFS grants) are not rolled back.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "idempotency_key": {"type": "string", "description": "Caller-owned stable key, 1..=256 printable bytes."},
+                    "source": {"type": "string", "description": "One or more Soil forms."}
+                },
+                "required": ["idempotency_key", "source"]
+            }
+        }),
+        serde_json::json!({
+            "name": "soil_receipt",
+            "description": "Reconcile one durable dispatch from its intent/receipt journal. Distinguishes completed, failed, pending-in-this-process, uncertain-after-restart, and unknown without inventing a step. Requires read. Read-only.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "idempotency_key": {"type": "string"}
+                },
+                "required": ["idempotency_key"]
+            }
+        }),
         serde_json::json!({
             "name": "soil_dev_inspect",
             "description": "Report the live Soil image: instance, source revision, generation, loaded functions, granted capability interfaces, staged candidate, and limits. Requires the read permission. Read-only.",
@@ -2875,4 +3420,94 @@ fn respond(
     }
     request.respond(response)?;
     Ok(())
+}
+
+#[cfg(test)]
+mod receipt_store_tests {
+    use super::*;
+
+    fn fixture(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!(
+            "soil-dev-receipts-{name}-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        let _ = fs::remove_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn unknown_is_not_a_fabricated_step() {
+        let dir = fixture("unknown");
+        let store = ReceiptStore::open(dir.clone(), "fixture".into()).unwrap();
+        let view = store.view("missing", store.load("missing").unwrap());
+        assert_eq!(view["state"], "unknown");
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn intent_is_pending_in_process_and_uncertain_after_restart() {
+        let dir = fixture("restart");
+        let store = ReceiptStore::open(dir.clone(), "fixture".into()).unwrap();
+        let intent = serde_json::json!({"subject": "tester", "op": "eval"});
+        let record = store.record("key-1", intent.clone(), None, vec![]);
+        store.save("key-1", &record).unwrap();
+        let view = store.view("key-1", store.load("key-1").unwrap());
+        assert_eq!(view["state"], "pending");
+        assert_eq!(view["same_process"], true);
+
+        // A new process (new boot id) over the same durable directory: the
+        // intent is not authority to execute again.
+        let restarted = ReceiptStore::open(dir.clone(), "fixture".into()).unwrap();
+        let view = restarted.view("key-1", restarted.load("key-1").unwrap());
+        assert_eq!(view["state"], "uncertain");
+        assert_eq!(view["same_process"], false);
+        assert_eq!(view["receipt"], serde_json::Value::Null);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn completed_and_failed_receipts_are_terminal() {
+        let dir = fixture("terminal");
+        let store = ReceiptStore::open(dir.clone(), "fixture".into()).unwrap();
+        let intent = serde_json::json!({"subject": "tester"});
+        let completed = store.record(
+            "ok",
+            intent.clone(),
+            Some(serde_json::json!({"status": "completed", "value": 42})),
+            vec![serde_json::json!({"step": "completed"})],
+        );
+        store.save("ok", &completed).unwrap();
+        assert_eq!(
+            store.view("ok", store.load("ok").unwrap())["state"],
+            "completed"
+        );
+
+        let failed = store.record(
+            "bad",
+            intent,
+            Some(serde_json::json!({"status": "failed", "error": "denied"})),
+            vec![serde_json::json!({"step": "failed"})],
+        );
+        store.save("bad", &failed).unwrap();
+        assert_eq!(
+            store.view("bad", store.load("bad").unwrap())["state"],
+            "failed"
+        );
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_record_is_bound_to_its_key() {
+        let dir = fixture("binding");
+        let store = ReceiptStore::open(dir.clone(), "fixture".into()).unwrap();
+        let record = store.record("key-a", serde_json::json!({}), None, vec![]);
+        store.save("key-a", &record).unwrap();
+        // Copying the file to another key path must be refused, not read as a
+        // receipt for the wrong call.
+        let wrong = store.path("key-b");
+        fs::copy(store.path("key-a"), &wrong).unwrap();
+        assert!(store.load("key-b").is_err());
+        let _ = fs::remove_dir_all(dir);
+    }
 }

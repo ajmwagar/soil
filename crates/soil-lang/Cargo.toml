@@ -11,6 +11,7 @@ description = "Soil's Lisp: reader, evaluator, typed core, and Wasm backends"
 anyhow = "1"
 fungos-records = { workspace = true }
 serde = { version = "1", features = ["derive"] }
+base64 = "0.22"
 serde_json = "1"
 ed25519-dalek = "2"
 sha2 = "0.10"

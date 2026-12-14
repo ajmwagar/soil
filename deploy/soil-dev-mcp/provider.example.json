@@ -3,10 +3,10 @@
   "providers": [
     {
       "provider_id": "soil-dev-image",
-      "node_id": "agora-one",
+      "node_id": "darwin-averys-mac-studio",
       "producer_id": "soil-dev-mcp",
       "transport": "streamable_http",
-      "endpoint": "http://127.0.0.1:8801/mcp",
+      "endpoint": "http://127.0.0.1:18811/mcp",
       "reexport_to_unibus": false,
       "mutation_overrides": {
         "soil_dev_inspect": "read_only",
@@ -14,7 +14,9 @@
         "soil_dev_stage": "read_only",
         "soil_dev_apply": "mutating",
         "soil_dev_rollback": "mutating",
-        "soil_dev_export": "read_only"
+        "soil_dev_export": "read_only",
+        "soil_dispatch": "mutating",
+        "soil_receipt": "read_only"
       }
     }
   ]

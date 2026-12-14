@@ -1009,6 +1009,109 @@ M.soil.notify.types.types.Action = { fields = { { name = "id", type = "string" }
 M.soil.notify.types.types.Context = { fields = { { name = "summary", type = "option<string>" }, { name = "entities", type = "list<string>" }, { name = "topics", type = "list<string>" }, { name = "urgency-hint", type = "option<priority>" } } }
 M.soil.notify.types.types.Error = { DENIED = "denied", NOT_READY = "not-ready", INVALID = "invalid", OVER_BUDGET = "over-budget", STALE = "stale", IO = "io", UNSUPPORTED = "unsupported" }
 M.soil.notify.types.types.Priority = { PASSIVE = "passive", ACTIVE = "active", URGENT = "urgent" }
+M.soil.patch = M.soil.patch or {}
+M.soil.patch.activation = M.soil.patch.activation or {}
+--- Desired activation state: versioned, replicable, conflict-surfacing.
+M.soil.patch.activation.types = M.soil.patch.activation.types or {}
+M.soil.patch.activation.types.Applied = { type = "applied" }
+M.soil.patch.activation.types.Conflict = { type = "conflict" }
+M.soil.patch.activation.types.Error = { type = "error" }
+M.soil.patch.activation.types.Profile = { type = "profile" }
+--- The desired profile for this instance, after merging local and peer ops.
+-- WIT: current -> result<profile, error>
+function M.soil.patch.activation.current(args)
+  return dispatch("soil:patch@0.1.0/activation", "current", args)
+end
+-- WIT: disable -> result<profile, error>
+function M.soil.patch.activation.disable(args)
+  return dispatch("soil:patch@0.1.0/activation", "disable", args)
+end
+-- WIT: enable -> result<profile, error>
+function M.soil.patch.activation.enable(args)
+  return dispatch("soil:patch@0.1.0/activation", "enable", args)
+end
+-- WIT: last-applied -> result<applied, error>
+function M.soil.patch.activation.last_applied(args)
+  return dispatch("soil:patch@0.1.0/activation", "last-applied", args)
+end
+--- Merge a peer profile. `expect-revision` is the CAS guard for this device's
+--- current profile. Concurrent contradictory operations surface as conflicts;
+--- nothing is silently overwritten.
+-- WIT: merge -> result<profile, error>
+function M.soil.patch.activation.merge(args)
+  return dispatch("soil:patch@0.1.0/activation", "merge", args)
+end
+--- Device-local override; never exported or synced.
+-- WIT: override -> result<profile, error>
+function M.soil.patch.activation.override(args)
+  return dispatch("soil:patch@0.1.0/activation", "override", args)
+end
+--- Reconcile desired state against this device: signature trust, Spore id,
+--- base revision, fingerprints, grants, dependencies, local readiness.
+-- WIT: reconcile -> result<applied, error>
+function M.soil.patch.activation.reconcile(args)
+  return dispatch("soil:patch@0.1.0/activation", "reconcile", args)
+end
+-- WIT: reorder -> result<profile, error>
+function M.soil.patch.activation.reorder(args)
+  return dispatch("soil:patch@0.1.0/activation", "reorder", args)
+end
+-- WIT: rollback -> result<profile, error>
+function M.soil.patch.activation.rollback(args)
+  return dispatch("soil:patch@0.1.0/activation", "rollback", args)
+end
+M.soil.patch.image = M.soil.patch.image or {}
+--- Reading and evaluating the live image a patch targets.
+M.soil.patch.image.types = M.soil.patch.image.types or {}
+M.soil.patch.image.types.Error = { type = "error" }
+M.soil.patch.image.types.Symbols = { type = "symbols" }
+--- Bounded evaluation in the live image. A step budget is host policy.
+-- WIT: eval -> result<string, error>
+function M.soil.patch.image.eval(args)
+  return dispatch("soil:patch@0.1.0/image", "eval", args)
+end
+-- WIT: fingerprints -> result<symbols, error>
+function M.soil.patch.image.fingerprints(args)
+  return dispatch("soil:patch@0.1.0/image", "fingerprints", args)
+end
+-- WIT: inspect -> result<symbols, error>
+function M.soil.patch.image.inspect(args)
+  return dispatch("soil:patch@0.1.0/image", "inspect", args)
+end
+M.soil.patch.store = M.soil.patch.store or {}
+--- Authoring and storing immutable payloads.
+M.soil.patch.store.types = M.soil.patch.store.types or {}
+M.soil.patch.store.types.Error = { type = "error" }
+M.soil.patch.store.types.Manifest = { type = "manifest" }
+M.soil.patch.store.types.Quarantine = { type = "quarantine" }
+-- WIT: inspect -> result<manifest, error>
+function M.soil.patch.store.inspect(args)
+  return dispatch("soil:patch@0.1.0/store", "inspect", args)
+end
+-- WIT: install -> result<manifest, error>
+function M.soil.patch.store.install(args)
+  return dispatch("soil:patch@0.1.0/store", "install", args)
+end
+-- WIT: installed -> result<list<manifest>, error>
+function M.soil.patch.store.installed(args)
+  return dispatch("soil:patch@0.1.0/store", "installed", args)
+end
+--- Reviewable source diff for a selected set; never a commit or a merge.
+-- WIT: render -> result<string, error>
+function M.soil.patch.store.render(args)
+  return dispatch("soil:patch@0.1.0/store", "render", args)
+end
+M.soil.patch.types = M.soil.patch.types or {}
+M.soil.patch.types.types = M.soil.patch.types.types or {}
+M.soil.patch.types.types.Applied = { fields = { { name = "enabled", type = "list<string>" }, { name = "effective-revision", type = "string" }, { name = "quarantined", type = "list<quarantine>" } } }
+M.soil.patch.types.types.Conflict = { fields = { { name = "target", type = "string" }, { name = "a", type = "string" }, { name = "b", type = "string" }, { name = "detail", type = "string" } } }
+M.soil.patch.types.types.Error = { DENIED = "denied", NOT_FOUND = "not-found", INVALID = "invalid", UNSUPPORTED = "unsupported", STALE = "stale", CONFLICT = "conflict", INCOMPATIBLE = "incompatible", IO = "io" }
+M.soil.patch.types.types.Manifest = { fields = { { name = "schema", type = "u32" }, { name = "spore", type = "string" }, { name = "name", type = "string" }, { name = "version", type = "string" }, { name = "author-subject", type = "string" }, { name = "author-key", type = "string" }, { name = "payload", type = "string" }, { name = "cid", type = "string" }, { name = "base", type = "string" }, { name = "grants", type = "list<string>" }, { name = "depends", type = "list<string>" }, { name = "conflicts", type = "list<string>" }, { name = "order", type = "s64" } } }
+M.soil.patch.types.types.Operation = { fields = { { name = "id", type = "string" }, { name = "actor", type = "string" }, { name = "lamport", type = "u64" }, { name = "kind", type = "string" }, { name = "target", type = "string" }, { name = "payload", type = "string" }, { name = "at-ms", type = "u64" } } }
+M.soil.patch.types.types.Profile = { fields = { { name = "schema", type = "u32" }, { name = "spore", type = "string" }, { name = "scope", type = "visibility" }, { name = "acl", type = "list<string>" }, { name = "device", type = "string" }, { name = "revision", type = "string" }, { name = "ops", type = "list<operation>" }, { name = "conflicts", type = "list<conflict>" } } }
+M.soil.patch.types.types.Quarantine = { fields = { { name = "cid", type = "string" }, { name = "name", type = "string" }, { name = "reason", type = "string" } } }
+M.soil.patch.types.types.Symbols = { fields = { { name = "base-revision", type = "string" }, { name = "effective-revision", type = "string" }, { name = "values", type = "list<tuple<string, string>>" } } }
+M.soil.patch.types.types.Visibility = { PERSONAL = "personal", ORG = "org" }
 M.soil.present = M.soil.present or {}
 M.soil.present.clipboard = M.soil.present.clipboard or {}
 --- The system clipboard. A Spore selects text; the presenter owns the
@@ -1113,6 +1216,33 @@ function M.soil.principal.principal.signing_key(args)
   return dispatch("soil:principal@0.1.0/principal", "signing-key", args)
 end
 M.soil.principal = M.soil.principal.principal
+M.soil.process = M.soil.process or {}
+M.soil.process.process = M.soil.process.process or {}
+M.soil.process.process.types = M.soil.process.process.types or {}
+M.soil.process.process.types.Child = { resource = true }
+M.soil.process.process.types.Error = { DENIED = "denied", NOT_FOUND = "not-found", INVALID = "invalid", IO = "io" }
+M.soil.process.process.Child = M.soil.process.process.Child or {}
+-- WIT: [method]child.close -> result<s32, error>
+function M.soil.process.process.Child:close(args)
+  return dispatch("soil:process@0.1.0/process", "child.close", args, self)
+end
+-- WIT: [method]child.read -> result<option<list<u8>>, error>
+function M.soil.process.process.Child:read(args)
+  return dispatch("soil:process@0.1.0/process", "child.read", args, self)
+end
+-- WIT: [method]child.read-stderr -> result<option<list<u8>>, error>
+function M.soil.process.process.Child:read_stderr(args)
+  return dispatch("soil:process@0.1.0/process", "child.read-stderr", args, self)
+end
+-- WIT: [method]child.write -> result<u64, error>
+function M.soil.process.process.Child:write(args)
+  return dispatch("soil:process@0.1.0/process", "child.write", args, self)
+end
+-- WIT: spawn -> result<own<child>, error>
+function M.soil.process.process.spawn(args)
+  return dispatch("soil:process@0.1.0/process", "spawn", args)
+end
+M.soil.process = M.soil.process.process
 M.soil.records = M.soil.records or {}
 M.soil.records.records = M.soil.records.records or {}
 M.soil.records.records.types = M.soil.records.records.types or {}
