@@ -347,8 +347,134 @@ interface session {
   open: func(logical-id: string, options: open-options) -> result<session, error>;
 }
 
+
+/// Acquisition is a host operation, not a guest capability. A guest may ask a
+/// host to acquire a torrent/magnet only through an exact action grant; the
+/// host owns peers, egress, staging, verification and VFS registration.
+interface acquisition {
+  use types.{content-id, error};
+
+  enum source-kind {
+    torrent-file,
+    magnet,
+  }
+
+  enum transport-profile {
+    direct,
+    protected,
+  }
+
+  enum durability {
+    /// Regenerable; no durable copy is promised.
+    d0,
+    /// Readily recoverable from the source.
+    d1,
+    /// Two or more independent failure domains.
+    d2,
+    /// Scarce or expensive to reacquire.
+    d3,
+    /// Irreplaceable or preservation-pinned.
+    d4,
+  }
+
+  enum phase {
+    queued,
+    fetching-metadata,
+    downloading,
+    verifying,
+    complete,
+    paused,
+    cancelled,
+    failed,
+  }
+
+  record protected-transport {
+    /// Human label for records/diagnostics; never a credential.
+    label: string,
+    /// Host network interface name, e.g. `wg0` or `tun0`.
+    network-interface: string,
+    /// Local address assigned to that interface. Peer sockets bind to it.
+    bind-address: string,
+  }
+
+  record options {
+    /// Workspace-relative VFS path. The host registers only after full verify.
+    output-path: string,
+    media-type: string,
+    expected-content-id: option<content-id>,
+    license: option<string>,
+    durability: durability,
+    independent-sources: u32,
+    seeders: option<u32>,
+    source-health: string,
+    /// Explicit peers as host:port. Discovery adapters may add more later.
+    peers: list<string>,
+    /// Preserved in provenance; this first slice uses explicit/local peers.
+    trackers: list<string>,
+    max-peers: u32,
+    transport: transport-profile,
+    /// Required when `transport = protected`; absence fails closed.
+    protected-transport: option<protected-transport>,
+  }
+
+  record provenance {
+    source-kind: source-kind,
+    info-hash: string,
+    display-name: option<string>,
+    trackers: list<string>,
+    peers: list<string>,
+    license: option<string>,
+    durability: durability,
+    independent-sources: u32,
+    seeders: option<u32>,
+    source-health: string,
+    content-id: option<content-id>,
+    vfs-path: option<string>,
+    /// Journaled verified-piece state while a job is paused/failed.
+    partial-state-path: option<string>,
+    observed-at-ms: u64,
+  }
+
+  record acquisition-status {
+    id: string,
+    phase: phase,
+    info-hash: string,
+    name: string,
+    content-id: option<content-id>,
+    vfs-path: option<string>,
+    total-bytes: u64,
+    downloaded-bytes: u64,
+    verified-pieces: u32,
+    piece-count: u32,
+    peers-connected: u32,
+    detail: option<string>,
+    updated-at-ms: u64,
+    provenance: provenance,
+  }
+
+  /// Add a `.torrent` file. Metadata is parsed immediately; peer bytes only
+  /// become `complete` after every piece hash and the whole BLAKE3 id verify.
+  add-torrent: func(bytes: list<u8>, options: options) -> result<string, error>;
+
+  /// Add a magnet. Metadata may be fetched over BEP 9/10 from an explicit peer.
+  add-magnet: func(uri: string, options: options) -> result<string, error>;
+
+  status: func(id: string) -> result<acquisition-status, error>;
+  statuses: func() -> result<list<acquisition-status>, error>;
+
+  /// Start a queued job. The host enforces bounded active-job concurrency.
+  start: func(id: string) -> result<_, error>;
+  start-pending: func() -> result<u32, error>;
+
+  pause: func(id: string) -> result<_, error>;
+  resume: func(id: string) -> result<_, error>;
+  /// Remove staged bytes and partial state; a completed VFS entry is untouched.
+  cancel: func(id: string) -> result<_, error>;
+}
+
 world host {
   import catalog;
+  import acquisition;
   import placement;
   import session;
 }
