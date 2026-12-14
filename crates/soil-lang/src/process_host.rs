@@ -126,3 +126,38 @@ fn ok(value: Value) -> Value {
 fn err(code: &str) -> Value {
     Value::List(vec![Value::Symbol("err".to_string()), Value::Symbol(code.to_string())])
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn large_stdout_is_drained_when_log_sink_is_unavailable() {
+        let mut host = ProcessHost::new();
+        let args = [
+            Value::String("sh".into()),
+            Value::List(vec![
+                Value::String("-c".into()),
+                Value::String("head -c 200000 /dev/zero".into()),
+            ]),
+            Value::Nil,
+            Value::String("/proc/1/no-such-diagnostic.log".into()),
+        ];
+        let value = host.call("soil:process", "spawn", &args).unwrap();
+        let id = match value { Value::List(v) => v[1].as_f64().unwrap() as i64, _ => panic!("spawn") };
+        let mut total = 0usize;
+        for _ in 0..200 {
+            let read = host.call("soil:process", "[method]child.read", &[Value::Int(id), Value::Int(65536)]).unwrap();
+            match read {
+                Value::List(v) => match &v[1] {
+                    Value::List(bytes) if !bytes.is_empty() => { total += bytes.len(); }
+                    _ => { std::thread::sleep(std::time::Duration::from_millis(10)); }
+                },
+                _ => break,
+            }
+            if total >= 200000 { break; }
+        }
+        assert!(total >= 200000, "drained {total} bytes");
+        let _ = host.call("soil:process", "[method]child.close", &[Value::Int(id)]);
+    }
+}
