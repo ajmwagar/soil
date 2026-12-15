@@ -1,0 +1,142 @@
+// PROPOSED CONTRACT — VPN profile plugin contract for isolated acquisition
+// workers. Not yet wired into a guest or host world.
+//
+// The host owns credentials, namespace creation, and firewall rules. A Spore
+// never gets a tun device, a host interface, a route table, or a raw key. A
+// profile names an isolated network namespace and a WireGuard or OpenVPN
+// backend; activation fails closed when default-deny egress, DNS/IPv6/UDP leak
+// protection, or tunnel liveness cannot be attested. There is no direct
+// fallback and no mutation of the global host network namespace.
+package soil:vpn@0.1.0;
+
+interface types {
+  enum error {
+    denied,
+    not-found,
+    invalid,
+    unsupported,
+    unavailable,
+    conflict,
+    io,
+    leak-detected,
+    tunnel-lost,
+    not-isolated,
+  }
+
+  enum backend {
+    wireguard,
+    openvpn,
+  }
+
+  enum phase {
+    stopped,
+    starting,
+    up,
+    degraded,
+    failed,
+  }
+
+  enum dns-policy {
+    /// No resolver is reachable; hostname lookups fail closed.
+    disabled,
+    /// Only the configured tunnel-side resolver is allowed.
+    tunnel-only,
+  }
+
+  enum ipv6-policy {
+    /// IPv6 egress is denied unless the tunnel carries it.
+    denied,
+    tunnel-only,
+  }
+
+  /// One endpoint the pre-tunnel default-deny policy may reach. Literal
+  /// address plus port, never a hostname that could leak DNS.
+  record endpoint {
+    transport: string,
+    address: string,
+    port: u16,
+  }
+
+  /// A host-resolvable credential reference. Secrets never cross this boundary.
+  type credential-ref = string;
+
+  record profile {
+    id: string,
+    backend: backend,
+    label: string,
+    /// Process-scoped isolated Linux network namespace. Never the host ns.
+    network-namespace: string,
+    /// Interface inside the isolated namespace, e.g. `wg0` or `tun0`.
+    tunnel-interface: string,
+    /// Local address assigned to the tunnel interface.
+    bind-address: string,
+    /// Must be true; a false value is rejected, never treated as advisory.
+    default-deny-egress: bool,
+    dns-policy: dns-policy,
+    ipv6-policy: ipv6-policy,
+    /// The only pre-tunnel egress allowlist (WireGuard/OpenVPN endpoints).
+    allowed-endpoints: list<endpoint>,
+    /// Host-held Geode handle for the WireGuard/OpenVPN configuration/key.
+    credential: option<credential-ref>,
+  }
+
+  record leak-probe {
+    name: string,
+    passed: bool,
+    detail: option<string>,
+  }
+
+  record attestation {
+    profile-id: string,
+    backend: backend,
+    namespace: string,
+    tunnel-up: bool,
+    default-deny-verified: bool,
+    dns-leak-blocked: bool,
+    ipv6-leak-blocked: bool,
+    udp-leak-blocked: bool,
+    direct-fallback-used: bool,
+    host-network-mutated: bool,
+    tunnel-loss-failed-closed: bool,
+    probes: list<leak-probe>,
+    observed-at-ms: u64,
+  }
+
+  record status {
+    profile-id: string,
+    phase: phase,
+    tunnel-interface: option<string>,
+    detail: option<string>,
+    updated-at-ms: u64,
+  }
+}
+
+interface profile-plugin {
+  use types.{
+    attestation, error, leak-probe, profile, status,
+  };
+
+  /// Validate a profile without touching any interface. Fails closed unless
+  /// the namespace is isolated, default-deny egress is set, and the credential
+  /// is a host reference rather than inline secret material.
+  validate: func(profile: profile) -> result<_, error>;
+
+  /// Bring up the backend inside the profile's isolated namespace. The host
+  /// installs default-deny egress before the tunnel endpoint is reachable.
+  start: func(profile: profile) -> result<status, error>;
+
+  stop: func(profile-id: string) -> result<status, error>;
+  inspect: func(profile-id: string) -> result<status, error>;
+
+  /// Run the bounded leak and tunnel-loss probes and return signed host
+  /// evidence. A failed probe leaves the profile stopped and fails closed.
+  qualify: func(profile: profile, probes: list<string>) -> result<attestation, error>;
+}
+
+world host {
+  import profile-plugin;
+}
+
+world guest {
+  import profile-plugin;
+}

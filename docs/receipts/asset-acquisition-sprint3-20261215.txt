@@ -1,0 +1,143 @@
+Asset acquisition torrent sprint 3 — evidence
+Date: 2026-12-15 UTC
+Marble: asset-acquisition-profiles (claimed as agent:asset-torrent-sprint3)
+Base: Soil pi/soil-process @ 120354db778bed799ca67c429cd8415d5a96466e
+Branch: feat/asset-acquisition-spore-sprint3
+
+Preflight:
+- Marble asset-acquisition-profiles was open, unassigned, no active claim; prior
+  sprint 2 PRs #26/#27 already merged at 120354db. Claimed without creating a
+  duplicate task.
+- Host headroom before work: ~133 GiB free on /, ~22 GiB available RAM,
+  12 CPUs. Existing soil worktree was clean at 120354db.
+- Existing fungos-torrent / WIT / VFS / Spore package paths reused; no wider
+  director work, no destructive cleanup, no paid capacity.
+
+Implementation (local commits, see git log):
+- crates/fungos-torrent:
+  * persistent queue metadata under queue_root/<infohash>/ (source, options,
+    status), restored on manager open; interrupted active jobs restore Queued
+    with verified pieces retained for explicit resume;
+  * dedupe by infohash preserved across restart and exposed as explicit
+    {deduped:true} by the sidecar;
+  * explicit per-job TransportProfile in AcquisitionOptions, overriding the
+    manager default and failing closed when protected tunnel is absent/lost;
+  * provenance records effective transport profile + explicit durability;
+  * bounded streaming VFS ingest: VfsRegistrar uses staged-publish
+    (staging_path_for + register_placeholder + hydrate_staged) in 64 KiB
+    chunks above an 8 MiB default threshold (test threshold 1 KiB); fungos-vfs
+    dependency pinned to provider-chunked CAS rev
+    51037e02467614a32c5efdb40297e9313f9b4824;
+  * soil-acquisition native sidecar + single state-root Unix-socket daemon:
+    bounded max_active worker placement, persistent queue, explicit add /
+    status / list / pause / resume / cancel / start_pending, no automatic fetch
+    from text recognition;
+  * installable acquisition Spore source under crates/fungos-torrent/spore
+    (spore.toml, wasm guest source, provider descriptor, manual, actions) plus
+    scripts/build-acquisition-spore.sh; plugin/web manifest metadata support
+    restored in crates/soil-spore so the canonical package validates/installs;
+  * scripts/acquisition-local-fixture.py generates a lawful local payload,
+    HTTP tracker and seed peer on loopback only.
+- MCP integration (theseus-mcp-deploy-1214 worktree, local branch commit):
+  * provider registry accepts closed acquisition_* typed tool names in addition
+    to journals_* and loads the installed Spore's mcp/acquisition.provider.json;
+  * consent catalog revision 8 adds acquisition list/status/add/pause/resume/
+    cancel resource entries;
+  * typed tools: acquisition_add (requires magnet_uri, profile, durability),
+    acquisition_status, acquisition_list, acquisition_pause, acquisition_resume,
+    acquisition_cancel;
+  * regression test tests/mcp-acquisition-provider.test.mjs.
+- VPN profile plugin contract:
+  * wit/proposals/soil-vpn.wit + crates/soil-abi/tests/soil_vpn_proposal.rs;
+  * docs/vpn-profile-plugin.md + scripts/qualify-vpn-netns.sh.
+
+Tests:
+$ cargo test -p fungos-torrent --offline
+  running 31 tests -> 31 passed, 0 failed (includes persistent queue restart,
+  per-job protected fail-closed, existing tracker/multi-file/VFS paths)
+$ cargo test -p fungos-torrent --features vfs --offline
+  running 34 tests -> 34 passed, 0 failed (includes bounded streaming VFS test)
+$ cargo test -p soil-abi --test soil_content_proposal --test soil_vpn_proposal --offline
+  content proposal 1 passed; VPN proposal 1 passed
+$ cargo test -p soil-spore --offline
+  passed (lib + bin + package integration tests)
+$ cargo clippy -p fungos-torrent --all-targets --features vfs --offline -- -D warnings
+  finished clean
+$ node --test tests/mcp-acquisition-provider.test.mjs
+  2 passed, 0 failed; node --check on registry, consent catalog and connector ok
+
+Installable Spore + protected deployment/rollback:
+- Release package built by scripts/build-acquisition-spore.sh; package digest
+  b918c626641692f14dc3189de170f0a86a734ae6ffb862ecb3dfff50d6a337aa; package
+  file dev.fungos.acquisition/acquisition 0.1.0; dev install recorded with
+  --allow-unsigned-dev (unsigned development generation; no production signing
+  claim).
+- loam install into /home/ajmwagar/.local/share/fungos/spores created generation
+  d013f215d604835c77fa52e6afc1c830284fb47a535d02e2b14df4adc64bf7c7; a distinct
+  0.1.1 test generation 4102bc6b20c06f2d0144d31bb61c52a7dd2faa628996aea0a07193340396c993
+  was installed and `loam rollback dev.fungos.acquisition --root ...` switched
+  back to d013..., then 0.1.0 was reinstalled forward. Final status:
+  current d013f215..., digest b918c626..., version 0.1.0.
+- MCP deployed release snapshot 20261215T042500Z-rev8 from the modified
+  worktree; previous release 20261214T201950Z-rev7 retained. Criteria: backend
+  and OAuth /health ok; rollback to rev7 health ok, then restored rev8; tools/
+  list via gateway 127.0.0.1:18796/mcp showed all 6 acquisition_* tools and
+  acquisition_list returned total=5. No credential or secret was printed or
+  copied into a repo/package; delegation header was generated locally for the
+  live test only.
+
+Live MCP discovery/transfer (actual deployed MCP backend 18798 + gateway 18796):
+- Fixture: scripts/acquisition-local-fixture.py generated a 200,000-byte
+  deterministic payload, magnet, loopback HTTP tracker and loopback seed peer.
+- Via deployed MCP gateway tools/list/tools/call with signed delegation:
+  tools_present acquisition_add,acquisition_status,acquisition_list,
+  acquisition_pause,acquisition_resume,acquisition_cancel;
+  providers list reported acquisition:true.
+- acquisition_add profile=direct durability=d2 output
+  library/live-fixture.bin license=CC0-1.0 -> job
+  71aa797fd53bbb0dbc68b59fb1fd621e46fe6b6e; status Complete,
+  downloaded 200000/200000, verified 7/7 pieces, VFS path
+  library/live-fixture.bin, content id
+  blake3:b4788a33e311697226d33710ede9b61dbeda0d1ecaa71dc8621fb29f5390a943;
+  a second identical add returned deduped:true with the same job id; list
+  showed the Complete job. VFS readback matched the fixture payload byte for
+  byte (PAYLOAD_MATCH).
+- Live controls against a slower 2,000,000-byte local fixture: pause retained
+  1 verified piece / 32768 bytes; resume completed 62/62 pieces and registered
+  library/live-controls-a.bin; a second job was cancelled with no VFS files.
+- Dedicated acquisition state root /home/ajmwagar/.local/share/fungos/acquisition
+  and VFS root /home/ajmwagar/.local/share/fungos/acquisition/vfs were used;
+  the live library book/VFS was untouched.
+
+VPN profile plugin contract qualification (isolated namespace only):
+$ sudo -n bash scripts/qualify-vpn-netns.sh
+All probes passed for WireGuard and OpenVPN:
+- default-deny direct TCP, UDP, DNS/UDP port 53, IPv6 blocked;
+- tunnel TCP/UDP/DNS-policy targets reachable inside the isolated namespace;
+- while tunnel up, direct TCP/UDP/DNS and IPv6 remain blocked;
+- tunnel loss fails closed, direct remains blocked, no direct fallback;
+- direct leak marker files never hit; tunnel marker files present.
+Final line:
+VPN_PROFILE_CONTRACT_QUALIFIED wireguard=pass openvpn=pass default_deny=pass
+leaks=dns,ipv6,udp blocked no_direct_fallback=pass tunnel_loss=pass
+global_host_network_mutated=false
+The script re-execs inside `unshare -n -m`, mounts a private tmpfs /run/netns,
+uses locally generated WireGuard/OpenVPN keys and veth/loopback targets only;
+no credentials, paid resources, public network or global host network changes.
+
+Separate status and blockers:
+- Implementation: complete for persistent queue, explicit profile/durability,
+  dedupe, bounded worker daemon, pause/resume/cancel, streaming VFS ingest,
+  installable acquisition Spore, typed MCP acquisition_* actions, and VPN
+  contract qualification evidence.
+- PR/CI/merge: not yet opened/pushed from this session (no push credential /
+  protected review loop was available to the agent process); local commits are
+  ready for the delivery loop. No claim of merge or CI success is made.
+- Live discovery/transfer: verified locally against the actual deployed MCP
+  release using self-generated loopback fixtures only.
+- Deferred / not claimed: HTTPS trackers and DHT (explicit unsupported under
+  this bounded slice; no TLS/DHT implementation added), production VPN runtime
+  wiring (proposal + qualification only), model bulk downloads (kept off until
+  inventory/quota and explicit source selection), and production signing of
+  the Spore (dev install only). No legal/access restriction circumvention, no
+  model payload download, no paid resource, no global network modification.
