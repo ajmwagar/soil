@@ -77,6 +77,7 @@ TESTS=(
   tests/vitals.soil
   tests/diagnostics.soil
   tests/presentation.soil
+  tests/hysteresis.soil
 )
 
 base_files() {

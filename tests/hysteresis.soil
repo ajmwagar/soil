@@ -1,0 +1,268 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Host-free Hysteresis orchestrator policy tests.
+
+(defun h/sample-projection ()
+  (list
+    (list :principal "avery@fpl.dev")
+    (list :acl-epoch 7)
+    (list :desktops (list (list "fpl" "FPL") (list "mycelium" "Mycelium")))
+    (list :projects
+      (list
+        (list (list :id "mycelium-program") (list :desktop "fpl") (list :name "Mycelium Program") (list :parent nil) (list :live #t))
+        (list (list :id "verk") (list :desktop "fpl") (list :name "Verk") (list :parent nil) (list :live #t))
+        (list (list :id "verk-social-1") (list :desktop "fpl") (list :name "Social-1") (list :parent "verk") (list :live #f))
+        (list (list :id "secops") (list :desktop "mycelium") (list :name "SecOps") (list :parent nil) (list :live #t))))))
+
+(defun h/widget (id page source-type urgency pinned dismissed stale-after)
+  (let ((widget (hysteresis/widget id "fpl" "verk-social-1" "project" page
+                  source-type
+                  (if (= source-type "records") "fpl/avery/marbles" "manual://untracked")
+                  12
+                  (list "soil:records" "soil:agents")
+                  (list (list :w 420) (list :h 260))
+                  urgency
+                  (list (list :read-at-ms 1000)
+                        (list :stale-after-ms stale-after)
+                        (list :source-revision 12)))))
+    (hysteresis/widget-dismiss (hysteresis/widget-pin widget pinned) dismissed)))
+
+(defun h/pages ()
+  (let ((overview
+          (hysteresis/page "fpl" "verk-social-1" "project" "overview" "Project overview"
+            (list
+              (h/widget "marbles" "overview" "records" 3 #t #f 15000)
+              (h/widget "agents" "overview" "records" 2 #f #f 15000)
+              (h/widget "tree" "overview" "records" 1 #f #f 15000))
+            (list
+              (list (list :id "marbles") (list :x 24) (list :y 24) (list :w 640) (list :h 320) (list :manual #t))
+              (list (list :id "agents") (list :x 680) (list :y 24) (list :w 420) (list :h 260) (list :manual #f))
+              (list (list :id "tree") (list :x 24) (list :y 360) (list :w 500) (list :h 260) (list :manual #f)))
+            "marbles" 7))
+        (activity
+          (hysteresis/page "fpl" "verk-social-1" "project" "activity" "Activity"
+            (list
+              (h/widget "burndown" "activity" "records" 2 #f #f 15000)
+              (h/widget "director-activity" "activity" "records" 1 #f #f 15000))
+            (list
+              (list (list :id "burndown") (list :x 24) (list :y 24) (list :w 720) (list :h 320) (list :manual #f))
+              (list (list :id "director-activity") (list :x 760) (list :y 24) (list :w 500) (list :h 300) (list :manual #f)))
+            "burndown" 7)))
+    (list overview activity)))
+
+(defun h/state ()
+  (let ((pages (h/pages)))
+    (hysteresis/state "avery@fpl.dev" 7 pages
+      (hysteresis/page-id "fpl" "verk-social-1" "project" "overview"))))
+
+(defun test/hysteresis-identity ()
+  (let ((scope (hysteresis/scope "fpl" "FuturePresentLabs/umie" "project" "overview" "marbles")))
+    (and
+      (= (hysteresis/context-key "fpl" "verk-social-1" "project") "fpl/verk-social-1/project")
+      (= (hysteresis/page-id "fpl" "verk-social-1" "project" "overview") "fpl/verk-social-1/project/overview")
+      (= (field scope :surface-key) "fpl/FuturePresentLabs%2Fumie/project/overview/marbles")
+      (= (field scope :schema) "fpl.hysteresis.scope@1")
+      (not (= (hysteresis/page-id "fpl" "verk" "project" "overview")
+              (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")))
+      (= (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")
+         (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")))))
+
+(defun test/hysteresis-tree ()
+  (let ((tree (hysteresis/tree (h/sample-projection)))
+        (fpl (first (field tree :desktops)))
+        (roots (field fpl :projects))
+        (verk (find (lambda (p) (= (field p :id) "verk")) (field (find (lambda (p) (= (field p :id) "verk")) roots) :children))))
+    (and
+      (= (field tree :schema) "fpl.hysteresis.tree@1")
+      (= (field tree :principal) "avery@fpl.dev")
+      (= (field tree :acl-epoch) 7)
+      (= (length (field tree :desktops)) 2)
+      (= (length roots) 2)
+      (hysteresis/authorized-desktop? (h/sample-projection) "fpl")
+      (not (hysteresis/authorized-desktop? (h/sample-projection) "evil"))
+      (hysteresis/project-in-desktop? (h/sample-projection) "fpl" "verk-social-1")
+      (not (hysteresis/project-in-desktop? (h/sample-projection) "fpl" "secops"))
+      (= (length (hysteresis/project-children "verk" (field (h/sample-projection) :projects))) 1)
+      (= (field (first (hysteresis/project-children "verk" (field (h/sample-projection) :projects))) :id) "verk-social-1"))))
+
+(defun test/hysteresis-widget-contract ()
+  (let ((widget (h/widget "marbles" "overview" "records" 3 #t #f 15000))
+        (snapshot (hysteresis/widget "static" "fpl" "verk-social-1" "project" "overview"
+                     "snapshot" "snapshot:context" 1 (list) (list (list :w 200) (list :h 140))
+                     1 (list (list :read-at-ms 100) (list :stale-after-ms 60000) (list :source-revision 1))))
+        (broken (assoc :scope nil widget)))
+    (and
+      (hysteresis/widget-valid? widget)
+      (not (hysteresis/widget-valid? broken))
+      (= (field widget :schema) "fpl.hysteresis.widget@1")
+      (= (field widget :publish-authority) #f)
+      (= (field widget :pinned) #t)
+      (hysteresis/widget-live? widget)
+      (not (hysteresis/widget-live? snapshot))
+      (hysteresis/widget-capability? widget "soil:records")
+      (not (hysteresis/widget-stale? widget 10000))
+      (hysteresis/widget-stale? widget 20000)
+      (not (hysteresis/widget-valid?
+             (hysteresis/widget "bad" "fpl" "verk-social-1" "project" "overview"
+               "records" "s" 1 (list) (list (list :w 50) (list :h 50)) 1
+               (list (list :read-at-ms 1) (list :stale-after-ms 1) (list :source-revision 1))))))))
+
+(defun test/hysteresis-rank ()
+  (let ((widgets
+          (list
+            (h/widget "low" "overview" "records" 0 #f #f 15000)
+            (h/widget "stale-pinned" "overview" "records" 3 #t #f 100)
+            (h/widget "dismissed" "overview" "records" 3 #t #t 15000)
+            (h/widget "normal-a" "overview" "records" 2 #f #f 15000)
+            (h/widget "normal-b" "overview" "records" 2 #f #f 15000)
+            (h/widget "fresh-pinned" "overview" "records" 2 #t #f 15000)))
+        (ranked (hysteresis/rank widgets 5000))
+        (ids (map (lambda (w) (field w :id)) ranked)))
+    (and
+      (= (first ids) "stale-pinned")
+      (= (nth 1 ids) "fresh-pinned")
+      (= (nth 2 ids) "normal-a")
+      (= (nth 3 ids) "normal-b")
+      (= (nth 4 ids) "low")
+      (= (last-of ids) "dismissed")
+      (= (map (lambda (w) (field w :id)) (hysteresis/rank widgets 5000)) ids))))
+
+(defun test/hysteresis-layout ()
+  (let ((widgets
+          (list
+            (assoc :placement (list (list :manual #t) (list :x 10) (list :y 20) (list :w 700) (list :h 300))
+              (h/widget "marbles" "overview" "records" 3 #t #f 15000))
+            (h/widget "agents" "overview" "records" 2 #f #f 15000)
+            (h/widget "tree" "overview" "records" 1 #f #f 15000)))
+        (viewport (list (list :w 1600) (list :h 1000)))
+        (a (hysteresis/layout widgets viewport 24 16))
+        (b (hysteresis/layout widgets viewport 24 16))
+        (manual (first a))
+        (second (nth 1 a))
+        (third (nth 2 a)))
+    (and
+      (= (json-encode a) (json-encode b))
+      (= (field manual :x) 10)
+      (= (field manual :y) 20)
+      (= (field manual :w) 700)
+      (= (field manual :h) 300)
+      (= (field manual :manual) #t)
+      (= (field second :y) 24)
+      (> (field second :x) (field manual :x))
+      (> (field third :y) (field manual :y))
+      (>= (field second :w) 160)
+      (>= (field third :h) 120)
+      (not (hysteresis/overlaps? manual second))
+      (not (hysteresis/overlaps? manual third))
+      (not (hysteresis/overlaps? second third))
+      (not (nil? (hysteresis/geometry-for a "agents"))))))
+
+(defun test/hysteresis-page-switch ()
+  (let ((state (h/state))
+        (activity-id (hysteresis/page-id "fpl" "verk-social-1" "project" "activity"))
+        (overview-id (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")))
+    (let ((switched (hysteresis/page-switch state activity-id 5000)))
+      (and
+        (ok? switched)
+        (let ((next (value switched))
+              (transition (field (value switched) :last-transition)))
+          (and
+            (= (field next :active-page) activity-id)
+            (= (nth 0 (field next :mru)) activity-id)
+            (= (field transition :kind) "page-switch")
+            (= (field transition :from) overview-id)
+            (= (field transition :to) activity-id)
+            (= (nth 0 (field transition :activated)) "burndown")
+            (= (hysteresis/member? "marbles" (field transition :suspended)) #t)
+            (= (hysteresis/member? "marbles" (field transition :activated)) #f)
+            (= (field state :active-page) overview-id)
+            (err? (hysteresis/page-switch state "fpl/missing/project/overview" 5000))))))))
+
+(defun test/hysteresis-restore ()
+  (let ((state (h/state))
+        (saved (h/state)))
+    (let ((restored (hysteresis/restore state saved)))
+      (and
+        (ok? restored)
+        (= (field (value restored) :active-page) (field state :active-page))
+        (= (json-encode (field (hysteresis/find-page (field (value restored) :pages)
+                                                     (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")) :layout))
+           (json-encode (field (first (h/pages)) :layout)))
+        (err? (hysteresis/restore state (assoc :principal "other@fpl.dev" saved)))
+        (err? (hysteresis/restore state (assoc :acl-epoch 8 saved)))
+        (err? (hysteresis/restore state (assoc :acl-epoch 6 saved)))))))
+
+(defun test/hysteresis-acl-invalidation ()
+  (let ((state (h/state))
+        (activity-id (hysteresis/page-id "fpl" "verk-social-1" "project" "activity"))
+        (overview-id (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")))
+    (let ((next (hysteresis/acl-apply state 8 (list) (list activity-id) (list "agents"))))
+      (let ((overview (hysteresis/find-page (field next :pages) overview-id)))
+        (and
+          (= (field next :acl-epoch) 8)
+          (= (field next :cache-invalidated) #t)
+          (= (hysteresis/member? activity-id (field next :invalidated)) #t)
+          (= (hysteresis/member? "agents" (field next :invalidated)) #t)
+          (nil? (hysteresis/find-page (field next :pages) activity-id))
+          (not (nil? overview))
+          (= (field overview :focus) "marbles")
+          (= (length (field overview :surfaces)) 2)
+          (hysteresis/member? overview-id (field next :active-page))
+          (not (hysteresis/member? activity-id (field next :mru)))
+          (err? (hysteresis/restore next state))))
+    ;; revoking the active project invalidates its cached layout/focus entirely
+    (let ((next (hysteresis/acl-apply state 9 (list "verk-social-1") (list) (list))))
+      (and
+        (= (field next :acl-epoch) 9)
+        (nil? (field next :pages))
+        (nil? (field next :active-page))
+        (nil? (field next :mru))
+        (hysteresis/member? (hysteresis/page-id "fpl" "verk-social-1" "project" "overview")
+                            (field next :invalidated)))))))
+
+(defun test/hysteresis-lifecycle-cadence ()
+  (let ((high (h/widget "high" "overview" "records" 3 #f #f 15000))
+        (normal (h/widget "normal" "overview" "records" 2 #f #f 15000))
+        (peripheral (h/widget "peripheral" "overview" "records" 0 #f #f 15000)))
+    (and
+      (= (hysteresis/refresh-ms high "hidden" #f) 0)
+      (= (hysteresis/refresh-ms high "visible" #t) 5000)
+      (= (hysteresis/refresh-ms high "visible" #f) 5000)
+      (= (hysteresis/refresh-ms normal "visible" #f) 10000)
+      (= (hysteresis/refresh-ms peripheral "visible" #f) 30000)
+      (= (field (hysteresis/focus-transition (hysteresis/focus-transition nil #t 100 800) #f 500 800) :changed) #f)
+      (= (field (hysteresis/focus-transition (hysteresis/focus-transition nil #t 100 800) #f 1000 800) :state) "visible"))))
+
+(defun test/hysteresis-workspace-document ()
+  (let ((state (h/state))
+        (doc (hysteresis/workspace-document (h/state) 5000))
+        (life (field doc :lifecycle)))
+    (and
+      (= (field doc :schema) "fpl.hysteresis.workspace@1")
+      (= (field doc :principal) "avery@fpl.dev")
+      (= (field doc :acl-epoch) 7)
+      (= (field (field doc :chrome) :margin) (field (field doc :chrome) :margin))
+      (= (field (field (field doc :chrome) :margin) :publish-authority) #f)
+      (= (field (field (field doc :chrome) :margin) :acl-inherited) #t)
+      (= (length (field (field (field doc :chrome) :dock) :pages)) 2)
+      (= (nth 0 (field (field (field doc :chrome) :polybar) :pages)) (list (list :id "fpl/verk-social-1/project/overview") (list :title "Project overview")))
+      (= (field life :active-page) "fpl/verk-social-1/project/overview")
+      (= (field life :visible) (list "marbles" "agents" "tree"))
+      (= (length (field life :cadence)) 3)
+      (= (field (first (field life :cadence)) :refresh-ms) 5000)
+      (= (field (nth 1 (field life :cadence)) :refresh-ms) 10000)
+      (= (field (nth 2 (field life :cadence)) :refresh-ms) 15000)
+      (= (length (field doc :pages)) 2))))
+
+;;; Local runner used by scripts/test-hysteresis.sh without wasmtime.
+(defun hysteresis-test-names ()
+  (list
+    'test/hysteresis-identity
+    'test/hysteresis-tree
+    'test/hysteresis-widget-contract
+    'test/hysteresis-rank
+    'test/hysteresis-layout
+    'test/hysteresis-page-switch
+    'test/hysteresis-restore
+    'test/hysteresis-acl-invalidation
+    'test/hysteresis-lifecycle-cadence
+    'test/hysteresis-workspace-document))

@@ -76,7 +76,7 @@ def image_status():
     return payload
 
 
-def scan_page(cursor=None, limit=PAGE_LIMIT):
+def scan_page(cursor=None, limit=PAGE_LIMIT, records_root=None, records_book=None):
     source = '(println (json-encode (soil:records/scan "" %s %d)))\n' % (
         json.dumps(cursor) if cursor else "nil", limit)
     fd, path = tempfile.mkstemp(suffix=".soil")
@@ -85,7 +85,8 @@ def scan_page(cursor=None, limit=PAGE_LIMIT):
         os.close(fd)
         result = subprocess.run(
             [SOIL_REPL, "--prelude", SOIL_PRELUDE, "--load", SOIL_RECORDS_BINDING,
-             "--records-root", RECORDS_ROOT, "--book", RECORDS_BOOK, "--source", path],
+             "--records-root", records_root or RECORDS_ROOT,
+             "--book", records_book or RECORDS_BOOK, "--source", path],
             capture_output=True, text=True, timeout=45,
             env={"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", "")},
         )
@@ -470,6 +471,118 @@ def activity_spec(snap, days):
             {"name": "closed", "color": "#059669", "points": closed},
         ],
         "table": table,
+    }
+
+
+AGENTS_RECORDS_ROOT = os.environ.get(
+    "HYSTERESIS_AGENTS_RECORDS_ROOT",
+    "/home/ajmwagar/.local/share/theseus/desktops-fpl-directors/fpl/records",
+)
+AGENTS_RECORDS_BOOK = os.environ.get("HYSTERESIS_AGENTS_RECORDS_BOOK", "soil")
+
+
+def agent_snapshot():
+    """Read the actual Theseus Director/worker records read-only.
+
+    This is a separate records handle/book from Marbles; the source is always
+    named. If the host/root/book is unavailable the result is an explicit
+    unavailable state, never a fixture roster.
+    """
+    now_ms = int(time.time() * 1000)
+    entries = []
+    cursor = None
+    pages = 0
+    try:
+        while pages < MAX_PAGES:
+            result = scan_page(cursor, PAGE_LIMIT, AGENTS_RECORDS_ROOT, AGENTS_RECORDS_BOOK)
+            pages += 1
+            if not isinstance(result, list) or len(result) != 2 or result[0] != "ok":
+                raise RuntimeError("agent records scan failed: " + json.dumps(result)[:1200])
+            page = result[1]
+            entries.extend(page.get("entries") or [])
+            cursor = page.get("next")
+            if not cursor:
+                break
+        agents = []
+        for entry in entries:
+            if entry.get("schema") != "theseus.agent.v1":
+                continue
+            fields = body(entry)
+            agents.append({
+                "id": (entry.get("key") or {}).get("id"),
+                "name": fields.get("name") or (entry.get("key") or {}).get("id"),
+                "parent": fields.get("parent"),
+                "status": fields.get("status") or "unknown",
+                "task": fields.get("task") or "",
+                "job": fields.get("job") or "",
+                "conversation": fields.get("conversation") or "",
+                "updated_ms": fields.get("updated") or entry.get("updated-at-ms") or 0,
+                "revision": entry.get("revision"),
+            })
+        if not agents:
+            return {"state": "unavailable", "detail": "no theseus.agent.v1 records observed",
+                    "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
+                    "read_at": iso_ms(now_ms), "agents": [], "pages": pages}
+        agents.sort(key=lambda row: (-(row.get("updated_ms") or 0), str(row.get("name") or "")))
+        counts = {}
+        for row in agents:
+            counts[row["status"]] = counts.get(row["status"], 0) + 1
+        revision = max([row.get("updated_ms") or 0 for row in agents] + [0])
+        return {
+            "state": "ok",
+            "source": "soil:records/scan %s · %s · theseus.agent.v1" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
+            "read_at": iso_ms(now_ms),
+            "revision": revision,
+            "pages": pages,
+            "counts": counts,
+            "total": len(agents),
+            "agents": agents,
+        }
+    except Exception as error:
+        return {"state": "unavailable", "detail": str(error),
+                "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
+                "read_at": iso_ms(now_ms), "agents": [], "pages": pages}
+
+
+def agent_spec(agents=None):
+    snap = agents or agent_snapshot()
+    if snap.get("state") != "ok":
+        return {
+            "schema": "soil.mu.status_list.v1",
+            "kind": "status_list",
+            "title": "FPL · Directors and workers",
+            "source": snap.get("source", "soil:records agent observation"),
+            "nodes": [],
+            "data": {"state": "no_data", "detail": "Agent records unavailable: %s" % snap.get("detail", "unknown")},
+        }
+    status_tone = {"done": "good", "completed": "good", "running": "warning", "active": "warning",
+                   "failed": "critical", "error": "critical", "blocked": "critical"}
+    nodes = []
+    for row in snap.get("agents", [])[:24]:
+        status = row.get("status") or "unknown"
+        detail_bits = [status]
+        if row.get("parent"):
+            detail_bits.append("director " + str(row["parent"]))
+        if row.get("task"):
+            detail_bits.append("task " + str(row["task"]))
+        if row.get("updated_ms"):
+            detail_bits.append("updated " + (iso_ms(row["updated_ms"]) or str(row["updated_ms"])))
+        nodes.append({
+            "label": row.get("name") or row.get("id") or "unnamed agent",
+            "state": status_tone.get(status, "neutral"),
+            "detail": " · ".join(detail_bits),
+        })
+    counts = snap.get("counts") or {}
+    summary = ", ".join("%s %d" % (key, counts[key]) for key in sorted(counts))
+    return {
+        "schema": "soil.mu.status_list.v1",
+        "kind": "status_list",
+        "title": "FPL · Directors and workers",
+        "source": "%s · %d observed agents (%s) · read %s · revision %s" % (
+            snap.get("source"), snap.get("total", 0), summary,
+            snap.get("read_at"), snap.get("revision")),
+        "nodes": nodes,
+        "data": {"state": "ok", "source": snap.get("source")},
     }
 
 
