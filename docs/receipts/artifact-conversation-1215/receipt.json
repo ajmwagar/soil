@@ -1,0 +1,3511 @@
+{
+  "schema": "fpl.composition-conversation-qualification.v1",
+  "startedAt": "2026-12-15T05:57:26.714Z",
+  "finishedAt": "2026-12-15T05:57:26.714Z",
+  "driver": {
+    "kind": "surf",
+    "worker": "http://127.0.0.1:17788",
+    "engine": "servo",
+    "note": "Actual Surf revision-bound browser operations against a disposable local harness backed by canonical Records schemas and synthetic fixtures; screenshots captured from actual Servo windows."
+  },
+  "harness": {
+    "base": "http://127.0.0.1:61455",
+    "work": "/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T/artifact-conversation-proof-JfETjy",
+    "records": "/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T/artifact-conversation-proof-JfETjy/records.sqlite3",
+    "book": "fpl/composition-fixture",
+    "thread_id": "thread:resource:calloway:player",
+    "conversation_id": "conv-player-1",
+    "message_count": 7,
+    "thread_schema": "fungos.conversation/thread@1",
+    "pref_schema": "fpl.hysteresis.side-preference@1",
+    "users": [
+      "alice",
+      "bob",
+      "carol",
+      "director",
+      "worker",
+      "cos",
+      "owner",
+      "mallory"
+    ],
+    "live_delta": {
+      "revision": 2,
+      "content_id": "blake3:f3ddc74da4b2a73ffa05a0eaa3fbc24aa50be1bbdc54d8b0d04434b3dac6adb9"
+    }
+  },
+  "assertions": {
+    "artifactRightDefault": true,
+    "artifactCsvTable": true,
+    "artifactInspectorHeaderAndClose": true,
+    "clickableAttachmentThumbs": true,
+    "sharedWidgetsChatAndInspector": true,
+    "swapSideRightToLeft": true,
+    "swapPreservesFocusAndDraft": true,
+    "attachmentOpensInspectorByRevisionCid": true,
+    "nativeEditableViewer": true,
+    "sidePreferencePersistedPerPrincipal": true,
+    "bobIndependentDefaultRight": true,
+    "resizePersists": true,
+    "collapseControls": true,
+    "liveDeltaUpdatesInspector": true,
+    "openByCidRevision": true,
+    "mobileLayout": true,
+    "humanChatNoAgent": true,
+    "bobSeesHumanChatWithoutAgent": true,
+    "directorJoinsFirstClassSeesHistory": true,
+    "directorTargetedRequestRoutes": true,
+    "agentPromptCarriesSenderScopeNoFounderAuthority": true,
+    "promptProvenanceExplicit": true,
+    "workerSeesLiveRequest": true,
+    "collaboratorRequestSucceeds": true,
+    "unauthorizedInterruptDenied": true,
+    "unauthorizedPublishDenied": true,
+    "reconnectPreservesAuthorship": true,
+    "cosEscalatesToOwner": true,
+    "cosRequiresApproval": true,
+    "unrelatedTenantDenied": true,
+    "artifactPermissionScoped": true,
+    "unrelatedTenantBrowserDenied": true,
+    "sharedWidgetsAcrossPresets": true,
+    "sitePreviewPresetSharedWidgets": true,
+    "canonicalRecordsUsed": true,
+    "allPassed": true
+  },
+  "route_status": "CoS escalation: CoS escalation: CoS may not publish; explicit owner approval required; explicit owner approval required",
+  "last_route": {
+    "ok": true,
+    "value": {
+      "decision": {
+        "action": "publish",
+        "actor-kind": "cos",
+        "actor-principal": "cos:team",
+        "actor-role": "cos",
+        "approver": "owner",
+        "decision": "needs-approval",
+        "explanation": "CoS escalation: CoS may not publish; explicit owner approval required; explicit owner approval required",
+        "policy-id": "fpl-default-roe@1",
+        "requires-approval": true,
+        "resource-key": "fpl/calloway/site/fab-site:player-aerospace",
+        "schema": "fpl.conversation.roe-receipt@1"
+      },
+      "escalated-to": "owner",
+      "execute": false,
+      "explanation": "CoS escalation: CoS may not publish; explicit owner approval required; explicit owner approval required",
+      "mediation": "escalate",
+      "original": {
+        "action": "publish",
+        "actor-kind": "cos",
+        "actor-principal": "cos:team",
+        "actor-role": "cos",
+        "approver": "owner",
+        "decision": "needs-approval",
+        "explanation": "CoS may not publish; explicit owner approval required",
+        "policy-id": "fpl-default-roe@1",
+        "requires-approval": true,
+        "resource-key": "fpl/calloway/site/fab-site:player-aerospace",
+        "schema": "fpl.conversation.roe-receipt@1"
+      },
+      "requires-approval": true
+    }
+  },
+  "screenshots": {
+    "001-artifact-right-initial.png": {
+      "file": "docs/receipts/artifact-conversation-1215/001-artifact-right-initial.png",
+      "bytes": 226802,
+      "sha256": "972367e49e9f5bba9901f5c36be6ec89da78738f840ff872bfd40eff67ff9ff0"
+    },
+    "002-artifact-left-swapped.png": {
+      "file": "docs/receipts/artifact-conversation-1215/002-artifact-left-swapped.png",
+      "bytes": 227311,
+      "sha256": "3fc6b342457025ea74f2d00ce646dda6934c14352d3bdc8fcaae45aa0c90b122"
+    },
+    "003-artifact-document-editable.png": {
+      "file": "docs/receipts/artifact-conversation-1215/003-artifact-document-editable.png",
+      "bytes": 197243,
+      "sha256": "f0277191afea89924b0914d2d9d206942d1e2e652945d3e6a4352c621c9f01a0"
+    },
+    "004-artifact-live-delta-desktop.png": {
+      "file": "docs/receipts/artifact-conversation-1215/004-artifact-live-delta-desktop.png",
+      "bytes": 232036,
+      "sha256": "b0b34397b63457b0b6b022582273ce91454668e90d7c11cb9ad440d919fa3a49"
+    },
+    "005-artifact-mobile-narrow.png": {
+      "file": "docs/receipts/artifact-conversation-1215/005-artifact-mobile-narrow.png",
+      "bytes": 146880,
+      "sha256": "d860ba3f39692e836562dcd33ccccb464e4d9bbc9e286f96500c3c668ff3eb13"
+    },
+    "006-conversation-alice-human-chat.png": {
+      "file": "docs/receipts/artifact-conversation-1215/006-conversation-alice-human-chat.png",
+      "bytes": 294074,
+      "sha256": "bafbf81e4be54dc969cb310d3ecf7b19fe8f1a3548781e91338a59ae92372774"
+    },
+    "007-conversation-request-director.png": {
+      "file": "docs/receipts/artifact-conversation-1215/007-conversation-request-director.png",
+      "bytes": 264409,
+      "sha256": "0a172fedc6ad3d2ba63d4575785232005b50decb88391f0a2e51d80f9ef1dd89"
+    },
+    "008-conversation-worker-sees-request.png": {
+      "file": "docs/receipts/artifact-conversation-1215/008-conversation-worker-sees-request.png",
+      "bytes": 259264,
+      "sha256": "cdf12bea7f4c582180e3c648bd0bc979929f269ce4e67a9601825b96d4edff5a"
+    },
+    "009-conversation-unauthorized-denied.png": {
+      "file": "docs/receipts/artifact-conversation-1215/009-conversation-unauthorized-denied.png",
+      "bytes": 275896,
+      "sha256": "d141155d420d23b98c12c6403aa5b75f4001298f68f9a71fd410e74b7f8d5f65"
+    },
+    "010-conversation-reconnect-bob.png": {
+      "file": "docs/receipts/artifact-conversation-1215/010-conversation-reconnect-bob.png",
+      "bytes": 315274,
+      "sha256": "dbe04ed5cfb78d04a9eae41cb7a33e1bdb63b7c82e7c86430b600b137ff0b45b"
+    },
+    "011-conversation-cos-owner-escalation.png": {
+      "file": "docs/receipts/artifact-conversation-1215/011-conversation-cos-owner-escalation.png",
+      "bytes": 288580,
+      "sha256": "1186f98e530fab43028c6c2c25cc6db9c3ac036bfb0724461a38735f5ecad5dc"
+    },
+    "012-conversation-unrelated-tenant-denied.png": {
+      "file": "docs/receipts/artifact-conversation-1215/012-conversation-unrelated-tenant-denied.png",
+      "bytes": 125543,
+      "sha256": "51963cc147f68edf4a449ce3b01344d81046e2662513a8d612bd2ba81318b4ab"
+    },
+    "013-preset-customer-dashboard.png": {
+      "file": "docs/receipts/artifact-conversation-1215/013-preset-customer-dashboard.png",
+      "bytes": 314577,
+      "sha256": "4929a7412860909f7cf2a3ef3296aea5956983e11b2c601b8d04eab0b4da1a4c"
+    },
+    "014-preset-site-preview-agent.png": {
+      "file": "docs/receipts/artifact-conversation-1215/014-preset-site-preview-agent.png",
+      "bytes": 244886,
+      "sha256": "740067962b860edfdedc628e75f2359c52cf7380a8a5f6eb65e0998197c86450"
+    }
+  },
+  "interactions": [
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314155233-477772",
+      "process_id": 38732,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fchat-artifact",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/chat-artifact",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r1-e11"
+      },
+      "arguments": {
+        "text": "draft preserved across swap"
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314155233-477772",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:55:57.745Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Inspector right",
+      "action": {
+        "kind": "click",
+        "element_id": "r2-e3"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314155233-477772",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:55:58.935Z"
+    },
+    {
+      "step": "act.click",
+      "target": "sample-notes.md",
+      "action": {
+        "kind": "click",
+        "element_id": "r3-e8"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314155233-477772",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:01.119Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-reload-1797314163597",
+      "process_id": 49624,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/preset/chat-artifact?artifact=sample-metrics.csv",
+      "attempt": 1
+    },
+    {
+      "step": "alice reload",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/chat-artifact?artifact=sample-metrics.csv",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-bob-1797314165713-794236",
+      "process_id": 51130,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=bob&next=%2Fpreset%2Fchat-artifact",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/chat-artifact",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314168514-543814",
+      "process_id": 52503,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fchat-artifact",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/chat-artifact",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "Wider chat",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e5"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314168514-543814",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:11.490Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Collapse inspector",
+      "action": {
+        "kind": "click",
+        "element_id": "r2-e4"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314168514-543814",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:12.800Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Expand inspector",
+      "action": {
+        "kind": "click",
+        "element_id": "r3-e4"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314168514-543814",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:14.530Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314176901-262162",
+      "process_id": 56808,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fchat-artifact",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/chat-artifact",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314179427-228062",
+      "process_id": 59862,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r1-e11"
+      },
+      "arguments": {
+        "text": "Hello Bob — reviewing the synthetic hero copy."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314179427-228062",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:22.754Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r2-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314179427-228062",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:23.720Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-bob-1797314186044-776472",
+      "process_id": 67400,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=bob&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r1-e11"
+      },
+      "arguments": {
+        "text": "Looks good; pricing note is synthetic."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314186044-776472",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:29.147Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r2-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314186044-776472",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:30.085Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-director-1797314191892-192259",
+      "process_id": 71216,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=director&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314194195-640181",
+      "process_id": 72347,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "request",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e13"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314194195-640181",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:36.240Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r2-e11"
+      },
+      "arguments": {
+        "text": "@director update the hero heading for the synthetic site."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314194195-640181",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:37.193Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Mentions",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r3-e18"
+      },
+      "arguments": {
+        "text": "director:verk-social-1"
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314194195-640181",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:38.173Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r4-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314194195-640181",
+        "accepted_revision": 4,
+        "resulting_revision": 5,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:39.237Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-worker-1797314201799-280670",
+      "process_id": 78699,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=worker&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-carol-1797314204592-841151",
+      "process_id": 81454,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=carol&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "request",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e13"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-carol-1797314204592-841151",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:47.306Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r2-e11"
+      },
+      "arguments": {
+        "text": "Carol authorized collaborator request."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-carol-1797314204592-841151",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:48.179Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Mentions",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r3-e18"
+      },
+      "arguments": {
+        "text": "director:verk-social-1"
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-carol-1797314204592-841151",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:49.087Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r4-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-carol-1797314204592-841151",
+        "accepted_revision": 4,
+        "resulting_revision": 5,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:50.456Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-bob-1797314212529-131128",
+      "process_id": 87880,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=bob&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "interrupt",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e15"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:54.908Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r2-e11"
+      },
+      "arguments": {
+        "text": "Bob attempts to interrupt the run."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:56:55.995Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r3-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:57.065Z"
+    },
+    {
+      "step": "act.click",
+      "target": "publish",
+      "action": {
+        "kind": "click",
+        "element_id": "r4-e16"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 4,
+        "resulting_revision": 5,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:56:59.022Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r5-e11"
+      },
+      "arguments": {
+        "text": "Bob attempts to publish."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 5,
+        "resulting_revision": 6,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:57:00.309Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r6-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-bob-1797314212529-131128",
+        "accepted_revision": 6,
+        "resulting_revision": 7,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:57:01.167Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-bob-1797314223479-901003",
+      "process_id": 95926,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=bob&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-cos-1797314227745-449501",
+      "process_id": 99595,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=cos&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector right",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "publish",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e16"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-cos-1797314227745-449501",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:57:10.736Z"
+    },
+    {
+      "step": "act.type_text",
+      "target": "Message the resource conversation",
+      "action": {
+        "kind": "type_text",
+        "element_id": "r2-e11"
+      },
+      "arguments": {
+        "text": "CoS requests publish approval for the synthetic site."
+      },
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-cos-1797314227745-449501",
+        "accepted_revision": 2,
+        "resulting_revision": 3,
+        "outcome": "executed",
+        "detail": "typed"
+      },
+      "at": "2026-12-15T05:57:11.693Z"
+    },
+    {
+      "step": "act.click",
+      "target": "Send",
+      "action": {
+        "kind": "click",
+        "element_id": "r3-e19"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-cos-1797314227745-449501",
+        "accepted_revision": 3,
+        "resulting_revision": 4,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:57:12.631Z"
+    },
+    {
+      "step": "session.create",
+      "session": "surf-mallory-1797314235583",
+      "process_id": 6124,
+      "viewport": {
+        "width": 1200,
+        "height": 800
+      },
+      "url": "http://127.0.0.1:61455/login?as=mallory&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "mallory denied",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": []
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314237667-135289",
+      "process_id": 7110,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fcustomer-dashboard",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/customer-dashboard",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "session.create",
+      "session": "surf-alice-1797314240704-921971",
+      "process_id": 8798,
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "url": "http://127.0.0.1:61455/login?as=alice&next=%2Fpreset%2Fsite-preview-agent",
+      "attempt": 1
+    },
+    {
+      "step": "login",
+      "revision": 1,
+      "url": "http://127.0.0.1:61455/preset/site-preview-agent",
+      "elements": [
+        {
+          "role": "a",
+          "name": "Customer dashboard",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Site preview + agent rail",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "a",
+          "name": "Chat + artifact workspace",
+          "disabled": false,
+          "value": null
+        },
+        {
+          "role": "button",
+          "name": "Inspector left",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Collapse inspector",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Wider chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Narrower chat",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-metrics.csv",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-notes.md",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-site.html",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "sample-image.svg",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "textarea",
+          "name": "Message the resource conversation",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "discussion",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "request",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "steer",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "interrupt",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "publish",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "grant",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "input",
+          "name": "Mentions",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Send",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "view",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "download",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "copy-link",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "edit",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "close",
+          "disabled": false,
+          "value": ""
+        },
+        {
+          "role": "button",
+          "name": "Close inspector",
+          "disabled": false,
+          "value": ""
+        }
+      ]
+    },
+    {
+      "step": "act.click",
+      "target": "sample-site.html",
+      "action": {
+        "kind": "click",
+        "element_id": "r1-e9"
+      },
+      "arguments": {},
+      "receipt": {
+        "schema_version": 1,
+        "session_id": "surf-alice-1797314240704-921971",
+        "accepted_revision": 1,
+        "resulting_revision": 2,
+        "outcome": "executed",
+        "detail": "clicked"
+      },
+      "at": "2026-12-15T05:57:23.751Z"
+    }
+  ],
+  "ok": true
+}

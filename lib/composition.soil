@@ -1,0 +1,278 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Typed composition presets over Canvas/Hysteresis/Mu.
+;;;
+;;; A preset is data, not a bespoke shell: pages contain typed surfaces that
+;;; reference the same reusable widgets and domain-provider resource refs.
+;;; Canvas owns presentation/input/geometry, Hysteresis owns layout/focus/
+;;; navigation and persisted side preference, Mu owns widgets, and providers own
+;;; actual resources and revisions. previews.fpl.dev can be routed as a preset
+;;; app without a second composition framework.
+
+(defun composition/preset-schema () "fpl.hysteresis.composition-preset@1")
+(defun composition/page-schema () "fpl.hysteresis.composition-page@1")
+(defun composition/surface-schema () "fpl.hysteresis.composition-surface@1")
+(defun composition/widget-schema () "fpl.hysteresis.widget-binding@1")
+
+(defun composition/widget-kinds ()
+  (list "status_list" "plot" "table" "document" "sheet" "journal" "image" "site_preview" "conversation" "agent_rail" "artifact_inspector" "chat" "dashboard"))
+
+(defun composition/widget-kind? (kind)
+  (hysteresis/member? kind (composition/widget-kinds)))
+
+(defun composition/widget (id kind provider source-type editable actions size revision)
+  (list
+    (list :schema (composition/widget-schema))
+    (list :id id)
+    (list :kind kind)
+    (list :provider provider)
+    (list :source-type source-type)
+    (list :editable editable)
+    (list :actions actions)
+    (list :size size)
+    (list :revision revision)))
+
+(defun composition/widget-valid? (widget)
+  (and
+    (not (nil? (field widget :id)))
+    (composition/widget-kind? (field widget :kind))
+    (not (nil? (field widget :provider)))
+    (hysteresis/member? (field widget :source-type) (list "records" "unibus" "vfs" "provider" "fixture" "snapshot"))
+    (not (nil? (field widget :revision)))
+    (not (nil? (field widget :size)))))
+
+(defun composition/surface (id role widget-id resource-ref editable)
+  (list
+    (list :schema (composition/surface-schema))
+    (list :id id)
+    (list :role role)
+    (list :widget widget-id)
+    (list :resource-ref resource-ref)
+    (list :editable editable)))
+
+(defun composition/surface-valid? (surface)
+  (and
+    (not (nil? (field surface :id)))
+    (not (nil? (field surface :role)))
+    (not (nil? (field surface :widget)))
+    (not (nil? (field surface :resource-ref)))))
+
+(defun composition/page (id title surfaces)
+  (list
+    (list :schema (composition/page-schema))
+    (list :id id)
+    (list :title title)
+    (list :surfaces surfaces)))
+
+(defun composition/page-valid? (page)
+  (and
+    (not (nil? (field page :id)))
+    (not (nil? (field page :title)))
+    (all? 'composition/surface-valid? (field page :surfaces))))
+
+(defun composition/preset (id title product pages default-page chrome widgets side-default)
+  (list
+    (list :schema (composition/preset-schema))
+    (list :id id)
+    (list :title title)
+    (list :product product)
+    (list :pages pages)
+    (list :default-page default-page)
+    (list :chrome chrome)
+    (list :widgets widgets)
+    (list :side-default side-default)))
+
+(defun composition/unique-widget-ids (widgets seen)
+  (if (nil? widgets)
+      #t
+      (let ((id (field (first widgets) :id)))
+        (if (hysteresis/member? id seen)
+            #f
+            (composition/unique-widget-ids (rest widgets) (cons id seen))))))
+
+(defun composition/unique-page-ids (pages seen)
+  (if (nil? pages)
+      #t
+      (let ((id (field (first pages) :id)))
+        (if (hysteresis/member? id seen)
+            #f
+            (composition/unique-page-ids (rest pages) (cons id seen))))))
+
+(defun composition/page-exists? (pages id)
+  (if (nil? pages)
+      #f
+      (if (= (str (field (first pages) :id)) (str id))
+          #t
+          (composition/page-exists? (rest pages) id))))
+
+(defun composition/widget-exists? (widgets id)
+  (if (nil? widgets)
+      #f
+      (if (= (str (field (first widgets) :id)) (str id))
+          #t
+          (composition/widget-exists? (rest widgets) id))))
+
+(defun composition/surfaces-use-widgets? (surfaces widgets)
+  (if (nil? surfaces)
+      #t
+      (if (composition/widget-exists? widgets (field (first surfaces) :widget))
+          (composition/surfaces-use-widgets? (rest surfaces) widgets)
+          #f)))
+
+(defun composition/pages-use-widgets? (pages widgets)
+  (if (nil? pages)
+      #t
+      (if (composition/surfaces-use-widgets? (field (first pages) :surfaces) widgets)
+          (composition/pages-use-widgets? (rest pages) widgets)
+          #f)))
+
+(defun composition/preset-valid? (preset)
+  (let ((widgets (field preset :widgets))
+        (pages (field preset :pages)))
+    (and
+      (= (field preset :schema) (composition/preset-schema))
+      (not (nil? (field preset :id)))
+      (not (nil? (field preset :title)))
+      (not (nil? (field preset :product)))
+      (not (nil? pages))
+      (all? 'composition/page-valid? pages)
+      (all? 'composition/widget-valid? widgets)
+      (composition/unique-widget-ids widgets nil)
+      (composition/unique-page-ids pages nil)
+      (composition/page-exists? pages (field preset :default-page))
+      (composition/pages-use-widgets? pages widgets)
+      (or (= (field preset :side-default) "right") (= (field preset :side-default) "left")))))
+
+;;; Shared reusable widget bindings (the same typed widget contract in every
+;;; preset; only provider resources/revisions differ).
+(defun composition/shared-widgets ()
+  (list
+    (composition/widget "marbles-tree" "dashboard" "marbles" "records" #f (list "view" "drilldown" "pin") (list (list :w 420) (list :h 280)) 1)
+    (composition/widget "marbles-activity" "plot" "marbles" "records" #f (list "view" "filter" "drilldown") (list (list :w 560) (list :h 260)) 1)
+    (composition/widget "conversation" "conversation" "theseus-records" "records" #f (list "view" "reply" "mention") (list (list :w 420) (list :h 600)) 1)
+    (composition/widget "agent-rail" "agent_rail" "theseus" "records" #f (list "view" "request" "steer") (list (list :w 380) (list :h 600)) 1)
+    (composition/widget "artifact-inspector" "artifact_inspector" "vfs" "vfs" #t (list "view" "download" "copy-link" "edit" "close") (list (list :w 800) (list :h 720)) 1)
+    (composition/widget "attachment-thumbnail" "image" "vfs" "vfs" #f (list "open" "preview") (list (list :w 180) (list :h 120)) 1)
+    (composition/widget "site-preview" "site_preview" "sites" "provider" #t (list "view" "select" "review" "edit" "mobile") (list (list :w 860) (list :h 720)) 1)
+    (composition/widget "sheet-table" "sheet" "sheets" "provider" #t (list "view" "sort" "edit" "download") (list (list :w 800) (list :h 600)) 1)
+    (composition/widget "document-viewer" "document" "docs" "provider" #t (list "view" "edit" "download") (list (list :w 760) (list :h 680)) 1)))
+
+(defun composition/resource-ref (desktop project kind id revision content-id)
+  (list
+    (list :schema "fpl.resource-ref@1")
+    (list :desktop_id desktop)
+    (list :project_id project)
+    (list :resource_kind kind)
+    (list :resource_id id)
+    (list :revision revision)
+    (list :content_id content-id)))
+
+(defun composition/fixture-ref (id revision)
+  (composition/resource-ref "fpl" "composition-fixture" "fixture" id revision "blake3:synthetic-fixture"))
+
+;;; Preset 1: customer dashboard (FPL Desktop / project overview).
+(defun composition/customer-dashboard ()
+  (let ((widgets (composition/shared-widgets)))
+    (composition/preset
+      "customer-dashboard"
+      "Customer dashboard"
+      "previews.fpl.dev"
+      (list
+        (composition/page "overview" "Overview"
+          (list
+            (composition/surface "overview-tree" "primary" "marbles-tree" (composition/fixture-ref "customer-dashboard-tree" 1) #f)
+            (composition/surface "overview-conversation" "rail" "conversation" (composition/fixture-ref "customer-dashboard-conversation" 1) #f)
+            (composition/surface "overview-artifact" "inspector" "artifact-inspector" (composition/fixture-ref "customer-dashboard-summary" 1) #f)))
+        (composition/page "activity" "Activity"
+          (list
+            (composition/surface "activity-chart" "primary" "marbles-activity" (composition/fixture-ref "customer-dashboard-activity" 1) #f)
+            (composition/surface "activity-agents" "rail" "agent-rail" (composition/fixture-ref "customer-dashboard-agents" 1) #f))))
+      "overview"
+      (list (list :polybar #t) (list :dock #t) (list :margin #t))
+      widgets
+      "right")))
+
+;;; Preset 2: site preview + agent rail + artifact inspector (Calloway-style).
+(defun composition/site-preview-agent ()
+  (let ((widgets (composition/shared-widgets)))
+    (composition/preset
+      "site-preview-agent"
+      "Site preview + agent rail"
+      "previews.fpl.dev"
+      (list
+        (composition/page "preview" "Preview"
+          (list
+            (composition/surface "site-preview" "primary" "site-preview" (composition/fixture-ref "site-player-aerospace" 3) #t)
+            (composition/surface "agent-conversation" "rail" "conversation" (composition/fixture-ref "site-player-aerospace-conversation" 3) #f)
+            (composition/surface "preview-artifact" "inspector" "artifact-inspector" (composition/fixture-ref "site-player-aerospace-diff" 3) #f)))
+        (composition/page "conversation" "Conversation"
+          (list
+            (composition/surface "conversation-main" "primary" "conversation" (composition/fixture-ref "site-player-aerospace-conversation" 3) #f)
+            (composition/surface "conversation-agents" "rail" "agent-rail" (composition/fixture-ref "site-player-aerospace-agents" 3) #f)
+            (composition/surface "conversation-artifact" "inspector" "artifact-inspector" (composition/fixture-ref "site-player-aerospace-diff" 3) #f))))
+      "preview"
+      (list (list :polybar #t) (list :dock #t) (list :margin #t))
+      widgets
+      "right")))
+
+;;; Preset 3: chat + document/sheet artifact workspace (generalized pattern).
+(defun composition/chat-artifact ()
+  (let ((widgets (composition/shared-widgets)))
+    (composition/preset
+      "chat-artifact"
+      "Chat + artifact workspace"
+      "previews.fpl.dev"
+      (list
+        (composition/page "artifact" "Artifact"
+          (list
+            (composition/surface "chat" "primary" "conversation" (composition/fixture-ref "artifact-workspace-chat" 2) #f)
+            (composition/surface "artifact-thumbnail" "attachment" "attachment-thumbnail" (composition/fixture-ref "artifact-csv-thumbnail" 2) #f)
+            (composition/surface "inspector" "inspector" "artifact-inspector" (composition/fixture-ref "artifact-csv" 2) #t)))
+        (composition/page "document" "Document"
+          (list
+            (composition/surface "doc-chat" "primary" "conversation" (composition/fixture-ref "artifact-workspace-chat" 2) #f)
+            (composition/surface "doc-viewer" "inspector" "document-viewer" (composition/fixture-ref "artifact-doc" 2) #t)))
+        (composition/page "sheet" "Sheet"
+          (list
+            (composition/surface "sheet-chat" "primary" "conversation" (composition/fixture-ref "artifact-workspace-chat" 2) #f)
+            (composition/surface "sheet-viewer" "inspector" "sheet-table" (composition/fixture-ref "artifact-sheet" 2) #t))))
+      "artifact"
+      (list (list :polybar #t) (list :dock #t) (list :margin #t))
+      widgets
+      "right")))
+
+(defun composition/presets ()
+  (list (composition/customer-dashboard) (composition/site-preview-agent) (composition/chat-artifact)))
+
+(defun composition/preset-ids ()
+  (map-with 'composition/preset-id nil (composition/presets)))
+
+(defun composition/preset-id (preset ignored)
+  (field preset :id))
+
+(defun composition/widget-ids (preset)
+  (map-with 'composition/widget-id-of nil (field preset :widgets)))
+
+(defun composition/widget-id-of (widget ignored)
+  (field widget :id))
+
+(defun composition/shared-between (left right)
+  (let ((ids (composition/widget-ids right)))
+    (filter-with 'hysteresis/id-member? ids (composition/widget-ids left))))
+
+(defun composition/surface-ids (page)
+  (map-with 'composition/surface-id-of nil (field page :surfaces)))
+
+(defun composition/surface-id-of (surface ignored)
+  (field surface :id))
+
+(defun composition/preset-pages (preset)
+  (field preset :pages))
+
+(defun composition/page-surface-count (page)
+  (length (field page :surfaces)))
+
+(defun composition/preset-surface-count (preset)
+  (if (nil? (field preset :pages))
+      0
+      (+ (composition/page-surface-count (first (field preset :pages)))
+         (composition/preset-surface-count (assoc :pages (rest (field preset :pages)) preset)))))

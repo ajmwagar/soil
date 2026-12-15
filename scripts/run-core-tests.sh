@@ -39,6 +39,10 @@ STD=(
   std/inference/ooda.soil
   std/inference/ooda-provider.soil
   std/inference/ooda-stream.soil
+  lib/hysteresis.soil
+  lib/artifact.soil
+  lib/composition.soil
+  lib/conversation.soil
 )
 FIXTURES=(
   boot/boot.soil
@@ -78,6 +82,8 @@ TESTS=(
   tests/diagnostics.soil
   tests/presentation.soil
   tests/hysteresis.soil
+  tests/artifact_composition.soil
+  tests/conversation.soil
 )
 
 base_files() {

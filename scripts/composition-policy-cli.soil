@@ -1,0 +1,74 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Host-neutral JSON entrypoint for qualification hosts. All policy decisions
+; stay in lib/hysteresis, lib/artifact and lib/conversation.
+
+(defun cli/result (result)
+  (if (ok? result)
+      (list (list :ok #t) (list :value (value result)))
+      (list (list :ok #f) (list :error (value result)))))
+
+(defun cli/pref (record)
+  (artifact/side-preference
+    (field record :principal)
+    (field record :artifact-side)
+    (if (nil? (field record :collapsed)) #f (field record :collapsed))
+    (field record :chat-ratio)))
+
+(defun cli/side (input)
+  (let ((pref (cli/pref (field input :pref)))
+        (side (field input :side))
+        (ratio (field input :ratio))
+        (collapsed (field input :collapsed)))
+    (let ((p1 (if (nil? side) (list 'ok pref) (artifact/set-side-preference pref side))))
+      (if (err? p1)
+          (cli/result p1)
+          (let ((p2 (if (nil? ratio) (list 'ok (value p1)) (artifact/set-ratio (value p1) ratio))))
+            (if (err? p2)
+                (cli/result p2)
+                (let ((p3 (if (nil? collapsed) (value p2) (artifact/set-collapsed (value p2) collapsed))))
+                  (list (list :ok #t) (list :value p3)))))))))
+
+(defun cli/conversation-append-route (input)
+  (let ((appended (conversation/append (field input :state) (field input :message))))
+    (if (err? appended)
+        (list (list :ok #f) (list :error (value appended)))
+        (let ((state (value appended))
+              (message (field input :message)))
+          (let ((routed
+                  (if (= (field input :mode) "cos")
+                      (conversation/cos-mediate (conversation/default-roe) state message (field input :owner))
+                      (conversation/route-message (conversation/default-roe) (field input :prior) message (field input :target)))))
+            (list
+              (list :ok #t)
+              (list :append (cli/result appended))
+              (list :state state)
+              (list :route (cli/result routed))))))))
+
+(defun cli/conversation-catchup (input)
+  (cli/result (conversation/catch-up (field input :state) (field input :after) (field input :principal))))
+
+(defun cli/artifact-open (input)
+  (cli/result
+    (artifact/open (field input :artifacts) (field input :acl)
+      (field input :principal) (field input :id)
+      (field input :content-id) (field input :revision))))
+
+(defun cli/artifact-delta (input)
+  (cli/result (artifact/apply-delta (field input :artifact) (field input :delta))))
+
+(defun cli/dispatch (action input)
+  (cond
+    ((= action "side") (cli/side input))
+    ((= action "conversation-append-route") (cli/conversation-append-route input))
+    ((= action "conversation-catchup") (cli/conversation-catchup input))
+    ((= action "artifact-open") (cli/artifact-open input))
+    ((= action "artifact-delta") (cli/artifact-delta input))
+    (else (list (list :ok #f) (list :error (list (list :code "unknown-action") (list :action action)))))))
+
+(defun cli/main ()
+  (let ((args (cli-args)))
+    (let ((action (first args))
+          (input (json-decode (nth 1 args))))
+      (println (json-encode (cli/dispatch action input))))))
+
+(cli/main)

@@ -1,0 +1,4 @@
+live_workspace_sha_after=c0f5e950a200c74404b4a23c85ff1027739a34416eb1fc0859ccf102f3958ed1  /Users/ajmwagar/Library/Application Support/Dock/canvas/workspaces.json
+live_canvas_pids_after=69845,
+private_sockets=
+live_sockets_touched=false

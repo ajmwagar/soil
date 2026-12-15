@@ -1,0 +1,3 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Render one Soil-authored composition preset page for qualification.
+(cm/main)
