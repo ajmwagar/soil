@@ -39,6 +39,34 @@
       nil
       (cons (first values) (hysteresis/take-n (- n 1) (rest values)))))
 
+(defun hysteresis/first-of (item ignored)
+  (first item))
+
+(defun hysteresis/widget-id-of (widget ignored)
+  (field widget :id))
+
+(defun hysteresis/page-id-of (page ignored)
+  (field page :id))
+
+(defun hysteresis/id-equal? (item id)
+  (= (str (field item :id)) (str id)))
+
+(defun hysteresis/id-member? (id values)
+  (hysteresis/member? id values))
+
+(defun hysteresis/not-page-present? (id pages)
+  (nil? (hysteresis/find-page pages id)))
+
+(defun hysteresis/project-desktop? (project desktop)
+  (= (str (field project :desktop)) (str desktop)))
+
+(defun hysteresis/project-desktop-any? (project ignored)
+  (if (nil? (field project :desktop)) #t #t))
+
+(defun hysteresis/project-matches? (item pair)
+  (and (= (str (field item :id)) (str (first pair)))
+       (= (str (field item :desktop)) (str (nth 1 pair)))))
+
 (defun hysteresis/escape-part (text)
   (string-replace
     (string-replace
@@ -110,10 +138,24 @@
             (hysteresis/tree-roots (rest projects))))))
 
 (defun hysteresis/tree-desktop (desktop projects)
-  (let ((allowed (filter (lambda (item) (if (nil? (field item :desktop)) #t (= (field item :desktop) desktop))) projects)))
+  (let ((allowed (filter-with 'hysteresis/project-desktop? desktop projects)))
     (list
       (list :id desktop)
       (list :projects (hysteresis/tree-roots allowed)))))
+
+(defun hysteresis/desktop-tree (desktop projects)
+  (list
+    (list :id (first desktop))
+    (list :name (nth 1 desktop))
+    (list :projects
+      (hysteresis/tree-roots
+        (filter-with 'hysteresis/project-desktop? (first desktop) projects)))))
+
+(defun hysteresis/desktop-trees (desktops projects)
+  (if (nil? desktops)
+      nil
+      (cons (hysteresis/desktop-tree (first desktops) projects)
+            (hysteresis/desktop-trees (rest desktops) projects))))
 
 ;;; Authorized projection contract:
 ;;;   (:principal "avery@fpl.dev" :acl-epoch 7
@@ -127,27 +169,17 @@
       (list :principal (field projection :principal))
       (list :acl-epoch (field projection :acl-epoch))
       (list :desktops
-        (map (lambda (desktop)
-               (list
-                 (list :id (first desktop))
-                 (list :name (nth 1 desktop))
-                 (list :projects
-                   (hysteresis/tree-roots
-                     (filter
-                       (lambda (project) (= (field project :desktop) (first desktop)))
-                       (field projection :projects))))))
-             desktops)))))
+        (hysteresis/desktop-trees desktops (field projection :projects))))))
 
 (defun hysteresis/authorized-desktop? (projection desktop)
-  (hysteresis/member? desktop (map (lambda (item) (first item)) (field projection :desktops))))
+  (hysteresis/member? desktop (map-with 'hysteresis/first-of nil (field projection :desktops))))
 
 (defun hysteresis/project-in-desktop? (projection desktop project-id)
   (if (nil? project-id)
       #f
-      (if (nil? (find (lambda (item)
-                        (and (= (str (field item :id)) (str project-id))
-                             (= (str (field item :desktop)) (str desktop))))
-                      (field projection :projects)))
+      (if (nil? (find-with 'hysteresis/project-matches?
+                    (list project-id desktop)
+                    (field projection :projects)))
           #f
           #t)))
 
@@ -354,7 +386,7 @@
     (hysteresis/layout-walk widgets 0 viewport margin gap columns nil nil)))
 
 (defun hysteresis/geometry-for (layout surface-id)
-  (find (lambda (item) (= (str (field item :id)) (str surface-id))) layout))
+  (find-with 'hysteresis/id-equal? surface-id layout))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Attention and refresh cadence
@@ -401,7 +433,7 @@
     (list :focus-seq 0)))
 
 (defun hysteresis/find-page (pages page-id)
-  (find (lambda (page) (= (str (field page :id)) (str page-id))) pages))
+  (find-with 'hysteresis/id-equal? page-id pages))
 
 (defun hysteresis/replace-page (pages page-id replacement)
   (if (nil? pages)
@@ -430,13 +462,13 @@
 (defun hysteresis/activation-order (page now-ms)
   (let ((focus (field page :focus))
         (ranked (hysteresis/ranked-surfaces page now-ms))
-        (ids (map (lambda (widget) (field widget :id)) ranked)))
+        (ids (map-with 'hysteresis/widget-id-of nil ranked)))
     (if (nil? focus)
         ids
         (cons focus (hysteresis/remove-value focus ids)))))
 
 (defun hysteresis/surface-ids (page)
-  (map (lambda (widget) (field widget :id)) (field page :surfaces)))
+  (map-with 'hysteresis/widget-id-of nil (field page :surfaces)))
 
 ;;; Atomic page switch: previous page's surfaces suspend, target page activates
 ;;; visible-first, focus/layout are restored from that page's cache, MRU is
@@ -462,6 +494,17 @@
               (assoc :mru (hysteresis/take-n 8 mru)
                 (assoc :active-page (field target :id) state))))))))
 
+(defun hysteresis/cadence-row (widget focus)
+  (list
+    (list :id (field widget :id))
+    (list :focused (= (str (field widget :id)) (str focus)))
+    (list :refresh-ms
+      (hysteresis/refresh-ms widget "visible"
+        (= (str (field widget :id)) (str focus))))))
+
+(defun hysteresis/cadence-rows (widgets focus)
+  (map-with 'hysteresis/cadence-row focus widgets))
+
 ;;; Lazily plan visible-first activation for the active page; hidden/inactive
 ;;; surfaces are suspended rather than polled.
 (defun hysteresis/lifecycle (state now-ms)
@@ -476,14 +519,17 @@
             (list :visible order)
             (list :suspended nil)
             (list :cadence
-              (map (lambda (widget)
-                     (list
-                       (list :id (field widget :id))
-                       (list :focused (= (str (field widget :id)) (str focus)))
-                       (list :refresh-ms
-                         (hysteresis/refresh-ms widget "visible"
-                           (= (str (field widget :id)) (str focus))))))
-                   (hysteresis/ranked-surfaces page now-ms))))))))
+              (hysteresis/cadence-rows (hysteresis/ranked-surfaces page now-ms) focus)))))))
+
+(defun hysteresis/layout-keep-ids (layout ids)
+  (if (nil? layout)
+      nil
+      (if (hysteresis/member? (field (first layout) :id) ids)
+          (cons (first layout) (hysteresis/layout-keep-ids (rest layout) ids))
+          (hysteresis/layout-keep-ids (rest layout) ids))))
+
+(defun hysteresis/pages-have-id? (id pages)
+  (not (nil? (hysteresis/find-page pages id))))
 
 ;;; Restore cached layout/focus only for the same principal and ACL epoch.
 ;;; A revoked project/page/surface never comes back through a stale cache.
@@ -492,7 +538,7 @@
         (saved-focus (field saved :focus))
         (ids (hysteresis/surface-ids local))
         (allowed-layout
-          (filter (lambda (item) (hysteresis/member? (field item :id) ids)) saved-layout)))
+          (hysteresis/layout-keep-ids saved-layout ids)))
     (list
       (list :id (field local :id))
       (list :desktop (field local :desktop))
@@ -529,7 +575,7 @@
           (if (nil? (hysteresis/find-page pages active))
               (assoc :active-page (field state :active-page) (assoc :pages pages state))
               (let ((restored (assoc :pages pages (assoc :active-page active state))))
-                (assoc :mru (filter (lambda (id) (not (nil? (hysteresis/find-page pages id)))) (field saved :mru)) restored))))))))
+                (assoc :mru (filter-with 'hysteresis/not-page-present? pages (field saved :mru)) restored))))))))
 
 (defun hysteresis/keep-surface (surface revoked-projects revoked-pages revoked-surfaces)
   (let ((scope (field surface :scope)))
@@ -545,6 +591,14 @@
           (hysteresis/filter-layout (rest layout) revoked)
           (cons (first layout) (hysteresis/filter-layout (rest layout) revoked)))))
 
+(defun hysteresis/filter-surfaces (surfaces revoked-projects revoked-pages revoked-surfaces)
+  (if (nil? surfaces)
+      nil
+      (if (hysteresis/keep-surface (first surfaces) revoked-projects revoked-pages revoked-surfaces)
+          (cons (first surfaces)
+                (hysteresis/filter-surfaces (rest surfaces) revoked-projects revoked-pages revoked-surfaces))
+          (hysteresis/filter-surfaces (rest surfaces) revoked-projects revoked-pages revoked-surfaces))))
+
 (defun hysteresis/acl-page (page revoked-projects revoked-pages revoked-surfaces)
   (let ((project (field page :project))
         (page-id (field page :id)))
@@ -553,13 +607,11 @@
             (hysteresis/member? (field page :page) revoked-pages))
         nil
         (let ((surfaces
-                (filter (lambda (surface)
-                          (hysteresis/keep-surface surface revoked-projects revoked-pages revoked-surfaces))
-                        (field page :surfaces)))
+                (hysteresis/filter-surfaces (field page :surfaces)
+                  revoked-projects revoked-pages revoked-surfaces))
               (removed
-                (filter (lambda (id) (hysteresis/member? id revoked-surfaces))
-                        (hysteresis/surface-ids page)))
-              (ids (map (lambda (surface) (field surface :id)) surfaces))
+                (filter-with 'hysteresis/id-member? revoked-surfaces (hysteresis/surface-ids page)))
+              (ids (map-with 'hysteresis/widget-id-of nil surfaces))
               (focus (field page :focus)))
           (list
             (list :id page-id)
@@ -596,7 +648,7 @@
   (let ((filtered (hysteresis/acl-pages (field state :pages) revoked-projects revoked-pages revoked-surfaces nil))
         (removed (first filtered))
         (pages (nth 1 filtered))
-        (page-ids (map (lambda (page) (field page :id)) pages))
+        (page-ids (map-with 'hysteresis/page-id-of nil pages))
         (active (field state :active-page)))
     (let ((next-active (if (hysteresis/member? active page-ids) active (if (nil? page-ids) nil (first page-ids)))))
       (assoc :invalidated removed
@@ -610,13 +662,26 @@
               (list :removed-pages revoked-pages)
               (list :removed-surfaces revoked-surfaces)
               (list :invalidated removed))
-            (assoc :mru (filter (lambda (id) (hysteresis/member? id page-ids)) (field state :mru))
+            (assoc :mru (filter-with 'hysteresis/id-member? page-ids (field state :mru))
               (assoc :active-page next-active
                 (assoc :pages pages (assoc :acl-epoch new-epoch state))))))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; Portable workspace document for native Canvas + web hysteresis.myc
 ;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/widget-doc (widget ignored)
+  (list
+    (list :id (field widget :id))
+    (list :surface-key (field (field widget :scope) :surface-key))
+    (list :source-type (field widget :source-type))
+    (list :source (field widget :source))
+    (list :revision (field widget :revision))
+    (list :urgency (field widget :urgency))
+    (list :pinned (field widget :pinned))
+    (list :dismissed (field widget :dismissed))
+    (list :capabilities (field widget :capabilities))
+    (list :freshness (field widget :freshness))))
 
 (defun hysteresis/page-document (page)
   (list
@@ -629,20 +694,21 @@
     (list :acl-epoch (field page :acl-epoch))
     (list :focus (field page :focus))
     (list :surfaces
-      (map (lambda (widget)
-             (list
-               (list :id (field widget :id))
-               (list :surface-key (field (field widget :scope) :surface-key))
-               (list :source-type (field widget :source-type))
-               (list :source (field widget :source))
-               (list :revision (field widget :revision))
-               (list :urgency (field widget :urgency))
-               (list :pinned (field widget :pinned))
-               (list :dismissed (field widget :dismissed))
-               (list :capabilities (field widget :capabilities))
-               (list :freshness (field widget :freshness))))
-           (field page :surfaces)))
+      (map-with 'hysteresis/widget-doc nil (field page :surfaces)))
     (list :layout (field page :layout))))
+
+(defun hysteresis/page-summary (page ignored)
+  (list (list :id (field page :id)) (list :title (field page :title))))
+
+(defun hysteresis/dock-page (page active)
+  (list
+    (list :id (field page :id))
+    (list :title (field page :title))
+    (list :project (field page :project))
+    (list :active (= (str (field page :id)) (str active)))))
+
+(defun hysteresis/dock-pages (pages active)
+  (map-with 'hysteresis/dock-page active pages))
 
 (defun hysteresis/workspace-document (state now-ms)
   (let ((pages (field state :pages))
@@ -665,17 +731,11 @@
                 (if (nil? active)
                     nil
                     (list (field active :desktop) (field active :project) (field active :space))))
-              (list :pages (map (lambda (page) (list (list :id (field page :id)) (list :title (field page :title)))) pages))))
+              (list :pages (map-with 'hysteresis/page-summary nil pages))))
           (list :dock
             (list
               (list :pages
-                (map (lambda (page)
-                       (list
-                         (list :id (field page :id))
-                         (list :title (field page :title))
-                         (list :project (field page :project))
-                         (list :active (= (str (field page :id)) (str (field state :active-page))))))
-                     pages))))
+                (hysteresis/dock-pages pages (field state :active-page)))))
           (list :margin
             (list
               (list :tabs (list "margin" "agent" "share"))
