@@ -1,0 +1,10 @@
+private_root=/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU
+config_dir=/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/runtime
+workspace_store=/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/workspaces.json
+runtime_dir=/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/runtime
+topology=[
+  {"id":"left","name":"DELL U2415","frame":{"x":0,"y":0,"width":1920,"height":1200},"primary":true}
+]
+live_control_socket_sha_before=
+live_workspace_sha_before=c0f5e950a200c74404b4a23c85ff1027739a34416eb1fc0859ccf102f3958ed1  /Users/ajmwagar/Library/Application Support/Dock/canvas/workspaces.json
+live_canvas_pids_before=69845,

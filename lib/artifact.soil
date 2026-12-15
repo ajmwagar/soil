@@ -1,0 +1,235 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Generalized artifact workspace policy for Hysteresis.
+;;;
+;;; One typed artifact reference and one split-workspace layout serve Sheets,
+;;; Docs, Journals, VFS files, images and Sites previews. Domain providers own
+;;; bytes, revisions and edit capability; this module owns layout, focus/scroll
+;;; preservation, per-principal side preference and permission-scoped opening.
+
+(defun artifact/side-pref-schema () "fpl.hysteresis.side-preference@1")
+(defun artifact/ref-schema () "fpl.artifact-ref@1")
+
+(defun artifact/side-valid? (side)
+  (or (= side "left") (= side "right")))
+
+(defun artifact/ratio-valid? (value)
+  (and (not (nil? value)) (>= value 0.2) (<= value 0.6)))
+
+;;; Persistent per-principal preference. Default artifact pane is right; chat
+;;; occupies 32% and the artifact inspector 68%.
+(defun artifact/side-preference (principal side collapsed chat-ratio)
+  (let ((side (if (artifact/side-valid? side) side "right"))
+        (ratio (if (artifact/ratio-valid? chat-ratio) chat-ratio 0.32)))
+    (list
+      (list :schema (artifact/side-pref-schema))
+      (list :principal principal)
+      (list :artifact-side side)
+      (list :collapsed collapsed)
+      (list :chat-ratio ratio))))
+
+(defun artifact/set-side-preference (preference side)
+  (if (not (artifact/side-valid? side))
+      (list 'err (list (list :code "invalid-side") (list :side side)))
+      (list 'ok
+        (assoc :artifact-side side preference))))
+
+(defun artifact/set-collapsed (preference collapsed)
+  (assoc :collapsed collapsed preference))
+
+(defun artifact/set-ratio (preference ratio)
+  (if (artifact/ratio-valid? ratio)
+      (list 'ok (assoc :chat-ratio ratio preference))
+      (list 'err (list (list :code "invalid-ratio") (list :ratio ratio)))))
+
+(defun artifact/state (focus scroll-chat scroll-artifact)
+  (list
+    (list :focus focus)
+    (list :scroll (list (list :chat scroll-chat) (list :artifact scroll-artifact)))))
+
+(defun artifact/update-focus (state focus)
+  (assoc :focus focus state))
+
+(defun artifact/pane-key (pane)
+  (if (= pane "chat") :chat :artifact))
+
+(defun artifact/update-scroll (state pane value)
+  (assoc :scroll (assoc (artifact/pane-key pane) value (field state :scroll)) state))
+
+(defun artifact/scroll-for (state pane)
+  (field (field state :scroll) (artifact/pane-key pane)))
+
+;;; Pane layout. Swap only changes side/geometry; focus and scroll state objects
+;;; are returned unchanged so a swap does not lose input focus or scroll offsets.
+(defun artifact/layout (preference state viewport)
+  (let ((width (field viewport :w))
+        (height (field viewport :h))
+        (side (field preference :artifact-side))
+        (ratio (if (artifact/ratio-valid? (field preference :chat-ratio)) (field preference :chat-ratio) 0.32))
+        (collapsed (field preference :collapsed))
+        (focus (field state :focus))
+        (scroll (field state :scroll)))
+    (if (< width 760)
+        (list
+          (list :mode "narrow")
+          (list :orientation "stacked")
+          (list :artifact-side side)
+          (list :collapsed collapsed)
+          (list :focus focus)
+          (list :scroll scroll)
+          (list :preserved #t)
+          (list :panes
+            (list
+              (list (list :role "chat") (list :x 0) (list :y 0) (list :w width) (list :h (* height 0.55)) (list :visible #t))
+              (list (list :role "artifact") (list :x 0) (list :y (* height 0.55)) (list :w width) (list :h (* height 0.45)) (list :visible (not collapsed))))))
+        (if collapsed
+            (list
+              (list :mode "wide")
+              (list :orientation "single")
+              (list :artifact-side side)
+              (list :collapsed #t)
+              (list :focus focus)
+              (list :scroll scroll)
+              (list :preserved #t)
+              (list :panes
+                (list
+                  (list (list :role "chat") (list :x 0) (list :y 0) (list :w width) (list :h height) (list :visible #t))
+                  (list (list :role "artifact") (list :x width) (list :y 0) (list :w 0) (list :h height) (list :visible #f)))))
+            (if (= side "left")
+                (list
+                  (list :mode "wide")
+                  (list :orientation "split")
+                  (list :artifact-side "left")
+                  (list :collapsed #f)
+                  (list :focus focus)
+                  (list :scroll scroll)
+                  (list :preserved #t)
+                  (list :panes
+                    (list
+                      (list (list :role "artifact") (list :x 0) (list :y 0) (list :w (* width (- 1.0 ratio))) (list :h height) (list :visible #t))
+                      (list (list :role "chat") (list :x (* width (- 1.0 ratio))) (list :y 0) (list :w (* width ratio)) (list :h height) (list :visible #t)))))
+                (list
+                  (list :mode "wide")
+                  (list :orientation "split")
+                  (list :artifact-side "right")
+                  (list :collapsed #f)
+                  (list :focus focus)
+                  (list :scroll scroll)
+                  (list :preserved #t)
+                  (list :panes
+                    (list
+                      (list (list :role "chat") (list :x 0) (list :y 0) (list :w (* width ratio)) (list :h height) (list :visible #t))
+                      (list (list :role "artifact") (list :x (* width ratio)) (list :y 0) (list :w (* width (- 1.0 ratio))) (list :h height) (list :visible #t))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Typed artifact reference and permission-scoped open
+;;; ---------------------------------------------------------------------------
+
+(defun artifact/ref (id resource filename media-type content-id revision provider editable actions)
+  (list
+    (list :schema (artifact/ref-schema))
+    (list :id id)
+    (list :resource resource)
+    (list :filename filename)
+    (list :media-type media-type)
+    (list :content-id content-id)
+    (list :revision revision)
+    (list :provider provider)
+    (list :editable editable)
+    (list :actions actions)))
+
+(defun artifact/valid? (artifact)
+  (and
+    (not (nil? (field artifact :id)))
+    (not (nil? (field artifact :resource)))
+    (not (nil? (field artifact :filename)))
+    (not (nil? (field artifact :media-type)))
+    (not (nil? (field artifact :content-id)))
+    (not (nil? (field artifact :revision)))
+    (>= (field artifact :revision) 0)
+    (not (nil? (field artifact :provider)))
+    (not (nil? (field artifact :editable)))))
+
+(defun artifact/principal-allowed? (acl principal)
+  (if (nil? acl)
+      #f
+      (if (hysteresis/member? principal (field acl :allowed-principals))
+          #t
+          (hysteresis/member? principal (field acl :owners)))))
+
+(defun artifact/find-ref (artifacts id)
+  (find-with 'hysteresis/id-equal? id artifacts))
+
+(defun artifact/actions-for (artifact acl principal)
+  (if (and (field artifact :editable) (artifact/principal-allowed? acl principal))
+      (field artifact :actions)
+      (filter (lambda-free-action) (list) (list))))
+
+(defun artifact/action-readonly (actions)
+  (if (nil? actions)
+      nil
+      (if (hysteresis/member? (first actions) (list "view" "download" "copy-link" "close" "open"))
+          (cons (first actions) (artifact/action-readonly (rest actions)))
+          (artifact/action-readonly (rest actions)))))
+
+;;; Open by stable id, CID and optional exact revision. Cross-tenant/unauthorized
+;;; principals receive an explicit denial; stale revisions are refused so the
+;;; caller refreshes instead of silently opening the wrong content.
+(defun artifact/open (artifacts acl principal id content-id revision)
+  (let ((artifact (artifact/find-ref artifacts id)))
+    (cond
+      ((nil? artifact)
+        (list 'err (list (list :code "not-found") (list :artifact-id id))))
+      ((not (artifact/principal-allowed? acl principal))
+        (list 'err (list (list :code "denied") (list :artifact-id id) (list :principal principal))))
+      ((not (string-contains? (str (field artifact :content-id)) (str content-id)))
+        (list 'err (list (list :code "content-id-mismatch") (list :artifact-id id) (list :current (field artifact :content-id)))))
+      ((and (not (nil? revision)) (not (= revision (field artifact :revision))))
+        (list 'err (list (list :code "revision-mismatch") (list :artifact-id id) (list :current (field artifact :revision)))))
+      (else
+        (list 'ok
+          (assoc :actions (if (field artifact :editable)
+                              (field artifact :actions)
+                              (artifact/action-readonly (field artifact :actions)))
+            artifact))))))
+
+;;; Apply an ordered delta to the currently open artifact. A delta names the
+;;; exact base revision and produces the next revision + immutable content id;
+;;; stale/replayed deltas are refused without mutating prior state.
+(defun artifact/apply-delta (artifact delta)
+  (let ((base (field delta :base-revision))
+        (next (field delta :revision))
+        (content-id (field delta :content-id))
+        (changes (field delta :changes)))
+    (cond
+      ((nil? artifact) (list 'err (list (list :code "not-open"))))
+      ((not (= base (field artifact :revision)))
+        (list 'err (list (list :code "stale-base") (list :current (field artifact :revision)) (list :base base))))
+      ((<= next (field artifact :revision))
+        (list 'err (list (list :code "stale-revision") (list :current (field artifact :revision)) (list :next next))))
+      ((or (nil? content-id) (= content-id ""))
+        (list 'err (list (list :code "missing-content-id"))))
+      (else
+        (let ((updated
+                (artifact/apply-changes
+                  (assoc :revision next
+                    (assoc :content-id content-id
+                      (assoc :previous-content-id (field artifact :content-id) artifact)))
+                  changes)))
+          (list 'ok
+            (assoc :delta (list (list :base-revision base) (list :revision next) (list :content-id content-id))
+              updated)))))))
+
+(defun artifact/apply-changes (record changes)
+  (if (nil? changes)
+      record
+      (let ((pair (first changes)))
+        (artifact/apply-changes (assoc (first pair) (nth 1 pair) record) (rest changes)))))
+
+;;; CSV/doc preview model: rows are provider data; no values are invented.
+(defun artifact/table (artifact columns rows)
+  (list
+    (list :artifact artifact)
+    (list :columns columns)
+    (list :rows rows)
+    (list :scrollable #t)
+    (list :synthetic #f)))

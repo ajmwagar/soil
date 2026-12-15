@@ -1,0 +1,332 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Mu/UI widgets for Hysteresis composition presets.
+;;;
+;;; One shared conversation widget, one shared artifact inspector and shared
+;;; preset chrome. Presets differ in which typed surfaces/pages they compose,
+;;; never in a bespoke product shell.
+
+(defun cm/str (value)
+  (if (nil? value) "" (str value)))
+
+(defun cm/msg-author (message)
+  (let ((author (field message :author)))
+    (str (cm/str (field author :display-name))
+         " · " (cm/str (field author :principal))
+         " (" (cm/str (field author :role)) ")")))
+
+(defun cm/msg-row (message)
+  (el "article"
+    (list (attr :class "chat-message")
+          (attr :data-message-id (cm/str (field message :id)))
+          (attr :data-author (cm/str (field message :sender-principal)))
+          (attr :data-kind (cm/str (field message :kind))))
+    (list
+      (el "div" (list (attr :class "chat-meta"))
+        (list (txt (str (cm/msg-author message)
+                        " · " (cm/str (field message :kind))
+                        " · seq " (cm/str (field message :sequence))))))
+      (el "div" (list (attr :class "chat-body"))
+        (list (txt (cm/str (field message :body))))))))
+
+(defun cm/msg-rows (messages)
+  (if (nil? messages)
+      (el "p" (list (attr :class "muted")) (list (txt "No messages yet. Start the resource conversation.")))
+      (map 'cm/msg-row messages)))
+
+(defun cm/attachment-thumb (artifact)
+  (el "button"
+    (list (attr :type "button")
+          (attr :class "attachment-thumb")
+          (attr :data-artifact-id (cm/str (field artifact :id)))
+          (attr :data-revision (cm/str (field artifact :revision)))
+          (attr :data-content-id (cm/str (field artifact :content-id)))
+          (attr :title (str "Open " (cm/str (field artifact :filename)))))
+    (list
+      (el "img" (list (attr :src "/fixture/thumbnail.svg") (attr :alt (cm/str (field artifact :filename)))) nil)
+      (el "span" nil (list (txt (cm/str (field artifact :filename))))))))
+
+(defun cm/attachment-list (artifacts)
+  (el "div" (list (attr :class "attachments"))
+    (list
+      (el "span" (list (attr :class "muted")) (list (txt "Attachments")))
+      (map 'cm/attachment-thumb artifacts))))
+
+(defun cm/chat-pane (state)
+  (let ((thread (field (field state :conversation) :thread))
+        (messages (field (field state :conversation) :messages))
+        (artifacts (field state :artifacts)))
+    (el "section"
+      (list (attr :class "pane chat-pane conversation-widget")
+            (attr :id "chat-pane")
+            (attr :data-pane "chat"))
+      (list
+        (el "header" (list (attr :class "pane-head"))
+          (list
+            (el "div" nil
+              (list
+                (el "strong" nil (list (txt (str "Conversation · " (cm/str (field thread :conversation-id))))))
+                (el "div" (list (attr :class "muted small"))
+                  (list (txt (str (cm/str (field thread :resource-key))
+                                  " · revision " (cm/str (field thread :revision))))))))))
+        (el "div" (list (attr :class "chat-messages") (attr :id "chat-messages"))
+          (list (cm/msg-rows messages)))
+        (cm/attachment-list artifacts)
+        (el "form" (list (attr :id "chat-form") (attr :class "chat-composer"))
+          (list
+            (el "textarea" (list (attr :id "chat-input") (attr :name "body")
+                                 (attr :rows "2") (attr :aria-label "Message the resource conversation")
+                                 (attr :placeholder "Message the resource conversation…")) nil)
+            (el "input" (list (attr :type "hidden") (attr :id "chat-kind") (attr :name "kind") (attr :value "discussion")) nil)
+            (el "div" (list (attr :class "kind-group") (attr :aria-label "Message kind"))
+              (list
+                (el "button" (list (attr :type "button") (attr :class "kind-btn active") (attr :data-kind "discussion")) (list (txt "discussion")))
+                (el "button" (list (attr :type "button") (attr :class "kind-btn") (attr :data-kind "request")) (list (txt "request")))
+                (el "button" (list (attr :type "button") (attr :class "kind-btn") (attr :data-kind "steer")) (list (txt "steer")))
+                (el "button" (list (attr :type "button") (attr :class "kind-btn") (attr :data-kind "interrupt")) (list (txt "interrupt")))
+                (el "button" (list (attr :type "button") (attr :class "kind-btn") (attr :data-kind "publish")) (list (txt "publish")))
+                (el "button" (list (attr :type "button") (attr :class "kind-btn") (attr :data-kind "grant")) (list (txt "grant")))))
+            (el "div" (list (attr :class "composer-row"))
+              (list
+                (el "input" (list (attr :id "chat-mentions") (attr :name "mentions")
+                                  (attr :aria-label "Mentions") (attr :placeholder "mentions (comma-separated)")) nil)
+                (el "button" (list (attr :type "submit") (attr :id "chat-send")) (list (txt "Send")))))))
+        (el "div" (list (attr :id "route-status") (attr :class "route-status"))
+          (list (txt (cm/str (field state :route-text)))))))))
+
+(defun cm/csv-table (artifact fixture)
+  (let ((rows (field fixture :rows))
+        (columns (field fixture :columns)))
+    (list
+      (el "div" (list (attr :class "artifact-scroll") (attr :id "artifact-scroll")
+                      (attr :tabindex "0") (attr :data-scroll-key "artifact"))
+        (list (ui/table columns rows)))
+      (el "p" (list (attr :class "muted small"))
+        (list (txt (str "Synthetic CSV · " (if (nil? rows) 0 (length rows)) " rows · revision "
+                        (cm/str (field artifact :revision))
+                        " · " (cm/str (field artifact :content-id)))))))))
+
+(defun cm/doc-body (artifact fixture)
+  (list
+    (el "div" (list (attr :class "doc-viewer") (attr :id "artifact-scroll")
+                    (attr :contenteditable "true") (attr :data-scroll-key "artifact"))
+      (list (txt (cm/str (field fixture :text)))))
+    (el "p" (list (attr :class "muted small"))
+      (list (txt (str "Native editable document · revision " (cm/str (field artifact :revision))))))))
+
+(defun cm/site-body (artifact fixture)
+  (list
+    (el "iframe" (list (attr :class "site-preview-frame") (attr :id "artifact-scroll")
+                       (attr :title "Synthetic site preview")
+                       (attr :src (str "/fixture/site?rev=" (cm/str (field artifact :revision)))))
+      nil)
+    (el "p" (list (attr :class "muted small"))
+      (list (txt (str "Site preview · synthetic fixture · revision " (cm/str (field artifact :revision))))))))
+
+(defun cm/image-body (artifact fixture)
+  (el "div" (list (attr :class "image-viewer") (attr :id "artifact-scroll"))
+    (list
+      (el "img" (list (attr :src "/fixture/thumbnail.svg") (attr :alt (cm/str (field artifact :filename)))) nil)
+      (el "p" (list (attr :class "muted small")) (list (txt (str "Image · " (cm/str (field artifact :content-id)))))))))
+
+(defun cm/artifact-body (artifact fixture)
+  (let ((kind (cm/str (field fixture :kind))))
+    (cond
+      ((= kind "csv") (cm/csv-table artifact fixture))
+      ((= kind "document") (cm/doc-body artifact fixture))
+      ((= kind "site") (cm/site-body artifact fixture))
+      ((= kind "image") (cm/image-body artifact fixture))
+      (else (el "pre" (list (attr :class "artifact-raw")) (list (txt (cm/str (field fixture :text)))))))))
+
+(defun cm/action-button (action)
+  (el "button" (list (attr :type "button")
+                     (attr :class "inspector-action")
+                     (attr :data-action action))
+    (list (txt action))))
+
+(defun cm/lookup (record name)
+  (if (nil? record)
+      nil
+      (let ((key (str (first (first record)))))
+        (if (or (= key (str name)) (= key (str ":" name)))
+            (nth 1 (first record))
+            (cm/lookup (rest record) name)))))
+
+(defun cm/fixture-for (fixtures id)
+  (cm/lookup fixtures id))
+
+(defun cm/artifact-pane (state)
+  (let ((artifacts (field state :artifacts))
+        (active-id (field state :active-artifact-id))
+        (fixtures (field state :fixtures)))
+    (let ((artifact (artifact/find-ref artifacts active-id)))
+      (el "section"
+        (list (attr :class "pane artifact-pane artifact-inspector")
+              (attr :id "artifact-pane")
+              (attr :data-pane "artifact")
+              (attr :data-artifact-id (cm/str (field artifact :id)))
+              (attr :data-revision (cm/str (field artifact :revision)))
+              (attr :data-content-id (cm/str (field artifact :content-id))))
+        (if (nil? artifact)
+            (list
+              (el "header" (list (attr :class "pane-head"))
+                (list
+                  (el "strong" nil (list (txt "Artifact inspector")))
+                  (el "button" (list (attr :type "button") (attr :class "inspector-close")
+                                     (attr :data-action "close-artifact") (attr :aria-label "Close inspector"))
+                    (list (txt "Close")))))
+              (el "div" (list (attr :class "artifact-body") (attr :id "artifact-body"))
+                (list (el "p" (list (attr :class "muted"))
+                        (list (txt "Select an attachment to open its artifact by revision/CID."))))))
+            (list
+              (el "header" (list (attr :class "pane-head artifact-head"))
+                (list
+                  (el "div" nil
+                    (list
+                      (el "strong" (list (attr :id "artifact-filename"))
+                        (list (txt (cm/str (field artifact :filename)))))
+                      (el "div" (list (attr :class "muted small"))
+                        (list (txt (str "Revision " (cm/str (field artifact :revision))
+                                        " · " (cm/str (field artifact :content-id))
+                                        " · " (cm/str (field artifact :media-type))))))))
+                  (el "div" (list (attr :class "artifact-actions"))
+                    (list
+                      (map 'cm/action-button (field artifact :actions))
+                      (el "button" (list (attr :type "button") (attr :class "inspector-close")
+                                         (attr :data-action "close-artifact") (attr :aria-label "Close inspector"))
+                        (list (txt "Close")))))))
+              (el "div" (list (attr :class "artifact-body") (attr :id "artifact-body"))
+                (list
+                  (cm/artifact-body artifact (cm/fixture-for fixtures (field artifact :id)))
+                  (el "div" (list (attr :id "artifact-live-status") (attr :class "live-status"))
+                    (list (txt (str "Live · revision " (cm/str (field artifact :revision))))))))))))))
+
+(defun cm/nav-link (preset current)
+  (let ((id (field preset :id)))
+    (el "a" (list (attr :href (str "/preset/" id))
+                  (attr :class (if (= id current) "active" "")))
+      (list (txt (field preset :title))))))
+
+(defun cm/preset-nav (current)
+  (el "nav" (list (attr :class "preset-nav") (attr :aria-label "Composition presets"))
+    (map-with 'cm/nav-link current (composition/presets))))
+
+(defun cm/polybar (preset state)
+  (let ((pref (field state :pref)))
+    (el "header" (list (attr :class "preset-polybar"))
+      (list
+        (el "div" (list (attr :class "brand"))
+          (list (txt (str "previews.fpl.dev · " (field preset :title)))))
+        (cm/preset-nav (field preset :id))
+        (el "div" (list (attr :class "layout-controls"))
+          (list
+            (el "button" (list (attr :type "button") (attr :id "swap-side")
+                               (attr :data-action "swap-side"))
+              (list (txt (str "Inspector " (cm/str (field pref :artifact-side))))))
+            (el "button" (list (attr :type "button") (attr :id "collapse-inspector")
+                               (attr :data-action "collapse-inspector"))
+              (list (txt (if (field pref :collapsed) "Expand inspector" "Collapse inspector"))))
+            (el "button" (list (attr :type "button") (attr :id "wider-chat")
+                               (attr :data-action "wider-chat"))
+              (list (txt "Wider chat")))
+            (el "button" (list (attr :type "button") (attr :id "narrower-chat")
+                               (attr :data-action "narrower-chat"))
+              (list (txt "Narrower chat")))))))))
+
+(defun cm/css ()
+  "
+:root { color-scheme:dark; --bg:#0b0e12; --panel:#151a21; --line:#28303b; --text:#edf1f5; --muted:#8e99a6; --accent:#5ce1c2; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif; }
+.preset-polybar { display:flex; align-items:center; gap:14px; padding:10px 14px; border-bottom:1px solid var(--line); background:#0f1318; position:sticky; top:0; z-index:5; flex-wrap:wrap; }
+.brand { font-weight:700; }
+.preset-nav { display:flex; gap:6px; margin-left:auto; }
+.preset-nav a { color:var(--muted); text-decoration:none; padding:6px 10px; border:1px solid transparent; border-radius:999px; }
+.preset-nav a.active { color:var(--text); border-color:var(--line); background:#ffffff0a; }
+.layout-controls { display:flex; gap:6px; flex-wrap:wrap; }
+button { font:inherit; color:var(--text); background:#1a222c; border:1px solid var(--line); border-radius:9px; padding:6px 10px; cursor:pointer; }
+button:hover { border-color:var(--accent); }
+.artifact-workspace { display:flex; height:calc(100dvh - 55px); min-height:520px; }
+.artifact-workspace.side-right .chat-pane { order:1; } .artifact-workspace.side-right .artifact-pane { order:2; }
+.artifact-workspace.side-left .artifact-pane { order:1; } .artifact-workspace.side-left .chat-pane { order:2; }
+.artifact-workspace.collapsed .artifact-pane { display:none; }
+.artifact-workspace.collapsed .chat-pane { flex:1 1 100%; max-width:100%; }
+.pane { min-width:0; display:flex; flex-direction:column; border-right:1px solid var(--line); overflow:hidden; }
+.chat-pane { flex:0 0 var(--chat-width,32%); max-width:60%; min-width:280px; padding:14px; gap:10px; background:#0e1217; }
+.artifact-pane { flex:1 1 auto; background:var(--panel); }
+.pane-head { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:12px 14px; border-bottom:1px solid var(--line); }
+.artifact-pane .pane-head { background:#12171e; }
+.muted { color:var(--muted); } .small { font-size:11px; }
+.chat-messages { flex:1 1 auto; overflow:auto; display:flex; flex-direction:column; gap:8px; padding:4px 0; }
+.chat-message { border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#141a21; }
+.chat-meta { color:var(--muted); font-size:11px; margin-bottom:3px; }
+.chat-body { white-space:pre-wrap; overflow-wrap:anywhere; }
+.attachments { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.attachment-thumb { display:flex; align-items:center; gap:6px; padding:4px 8px; }
+.attachment-thumb img { width:28px; height:20px; object-fit:cover; border-radius:4px; }
+.chat-composer { display:flex; flex-direction:column; gap:6px; border-top:1px solid var(--line); padding-top:10px; }
+.chat-composer textarea, .chat-composer input, .chat-composer select { width:100%; background:#0c1015; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 9px; font:inherit; }
+.composer-row { display:flex; gap:6px; align-items:center; }
+.composer-row select { width:auto; } .composer-row input { flex:1; min-width:80px; }
+.route-status { min-height:18px; font-size:12px; color:var(--accent); }
+.artifact-actions { display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
+.artifact-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.artifact-scroll { flex:1 1 auto; overflow:auto; padding:10px 14px; min-height:0; }
+.artifact-scroll table { border-collapse:collapse; width:100%; font-size:13px; }
+.artifact-scroll th, .artifact-scroll td { border-bottom:1px solid var(--line); text-align:left; padding:6px 8px; white-space:nowrap; }
+.doc-viewer { flex:1 1 auto; overflow:auto; padding:14px; white-space:pre-wrap; outline:none; }
+.doc-viewer:focus { box-shadow:inset 0 0 0 2px var(--accent); }
+.site-preview-frame { flex:1 1 auto; width:100%; border:0; background:#fff; min-height:320px; }
+.image-viewer { padding:16px; overflow:auto; }
+.image-viewer img { max-width:100%; border:1px solid var(--line); border-radius:10px; }
+.live-status { padding:6px 14px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }
+.attachment-open .artifact-pane .pane-head strong { color:var(--accent); }
+@media (max-width:760px) {
+  .preset-polybar { align-items:flex-start; }
+  .preset-nav { margin-left:0; }
+  .artifact-workspace { flex-direction:column; height:auto; min-height:calc(100dvh - 100px); }
+  .artifact-workspace .chat-pane, .artifact-workspace .artifact-pane { flex:1 1 auto; max-width:100%; width:100%; border-right:0; border-bottom:1px solid var(--line); min-width:0; }
+  .artifact-workspace .chat-pane { min-height:55dvh; }
+  .artifact-workspace .artifact-pane { min-height:45dvh; }
+  .artifact-workspace.collapsed .artifact-pane { display:none; }
+  .pane-head { flex-wrap:wrap; }
+}
+")
+
+(defun cm/workspace-class (pref)
+  (str "artifact-workspace side-" (cm/str (field pref :artifact-side))
+       (if (field pref :collapsed) " collapsed" "")))
+
+(defun cm/preset-page (preset-name state)
+  (let ((preset (find-with 'cm/preset-id? preset-name (composition/presets)))
+        (pref (field state :pref)))
+    (if (nil? preset)
+        (el "main" nil (list (txt "Unknown composition preset")))
+        (list
+          (cm/polybar preset state)
+          (el "main"
+            (list (attr :id "workspace") (attr :class (cm/workspace-class pref))
+                  (attr :data-preset preset-name)
+                  (attr :data-side (cm/str (field pref :artifact-side)))
+                  (attr :data-collapsed (if (field pref :collapsed) "true" "false"))
+                  (attr :data-principal (cm/str (field state :principal)))
+                  (attr :data-chat-ratio (cm/str (field pref :chat-ratio)))
+                  (attr :style (str "--chat-width:" (* 100 (field pref :chat-ratio)) "%")))
+            (list
+              (cm/chat-pane state)
+              (cm/artifact-pane state)))
+          (el "div" (list (attr :id "workspace-state") (attr :class "muted small"))
+            (list (txt "ready")))
+          (el "script" (list (attr :src "/client.js") (attr :defer "defer")) nil)))))
+
+(defun cm/preset-id? (preset id)
+  (= (str (field preset :id)) (str id)))
+
+(defun cm/main ()
+  (let ((args (cli-args)))
+    (let ((preset (first args))
+          (state (json-decode (nth 1 args))))
+      (println
+        (render-page
+          (str "previews.fpl.dev · " preset)
+          (str (ui/base-css) (cm/css))
+          (cm/preset-page preset state))))))

@@ -1,0 +1,1394 @@
+{
+  "schema_version": 3,
+  "definitions": {},
+  "projects": {
+    "eval": {
+      "schema_version": 1,
+      "id": "fpl-composition-artifact-right",
+      "project_id": "eval",
+      "revision": 1,
+      "theme": {
+        "source": "project"
+      },
+      "background": {
+        "kind": "theme"
+      },
+      "chrome": {
+        "title": "always",
+        "canvas_padding": 16,
+        "surface_gap": 12
+      },
+      "surfaces": [
+        {
+          "id": "chat-pane",
+          "title": "Conversation widget",
+          "content": {
+            "kind": "scene",
+            "scene": {
+              "nodes": [
+                {
+                  "id": "ground",
+                  "transform": {
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      8,
+                      8,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "ink": "background",
+                    "rgb": [
+                      10,
+                      13,
+                      18
+                    ],
+                    "opacity": 1.0,
+                    "radius": 0
+                  }
+                },
+                {
+                  "id": "panel",
+                  "transform": {
+                    "translation": [
+                      -3.6,
+                      2.3,
+                      0.05
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      3.2,
+                      2.2,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "rgb": [
+                      20,
+                      26,
+                      33
+                    ],
+                    "opacity": 0.96,
+                    "radius": 0.2
+                  }
+                },
+                {
+                  "id": "title",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      2.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.2,
+                      0.4,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Conversation \u00b7 conv-player-1",
+                    "ink": "primary"
+                  }
+                },
+                {
+                  "id": "msg1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      1.4,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.105,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "alice@fpl.dev \u00b7 discussion \u00b7 Hello Bob",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "msg2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.85,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.105,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "bob@fpl.dev \u00b7 discussion \u00b7 Looks good",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-0",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.1,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-alpha \u00b7 done \u00b7 7 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.35,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-bravo \u00b7 running \u00b7 5 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.8,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-charlie \u00b7 blocked \u00b7 2 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-3",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.25,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-delta \u00b7 done \u00b7 9 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-4",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.7,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-echo \u00b7 queued \u00b7 4 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-5",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -2.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-foxtrot \u00b7 done \u00b7 6 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "swap",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -3.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.1,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Swap inspector side \u00b7 preserves focus/scroll",
+                    "ink": "muted"
+                  }
+                }
+              ]
+            }
+          },
+          "inputs": [],
+          "presentation": "standard"
+        },
+        {
+          "id": "artifact-pane",
+          "title": "Artifact inspector",
+          "content": {
+            "kind": "scene",
+            "scene": {
+              "nodes": [
+                {
+                  "id": "ground",
+                  "transform": {
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      8,
+                      8,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "ink": "background",
+                    "rgb": [
+                      10,
+                      13,
+                      18
+                    ],
+                    "opacity": 1.0,
+                    "radius": 0
+                  }
+                },
+                {
+                  "id": "panel",
+                  "transform": {
+                    "translation": [
+                      -3.6,
+                      2.3,
+                      0.05
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      3.2,
+                      2.2,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "rgb": [
+                      23,
+                      28,
+                      35
+                    ],
+                    "opacity": 0.96,
+                    "radius": 0.2
+                  }
+                },
+                {
+                  "id": "title",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      2.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.2,
+                      0.4,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "sample-metrics.csv \u00b7 revision 2",
+                    "ink": "primary"
+                  }
+                },
+                {
+                  "id": "cid",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      1.5,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "blake3 synthetic fixture \u00b7 inspector right",
+                    "ink": "muted"
+                  }
+                },
+                {
+                  "id": "row-0",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.9,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-alpha | done | 7 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.45,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-bravo | running | 5 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-charlie | blocked | 2 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-3",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.45000000000000007,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-delta | done | 9 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-4",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.9,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-echo | queued | 4 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-5",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.35,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-foxtrot | done | 6 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "close",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -3.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.1,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Header \u00b7 filename \u00b7 actions \u00b7 Close",
+                    "ink": "muted"
+                  }
+                }
+              ]
+            }
+          },
+          "inputs": [],
+          "presentation": "standard"
+        }
+      ],
+      "layout": {
+        "kind": "canvas",
+        "placements": [
+          {
+            "surface_id": "chat-pane",
+            "bounds": {
+              "x": 0.02,
+              "y": 0.04,
+              "width": 0.3,
+              "height": 0.9
+            },
+            "layer": 0
+          },
+          {
+            "surface_id": "artifact-pane",
+            "bounds": {
+              "x": 0.33,
+              "y": 0.04,
+              "width": 0.65,
+              "height": 0.9
+            },
+            "layer": 1
+          }
+        ]
+      },
+      "pages": [],
+      "active_page": 0,
+      "bindings": [],
+      "focused_surface_id": "chat-pane"
+    },
+    "dock": {
+      "schema_version": 1,
+      "id": "fpl-composition-artifact-left",
+      "project_id": "dock",
+      "revision": 1,
+      "theme": {
+        "source": "project"
+      },
+      "background": {
+        "kind": "theme"
+      },
+      "chrome": {
+        "title": "always",
+        "canvas_padding": 16,
+        "surface_gap": 12
+      },
+      "surfaces": [
+        {
+          "id": "chat-pane",
+          "title": "Conversation widget",
+          "content": {
+            "kind": "scene",
+            "scene": {
+              "nodes": [
+                {
+                  "id": "ground",
+                  "transform": {
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      8,
+                      8,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "ink": "background",
+                    "rgb": [
+                      10,
+                      13,
+                      18
+                    ],
+                    "opacity": 1.0,
+                    "radius": 0
+                  }
+                },
+                {
+                  "id": "panel",
+                  "transform": {
+                    "translation": [
+                      -3.6,
+                      2.3,
+                      0.05
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      3.2,
+                      2.2,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "rgb": [
+                      20,
+                      26,
+                      33
+                    ],
+                    "opacity": 0.96,
+                    "radius": 0.2
+                  }
+                },
+                {
+                  "id": "title",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      2.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.2,
+                      0.4,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Conversation \u00b7 conv-player-1",
+                    "ink": "primary"
+                  }
+                },
+                {
+                  "id": "msg1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      1.4,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.105,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "alice@fpl.dev \u00b7 discussion \u00b7 Hello Bob",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "msg2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.85,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.105,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "bob@fpl.dev \u00b7 discussion \u00b7 Looks good",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-0",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.1,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-alpha \u00b7 done \u00b7 7 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.35,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-bravo \u00b7 running \u00b7 5 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.8,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-charlie \u00b7 blocked \u00b7 2 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-3",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.25,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-delta \u00b7 done \u00b7 9 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-4",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.7,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-echo \u00b7 queued \u00b7 4 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "line-5",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -2.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-foxtrot \u00b7 done \u00b7 6 \u00b7 fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "swap",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -3.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.1,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Swap inspector side \u00b7 preserves focus/scroll",
+                    "ink": "muted"
+                  }
+                }
+              ]
+            }
+          },
+          "inputs": [],
+          "presentation": "standard"
+        },
+        {
+          "id": "artifact-pane",
+          "title": "Artifact inspector",
+          "content": {
+            "kind": "scene",
+            "scene": {
+              "nodes": [
+                {
+                  "id": "ground",
+                  "transform": {
+                    "translation": [
+                      0,
+                      0,
+                      0
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      8,
+                      8,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "ink": "background",
+                    "rgb": [
+                      10,
+                      13,
+                      18
+                    ],
+                    "opacity": 1.0,
+                    "radius": 0
+                  }
+                },
+                {
+                  "id": "panel",
+                  "transform": {
+                    "translation": [
+                      -3.6,
+                      2.3,
+                      0.05
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      3.2,
+                      2.2,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "rect",
+                    "rgb": [
+                      23,
+                      28,
+                      35
+                    ],
+                    "opacity": 0.96,
+                    "radius": 0.2
+                  }
+                },
+                {
+                  "id": "title",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      2.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.2,
+                      0.4,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "sample-metrics.csv \u00b7 revision 2",
+                    "ink": "primary"
+                  }
+                },
+                {
+                  "id": "cid",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      1.5,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.3,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "blake3 synthetic fixture \u00b7 inspector left",
+                    "ink": "muted"
+                  }
+                },
+                {
+                  "id": "row-0",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.9,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-alpha | done | 7 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-1",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.45,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-bravo | running | 5 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-2",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      0.0,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-charlie | blocked | 2 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-3",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.45000000000000007,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-delta | done | 9 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-4",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -0.9,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-echo | queued | 4 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "row-5",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -1.35,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.095,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "synthetic-row-foxtrot | done | 6 | fresh",
+                    "ink": "text"
+                  }
+                },
+                {
+                  "id": "close",
+                  "transform": {
+                    "translation": [
+                      -3.3,
+                      -3.15,
+                      0.2
+                    ],
+                    "rotation": [
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "scale": [
+                      0.1,
+                      0.28,
+                      1
+                    ]
+                  },
+                  "content": {
+                    "kind": "text",
+                    "text": "Header \u00b7 filename \u00b7 actions \u00b7 Close",
+                    "ink": "muted"
+                  }
+                }
+              ]
+            }
+          },
+          "inputs": [],
+          "presentation": "standard"
+        }
+      ],
+      "layout": {
+        "kind": "canvas",
+        "placements": [
+          {
+            "surface_id": "artifact-pane",
+            "bounds": {
+              "x": 0.02,
+              "y": 0.04,
+              "width": 0.65,
+              "height": 0.9
+            },
+            "layer": 0
+          },
+          {
+            "surface_id": "chat-pane",
+            "bounds": {
+              "x": 0.68,
+              "y": 0.04,
+              "width": 0.3,
+              "height": 0.9
+            },
+            "layer": 1
+          }
+        ]
+      },
+      "pages": [],
+      "active_page": 0,
+      "bindings": [],
+      "focused_surface_id": "chat-pane"
+    }
+  }
+}

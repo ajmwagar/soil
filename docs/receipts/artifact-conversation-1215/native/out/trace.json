@@ -1,0 +1,951 @@
+{
+  "desk": {
+    "height": 1200,
+    "width": 1920,
+    "x": 0,
+    "y": 0
+  },
+  "duplicate_analysis": {
+    "expected_steady_repeat": 0,
+    "expected_transition_quantization_or_no_visual_delta": 10,
+    "rule": "a duplicate between two consecutive transition frames of the same document/revision with progressing deterministic factor is expected quantization/no-visual-delta; a duplicate on a state change or a transition frame equal to the pre-switch frame is a stall. Any steady duplicate with changed state is a stall.",
+    "samples": [
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "artifact-left-t015",
+        "previous_label": "artifact-left-t000",
+        "previous_seq": 2,
+        "seq": 3,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "artifact-left-t030",
+        "previous_label": "artifact-left-t015",
+        "previous_seq": 3,
+        "seq": 4,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "artifact-left-t045",
+        "previous_label": "artifact-left-t030",
+        "previous_seq": 4,
+        "seq": 5,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "artifact-left-t060",
+        "previous_label": "artifact-left-t045",
+        "previous_seq": 5,
+        "seq": 6,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "artifact-left-t100",
+        "previous_label": "artifact-left-t060",
+        "previous_seq": 6,
+        "seq": 7,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "back-right-t015",
+        "previous_label": "back-right-t000",
+        "previous_seq": 8,
+        "seq": 9,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "back-right-t030",
+        "previous_label": "back-right-t015",
+        "previous_seq": 9,
+        "seq": 10,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "back-right-t045",
+        "previous_label": "back-right-t030",
+        "previous_seq": 10,
+        "seq": 11,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "back-right-t060",
+        "previous_label": "back-right-t045",
+        "previous_seq": 11,
+        "seq": 12,
+        "state_changed": false
+      },
+      {
+        "class": "expected_transition_quantization_or_no_visual_delta",
+        "display_index": 1,
+        "label": "back-right-t100",
+        "previous_label": "back-right-t060",
+        "previous_seq": 12,
+        "seq": 13,
+        "state_changed": false
+      }
+    ],
+    "stall_or_stale_frame_after_state_change": 0,
+    "total_duplicate_display_frames": 10
+  },
+  "frames": [
+    {
+      "aggregate_render_ms": 250.08408300000002,
+      "aggregate_wall_ms": 310.502875,
+      "cpu_system_ms": 27.44,
+      "cpu_user_ms": 31.201,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": false,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 26.18,
+          "png": "frame-0001-artifact-right-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 250.08408300000002,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 223.903875,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-right",
+      "phase": "steady",
+      "project_id": "eval",
+      "rss_bytes": 44810240,
+      "runtime_revision": 1,
+      "seq": 1,
+      "t_ms": 331,
+      "transition_active": false,
+      "transition_factor_end": null,
+      "transition_factor_start": null,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 10.929166,
+      "aggregate_wall_ms": 63.528541,
+      "cpu_system_ms": 107.867,
+      "cpu_user_ms": 113.066,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": false,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 9.9055,
+          "png": "frame-0002-artifact-left-t000-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 10.929166,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 1.023583,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t000",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 115294208,
+      "runtime_revision": 2,
+      "seq": 2,
+      "t_ms": 514,
+      "transition_active": true,
+      "transition_factor_end": 0.00005310773849487305,
+      "transition_factor_start": 0.0,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 6.67825,
+      "aggregate_wall_ms": 59.548584,
+      "cpu_system_ms": 114.789,
+      "cpu_user_ms": 166.511,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 6.455916,
+          "png": "frame-0003-artifact-left-t015-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 6.67825,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 0.222292,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t015",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 121290752,
+      "runtime_revision": 2,
+      "seq": 3,
+      "t_ms": 593,
+      "transition_active": true,
+      "transition_factor_end": 0.3859109878540039,
+      "transition_factor_start": 0.38587498664855957,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 10.547125,
+      "aggregate_wall_ms": 118.638542,
+      "cpu_system_ms": 120.19,
+      "cpu_user_ms": 217.976,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 10.311667,
+          "png": "frame-0004-artifact-left-t030-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 10.547125,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 0.23525,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t030",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 130891776,
+      "runtime_revision": 2,
+      "seq": 4,
+      "t_ms": 761,
+      "transition_active": true,
+      "transition_factor_end": 0.6570485830307007,
+      "transition_factor_start": 0.6570000052452087,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 57.596166,
+      "aggregate_wall_ms": 164.341041,
+      "cpu_system_ms": 126.844,
+      "cpu_user_ms": 273.58,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 57.350209,
+          "png": "frame-0005-artifact-left-t045-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 57.596166,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 0.245916,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t045",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 138330112,
+      "runtime_revision": 2,
+      "seq": 5,
+      "t_ms": 946,
+      "transition_active": true,
+      "transition_factor_end": 0.8336664438247681,
+      "transition_factor_start": 0.8336249589920044,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 9.221834,
+      "aggregate_wall_ms": 112.91525,
+      "cpu_system_ms": 133.862,
+      "cpu_user_ms": 327.194,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 8.782333,
+          "png": "frame-0006-artifact-left-t060-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 9.221834,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 0.43937499999999996,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t060",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 138592256,
+      "runtime_revision": 2,
+      "seq": 6,
+      "t_ms": 1064,
+      "transition_active": true,
+      "transition_factor_end": 0.9360151290893555,
+      "transition_factor_start": 0.9359999895095825,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 6.383708,
+      "aggregate_wall_ms": 112.010625,
+      "cpu_system_ms": 140.839,
+      "cpu_user_ms": 379.789,
+      "document_id": "fpl-composition-artifact-left",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            31,
+            29
+          ],
+          "offscreen_capture_ms": 6.156583,
+          "png": "frame-0007-artifact-left-t100-d1.png",
+          "png_bytes": 562557,
+          "render_ms": 6.383708,
+          "sha256": "43ffa8ff83aa37451d2f12f3442d98ebd5aba65d18019bbb8a4d877a2caace00",
+          "ui_draw_ms": 0.227125,
+          "unique_sample_colors": 44,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "artifact-left-t100",
+      "phase": "transition",
+      "project_id": "dock",
+      "rss_bytes": 148373504,
+      "runtime_revision": 2,
+      "seq": 7,
+      "t_ms": 1236,
+      "transition_active": true,
+      "transition_factor_end": 1.0,
+      "transition_factor_start": 1.0,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 9.317374999999998,
+      "aggregate_wall_ms": 62.697542,
+      "cpu_system_ms": 148.576,
+      "cpu_user_ms": 434.895,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": false,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 8.324375,
+          "png": "frame-0008-back-right-t000-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 9.317374999999998,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.9927499999999999,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t000",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 148946944,
+      "runtime_revision": 3,
+      "seq": 8,
+      "t_ms": 1361,
+      "transition_active": true,
+      "transition_factor_end": 0.00005239248275756836,
+      "transition_factor_start": 0.0,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 7.9275,
+      "aggregate_wall_ms": 111.11475,
+      "cpu_system_ms": 153.867,
+      "cpu_user_ms": 488.006,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 7.693125,
+          "png": "frame-0009-back-right-t015-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 7.9275,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.234208,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t015",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 149995520,
+      "runtime_revision": 3,
+      "seq": 9,
+      "t_ms": 1523,
+      "transition_active": true,
+      "transition_factor_end": 0.3859419822692871,
+      "transition_factor_start": 0.38587498664855957,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 8.903042,
+      "aggregate_wall_ms": 109.695125,
+      "cpu_system_ms": 159.018,
+      "cpu_user_ms": 542.945,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 8.665249999999999,
+          "png": "frame-0010-back-right-t030-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 8.903042,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.237542,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t030",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 158105600,
+      "runtime_revision": 3,
+      "seq": 10,
+      "t_ms": 1640,
+      "transition_active": true,
+      "transition_factor_end": 0.6570449471473694,
+      "transition_factor_start": 0.6570000052452087,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 11.044959,
+      "aggregate_wall_ms": 67.648292,
+      "cpu_system_ms": 164.55,
+      "cpu_user_ms": 596.075,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 10.827917,
+          "png": "frame-0011-back-right-t045-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 11.044959,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.21695899999999999,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t045",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 165986304,
+      "runtime_revision": 3,
+      "seq": 11,
+      "t_ms": 1723,
+      "transition_active": true,
+      "transition_factor_end": 0.8336421251296997,
+      "transition_factor_start": 0.8336249589920044,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 8.123333,
+      "aggregate_wall_ms": 111.521042,
+      "cpu_system_ms": 172.598,
+      "cpu_user_ms": 651.666,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 7.907832999999999,
+          "png": "frame-0012-back-right-t060-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 8.123333,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.21545799999999998,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t060",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 166264832,
+      "runtime_revision": 3,
+      "seq": 12,
+      "t_ms": 1853,
+      "transition_active": true,
+      "transition_factor_end": 0.9360148906707764,
+      "transition_factor_start": 0.9359999895095825,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 9.218708000000001,
+      "aggregate_wall_ms": 70.76845800000001,
+      "cpu_system_ms": 179.023,
+      "cpu_user_ms": 709.467,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": true,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 8.708667,
+          "png": "frame-0013-back-right-t100-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 9.218708000000001,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.509792,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "back-right-t100",
+      "phase": "transition",
+      "project_id": "eval",
+      "rss_bytes": 166264832,
+      "runtime_revision": 3,
+      "seq": 13,
+      "t_ms": 1933,
+      "transition_active": true,
+      "transition_factor_end": 1.0,
+      "transition_factor_start": 1.0,
+      "window_count": 1
+    },
+    {
+      "aggregate_render_ms": 8.763290999999999,
+      "aggregate_wall_ms": 166.6715,
+      "cpu_system_ms": 184.473,
+      "cpu_user_ms": 770.991,
+      "document_id": "fpl-composition-artifact-right",
+      "document_revision": 1,
+      "frames": [
+        {
+          "bg_sentinel_fraction": 0.0,
+          "black_fraction": 0.0,
+          "display_id": "left",
+          "display_name": "DELL U2415",
+          "duplicate_of_previous": false,
+          "height": 1200,
+          "mean_rgb": [
+            26,
+            32,
+            29
+          ],
+          "offscreen_capture_ms": 8.541625,
+          "png": "frame-0014-final-d1.png",
+          "png_bytes": 585192,
+          "render_ms": 8.763290999999999,
+          "sha256": "e161bf047b453768ef21c350eb6ce86bfdecbbe2d753c1b858fe05d8df8a2f61",
+          "ui_draw_ms": 0.2215,
+          "unique_sample_colors": 43,
+          "width": 1920,
+          "x": 0,
+          "y": 0
+        }
+      ],
+      "label": "final",
+      "phase": "steady",
+      "project_id": "eval",
+      "rss_bytes": 167182336,
+      "runtime_revision": 3,
+      "seq": 14,
+      "t_ms": 2182,
+      "transition_active": false,
+      "transition_factor_end": null,
+      "transition_factor_start": null,
+      "window_count": 1
+    }
+  ],
+  "harness": "canvas --headless-qualify",
+  "isolation": {
+    "appkit_window_opened": false,
+    "canvas_config_dir": "/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/runtime",
+    "control_socket": "/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/runtime/control.sock",
+    "display_reconfiguration_observer_registered": false,
+    "global_hotkeys_registered": false,
+    "live_socket_touched": false,
+    "socket_within_private_root": true,
+    "virtual_displays": [
+      {
+        "height": 1200,
+        "id": "left",
+        "name": "DELL U2415",
+        "primary": true,
+        "width": 1920,
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "workspace_store_path": "/var/folders/y4/516pvm1n1j3dqz9y6qgkrwkw0000gn/T//canvas-qualify.B0WUsU/workspaces.json"
+  },
+  "metrics": {
+    "bad_or_blank_frames": 0,
+    "command_renders": 2,
+    "display_frames": 14,
+    "duplicate_expected_steady_repeat": 0,
+    "duplicate_expected_transition_quantization": 10,
+    "duplicate_frames": 10,
+    "duplicate_stalls": 0,
+    "duplicate_transition_or_switch_frames": 10,
+    "final_cpu_system_ms": 184.473,
+    "final_cpu_user_ms": 770.991,
+    "final_rss_bytes": 167182336,
+    "final_sentinel_fraction": 0.0,
+    "frames": 14,
+    "mean_render_ms": 29.62418142857143,
+    "sentinel_exposed_display_frames": 0,
+    "transition_frames": 12
+  },
+  "performance": {
+    "aggregate_per_frame": {
+      "frame_wall_ms": {
+        "count": 14,
+        "max": 310.502875,
+        "mean": 117.25729764285714,
+        "min": 59.548584,
+        "p50": 111.11475,
+        "p95": 310.502875,
+        "p99": 310.502875,
+        "unit": "milliseconds"
+      },
+      "steady_frame_wall_ms": {
+        "count": 2,
+        "max": 310.502875,
+        "mean": 238.58718750000003,
+        "min": 166.6715,
+        "p50": 166.6715,
+        "p95": 310.502875,
+        "p99": 310.502875,
+        "unit": "milliseconds"
+      },
+      "sum_display_render_ms": {
+        "count": 14,
+        "max": 250.08408300000002,
+        "mean": 29.62418142857143,
+        "min": 6.383708,
+        "p50": 9.218708000000001,
+        "p95": 250.08408300000002,
+        "p99": 250.08408300000002,
+        "unit": "milliseconds"
+      },
+      "transition_frame_wall_ms": {
+        "count": 12,
+        "max": 164.341041,
+        "mean": 97.03564933333332,
+        "min": 59.548584,
+        "p50": 109.695125,
+        "p95": 164.341041,
+        "p99": 164.341041,
+        "unit": "milliseconds"
+      }
+    },
+    "all_displays": {
+      "offscreen_capture_ms": {
+        "count": 14,
+        "max": 57.350209,
+        "mean": 13.272214285714286,
+        "min": 6.156583,
+        "p50": 8.665249999999999,
+        "p95": 57.350209,
+        "p99": 57.350209,
+        "unit": "milliseconds"
+      },
+      "render_ms": {
+        "count": 14,
+        "max": 250.08408300000002,
+        "mean": 29.62418142857143,
+        "min": 6.383708,
+        "p50": 9.218708000000001,
+        "p95": 250.08408300000002,
+        "p99": 250.08408300000002,
+        "unit": "milliseconds"
+      },
+      "ui_draw_ms": {
+        "count": 14,
+        "max": 223.903875,
+        "mean": 16.351830357142855,
+        "min": 0.21545799999999998,
+        "p50": 0.23525,
+        "p95": 223.903875,
+        "p99": 223.903875,
+        "unit": "milliseconds"
+      }
+    },
+    "by_phase": {
+      "steady_display_render_ms": {
+        "count": 2,
+        "max": 250.08408300000002,
+        "mean": 129.423687,
+        "min": 8.763290999999999,
+        "p50": 8.763290999999999,
+        "p95": 250.08408300000002,
+        "p99": 250.08408300000002,
+        "unit": "milliseconds"
+      },
+      "transition_display_render_ms": {
+        "count": 12,
+        "max": 57.596166,
+        "mean": 12.9909305,
+        "min": 6.383708,
+        "p50": 9.218708000000001,
+        "p95": 57.596166,
+        "p99": 57.596166,
+        "unit": "milliseconds"
+      }
+    },
+    "clock": "serial offscreen pass: UI layout+widget draw, then wgpu Metal headless screenshot (prepare+submit+GPU completion+readback)",
+    "gpu_backend": {
+      "adapter": {
+        "backend": "Metal",
+        "device_type": "IntegratedGpu",
+        "driver": "",
+        "driver_info": "",
+        "name": "Apple M1 Max"
+      },
+      "api": "wgpu headless (iced_wgpu Renderer::screenshot)",
+      "appkit_window_opened": false,
+      "note": "offscreen_capture_ms includes CPU encode, wgpu submission, wait for GPU completion, sRGB conversion blit and readback; it is not a hardware GPU timestamp query or pure shader time.",
+      "window_surface": false
+    },
+    "per_display": {
+      "left": {
+        "display_id": "left",
+        "offscreen_capture_ms": {
+          "count": 14,
+          "max": 57.350209,
+          "mean": 13.272214285714286,
+          "min": 6.156583,
+          "p50": 8.665249999999999,
+          "p95": 57.350209,
+          "p99": 57.350209,
+          "unit": "milliseconds"
+        },
+        "render_ms": {
+          "count": 14,
+          "max": 250.08408300000002,
+          "mean": 29.62418142857143,
+          "min": 6.383708,
+          "p50": 9.218708000000001,
+          "p95": 250.08408300000002,
+          "p99": 250.08408300000002,
+          "unit": "milliseconds"
+        },
+        "ui_draw_ms": {
+          "count": 14,
+          "max": 223.903875,
+          "mean": 16.351830357142855,
+          "min": 0.21545799999999998,
+          "p50": 0.23525,
+          "p95": 223.903875,
+          "p99": 223.903875,
+          "unit": "milliseconds"
+        }
+      }
+    },
+    "percentile_method": "sorted nearest-rank ceil(p*n)-1 clamped"
+  },
+  "renderer": {
+    "adapter": {
+      "backend": "Metal",
+      "device_type": "IntegratedGpu",
+      "driver": "",
+      "driver_info": "",
+      "name": "Apple M1 Max"
+    },
+    "appkit_window_opened": false,
+    "capture_sentinel_rgb": [
+      230,
+      150,
+      30
+    ],
+    "offscreen": true,
+    "sentinel_note": "clear color simulates the macOS Studio wallpaper behind a transparent Canvas window; any sentinel pixel means the Canvas ground failed to cover the window"
+  },
+  "schema_version": 1,
+  "steps": [
+    {
+      "cmd": null,
+      "label": "artifact-right",
+      "ok": true,
+      "output": ""
+    },
+    {
+      "cmd": "ws-switch dock",
+      "label": "artifact-left",
+      "ok": true,
+      "output": "OK rev=2 switched=dock"
+    },
+    {
+      "cmd": "ws-switch eval",
+      "label": "back-right",
+      "ok": true,
+      "output": "OK rev=3 switched=eval"
+    }
+  ]
+}
