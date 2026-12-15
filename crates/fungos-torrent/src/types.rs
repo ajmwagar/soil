@@ -7,6 +7,8 @@ use std::{net::SocketAddr, path::PathBuf};
 use fungos_content::ContentId;
 use serde::{Deserialize, Serialize};
 
+use crate::transport::TransportProfile;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum DurabilityClass {
     /// Regenerable; no durable copy is promised.
@@ -46,6 +48,9 @@ pub struct SourceProvenance {
     pub content_id: Option<ContentId>,
     pub vfs_path: Option<String>,
     pub partial_state: Option<PathBuf>,
+    /// Effective egress profile (`direct` or protected label) at enqueue time.
+    #[serde(default)]
+    pub transport_profile: String,
     pub observed_at_ms: u64,
 }
 
@@ -97,7 +102,7 @@ pub struct AcquisitionStatus {
     pub files: Vec<AcquiredFile>,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AcquisitionOptions {
     /// Explicit peers. A magnet may also carry `x.pe`; these are added to it.
     pub peers: Vec<SocketAddr>,
@@ -114,6 +119,10 @@ pub struct AcquisitionOptions {
     pub seeders: Option<u32>,
     pub source_health: String,
     pub max_peers: usize,
+    /// Explicit per-job egress profile. When absent the manager default is
+    /// used; callers that need an auditable profile set it explicitly.
+    #[serde(default)]
+    pub transport: Option<TransportProfile>,
 }
 
 impl AcquisitionOptions {
@@ -130,6 +139,7 @@ impl AcquisitionOptions {
             seeders: None,
             source_health: "source_unverified".into(),
             max_peers: 4,
+            transport: None,
         }
     }
 
@@ -145,6 +155,11 @@ impl AcquisitionOptions {
 
     pub fn with_durability(mut self, durability: DurabilityClass) -> Self {
         self.durability = durability;
+        self
+    }
+
+    pub fn with_transport(mut self, transport: TransportProfile) -> Self {
+        self.transport = Some(transport);
         self
     }
 }

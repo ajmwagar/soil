@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicUsize, Ordering},
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
@@ -19,6 +19,7 @@ use std::{
 
 use fungos_content::ContentId;
 use serde::{Deserialize, Serialize};
+use sha1::{Digest, Sha1};
 
 use crate::{
     Error, hex,
@@ -34,11 +35,16 @@ use crate::{
 };
 
 const PARTIAL_VERSION: u32 = 1;
+const QUEUE_VERSION: u32 = 1;
+static TEMP_COUNTER: AtomicU64 = AtomicU64::new(0);
 
 #[derive(Clone)]
 pub struct ManagerConfig {
     pub max_active: usize,
     pub staging_root: PathBuf,
+    /// Durable queue metadata directory. One subdirectory per job retains the
+    /// source, explicit options, and last status across process restarts.
+    pub queue_root: PathBuf,
     pub transport: TransportProfile,
     pub tunnel_probe: Arc<dyn TunnelProbe>,
     pub registrar: Arc<dyn ContentRegistrar>,
@@ -52,9 +58,11 @@ pub struct ManagerConfig {
 
 impl ManagerConfig {
     pub fn new(staging_root: impl Into<PathBuf>) -> Self {
+        let staging_root = staging_root.into();
         Self {
             max_active: 2,
-            staging_root: staging_root.into(),
+            queue_root: staging_root.join("queue"),
+            staging_root,
             transport: TransportProfile::Direct,
             tunnel_probe: Arc::new(SystemTunnelProbe),
             registrar: Arc::new(UnavailableRegistrar),
@@ -67,6 +75,11 @@ impl ManagerConfig {
 
     pub fn with_transport(mut self, transport: TransportProfile) -> Self {
         self.transport = transport;
+        self
+    }
+
+    pub fn with_queue_root(mut self, queue_root: impl Into<PathBuf>) -> Self {
+        self.queue_root = queue_root.into();
         self
     }
 
@@ -92,10 +105,48 @@ struct Job {
     spec: SourceSpec,
     options: AcquisitionOptions,
     peer_id: [u8; 20],
+    queue_dir: PathBuf,
     status: Mutex<AcquisitionStatus>,
     pause: AtomicBool,
     cancel: AtomicBool,
     running: AtomicBool,
+}
+
+#[derive(Serialize, Deserialize)]
+struct PersistedJob {
+    version: u32,
+    id: String,
+    source_kind: String,
+    source_value: String,
+    options: AcquisitionOptions,
+    status: AcquisitionStatus,
+}
+
+impl Job {
+    fn persisted(&self) -> Result<PersistedJob, Error> {
+        let (source_kind, source_value) = match &self.spec {
+            SourceSpec::Torrent { .. } => ("torrent".to_owned(), "source.torrent".to_owned()),
+            SourceSpec::Magnet { magnet } => ("magnet".to_owned(), magnet.uri.clone()),
+        };
+        let status = self
+            .status
+            .lock()
+            .map_err(|_| Error::Internal("job status poisoned".into()))?
+            .clone();
+        Ok(PersistedJob {
+            version: QUEUE_VERSION,
+            id: self.id.clone(),
+            source_kind,
+            source_value,
+            options: self.options.clone(),
+            status,
+        })
+    }
+
+    fn persist(&self) -> Result<(), Error> {
+        let persisted = self.persisted()?;
+        write_json(&self.queue_dir.join("job.json"), &persisted)
+    }
 }
 
 #[derive(Serialize, Deserialize)]
@@ -118,10 +169,89 @@ struct Staging {
 
 impl AcquisitionManager {
     pub fn new(config: ManagerConfig) -> Self {
-        Self {
+        let manager = Self {
             config,
             jobs: Mutex::new(BTreeMap::new()),
             active: Arc::new(AtomicUsize::new(0)),
+        };
+        manager.restore_persisted();
+        manager
+    }
+
+    /// Restore durable queue entries. A job interrupted mid-flight returns to
+    /// `Queued` so explicit `start_pending` can resume from its verified-piece
+    /// journal; terminal and paused states stay as recorded.
+    fn restore_persisted(&self) {
+        let Ok(entries) = fs::read_dir(&self.config.queue_root) else {
+            return;
+        };
+        let mut dirs: Vec<PathBuf> = entries
+            .flatten()
+            .filter(|entry| entry.path().is_dir())
+            .map(|entry| entry.path())
+            .collect();
+        dirs.sort();
+        for dir in dirs {
+            let Ok(bytes) = fs::read(dir.join("job.json")) else {
+                continue;
+            };
+            let Ok(persisted) = serde_json::from_slice::<PersistedJob>(&bytes) else {
+                continue;
+            };
+            if persisted.version != QUEUE_VERSION {
+                continue;
+            }
+            let source = match persisted.source_kind.as_str() {
+                "magnet" => Magnet::parse(&persisted.source_value).map(|magnet| SourceSpec::Magnet { magnet }),
+                "torrent" => fs::read(dir.join(&persisted.source_value))
+                    .map_err(Error::Io)
+                    .and_then(|info_bytes| {
+                        let info_hash: [u8; 20] = Sha1::digest(&info_bytes).into();
+                        TorrentMeta::from_info(
+                            info_bytes,
+                            info_hash,
+                            persisted.status.provenance.trackers.clone(),
+                            persisted.status.provenance.display_name.clone(),
+                        )
+                    })
+                    .map(|meta| SourceSpec::Torrent { meta: Arc::new(meta) }),
+                _ => continue,
+            };
+            let Ok(spec) = source else {
+                continue;
+            };
+            let mut status = persisted.status;
+            let recovered = matches!(
+                status.phase,
+                AcquisitionPhase::FetchingMetadata
+                    | AcquisitionPhase::Downloading
+                    | AcquisitionPhase::Verifying
+            );
+            if recovered {
+                status.phase = AcquisitionPhase::Queued;
+                status.detail = Some("recovered after restart; verified pieces retained".into());
+                status.updated_at_ms = now_ms();
+            }
+            let job = Arc::new(Job {
+                id: persisted.id.clone(),
+                spec,
+                options: persisted.options,
+                peer_id: crate::peer::local_peer_id(),
+                queue_dir: dir.clone(),
+                status: Mutex::new(status),
+                pause: AtomicBool::new(false),
+                cancel: AtomicBool::new(false),
+                running: AtomicBool::new(false),
+            });
+            if let Ok(mut jobs) = self.jobs.lock() {
+                if jobs.contains_key(&persisted.id) {
+                    continue;
+                }
+                jobs.insert(persisted.id.clone(), Arc::clone(&job));
+            }
+            if recovered {
+                let _ = job.persist();
+            }
         }
     }
 
@@ -160,7 +290,12 @@ impl AcquisitionManager {
         if jobs.contains_key(&id) {
             return Err(Error::AlreadyExists(id));
         }
-        let provenance = provenance_for(&spec, &options);
+        let queue_dir = self.config.queue_root.join(&id);
+        fs::create_dir_all(&queue_dir)?;
+        if let SourceSpec::Torrent { meta } = &spec {
+            write_atomic(&queue_dir.join("source.torrent"), &meta.info_bytes)?;
+        }
+        let provenance = provenance_for(&spec, &options, &self.config.transport);
         let status = AcquisitionStatus {
             id: id.clone(),
             phase: AcquisitionPhase::Queued,
@@ -189,13 +324,20 @@ impl AcquisitionManager {
             spec,
             options,
             peer_id: crate::peer::local_peer_id(),
+            queue_dir,
             status: Mutex::new(status),
             pause: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
             running: AtomicBool::new(false),
         });
+        job.persist()?;
         jobs.insert(id.clone(), job);
         Ok(id)
+    }
+
+    /// Look up an existing job by infohash (the job id) without adding it.
+    pub fn find_by_infohash(&self, info_hash: &str) -> Option<AcquisitionStatus> {
+        self.status(info_hash).ok()
     }
 
     pub fn status(&self, id: &str) -> Result<AcquisitionStatus, Error> {
@@ -290,7 +432,10 @@ impl AcquisitionManager {
         }
         set_phase(job.as_ref(), AcquisitionPhase::Queued, None);
         let job_for_thread = Arc::clone(&job);
-        let config = self.config.clone();
+        let mut config = self.config.clone();
+        if let Some(transport) = &job.options.transport {
+            config.transport = transport.clone();
+        }
         let active = Arc::clone(&self.active);
         thread::Builder::new()
             .name(format!("fungos-torrent-{id}"))
@@ -325,6 +470,7 @@ impl AcquisitionManager {
         job.pause.store(true, Ordering::SeqCst);
         if !job.running.load(Ordering::SeqCst) {
             set_phase(job.as_ref(), AcquisitionPhase::Paused, None);
+            job.persist()?;
         }
         Ok(())
     }
@@ -348,7 +494,11 @@ impl AcquisitionManager {
         }
         job.pause.store(false, Ordering::SeqCst);
         job.cancel.store(false, Ordering::SeqCst);
-        self.start(id)
+        job.persist()?;
+        match self.start(id) {
+            Err(Error::Capacity { .. }) => Ok(()),
+            other => other,
+        }
     }
 
     pub fn cancel(&self, id: &str) -> Result<(), Error> {
@@ -370,6 +520,7 @@ impl AcquisitionManager {
             let staging = self.staging_paths(&job);
             let _ = cleanup_staging(&staging);
             set_phase(job.as_ref(), AcquisitionPhase::Cancelled, None);
+            job.persist()?;
         }
         Ok(())
     }
@@ -436,7 +587,11 @@ fn cleanup_staging(paths: &StagingPaths) -> std::io::Result<()> {
     Ok(())
 }
 
-fn provenance_for(spec: &SourceSpec, options: &AcquisitionOptions) -> SourceProvenance {
+fn provenance_for(
+    spec: &SourceSpec,
+    options: &AcquisitionOptions,
+    default_transport: &TransportProfile,
+) -> SourceProvenance {
     let (source_kind, name, trackers, magnet_peers) = match spec {
         SourceSpec::Torrent { meta } => (
             SourceKind::TorrentFile,
@@ -473,6 +628,11 @@ fn provenance_for(spec: &SourceSpec, options: &AcquisitionOptions) -> SourceProv
         content_id: options.expected_content_id.clone(),
         vfs_path: None,
         partial_state: None,
+        transport_profile: options
+            .transport
+            .as_ref()
+            .unwrap_or(default_transport)
+            .to_string(),
         observed_at_ms: now_ms(),
     }
 }
@@ -580,7 +740,7 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     update_status(job, |status| {
         status.provenance.partial_state = Some(paths.state.clone());
     });
-    let mut provenance = provenance_for(&job.spec, &job.options);
+    let mut provenance = provenance_for(&job.spec, &job.options, &config.transport);
     provenance.trackers = meta.trackers.clone();
     provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
     let mut staging = Staging::open(&paths, &meta, provenance)?;
@@ -1130,13 +1290,12 @@ fn finish_job(job: &Job, config: &ManagerConfig, result: Result<(), Error>) {
     match result {
         Ok(()) => {}
         Err(Error::Paused) => {
-            let mut status = match job.status.lock() {
-                Ok(status) => status,
-                Err(_) => return,
-            };
-            status.phase = AcquisitionPhase::Paused;
-            status.detail = Some("paused; verified pieces retained".into());
-            status.updated_at_ms = now_ms();
+            if let Ok(mut status) = job.status.lock() {
+                status.phase = AcquisitionPhase::Paused;
+                status.detail = Some("paused; verified pieces retained".into());
+                status.updated_at_ms = now_ms();
+            }
+            let _ = job.persist();
         }
         Err(Error::Cancelled) => {
             announce_stopped(job, config);
@@ -1158,23 +1317,21 @@ fn finish_job(job: &Job, config: &ManagerConfig, result: Result<(), Error>) {
                 // whole job directory only after the known files.
                 let _ = fs::remove_dir_all(dir);
             }
-            let mut status = match job.status.lock() {
-                Ok(status) => status,
-                Err(_) => return,
-            };
-            status.phase = AcquisitionPhase::Cancelled;
-            status.detail = Some("cancelled; partial bytes removed".into());
-            status.updated_at_ms = now_ms();
-            status.provenance.partial_state = None;
+            if let Ok(mut status) = job.status.lock() {
+                status.phase = AcquisitionPhase::Cancelled;
+                status.detail = Some("cancelled; partial bytes removed".into());
+                status.updated_at_ms = now_ms();
+                status.provenance.partial_state = None;
+            }
+            let _ = job.persist();
         }
         Err(error) => {
-            let mut status = match job.status.lock() {
-                Ok(status) => status,
-                Err(_) => return,
-            };
-            status.phase = AcquisitionPhase::Failed;
-            status.detail = Some(error.to_string());
-            status.updated_at_ms = now_ms();
+            if let Ok(mut status) = job.status.lock() {
+                status.phase = AcquisitionPhase::Failed;
+                status.detail = Some(error.to_string());
+                status.updated_at_ms = now_ms();
+            }
+            let _ = job.persist();
         }
     }
 }
@@ -1185,6 +1342,7 @@ fn set_phase(job: &Job, phase: AcquisitionPhase, detail: Option<String>) {
         status.detail = detail;
         status.updated_at_ms = now_ms();
     }
+    let _ = job.persist();
 }
 
 fn update_status(job: &Job, update: impl FnOnce(&mut AcquisitionStatus)) {
@@ -1192,6 +1350,7 @@ fn update_status(job: &Job, update: impl FnOnce(&mut AcquisitionStatus)) {
         update(&mut status);
         status.updated_at_ms = now_ms();
     }
+    let _ = job.persist();
 }
 
 fn verify_registration(outcome: &RegisterOutcome, expected: &ContentId) -> Result<(), Error> {
@@ -1219,14 +1378,19 @@ fn blake3_file(path: &Path) -> Result<ContentId, Error> {
         .map_err(|error| Error::Internal(format!("blake3 content id: {error}")))
 }
 
-fn write_json(path: &Path, value: &impl Serialize) -> Result<(), Error> {
+fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), Error> {
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent)?;
     }
-    let temporary = path.with_extension(format!("tmp-{}", std::process::id()));
-    fs::write(&temporary, serde_json::to_vec_pretty(value)?)?;
+    let nonce = TEMP_COUNTER.fetch_add(1, Ordering::Relaxed);
+    let temporary = path.with_extension(format!("tmp-{}-{nonce}", std::process::id()));
+    fs::write(&temporary, bytes)?;
     fs::rename(temporary, path)?;
     Ok(())
+}
+
+fn write_json(path: &Path, value: &impl Serialize) -> Result<(), Error> {
+    write_atomic(path, &serde_json::to_vec_pretty(value)?)
 }
 
 fn now_ms() -> u64 {

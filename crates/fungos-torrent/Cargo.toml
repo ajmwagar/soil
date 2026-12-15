@@ -24,8 +24,13 @@ vfs = ["dep:fungos-vfs"]
 
 [dependencies.fungos-vfs]
 git = "https://github.com/mycelium-linux/fungos-vfs.git"
-rev = "8ad45a7fb1ce01fbbc6f764d10524baf5a24c0af"
+rev = "51037e02467614a32c5efdb40297e9313f9b4824"
 optional = true
+
+[[bin]]
+name = "soil-acquisition"
+path = "src/bin/soil-acquisition.rs"
+required-features = ["vfs"]
 
 [lints]
 workspace = true

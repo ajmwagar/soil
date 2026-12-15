@@ -1,8 +1,9 @@
 # Torrent asset acquisition (`fungos-torrent`)
 
-Status: bounded host-side acquisition slice, updated 2026-12-15. No guest world
-is wired, no public tracker/DHT is contacted by the test suite, and no host
-route or firewall is changed.
+Status: bounded host-side acquisition slice + installable acquisition Spore,
+updated 2026-12-15. No public tracker/DHT is contacted by the test suite, and no
+host route or firewall is changed. Model bulk acquisition remains off until an
+inventory/quota decision and explicit source selection.
 
 ## Scope
 
@@ -31,18 +32,41 @@ Implemented in this slice:
   sent before metadata/download peer work, `completed` is best-effort after
   verification/registration, and `stopped` is best-effort on cancel. Tracker
   failures are reported when no usable peer remains; an explicit peer can still
-  proceed. HTTPS trackers are rejected as `unsupported` in this bounded slice
-  (no TLS dependency or heavy build was added). DHT, PEX, web seeds, public
-  seeding and RSS are out of scope; DHT is the successor if resource budget
-  allows.
+  proceed. HTTPS trackers remain rejected as `unsupported` in this slice
+  (deferred with DHT under the resource budget), as do PEX, web seeds, public
+  seeding and RSS. Their absence is explicit, not a production claim.
 - **Explicit peers** (`x.pe` or `AcquisitionOptions::peers`) are merged with
   tracker-discovered peers and deduplicated; `max_peers` still bounds connects.
 - **No `libtorrent` dependency.** The peer wire, BEP 9/10 metadata exchange,
   tracker clients and piece verification stay in Rust, keeping the memory/disk
   budget bounded and avoiding a C++ build.
-- **VFS/CAS reuse.** `VfsRegistrar` rechecks staged bytes against the verified
-  `ContentId` before `Vfs::put`. It reads each verified file into memory for the
-  existing `Vfs::put` API; streaming large-asset ingest remains a later slice.
+- **VFS/CAS reuse and bounded streaming ingest.** `VfsRegistrar` rechecks staged
+  bytes against the verified `ContentId`. Small files keep the existing
+  `Vfs::put` path; files above 8 MiB (configurable threshold for tests) stream
+  through the VFS staged-publish path (`staging_path_for` +
+  `register_placeholder` + `hydrate_staged`) in 64 KiB chunks, so large assets
+  are not read into one allocation. The VFS dependency is pinned to the
+  provider-chunked CAS revision `51037e0` that exposes the verified staged
+  publish API.
+- **Persistent queue, dedupe, and per-job profile.** Queue metadata survives
+  process restart under `queue_root/<infohash>/` (source, options, last
+  status). `AcquisitionOptions::transport` carries an explicit per-job profile;
+  when absent the manager default applies. Adding an existing infohash is
+  rejected as `AlreadyExists` and callers can inspect/list the existing record.
+  The sidecar daemon dedupes explicitly by returning `{deduped:true}` with the
+  existing job. Jobs interrupted mid-flight restore as `Queued` with verified
+  pieces retained for explicit resume.
+- **Installable Spore and typed MCP actions.** `crates/fungos-torrent/spore`
+  packages the acquisition adapter, native sidecar, provider descriptor, docs
+  and typed actions; `scripts/build-acquisition-spore.sh` builds the sidecar +
+  wasm adapter, refreshes the lock and optionally packs a `.spore`. The sidecar
+  exposes explicit MCP tools `acquisition_add`, `acquisition_status`,
+  `acquisition_list`, `acquisition_pause`, `acquisition_resume`,
+  `acquisition_cancel`. `add` requires an explicit profile and durability,
+  creates the durable queue record, and starts bounded workers only as a direct
+  result of that explicit action — mere magnet-text recognition never fetches.
+  One state-root daemon owns the bounded worker pool and control socket so
+  short-lived MCP tool invocations share one persistent queue.
 
 ## Typed operations
 
@@ -151,7 +175,19 @@ UDP trackers bound to loopback; no public network or bulk download):
   (zero tracker/peer accepts, no registrar call, no direct fallback), and
   completes when it is up (including tracker discovery via protected HTTP);
 - real `VfsRegistrar` writes single-file and multi-file VFS namespace entries
-  whose ids equal the verified `ContentId`s.
+  whose ids equal the verified `ContentId`s;
+- persistent queue restart + pause/resume/dedupe after a new manager opens the
+  same queue root, and per-job profile override fail-closed;
+- real `VfsRegistrar::open_with_stream_threshold(..., 1024)` forces the bounded
+  streaming VFS path on the self-created fixture and verifies byte-identical
+  readback;
+- live deployed MCP provider discovery and explicit add/list/status/pause/
+  resume/cancel/dedupe against the self-generated local tracker/seed fixture;
+- VPN profile plugin contract proposal (`wit/proposals/soil-vpn.wit`) plus
+  isolated netns WireGuard/OpenVPN qualification (see
+  `docs/vpn-profile-plugin.md` and `scripts/qualify-vpn-netns.sh`).
 
-No bulk download, no paid resource, no ACL change and no global host route or
-firewall mutation was performed.
+No bulk or model download, no paid resource, no credential, no ACL change and
+no global host route, interface or firewall mutation was performed. The live
+acquisition test used only loopback fixtures and a new dedicated VFS root; the
+live VPN qualification ran inside a process-scoped `unshare -n -m` namespace.

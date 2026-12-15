@@ -1089,6 +1089,127 @@ fn protected_http_tracker_discovers_peer_when_tunnel_is_up() {
     );
 }
 
+#[test]
+fn persistent_queue_survives_restart_with_pause_resume_and_dedupe() {
+    let payload = payload();
+    let (torrent_bytes, info_hash, info_bytes) = torrent(&payload, "persist.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::from_millis(15));
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let mut config = ManagerConfig::new(&root);
+    config.max_active = 1;
+    config.registrar = Arc::new(registrar.clone());
+    let options = AcquisitionOptions::new("/library/persist.bin")
+        .with_peer(seed.addr)
+        .with_durability(DurabilityClass::D2)
+        .with_transport(TransportProfile::Direct);
+    let id = {
+        let manager = AcquisitionManager::new(config.clone());
+        let id = manager.add_torrent(&torrent_bytes, options).unwrap();
+        manager.start_pending().unwrap();
+        wait_for_downloaded(&manager, &id, Duration::from_secs(2));
+        manager.pause(&id).unwrap();
+        let paused = manager.wait(&id, Duration::from_secs(5)).unwrap();
+        assert_eq!(paused.phase, AcquisitionPhase::Paused);
+        assert_eq!(paused.provenance.durability, DurabilityClass::D2);
+        assert!(paused.provenance.transport_profile.contains("direct"));
+        assert!(paused.downloaded_bytes > 0);
+        id
+    };
+    // A fresh process sees the same queued record and dedupes by infohash.
+    let restored = AcquisitionManager::new(config.clone());
+    let status = restored.status(&id).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Paused);
+    assert_eq!(status.provenance.durability, DurabilityClass::D2);
+    let duplicate = restored
+        .add_torrent(&torrent_bytes, AcquisitionOptions::new("/library/other.bin"))
+        .unwrap_err();
+    assert!(matches!(duplicate, Error::AlreadyExists(ref existing) if existing == &hex::encode(&info_hash)));
+    restored.resume(&id).unwrap();
+    let complete = restored.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
+    assert_eq!(complete.content_id, Some(ContentId::from_bytes(&payload)));
+    assert_eq!(registrar.records.lock().unwrap().len(), 1);
+    // A third process still dedupes the completed infohash.
+    let third = AcquisitionManager::new(config);
+    assert!(third.find_by_infohash(&hex::encode(&info_hash)).is_some());
+    assert!(matches!(
+        third.add_magnet(
+            &format!("magnet:?xt=urn:btih:{}&dn=persist.bin", hex::encode(&info_hash)),
+            AcquisitionOptions::new("/library/elsewhere.bin"),
+        ),
+        Err(Error::AlreadyExists(_))
+    ));
+}
+
+#[test]
+fn per_job_profile_overrides_manager_default_and_fails_closed() {
+    let payload = payload();
+    let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "per-job-vpn.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    let protected = ProtectedTransport {
+        interface: "fixturewg0".into(),
+        bind_address: Ipv4Addr::LOCALHOST.into(),
+        label: "fixture-vpn".into(),
+    };
+    let fixture = FixtureTunnel::new(protected.clone());
+    fixture.lose();
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let mut config = ManagerConfig::new(&root);
+    config.max_active = 1;
+    config.transport = TransportProfile::Direct;
+    config.tunnel_probe = Arc::new(fixture);
+    config.registrar = Arc::new(registrar.clone());
+    let manager = AcquisitionManager::new(config);
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/per-job-vpn.bin")
+                .with_peer(seed.addr)
+                .with_transport(TransportProfile::Protected(protected)),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(5)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Failed);
+    assert!(status.detail.unwrap().contains("protected transport"));
+    assert_eq!(seed.accepts.load(Ordering::SeqCst), 0);
+    assert!(registrar.records.lock().unwrap().is_empty());
+}
+
+#[cfg(feature = "vfs")]
+#[test]
+fn vfs_registrar_streams_large_file_with_bounded_ingest() {
+    use crate::VfsRegistrar;
+
+    let payload = payload();
+    let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "stream.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    let root = tempdir();
+    let vfs_root = root.join("vfs");
+    let staging = root.join("staging");
+    let mut config = ManagerConfig::new(&staging);
+    config.max_active = 1;
+    // Threshold below the fixture size forces the staged-publish streaming path.
+    config.registrar = Arc::new(VfsRegistrar::open_with_stream_threshold(&vfs_root, 1024).unwrap());
+    let manager = AcquisitionManager::new(config);
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/stream.bin").with_peer(seed.addr),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    let mut vfs = fungos_vfs::Vfs::open(&vfs_root).unwrap();
+    assert_eq!(vfs.get("library/stream.bin").unwrap(), payload);
+    let entry = vfs.file("library/stream.bin").unwrap().unwrap();
+    assert_eq!(entry.content_id.0, status.content_id.unwrap().to_string());
+    assert_eq!(entry.hydration, fungos_vfs::Hydration::Present);
+}
+
 fn tempdir() -> std::path::PathBuf {
     let path = std::env::temp_dir().join(format!(
         "fungos-torrent-test-{}-{}",
