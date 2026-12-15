@@ -76,9 +76,9 @@ def image_status():
     return payload
 
 
-def scan_page(cursor=None, limit=PAGE_LIMIT, records_root=None, records_book=None):
-    source = '(println (json-encode (soil:records/scan "" %s %d)))\n' % (
-        json.dumps(cursor) if cursor else "nil", limit)
+def scan_page(cursor=None, limit=PAGE_LIMIT, records_root=None, records_book=None, collection=""):
+    source = '(println (json-encode (soil:records/scan %s %s %d)))\n' % (
+        json.dumps(collection), json.dumps(cursor) if cursor else "nil", limit)
     fd, path = tempfile.mkstemp(suffix=".soil")
     try:
         os.write(fd, source.encode("utf-8"))
@@ -500,7 +500,7 @@ def agent_snapshot():
         pages = 0
         try:
             while pages < MAX_PAGES:
-                result = scan_page(cursor, PAGE_LIMIT, root, AGENTS_RECORDS_BOOK)
+                result = scan_page(cursor, PAGE_LIMIT, root, AGENTS_RECORDS_BOOK, "theseus:agents")
                 pages += 1
                 if not isinstance(result, list) or len(result) != 2 or result[0] != "ok":
                     raise RuntimeError("agent records scan failed: " + json.dumps(result)[:1200])
@@ -535,7 +535,7 @@ def agent_snapshot():
             revision = max([row.get("updated_ms") or 0 for row in agents] + [0])
             return {
                 "state": "ok",
-                "source": "soil:records/scan %s · %s · theseus.agent.v1" % (AGENTS_RECORDS_BOOK, root),
+                "source": "soil:records/scan theseus:agents · %s · %s · theseus.agent.v1" % (AGENTS_RECORDS_BOOK, root),
                 "read_at": iso_ms(now_ms),
                 "revision": revision,
                 "pages": pages,
@@ -546,7 +546,7 @@ def agent_snapshot():
         except Exception as error:
             errors.append("%s: %s" % (root, error))
     return {"state": "unavailable", "detail": "; ".join(errors) or "no agent records root",
-            "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, os.pathsep.join(AGENTS_RECORDS_ROOTS)),
+            "source": "soil:records/scan theseus:agents · %s · %s" % (AGENTS_RECORDS_BOOK, os.pathsep.join(AGENTS_RECORDS_ROOTS)),
             "read_at": iso_ms(now_ms), "agents": [], "pages": 0}
 
 
