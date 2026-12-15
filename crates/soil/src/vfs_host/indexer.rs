@@ -12,7 +12,7 @@ use std::{
 
 use anyhow::Context;
 use fungos_vfs::{FileEntry, Hydration, Vfs};
-use rusqlite::{Connection, ErrorCode, OptionalExtension, params};
+use rusqlite::{Connection, ErrorCode, OptionalExtension, TransactionBehavior, params};
 
 use crate::vfs_host::soil::index::index;
 
@@ -86,10 +86,11 @@ impl SqliteIndex {
         // busy_timeout and answers SQLITE_BUSY immediately. A second host
         // opening the shared derived index must wait for the first host rather
         // than fail the request with `database is locked`.
-        db.busy_timeout(Duration::from_millis(5000))?;
+        db.busy_timeout(Duration::from_millis(10000))?;
         set_wal(&db)?;
         db.execute_batch(
             "PRAGMA synchronous=NORMAL;
+             PRAGMA journal_size_limit=67108864;
              CREATE TABLE IF NOT EXISTS meta(
                key TEXT PRIMARY KEY,
                value TEXT NOT NULL
@@ -141,6 +142,12 @@ impl SqliteIndex {
         };
         index.load()?;
         Ok(index)
+    }
+
+    /// Whether this index already holds a complete persisted generation.
+    /// Opening a host must not rebuild a ready cache under another writer.
+    pub(crate) fn is_ready(&self) -> bool {
+        self.ready
     }
 
     fn load(&mut self) -> anyhow::Result<()> {
@@ -379,7 +386,13 @@ impl SqliteIndex {
     ) -> anyhow::Result<()> {
         let generation = self.generation.saturating_add(1);
         let rebuilt_at_ms = now_ms();
-        let transaction = self.db.transaction()?;
+        // Acquire the write lock before any delete. A deferred transaction can
+        // read, then fail to upgrade while another host is rebuilding; SQLite
+        // does not invoke the busy handler for that upgrade in WAL. IMMEDIATE
+        // makes the bounded busy timeout apply and keeps publication atomic.
+        let transaction = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         transaction.execute("DELETE FROM chunks_fts", [])?;
         transaction.execute("DELETE FROM chunks", [])?;
         transaction.execute("DELETE FROM vectors", [])?;
@@ -405,7 +418,9 @@ impl SqliteIndex {
     ) -> anyhow::Result<()> {
         let generation = self.generation.saturating_add(1);
         let rebuilt_at_ms = now_ms();
-        let transaction = self.db.transaction()?;
+        let transaction = self
+            .db
+            .transaction_with_behavior(TransactionBehavior::Immediate)?;
         for path in self.nodes.keys() {
             if !nodes.contains_key(path) {
                 Self::delete_node_path(&transaction, path)?;
