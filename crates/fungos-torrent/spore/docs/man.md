@@ -7,7 +7,7 @@ text. The only fetch path is an explicit `acquisition_add` MCP action (or the
 sidecar `add` operation) carrying:
 
 - `magnet_uri`
-- `profile` (`direct` or `protected`, with `protected_transport` details)
+- `profile` (`direct`, `protected`, or `vpn` with explicit `vpn_profile` and a configured host provider)
 - `durability` (`d0`..`d4`)
 
 The action dedupes by infohash against the persistent queue, enqueues the job,

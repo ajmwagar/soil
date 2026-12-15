@@ -35,13 +35,14 @@
       "id": "add",
       "method": "add",
       "effect": "write",
-      "description": "Explicitly enqueue a magnet URI with required egress profile and durability; dedupes by infohash; never triggered by text recognition",
+      "description": "Explicitly enqueue a magnet URI with required egress profile and durability; dedupes by infohash; never triggered by text recognition. profile=vpn requires explicit vpn_profile, a configured host VPN provider with Geode reference, and a qualified isolated namespace.",
       "input_schema": {
         "type": "object",
         "additionalProperties": false,
         "properties": {
           "magnet_uri": { "type": "string", "description": "magnet:?xt=urn:btih:..." },
-          "profile": { "type": "string", "enum": ["direct", "protected"] },
+          "profile": { "type": "string", "enum": ["direct", "protected", "vpn"] },
+          "vpn_profile": { "type": "string", "description": "Explicit configured host VPN profile id; requires ACQUISITION_VPN_CONFIG and qualified isolated namespace" },
           "durability": { "type": "string", "enum": ["d0", "d1", "d2", "d3", "d4"] },
           "protected_transport": {
             "type": "object",

@@ -116,7 +116,12 @@ be re-added without discarding verified pieces.
 `TransportProfile::Direct` uses the host route.
 
 `TransportProfile::Protected` names a tunnel interface, its local address and a
-label. Before any metadata, staging, tracker or peer operation:
+label. The explicit `profile: "vpn"` path additionally requires a configured
+host provider profile file (`ACQUISITION_VPN_CONFIG`), an explicit
+`vpn_profile` id, a host-held `geode://` credential reference, and the
+qualified isolated namespace established by `scripts/run-acquisition-vpn-job.sh`;
+it fails closed when no provider/profile is configured or when run in the host
+network namespace. Before any metadata, staging, tracker or peer operation:
 
 - the interface must exist and be up (`getifaddrs` on Unix), and
 - it must still own the configured local address.
@@ -185,7 +190,10 @@ UDP trackers bound to loopback; no public network or bulk download):
   resume/cancel/dedupe against the self-generated local tracker/seed fixture;
 - VPN profile plugin contract proposal (`wit/proposals/soil-vpn.wit`) plus
   isolated netns WireGuard/OpenVPN qualification (see
-  `docs/vpn-profile-plugin.md` and `scripts/qualify-vpn-netns.sh`).
+  `docs/vpn-profile-plugin.md` and `scripts/qualify-vpn-netns.sh`), and bounded
+  production profile wiring (`profile: "vpn"`, explicit provider config/Geode
+  reference, qualified-namespace wrapper fail-closed without a configured
+  provider).
 
 No bulk or model download, no paid resource, no credential, no ACL change and
 no global host route, interface or firewall mutation was performed. The live

@@ -20,6 +20,7 @@ mod registrar;
 mod tracker;
 mod transport;
 mod types;
+pub mod vpn;
 
 pub use manager::{AcquisitionManager, ManagerConfig};
 pub use metainfo::{Magnet, PieceExtent, TorrentFile, TorrentMeta};

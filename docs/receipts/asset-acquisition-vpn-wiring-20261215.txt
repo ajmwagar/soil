@@ -1,0 +1,54 @@
+Asset acquisition bounded production VPN job wiring — evidence
+Date: 2026-12-15 UTC
+Marble: asset-acquisition-profiles
+Base: Soil pi/soil-process @ c986cafab1b5fcdad51dab193306a8d0bb63f190
+Branch: feat/acquisition-vpn-job-wiring-1215
+
+Scope (acquisition only):
+- crates/fungos-torrent/src/vpn.rs validates an explicit host provider
+  configuration (schema mycelium.acquisition.vpn-profiles.v1), requires a
+  host-held geode:// credential reference, default-deny-egress=true, isolated
+  non-host network namespace, literal allowed endpoints, and a configured
+  executable provider + existing namespace qualification script. Inline secret
+  material is rejected. profile=vpn resolves only with ACQUISITION_VPN_CONFIG,
+  ACQUISITION_VPN_QUALIFIED=1, matching ACQUISITION_VPN_NAMESPACE and a process
+  network namespace distinct from the host namespace.
+- scripts/run-acquisition-vpn-job.sh takes an explicit --config and --profile,
+  validates the provider/profile, runs the existing
+  scripts/qualify-vpn-netns.sh as the qualification gate, and only then runs the
+  configured provider inside a fresh process-scoped unshare -n -m namespace.
+  Missing provider, invalid profile, failed qualification, or unqualified
+  namespace fail closed before any job/public transfer.
+- sidecar soil-acquisition accepts profile=vpn plus explicit vpn_profile and
+  maps it to the existing ProtectedTransport (tunnel interface/address verified
+  repeatedly; sockets bound; no direct fallback). Provider descriptor and docs
+  updated. Example config: config/acquisition-vpn-profiles.example.json.
+
+Local verification (artifact /home/ajmwagar/artifacts/asset-acquisition-sprint3-1215/vpn-wiring):
+- no configured provider -> exit 78, configured provider command unavailable;
+- inline credential -> exit 78 rejected; default-deny-egress=false -> exit 78;
+- failing qualifier -> exit 77, provider marker never created;
+- synthetic provider after real qualifier -> ran in isolated netns
+  (self net:[4026534339] != host net:[4026531833]), markers profile=corp-wg,
+  backend=wireguard, qualified=1, geode:// fungos/acquisition/vpn-corp-wg;
+  public_transfer_performed=false;
+- sidecar profile=vpn without config / without qualification marker / with
+  spoofed markers on host -> all denied with ok:false and no queued job.
+- Existing protected transport tests cover tunnel absent/lost fail-closed with
+  zero peer/tracker accepts and no direct fallback.
+
+Gates:
+$ cargo test -p fungos-torrent --offline -> 35 passed, 0 failed
+$ cargo test -p fungos-torrent --features vfs --offline -> 38 passed, 0 failed
+$ cargo test -p soil-abi --test soil_content_proposal --test soil_vpn_proposal --offline -> 1+1 passed
+$ cargo test -p soil-spore --offline -> passed
+$ cargo clippy -p fungos-torrent --all-targets --features vfs --offline -- -D warnings -> clean
+$ bash -n scripts/run-acquisition-vpn-job.sh -> clean
+
+Blockers / not claimed:
+- No production VPN provider command or real geode:// VPN credential is
+  configured on this host; the example provider path is intentionally absent
+  and the production path fails closed. No real external VPN endpoint was
+  contacted and no global host route/firewall/DNS/interface was changed.
+- HTTPS trackers and DHT remain deferred under the bounded slice; no bulk/model
+  downloads or spend.

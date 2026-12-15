@@ -53,3 +53,37 @@ sudo -n bash scripts/qualify-vpn-netns.sh
 
 The 2026-12-15 qualification receipt is recorded in
 `docs/receipts/asset-acquisition-sprint3-20261215.txt`.
+
+
+## Bounded production job wiring (host fail-closed path)
+
+`crates/fungos-torrent/src/vpn.rs` and
+`scripts/run-acquisition-vpn-job.sh` now wire an explicit configured VPN
+profile into a bounded acquisition job without moving credentials or mutating
+the host network:
+
+- The host config (`ACQUISITION_VPN_CONFIG` / `--config`) is
+  `mycelium.acquisition.vpn-profiles.v1` and names an explicit `provider`
+  command plus the existing `scripts/qualify-vpn-netns.sh` qualification
+  script, and one or more explicit `profiles`.
+- Each profile must carry `default-deny-egress: true`, an isolated non-host
+  `network-namespace`, a literal tunnel interface/bind address, validated
+  DNS/IPv6 and literal allowed-endpoint policies, and a host-held
+  `geode://...` credential reference. Inline secret material is rejected.
+- `scripts/run-acquisition-vpn-job.sh --config FILE --profile ID` validates the
+  config, runs the existing namespace qualifier as a gate, and only then starts
+  the configured provider inside a fresh `unshare -n -m` network/mount
+  namespace with the qualification markers. A missing provider, invalid
+  profile, failed qualification, or non-isolated namespace fails closed before
+  any job or transfer starts.
+- Acquisition sidecar `profile: "vpn"` requires an explicit `vpn_profile` and
+  resolves only through `ACQUISITION_VPN_CONFIG`; it refuses the host network
+  namespace and requires the wrapper's qualification/namespace markers before
+  creating the normal protected transport (which still verifies the tunnel
+  interface/address and binds every peer/tracker socket, with no direct
+  fallback).
+
+The example config is `config/acquisition-vpn-profiles.example.json`; its
+provider command is intentionally unconfigured/absent on this host so the
+production path fails closed until a real host VPN provider and Geode
+credential are supplied.

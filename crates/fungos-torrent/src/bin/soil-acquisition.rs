@@ -208,7 +208,7 @@ fn operations_catalog() -> Value {
         ],
         "rules": [
             "explicit action only; text recognition never fetches",
-            "profile and durability are required on add",
+            "profile and durability are required on add; profile=vpn requires explicit vpn_profile, configured host provider, and qualified isolated namespace",
             "dedupe by infohash across the persistent queue",
             "max_active is enforced by one state-root daemon",
             "verified VFS registration precedes Complete"
@@ -236,9 +236,20 @@ fn parse_profile(payload: &Value) -> Result<TransportProfile, String> {
     let profile = payload
         .get("profile")
         .and_then(Value::as_str)
-        .ok_or_else(|| "profile is required (direct or protected)".to_owned())?;
+        .ok_or_else(|| "profile is required (direct, protected, or vpn)".to_owned())?;
     match profile {
         "direct" => Ok(TransportProfile::Direct),
+        "vpn" => {
+            let profile_id = payload
+                .get("vpn_profile")
+                .or_else(|| payload.get("vpnProfile"))
+                .and_then(Value::as_str)
+                .filter(|value| !value.trim().is_empty())
+                .ok_or_else(|| "vpn_profile is required for profile=vpn".to_owned())?;
+            let protected = fungos_torrent::vpn::resolve_runtime_profile(profile_id)
+                .map_err(|error| format!("VPN profile refused: {error}"))?;
+            Ok(TransportProfile::Protected(protected))
+        }
         "protected" => {
             let raw = payload
                 .get("protected_transport")
@@ -271,7 +282,7 @@ fn parse_profile(payload: &Value) -> Result<TransportProfile, String> {
                 label: label.to_owned(),
             }))
         }
-        other => Err(format!("unknown profile {other:?}; expected direct or protected")),
+        other => Err(format!("unknown profile {other:?}; expected direct, protected, or vpn")),
     }
 }
 
