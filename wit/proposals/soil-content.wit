@@ -397,8 +397,19 @@ interface acquisition {
     bind-address: string,
   }
 
+  /// One file materialized from a verified torrent stream and registered in
+  /// VFS. Multi-file torrent paths are validated relative paths, never
+  /// absolute or containing `.`/`..`/separators.
+  record acquired-file {
+    path: string,
+    length: u64,
+    content-id: content-id,
+  }
+
   record options {
     /// Workspace-relative VFS path. The host registers only after full verify.
+    /// For a multi-file torrent this is the root path for each safe relative
+    /// file path.
     output-path: string,
     media-type: string,
     expected-content-id: option<content-id>,
@@ -407,9 +418,12 @@ interface acquisition {
     independent-sources: u32,
     seeders: option<u32>,
     source-health: string,
-    /// Explicit peers as host:port. Discovery adapters may add more later.
+    /// Explicit peers as host:port. Tracker-discovered peers are added to
+    /// these; the host still enforces max-peers.
     peers: list<string>,
-    /// Preserved in provenance; this first slice uses explicit/local peers.
+    /// Standard tracker announce URLs (`http://` BEP 3/7/23 or `udp://`
+    /// BEP 15). Announcements use the configured egress profile and fail
+    /// closed with no direct fallback.
     trackers: list<string>,
     max-peers: u32,
     transport: transport-profile,
@@ -440,7 +454,10 @@ interface acquisition {
     phase: phase,
     info-hash: string,
     name: string,
+    /// Whole-stream ContentId (for a multi-file torrent, BLAKE3 of the
+    /// concatenated verified stream).
     content-id: option<content-id>,
+    /// Registered VFS path (single file) or output root (multi-file).
     vfs-path: option<string>,
     total-bytes: u64,
     downloaded-bytes: u64,
@@ -450,6 +467,9 @@ interface acquisition {
     detail: option<string>,
     updated-at-ms: u64,
     provenance: provenance,
+    /// Registered VFS files; one entry for single-file, one per validated
+    /// relative path for multi-file torrents.
+    files: list<acquired-file>,
   }
 
   /// Add a `.torrent` file. Metadata is parsed immediately; peer bytes only

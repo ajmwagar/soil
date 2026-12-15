@@ -67,6 +67,15 @@ impl AcquisitionPhase {
     }
 }
 
+/// One file materialized from a verified torrent stream and registered in VFS.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AcquiredFile {
+    /// VFS namespace path where this file was registered.
+    pub path: String,
+    pub length: u64,
+    pub content_id: ContentId,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AcquisitionStatus {
     pub id: String,
@@ -83,14 +92,17 @@ pub struct AcquisitionStatus {
     pub detail: Option<String>,
     pub updated_at_ms: u64,
     pub provenance: SourceProvenance,
+    /// Registered files. Single-file torrents have one entry; multi-file
+    /// torrents have one entry per validated relative path.
+    pub files: Vec<AcquiredFile>,
 }
 
 #[derive(Clone, Debug)]
 pub struct AcquisitionOptions {
     /// Explicit peers. A magnet may also carry `x.pe`; these are added to it.
     pub peers: Vec<SocketAddr>,
-    /// Additional trackers. The first slice preserves them in provenance but
-    /// does not perform HTTP announce; explicit peers and local swarms work.
+    /// Additional tracker URLs. HTTP (BEP 3/7/23) and UDP (BEP 15) trackers
+    /// are announced through the configured egress profile.
     pub trackers: Vec<String>,
     /// VFS namespace path to register after whole-file verification.
     pub output_path: String,

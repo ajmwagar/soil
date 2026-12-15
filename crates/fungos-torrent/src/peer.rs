@@ -55,12 +55,12 @@ impl Peer {
     pub(crate) fn connect(
         peer: SocketAddr,
         info_hash: &[u8; 20],
+        peer_id: &[u8; 20],
         profile: &TransportProfile,
         probe: &dyn TunnelProbe,
         timeout: Duration,
     ) -> Result<Self, Error> {
         let mut stream = transport::connect(profile, probe, peer, timeout)?;
-        let peer_id = local_peer_id();
         let mut handshake = Vec::with_capacity(68);
         handshake.push(PROTOCOL.len() as u8);
         handshake.extend_from_slice(PROTOCOL);
@@ -68,7 +68,7 @@ impl Peer {
         reserved[EXTENSION_BIT] |= EXTENSION_FLAG;
         handshake.extend_from_slice(&reserved);
         handshake.extend_from_slice(info_hash);
-        handshake.extend_from_slice(&peer_id);
+        handshake.extend_from_slice(peer_id);
         stream.write_all(&handshake)?;
 
         let mut response = [0u8; 68];
@@ -383,7 +383,7 @@ fn set_bits(have: &mut [bool], bytes: &[u8]) {
     }
 }
 
-fn local_peer_id() -> [u8; 20] {
+pub(crate) fn local_peer_id() -> [u8; 20] {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()

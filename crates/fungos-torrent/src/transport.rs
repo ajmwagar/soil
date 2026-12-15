@@ -174,6 +174,61 @@ pub(crate) fn connect(
     Ok(socket.into())
 }
 
+/// Bind and connect a UDP socket through the configured profile. Protected
+/// transport is verified before the socket is created and the socket is bound
+/// to the tunnel address, so discovery packets cannot leak direct.
+pub(crate) fn connect_udp(
+    profile: &TransportProfile,
+    probe: &dyn TunnelProbe,
+    peer: SocketAddr,
+    timeout: Duration,
+) -> Result<std::net::UdpSocket, Error> {
+    let bind_address = match profile {
+        TransportProfile::Direct => None,
+        TransportProfile::Protected(protected) => {
+            probe.verify(protected)?;
+            Some(protected.bind_address)
+        }
+    };
+    if let Some(bind_address) = bind_address
+        && bind_address.is_ipv4() != peer.is_ipv4()
+    {
+        return Err(Error::Transport(format!(
+            "cannot bind {bind_address} to UDP {peer}; address families differ"
+        )));
+    }
+    let domain = if peer.is_ipv4() {
+        Domain::IPV4
+    } else {
+        Domain::IPV6
+    };
+    let socket = Socket::new(domain, Type::DGRAM, Some(Protocol::UDP))
+        .map_err(io_error("create tracker UDP socket"))?;
+    socket
+        .set_read_timeout(Some(timeout))
+        .map_err(io_error("set tracker UDP read timeout"))?;
+    socket
+        .set_write_timeout(Some(timeout))
+        .map_err(io_error("set tracker UDP write timeout"))?;
+    let local = bind_address.unwrap_or_else(|| {
+        if peer.is_ipv4() {
+            IpAddr::V4(std::net::Ipv4Addr::UNSPECIFIED)
+        } else {
+            IpAddr::V6(std::net::Ipv6Addr::UNSPECIFIED)
+        }
+    });
+    socket
+        .bind(&SocketAddr::new(local, 0).into())
+        .map_err(io_error("bind tracker UDP socket"))?;
+    socket.connect(&peer.into()).map_err(|error| {
+        Error::Transport(format!(
+            "{} tracker UDP connect to {peer} failed: {error}",
+            profile_name(profile)
+        ))
+    })?;
+    Ok(socket.into())
+}
+
 pub(crate) fn profile_name(profile: &TransportProfile) -> &str {
     match profile {
         TransportProfile::Direct => "direct",
