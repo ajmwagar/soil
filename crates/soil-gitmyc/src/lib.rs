@@ -35,6 +35,7 @@
 pub mod askpass;
 pub mod capability;
 pub mod forge_policy;
+pub mod fleet_git;
 pub mod local;
 pub mod project;
 pub mod pulls;

@@ -57,7 +57,7 @@ pub enum ForgeKind {
 }
 
 impl ForgeKind {
-    fn web_host(self) -> &'static str {
+    pub fn web_host(self) -> &'static str {
         match self {
             Self::GitHub => "github.com",
             Self::Gitea => "git.fpl.dev",
