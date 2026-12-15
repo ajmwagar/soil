@@ -308,8 +308,11 @@
 (defun hysteresis/clamp (value low high)
   (if (< value low) low (if (> value high) high value)))
 
+(defun hysteresis/quot-loop (n d q)
+  (if (< n d) q (hysteresis/quot-loop (- n d) d (+ q 1))))
+
 (defun hysteresis/quot (n d)
-  (if (<= d 0) 0 (int (/ n d))))
+  (if (<= d 0) 0 (hysteresis/quot-loop n d 0)))
 
 (defun hysteresis/mod (n d)
   (if (<= d 0) 0 (- n (* (hysteresis/quot n d) d))))
@@ -339,10 +342,10 @@
         (y (+ margin (* row (+ cell-h gap)))))
     (list
       (list :id (field widget :id))
-      (list :x (int x))
-      (list :y (int y))
-      (list :w (int (hysteresis/clamp cell-w 160 usable)))
-      (list :h (int (hysteresis/clamp cell-h 120 height)))
+      (list :x x)
+      (list :y y)
+      (list :w (hysteresis/clamp cell-w 160 usable))
+      (list :h (hysteresis/clamp cell-h 120 height))
       (list :manual #f))))
 
 (defun hysteresis/overlaps? (left right)
