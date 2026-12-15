@@ -351,6 +351,9 @@ interface session {
 /// Acquisition is a host operation, not a guest capability. A guest may ask a
 /// host to acquire a torrent/magnet only through an exact action grant; the
 /// host owns peers, egress, staging, verification and VFS registration.
+/// Magnet text recognition never triggers acquisition by itself: an explicit
+/// `add-magnet` with an explicit transport profile and durability is required.
+/// The host queue persists across restarts and dedupes by infohash.
 interface acquisition {
   use types.{content-id, error};
 

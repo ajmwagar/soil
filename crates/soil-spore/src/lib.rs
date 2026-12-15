@@ -274,6 +274,14 @@ pub struct Manifest {
     /// keeps working untouched.
     #[serde(default)]
     pub surfaces: Vec<Surface>,
+    /// Optional workspace-backed web surface. A static web surface is assets;
+    /// this gives it a bounded VFS namespace. Loam already carries the same
+    /// field, so this is the shared canonical form rather than a new schema.
+    #[serde(default)]
+    pub web: Option<Web>,
+    /// Optional native implementation behind a wasm adapter.
+    #[serde(default)]
+    pub plugin: Option<Plugin>,
     /// Command-line programs this Spore installs into a shell's virtual PATH.
     ///
     /// A command is not an action: an action takes one JSON request, a command
@@ -282,6 +290,21 @@ pub struct Manifest {
     /// which of them it exposes.
     #[serde(default)]
     pub commands: Vec<SporeCommand>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Web {
+    /// Workspace-relative VFS prefix. Empty means the whole workspace.
+    pub vfs_root: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Plugin {
+    /// Native sidecar executable, when this adapter has one.
+    #[serde(default)]
+    pub sidecar: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1296,6 +1319,21 @@ impl Manifest {
             }
         }
 
+        if let Some(web) = &self.web
+            && !web.vfs_root.is_empty()
+        {
+            safe_relative(&web.vfs_root)?;
+        }
+        if let Some(sidecar) = self
+            .plugin
+            .as_ref()
+            .and_then(|plugin| plugin.sidecar.as_deref())
+        {
+            if sidecar.trim().is_empty() {
+                return Err(Error::Invalid("plugin.sidecar must not be empty".into()));
+            }
+            safe_relative(sidecar)?;
+        }
         if let Some(system) = &self.system
             && !identifier(&system.role)
         {
@@ -1655,6 +1693,13 @@ impl Manifest {
         paths.extend(self.commands.iter().map(|command| command.module.clone()));
         if let Some(module) = self.http.as_ref().and_then(|http| http.module.clone()) {
             paths.push(module);
+        }
+        if let Some(sidecar) = self
+            .plugin
+            .as_ref()
+            .and_then(|plugin| plugin.sidecar.clone())
+        {
+            paths.push(sidecar);
         }
         if let Some(man) = self.docs.as_ref().and_then(|docs| docs.man.clone()) {
             paths.push(man);
