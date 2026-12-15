@@ -1,0 +1,124 @@
+Asset acquisition Sprint 4 P0 — native Loam VPN live-image IPC prerequisite
+Date: 2026-12-15 UTC
+Marble: asset-acquisition-profiles (claimed agent:asset-acquisition-sprint4)
+Base: merged Soil pi/soil-process cce5bd981018d222f6282c9268d0a5a6db1be705
+Branch: feat/asset-acquisition-sprint4-1215
+
+Founder scope: P0 only. Implement native Loam live-image-to-live-image typed
+bounded MPSC IPC for separate VPN provider and acquisition images, independent
+kernel/host default-deny egress with expiring positive leases/revocation/fencing,
+and real-boundary + fault-injection qualification. No P1 signing/credentials/
+activation, no production deployment, no DHT/HTTPS/bulk acquisition, no wider
+dispatch, no public transfer, no shared tunnel/route/firewall changes.
+
+Implementation (native prerequisite in Loam, rebased onto upstream main
+7d1028d9f0cc0835b004c9d24583e90c1f6ffa70):
+- Loam commit f0d07ebb102bc64212cbeaf253a46441f77560d8
+  "vpn: add bounded live-image IPC and kernel dead switch
+  (asset-acquisition-profiles)"
+- Gitmyc Loam PR #1 http://100.80.85.86:18200/pulls/mycelium-linux/loam/1
+  reviewed/check success/merged in Gitmyc authority by workflow:owner-landing.
+  Branch refs/heads/feat/vpn-live-ipc-sprint4-1215 f0d07eb is on GitHub.
+  GitHub main remains protected at 7d1028d (required PR+CI); Gitmyc replicate
+  refused direct main push ("refused"), preserving upstream and making no
+  force/protection bypass. Delivery loop should land the branch through the
+  protected GitHub PR/CI path; exact remaining delivery gap is recorded.
+
+What landed in Loam:
+- wit/soil-vpn.wit promotes the proposed soil:vpn@0.1.0 package and adds the
+  typed ipc interface/worlds (submit-request/request/submitted/reply/lease/
+  attestation/broker-status; submit/poll/cancel/renew-lease/revoke-lease/
+  qualify-provider/heartbeat/next-request/complete-request/broker-state).
+- crates/loam/src/vpn_ipc.rs: host VpnBroker between two separate live images,
+  host-attested VpnLink role/principal/provider/generation, bounded queue
+  (default 8, max 256) with busy backpressure, host-assigned request ids and
+  request/reply correlation, cancellation + late-reply refusal, admission ACL,
+  provider generation fencing on restart/tunnel-loss/heartbeat-expiry/provider-
+  death/supervisor-crash, explicit qualified reactivation, expiring positive
+  leases with renew/revoke, and 4096-byte control cap rejecting bulk mailbox
+  payloads. LiveImage::start_with_vpn links soil:vpn/ipc and fails closed when
+  the import lacks a host binding.
+- crates/loam/src/vpn_netns.rs + bin loam-vpn-netns: named-namespace nftables
+  default-drop table; tunnel output allowed only for destinations in the
+  kernel-timeout leases4 set; only literal WireGuard/OpenVPN underlay endpoint
+  UDP allowed outside tunnel; IPv6/DNS/UDP direct denied; lease/renew/revoke
+  operate on kernel-expiring elements so dead/stalled userspace fails closed.
+- crates/loam/fixtures/vpn-{provider,consumer} + checked-in wasm fixtures:
+  real wasm32-wasip2 components used through ImageHostPlan/LiveImage with WIT
+  imports—not mock IPC. scripts/build-vpn-fixtures.sh reproduces them.
+- scripts/qualify-vpn-ipc-netns.sh: disposable `unshare -n -m` qualification
+  with private /run/netns tmpfs, ephemeral local WireGuard fixture, direct and
+  tunnel TCP/UDP/DNS/IPv6 listeners, packet capture on disposable veth-root and
+  wg-srv, plus no global host network mutation.
+
+Soil contract/evidence changes:
+- wit/proposals/soil-vpn.wit updated to match the Loam host contract (same
+  soil:vpn@0.1.0 package, no shadow registry).
+- crates/soil-abi/tests/soil_vpn_proposal.rs validates the ipc interface,
+  records/functions and host/guest worlds.
+- docs/vpn-profile-plugin.md documents the native prerequisite and exact gaps.
+
+Fault matrix and observed results (real images + kernel netns):
+- Provider image death: broker provider_lost advances generation, revokes lease,
+  surviving consumer stale; new generation requalifies and leases. PASS
+- Consumer image death: disconnect revokes its leases immediately; stale poll. PASS
+- Supervisor crash/renewer SIGKILL: nft leases4 timeout fails closed in 2760ms
+  (measured from SIGKILL to tunnel denial), direct remains blocked; dead-switch
+  table remains policy drop. PASS
+- Queue saturation: bounded capacity 2 returns busy on third submit. PASS
+- Cancellation/disconnect: cancelled request removed, provider skips, late
+  reply conflict; poll returns cancelled then stale. PASS
+- Stale replay/restart: duplicate completion conflict; old provider/consumer
+  links and stale replies rejected stale after generation bump. PASS
+- Tunnel loss: fails closed in 370ms, direct stays blocked; requalification
+  resets dead switch and requires new positive lease. PASS
+- Lease expiry without renewal: kernel timeout denies tunnel in 3310ms; direct
+  TCP/UDP/DNS/IPv6 remain blocked. PASS
+- Revocation: tunnel denied in 420ms; direct stays blocked. PASS
+- DNS/IPv6/UDP direct leaks: all blocked while lease active/expired/tunnel lost. PASS
+- Mailbox payload rejection: 4097-byte request and 5000-byte reply return
+  over-budget; only bounded control metadata crosses IPC. PASS
+- Packet capture on disposable interfaces: direct_target_packets=0,
+  direct_payload_packets=0, no plaintext marker on direct interface; tunnel
+  capture carries TUNNEL_PAYLOAD_OK; 499 encrypted WireGuard underlay packets
+  observed on direct veth (no direct payload). PASS
+- global_host_network_mutated=false. Existing Agora-One shared interface
+  `mc-beach` was only observed read-only via `wg show interfaces`; no key was
+  inspected/exported; example provider path absent. Ephemeral fixture used per
+  founder fallback instruction, no persistent credentials.
+
+Gates on exact trees:
+- Loam exact f0d07eb:
+  $ cargo test -p loam --lib --features wasi --offline
+    300 passed, 0 failed, 2 ignored
+  $ cargo test -p loam --lib --features wasi --offline vpn_
+    7 passed, 0 failed
+  $ cargo clippy -p loam --lib --bin loam-vpn-netns --features wasi --offline -- -D warnings
+    clean
+  $ cargo fmt --all -- --check
+    clean
+  $ sudo -n bash scripts/qualify-vpn-ipc-netns.sh --netns-binary ...
+    VPN_IPC_NETNS_QUALIFIED wireguard=ephemeral default_deny=pass
+    lease_expiry=pass revocation=pass supervisor_crash=pass tunnel_loss=pass
+    leaks=dns,ipv6,udp blocked no_direct_fallback=pass
+    direct_payload_packets=0 global_host_network_mutated=false
+- Soil exact branch:
+  $ cargo test -p soil-abi --test soil_vpn_proposal --offline -> 1 passed
+  $ cargo clippy -p soil-abi --test soil_vpn_proposal --offline -- -D warnings
+    clean
+  $ cargo test -p fungos-torrent --offline -> 35 passed
+  $ cargo test -p fungos-torrent --features vfs --offline -> 38 passed
+- Evidence artifacts:
+  /home/ajmwagar/artifacts/asset-acquisition-sprint4-1215/
+
+Remaining exact gaps / not claimed:
+- GitHub Loam main is branch-protected; Gitmyc authority merge did not land on
+  GitHub main because replicate was refused. No protection/force bypass used.
+  Branch f0d07eb is pushed and Gitmyc PR #1 is merged in authority; upstream
+  main remains intact pending protected PR/CI landing.
+- loamd CLI/daemon has no configured VPN broker/provider image/profile or
+  production credential yet; existing profile=vpn job wrapper remains fail
+  closed. No production VPN or production readiness is claimed.
+- P1 Geode credentials, real provider profiles, signing/activation and chat/MCP
+  exposure remain out of scope. HTTPS trackers/DHT/bulk acquisition remain out
+  of scope.

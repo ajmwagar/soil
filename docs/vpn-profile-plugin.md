@@ -87,3 +87,30 @@ The example config is `config/acquisition-vpn-profiles.example.json`; its
 provider command is intentionally unconfigured/absent on this host so the
 production path fails closed until a real host VPN provider and Geode
 credential are supplied.
+
+## Sprint 4 native Loam live-image IPC prerequisite
+
+`wit/proposals/soil-vpn.wit` now also defines the `soil:vpn/ipc@0.1.0` typed
+control seam implemented natively in the Loam host (`crates/loam/src/vpn_ipc.rs`
+and the `loam-vpn-netns` dead-switch helper). Two separate Loam live images — a
+provider image and an acquisition image — import the host-attested interface;
+the host broker owns the bounded MPSC queue, request/reply correlation,
+cancellation/backpressure, admission ACL, provider generation fencing, explicit
+qualified reactivation, and expiring positive leases. Only bounded control
+metadata crosses the mailbox (`MAX_CONTROL_BYTES=4096`); bulk payload traffic
+stays in the isolated data plane.
+
+The companion `vpn_netns` module installs a default-drop nftables table inside a
+named disposable namespace, with kernel-timeout `leases4` elements for allowed
+tunnel destinations and only the literal VPN underlay endpoint as a non-tunnel
+allowance. It never edits the host namespace. Real live-image fixture tests and
+the disposable WireGuard/nftables/packet-capture qualification live in the Loam
+tree (`docs/vpn-live-ipc.md`, `scripts/test-vpn-ipc.sh`,
+`scripts/qualify-vpn-ipc-netns.sh`); the Sprint 4 receipt is
+`docs/receipts/asset-acquisition-sprint4-20261215.txt`.
+
+Remaining gaps are explicit: `loamd` has no host-configured VPN broker section
+or production provider image/profile/credential yet; P1 signing, Geode
+credential resolution, real provider profiles and production deployment remain
+out of scope. The existing `profile: "vpn"` job wrapper remains fail-closed.
+
