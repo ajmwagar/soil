@@ -1,0 +1,754 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+;;; Hysteresis — host-free, non-window workspace orchestrator.
+;;;
+;;; This library is the Soil policy owner for Desktop/Project/Space/Page/Surface
+;;; identity, reusable widget contracts, deterministic attention/layout,
+;;; visible-first lazy lifecycle, cached layout/focus restore and ACL-epoch
+;;; invalidation. It never opens a window, calls a renderer, reads a clock or
+;;; owns a second project registry: callers supply authorized projection data
+;;; and observe the pure state transition it returns.
+;;;
+;;; The same page/surface keys are used by the native Canvas IPC lane and the
+;;; web hysteresis.myc lane. Renderers own pixels; this library owns policy.
+
+(defun hysteresis/version () "1.0.0")
+(defun hysteresis/schema () "fpl.hysteresis@1")
+(defun hysteresis/workspace-schema () "fpl.hysteresis.workspace@1")
+(defun hysteresis/state-schema () "fpl.hysteresis.state@1")
+(defun hysteresis/widget-schema () "fpl.hysteresis.widget@1")
+(defun hysteresis/evidence-schema () "fpl.hysteresis.evidence@1")
+
+;;; ---------------------------------------------------------------------------
+;;; Small deterministic helpers (prelude-only; no host capabilities)
+;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/member? (value values)
+  (cond
+    ((nil? values) #f)
+    ((= (str value) (str (first values))) #t)
+    (else (hysteresis/member? value (rest values)))))
+
+(defun hysteresis/remove-value (value values)
+  (cond
+    ((nil? values) nil)
+    ((= (str value) (str (first values))) (hysteresis/remove-value value (rest values)))
+    (else (cons (first values) (hysteresis/remove-value value (rest values))))))
+
+(defun hysteresis/take-n (n values)
+  (if (or (<= n 0) (nil? values))
+      nil
+      (cons (first values) (hysteresis/take-n (- n 1) (rest values)))))
+
+(defun hysteresis/first-of (item ignored)
+  (first item))
+
+(defun hysteresis/widget-id-of (widget ignored)
+  (field widget :id))
+
+(defun hysteresis/page-id-of (page ignored)
+  (field page :id))
+
+(defun hysteresis/id-equal? (item id)
+  (= (str (field item :id)) (str id)))
+
+(defun hysteresis/id-member? (id values)
+  (hysteresis/member? id values))
+
+(defun hysteresis/not-page-present? (id pages)
+  (nil? (hysteresis/find-page pages id)))
+
+(defun hysteresis/project-desktop? (project desktop)
+  (= (str (field project :desktop)) (str desktop)))
+
+(defun hysteresis/project-desktop-any? (project ignored)
+  (if (nil? (field project :desktop)) #t #t))
+
+(defun hysteresis/project-matches? (item pair)
+  (and (= (str (field item :id)) (str (first pair)))
+       (= (str (field item :desktop)) (str (nth 1 pair)))))
+
+(defun hysteresis/escape-part (text)
+  (string-replace
+    (string-replace
+      (string-replace (str text) "%" "%25")
+      "/" "%2F")
+    "|" "%7C"))
+
+(defun hysteresis/join-escaped (parts out)
+  (if (nil? parts)
+      (string-join (reverse out) "/")
+      (hysteresis/join-escaped (rest parts)
+        (cons (hysteresis/escape-part (first parts)) out))))
+
+;;; ---------------------------------------------------------------------------
+;;; Stable authorized identity
+;;; ---------------------------------------------------------------------------
+
+;;; Context key shared by native Canvas and web hysteresis.myc.
+;;; desktop/project/space are canonical IDs; no display label is part of the key.
+(defun hysteresis/context-key (desktop project space)
+  (hysteresis/join-escaped (list desktop project space) nil))
+
+(defun hysteresis/page-key (desktop project space page)
+  (hysteresis/join-escaped (list desktop project space page) nil))
+
+(defun hysteresis/surface-key (desktop project space page surface)
+  (hysteresis/join-escaped (list desktop project space page surface) nil))
+
+(defun hysteresis/page-id (desktop project space page)
+  (hysteresis/page-key desktop project space page))
+
+(defun hysteresis/scope (desktop project space page surface)
+  (list
+    (list :schema "fpl.hysteresis.scope@1")
+    (list :desktop desktop)
+    (list :project project)
+    (list :space space)
+    (list :page page)
+    (list :surface surface)
+    (list :context-key (hysteresis/context-key desktop project space))
+    (list :page-key (hysteresis/page-key desktop project space page))
+    (list :surface-key
+      (if (nil? surface) nil (hysteresis/surface-key desktop project space page surface)))))
+
+;;; Canonical project nodes are built only from the authorized projection.
+;;; A project is never inferred from a display name or issue keyword.
+(defun hysteresis/project-children (parent projects)
+  (if (nil? projects)
+      nil
+      (let ((project (first projects)))
+        (if (= (str (field project :parent)) (str parent))
+            (cons project (hysteresis/project-children parent (rest projects)))
+            (hysteresis/project-children parent (rest projects))))))
+
+(defun hysteresis/project-node (project projects)
+  (list
+    (list :id (field project :id))
+    (list :name (field project :name))
+    (list :parent (field project :parent))
+    (list :live (if (nil? (field project :live)) #t (field project :live)))
+    (list :children (hysteresis/project-children (field project :id) projects))))
+
+(defun hysteresis/tree-roots (projects)
+  (if (nil? projects)
+      nil
+      (let ((project (first projects)))
+        (if (nil? (field project :parent))
+            (cons project (hysteresis/tree-roots (rest projects)))
+            (hysteresis/tree-roots (rest projects))))))
+
+(defun hysteresis/tree-desktop (desktop projects)
+  (let ((allowed (filter-with 'hysteresis/project-desktop? desktop projects)))
+    (list
+      (list :id desktop)
+      (list :projects (hysteresis/tree-roots allowed)))))
+
+(defun hysteresis/desktop-tree (desktop projects)
+  (list
+    (list :id (first desktop))
+    (list :name (nth 1 desktop))
+    (list :projects
+      (hysteresis/tree-roots
+        (filter-with 'hysteresis/project-desktop? (first desktop) projects)))))
+
+(defun hysteresis/desktop-trees (desktops projects)
+  (if (nil? desktops)
+      nil
+      (cons (hysteresis/desktop-tree (first desktops) projects)
+            (hysteresis/desktop-trees (rest desktops) projects))))
+
+;;; Authorized projection contract:
+;;;   (:principal "avery@fpl.dev" :acl-epoch 7
+;;;    :desktops (("fpl" "FPL") ("mycelium" "Mycelium"))
+;;;    :projects ((:id "mycelium-program" :desktop "fpl" :parent nil ...) ...))
+;;; Unknown/unauthorized desktops return nil rather than inventing a roster.
+(defun hysteresis/tree (projection)
+  (let ((desktops (field projection :desktops)))
+    (list
+      (list :schema "fpl.hysteresis.tree@1")
+      (list :principal (field projection :principal))
+      (list :acl-epoch (field projection :acl-epoch))
+      (list :desktops
+        (hysteresis/desktop-trees desktops (field projection :projects))))))
+
+(defun hysteresis/authorized-desktop? (projection desktop)
+  (hysteresis/member? desktop (map-with 'hysteresis/first-of nil (field projection :desktops))))
+
+(defun hysteresis/project-in-desktop? (projection desktop project-id)
+  (if (nil? project-id)
+      #f
+      (if (nil? (find-with 'hysteresis/project-matches?
+                    (list project-id desktop)
+                    (field projection :projects)))
+          #f
+          #t)))
+
+;;; ---------------------------------------------------------------------------
+;;; Reusable widget contract
+;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/source-type? (value)
+  (hysteresis/member? value (list "records" "unibus" "snapshot" "manual" "unavailable")))
+
+;;; Widget manifest:
+;;; id, scope, source-type, source, revision, capabilities, size, urgency,
+;;; freshness (:read-at-ms :stale-after-ms :source-revision), pinned, dismissed.
+;;; Snapshot/manual widgets never claim a live stream; unavailable is explicit.
+(defun hysteresis/widget-valid? (widget)
+  (let ((scope (field widget :scope))
+        (size (field widget :size))
+        (freshness (field widget :freshness))
+        (caps (field widget :capabilities))
+        (urgency (field widget :urgency)))
+    (and
+      (not (nil? (field widget :id)))
+      (not (nil? scope))
+      (not (nil? (field scope :desktop)))
+      (not (nil? (field scope :project)))
+      (not (nil? (field scope :space)))
+      (not (nil? (field scope :page)))
+      (hysteresis/source-type? (field widget :source-type))
+      (not (nil? (field widget :source)))
+      (not (nil? (field widget :revision)))
+      (not (nil? caps))
+      (not (nil? size))
+      (not (nil? (field size :w)))
+      (not (nil? (field size :h)))
+      (>= (field size :w) 160)
+      (>= (field size :h) 120)
+      (not (nil? urgency))
+      (>= urgency 0)
+      (<= urgency 3)
+      (not (nil? freshness))
+      (not (nil? (field freshness :read-at-ms)))
+      (not (nil? (field freshness :stale-after-ms)))
+      (not (nil? (field freshness :source-revision))))))
+
+;;; Normalize defaults without inventing observed data.
+(defun hysteresis/widget (id desktop project space page source-type source revision capabilities size urgency freshness)
+  (list
+    (list :schema (hysteresis/widget-schema))
+    (list :id id)
+    (list :scope (hysteresis/scope desktop project space page id))
+    (list :source-type source-type)
+    (list :source source)
+    (list :revision revision)
+    (list :capabilities capabilities)
+    (list :size size)
+    (list :urgency urgency)
+    (list :freshness freshness)
+    (list :pinned #f)
+    (list :dismissed #f)
+    (list :publish-authority #f)))
+
+(defun hysteresis/widget-pin (widget pinned)
+  (assoc :pinned pinned widget))
+
+(defun hysteresis/widget-dismiss (widget dismissed)
+  (assoc :dismissed dismissed widget))
+
+(defun hysteresis/widget-capability? (widget capability)
+  (hysteresis/member? capability (field widget :capabilities)))
+
+(defun hysteresis/widget-live? (widget)
+  (and (hysteresis/member? (field widget :source-type) (list "records" "unibus"))
+       (not (= (field widget :source-type) "snapshot"))
+       (not (= (field widget :source-type) "manual"))))
+
+(defun hysteresis/widget-stale? (widget now-ms)
+  (let ((freshness (field widget :freshness)))
+    (if (nil? freshness)
+        #t
+        (or (= (field widget :source-type) "unavailable")
+            (> now-ms (+ (field freshness :read-at-ms) (field freshness :stale-after-ms)))))))
+
+(defun hysteresis/widget-rank-before? (left right now-ms)
+  (let ((ld (field left :dismissed))
+        (rd (field right :dismissed))
+        (lp (field left :pinned))
+        (rp (field right :pinned))
+        (lu (field left :urgency))
+        (ru (field right :urgency))
+        (ls (hysteresis/widget-stale? left now-ms))
+        (rs (hysteresis/widget-stale? right now-ms)))
+    (cond
+      ((and ld (not rd)) #f)
+      ((and rd (not ld)) #t)
+      ((and lp (not rp)) #t)
+      ((and rp (not lp)) #f)
+      ((> lu ru) #t)
+      ((< lu ru) #f)
+      ((and ls (not rs)) #f)
+      ((and rs (not ls)) #t)
+      (else #f))))
+
+(defun hysteresis/rank-insert (item sorted now-ms)
+  (cond
+    ((nil? sorted) (list item))
+    ((hysteresis/widget-rank-before? item (first sorted) now-ms)
+      (cons item sorted))
+    (else (cons (first sorted) (hysteresis/rank-insert item (rest sorted) now-ms)))))
+
+;;; Deterministic attention order: dismissed last, pinned first, higher urgency,
+;;; fresh before stale, original order as the stable tie break.
+(defun hysteresis/rank-loop (widgets sorted now-ms)
+  (if (nil? widgets)
+      sorted
+      (hysteresis/rank-loop (rest widgets)
+        (hysteresis/rank-insert (first widgets) sorted now-ms)
+        now-ms)))
+
+(defun hysteresis/rank (widgets now-ms)
+  (hysteresis/rank-loop widgets nil now-ms))
+
+;;; ---------------------------------------------------------------------------
+;;; Deterministic layout and geometry
+;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/clamp (value low high)
+  (if (< value low) low (if (> value high) high value)))
+
+(defun hysteresis/quot-loop (n d q)
+  (if (< n d) q (hysteresis/quot-loop (- n d) d (+ q 1))))
+
+(defun hysteresis/quot (n d)
+  (if (<= d 0) 0 (hysteresis/quot-loop n d 0)))
+
+(defun hysteresis/mod (n d)
+  (if (<= d 0) 0 (- n (* (hysteresis/quot n d) d))))
+
+(defun hysteresis/manual-placement (widget viewport)
+  (let ((placement (field widget :placement)))
+    (if (and (not (nil? placement)) (= (field placement :manual) #t))
+        (list
+          (list :id (field widget :id))
+          (list :x (field placement :x))
+          (list :y (field placement :y))
+          (list :w (hysteresis/clamp (field placement :w) 160 (field viewport :w)))
+          (list :h (hysteresis/clamp (field placement :h) 120 (field viewport :h)))
+          (list :manual #t))
+        nil)))
+
+(defun hysteresis/auto-placement (widget index viewport margin gap columns)
+  (let ((width (field viewport :w))
+        (height (field viewport :h))
+        (preferred (field widget :size))
+        (usable (- width (* 2 margin)))
+        (cell-w (/ (- usable (* gap (- columns 1))) columns))
+        (col (hysteresis/mod index columns))
+        (row (hysteresis/quot index columns))
+        (cell-h (hysteresis/clamp (field preferred :h) 120 520))
+        (x (+ margin (* col (+ cell-w gap))))
+        (y (+ margin (* row (+ cell-h gap)))))
+    (list
+      (list :id (field widget :id))
+      (list :x x)
+      (list :y y)
+      (list :w (hysteresis/clamp cell-w 160 usable))
+      (list :h (hysteresis/clamp cell-h 120 height))
+      (list :manual #f))))
+
+(defun hysteresis/overlaps? (left right)
+  (and
+    (< (field left :x) (+ (field right :x) (field right :w)))
+    (< (field right :x) (+ (field left :x) (field left :w)))
+    (< (field left :y) (+ (field right :y) (field right :h)))
+    (< (field right :y) (+ (field left :y) (field left :h)))))
+
+(defun hysteresis/collides? (candidate placed)
+  (if (nil? placed)
+      #f
+      (if (hysteresis/overlaps? candidate (first placed))
+          #t
+          (hysteresis/collides? candidate (rest placed)))))
+
+(defun hysteresis/auto-search (widget start viewport margin gap columns placed attempts)
+  (let ((candidate (hysteresis/auto-placement widget start viewport margin gap columns)))
+    (if (or (>= attempts 64) (not (hysteresis/collides? candidate placed)))
+        candidate
+        (hysteresis/auto-search widget (+ start 1) viewport margin gap columns placed (+ attempts 1)))))
+
+(defun hysteresis/layout-walk (widgets index viewport margin gap columns placed out)
+  (if (nil? widgets)
+      (reverse out)
+      (let ((widget (first widgets))
+            (manual (hysteresis/manual-placement (first widgets) viewport))
+            (placement
+              (if (nil? manual)
+                  (hysteresis/auto-search widget index viewport margin gap columns placed 0)
+                  manual)))
+        (hysteresis/layout-walk (rest widgets) (+ index 1) viewport margin gap columns
+          (cons placement placed)
+          (cons placement out)))))
+
+;;; Deterministic tiling inside the viewport. Manual placements survive and
+;;; are never regenerated by policy. Surfaces are ordered by `hysteresis/rank`
+;;; or the caller's explicit order; same input -> same geometry.
+(defun hysteresis/layout (widgets viewport margin gap)
+  (let ((columns (if (>= (field viewport :w) 1100) 2 1)))
+    (hysteresis/layout-walk widgets 0 viewport margin gap columns nil nil)))
+
+(defun hysteresis/geometry-for (layout surface-id)
+  (find-with 'hysteresis/id-equal? surface-id layout))
+
+;;; ---------------------------------------------------------------------------
+;;; Attention and refresh cadence
+;;; ---------------------------------------------------------------------------
+
+;;; Hidden surfaces suspend rendering (0); focused is fastest; visible
+;;; background cadence is bounded 5..30s by urgency. No LLM on value refresh.
+(defun hysteresis/refresh-ms (widget visibility focused)
+  (cond
+    ((= visibility "hidden") 0)
+    ((and (= visibility "visible") (= focused #t)) 5000)
+    ((>= (field widget :urgency) 3) 5000)
+    ((>= (field widget :urgency) 2) 10000)
+    ((>= (field widget :urgency) 1) 15000)
+    (else 30000)))
+
+;;; Debounced focus transition: promotion is immediate; demotion waits for the
+;;; hysteresis window so a quick focus bounce does not tear down the surface.
+(defun hysteresis/focus-transition (previous focused now-ms demote-ms)
+  (cond
+    (focused (list (list :state "focused") (list :since-ms now-ms) (list :changed #t)))
+    ((= (field previous :state) "focused")
+      (if (< (- now-ms (field previous :since-ms)) demote-ms)
+          (assoc :changed #f previous)
+          (list (list :state "visible") (list :since-ms now-ms) (list :changed #t))))
+    (else (list (list :state "visible") (list :since-ms now-ms) (list :changed #t)))))
+
+;;; ---------------------------------------------------------------------------
+;;; Page / Space state, lifecycle, cache restore and ACL invalidation
+;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/page (desktop project space page title widgets layout focus acl-epoch)
+  (list
+    (list :id (hysteresis/page-id desktop project space page))
+    (list :desktop desktop)
+    (list :project project)
+    (list :space space)
+    (list :page page)
+    (list :title title)
+    (list :acl-epoch acl-epoch)
+    (list :surfaces widgets)
+    (list :layout layout)
+    (list :focus focus)
+    (list :focus-seq 0)))
+
+(defun hysteresis/find-page (pages page-id)
+  (find-with 'hysteresis/id-equal? page-id pages))
+
+(defun hysteresis/replace-page (pages page-id replacement)
+  (if (nil? pages)
+      nil
+      (if (= (str (field (first pages) :id)) (str page-id))
+          (cons replacement (rest pages))
+          (cons (first pages) (hysteresis/replace-page (rest pages) page-id replacement)))))
+
+(defun hysteresis/state (principal acl-epoch pages active)
+  (list
+    (list :schema (hysteresis/state-schema))
+    (list :principal principal)
+    (list :acl-epoch acl-epoch)
+    (list :active-page active)
+    (list :pages pages)
+    (list :mru (if (nil? active) nil (list active)))
+    (list :last-transition nil)))
+
+(defun hysteresis/active-page (state)
+  (hysteresis/find-page (field state :pages) (field state :active-page)))
+
+(defun hysteresis/ranked-surfaces (page now-ms)
+  (hysteresis/rank (field page :surfaces) now-ms))
+
+;;; Visible-first activation order: focused surface first, then attention rank.
+(defun hysteresis/activation-order (page now-ms)
+  (let ((focus (field page :focus))
+        (ranked (hysteresis/ranked-surfaces page now-ms))
+        (ids (map-with 'hysteresis/widget-id-of nil ranked)))
+    (if (nil? focus)
+        ids
+        (cons focus (hysteresis/remove-value focus ids)))))
+
+(defun hysteresis/surface-ids (page)
+  (map-with 'hysteresis/widget-id-of nil (field page :surfaces)))
+
+;;; Atomic page switch: previous page's surfaces suspend, target page activates
+;;; visible-first, focus/layout are restored from that page's cache, MRU is
+;;; bounded. The caller commits the returned state or discards it; no partial
+;;; page is exposed.
+(defun hysteresis/page-switch (state target-page-id now-ms)
+  (let ((target (hysteresis/find-page (field state :pages) target-page-id)))
+    (if (nil? target)
+        (list 'err (list (list :code "unknown-page") (list :page target-page-id)))
+        (let ((previous (hysteresis/active-page state))
+              (mru (cons target-page-id
+                     (hysteresis/remove-value target-page-id (field state :mru)))))
+          (list 'ok
+            (assoc :last-transition
+              (list
+                (list :kind "page-switch")
+                (list :from (if (nil? previous) nil (field previous :id)))
+                (list :to (field target :id))
+                (list :at-ms now-ms)
+                (list :activated (hysteresis/activation-order target now-ms))
+                (list :suspended
+                  (if (nil? previous) nil (hysteresis/surface-ids previous))))
+              (assoc :mru (hysteresis/take-n 8 mru)
+                (assoc :active-page (field target :id) state))))))))
+
+(defun hysteresis/cadence-row (widget focus)
+  (list
+    (list :id (field widget :id))
+    (list :focused (= (str (field widget :id)) (str focus)))
+    (list :refresh-ms
+      (hysteresis/refresh-ms widget "visible"
+        (= (str (field widget :id)) (str focus))))))
+
+(defun hysteresis/cadence-rows (widgets focus)
+  (map-with 'hysteresis/cadence-row focus widgets))
+
+;;; Lazily plan visible-first activation for the active page; hidden/inactive
+;;; surfaces are suspended rather than polled.
+(defun hysteresis/lifecycle (state now-ms)
+  (let ((page (hysteresis/active-page state)))
+    (if (nil? page)
+        (list (list :active-page nil) (list :visible nil) (list :suspended nil) (list :cadence nil))
+        (let ((order (hysteresis/activation-order page now-ms))
+              (focus (field page :focus))
+              (widgets (field page :surfaces)))
+          (list
+            (list :active-page (field page :id))
+            (list :visible order)
+            (list :suspended nil)
+            (list :cadence
+              (hysteresis/cadence-rows (hysteresis/ranked-surfaces page now-ms) focus)))))))
+
+(defun hysteresis/layout-keep-ids (layout ids)
+  (if (nil? layout)
+      nil
+      (if (hysteresis/member? (field (first layout) :id) ids)
+          (cons (first layout) (hysteresis/layout-keep-ids (rest layout) ids))
+          (hysteresis/layout-keep-ids (rest layout) ids))))
+
+(defun hysteresis/pages-have-id? (id pages)
+  (not (nil? (hysteresis/find-page pages id))))
+
+;;; Restore cached layout/focus only for the same principal and ACL epoch.
+;;; A revoked project/page/surface never comes back through a stale cache.
+(defun hysteresis/restore-page (local saved)
+  (let ((saved-layout (field saved :layout))
+        (saved-focus (field saved :focus))
+        (ids (hysteresis/surface-ids local))
+        (allowed-layout
+          (hysteresis/layout-keep-ids saved-layout ids)))
+    (list
+      (list :id (field local :id))
+      (list :desktop (field local :desktop))
+      (list :project (field local :project))
+      (list :space (field local :space))
+      (list :page (field local :page))
+      (list :title (field local :title))
+      (list :acl-epoch (field local :acl-epoch))
+      (list :surfaces (field local :surfaces))
+      (list :layout (if (nil? allowed-layout) (field local :layout) allowed-layout))
+      (list :focus (if (hysteresis/member? saved-focus ids) saved-focus (field local :focus)))
+      (list :focus-seq (field local :focus-seq)))))
+
+(defun hysteresis/restore-pages (locals saved-pages)
+  (if (nil? locals)
+      nil
+      (let ((saved (hysteresis/find-page saved-pages (field (first locals) :id))))
+        (cons
+          (if (nil? saved)
+              (first locals)
+              (hysteresis/restore-page (first locals) saved))
+          (hysteresis/restore-pages (rest locals) saved-pages)))))
+
+(defun hysteresis/restore (state saved)
+  (cond
+    ((not (= (str (field state :principal)) (str (field saved :principal))))
+      (list 'err (list (list :code "principal-mismatch") (list :expected (field state :principal)))))
+    ((not (= (field state :acl-epoch) (field saved :acl-epoch)))
+      (list 'err (list (list :code "acl-epoch-mismatch") (list :expected (field state :acl-epoch)) (list :saved (field saved :acl-epoch)))))
+    (else
+      (let ((pages (hysteresis/restore-pages (field state :pages) (field saved :pages)))
+            (active (field saved :active-page)))
+        (list 'ok
+          (if (nil? (hysteresis/find-page pages active))
+              (assoc :active-page (field state :active-page) (assoc :pages pages state))
+              (let ((restored (assoc :pages pages (assoc :active-page active state))))
+                (assoc :mru (filter-with 'hysteresis/not-page-present? pages (field saved :mru)) restored))))))))
+
+(defun hysteresis/keep-surface (surface revoked-projects revoked-pages revoked-surfaces)
+  (let ((scope (field surface :scope)))
+    (and
+      (not (hysteresis/member? (field scope :project) revoked-projects))
+      (not (hysteresis/member? (field scope :page) revoked-pages))
+      (not (hysteresis/member? (field surface :id) revoked-surfaces)))))
+
+(defun hysteresis/filter-layout (layout revoked)
+  (if (nil? layout)
+      nil
+      (if (hysteresis/member? (field (first layout) :id) revoked)
+          (hysteresis/filter-layout (rest layout) revoked)
+          (cons (first layout) (hysteresis/filter-layout (rest layout) revoked)))))
+
+(defun hysteresis/filter-surfaces (surfaces revoked-projects revoked-pages revoked-surfaces)
+  (if (nil? surfaces)
+      nil
+      (if (hysteresis/keep-surface (first surfaces) revoked-projects revoked-pages revoked-surfaces)
+          (cons (first surfaces)
+                (hysteresis/filter-surfaces (rest surfaces) revoked-projects revoked-pages revoked-surfaces))
+          (hysteresis/filter-surfaces (rest surfaces) revoked-projects revoked-pages revoked-surfaces))))
+
+(defun hysteresis/acl-page (page revoked-projects revoked-pages revoked-surfaces)
+  (let ((project (field page :project))
+        (page-id (field page :id)))
+    (if (or (hysteresis/member? project revoked-projects)
+            (hysteresis/member? page-id revoked-pages)
+            (hysteresis/member? (field page :page) revoked-pages))
+        nil
+        (let ((surfaces
+                (hysteresis/filter-surfaces (field page :surfaces)
+                  revoked-projects revoked-pages revoked-surfaces))
+              (removed
+                (filter-with 'hysteresis/id-member? revoked-surfaces (hysteresis/surface-ids page)))
+              (ids (map-with 'hysteresis/widget-id-of nil surfaces))
+              (focus (field page :focus)))
+          (list
+            (list :id page-id)
+            (list :desktop (field page :desktop))
+            (list :project project)
+            (list :space (field page :space))
+            (list :page (field page :page))
+            (list :title (field page :title))
+            (list :acl-epoch (field page :acl-epoch))
+            (list :surfaces surfaces)
+            (list :layout (hysteresis/filter-layout (field page :layout) revoked-surfaces))
+            (list :focus
+              (if (and (not (nil? focus)) (hysteresis/member? focus ids))
+                  focus
+                  (if (nil? ids) nil (first ids))))
+            (list :focus-seq (field page :focus-seq))
+            (list :removed removed))))))
+
+(defun hysteresis/acl-pages (pages revoked-projects revoked-pages revoked-surfaces out-removed)
+  (if (nil? pages)
+      (list (reverse out-removed) nil)
+      (let ((page (hysteresis/acl-page (first pages) revoked-projects revoked-pages revoked-surfaces)))
+        (if (nil? page)
+            (hysteresis/acl-pages (rest pages) revoked-projects revoked-pages revoked-surfaces
+              (cons (field (first pages) :id) out-removed))
+            (let ((rest (hysteresis/acl-pages (rest pages) revoked-projects revoked-pages revoked-surfaces
+                           (append out-removed (field page :removed)))))
+              (list (first rest) (cons page (nth 1 rest))))))))
+
+;;; ACL epoch bump: removes revoked projects/pages/surfaces, clears their cached
+;;; layout/focus and MRU entries without restarting the image. The returned
+;;; `:invalidated` list is the explicit invalidation receipt.
+(defun hysteresis/acl-apply (state new-epoch revoked-projects revoked-pages revoked-surfaces)
+  (let ((filtered (hysteresis/acl-pages (field state :pages) revoked-projects revoked-pages revoked-surfaces nil))
+        (removed (first filtered))
+        (pages (nth 1 filtered))
+        (page-ids (map-with 'hysteresis/page-id-of nil pages))
+        (active (field state :active-page)))
+    (let ((next-active (if (hysteresis/member? active page-ids) active (if (nil? page-ids) nil (first page-ids)))))
+      (assoc :invalidated removed
+        (assoc :cache-invalidated #t
+          (assoc :last-transition
+            (list
+              (list :kind "acl-epoch")
+              (list :from-epoch (field state :acl-epoch))
+              (list :to-epoch new-epoch)
+              (list :removed-projects revoked-projects)
+              (list :removed-pages revoked-pages)
+              (list :removed-surfaces revoked-surfaces)
+              (list :invalidated removed))
+            (assoc :mru (filter-with 'hysteresis/id-member? page-ids (field state :mru))
+              (assoc :active-page next-active
+                (assoc :pages pages (assoc :acl-epoch new-epoch state))))))))))
+
+;;; ---------------------------------------------------------------------------
+;;; Portable workspace document for native Canvas + web hysteresis.myc
+;;; ---------------------------------------------------------------------------
+
+(defun hysteresis/widget-doc (widget ignored)
+  (list
+    (list :id (field widget :id))
+    (list :surface-key (field (field widget :scope) :surface-key))
+    (list :source-type (field widget :source-type))
+    (list :source (field widget :source))
+    (list :revision (field widget :revision))
+    (list :urgency (field widget :urgency))
+    (list :pinned (field widget :pinned))
+    (list :dismissed (field widget :dismissed))
+    (list :capabilities (field widget :capabilities))
+    (list :freshness (field widget :freshness))))
+
+(defun hysteresis/page-document (page)
+  (list
+    (list :id (field page :id))
+    (list :desktop (field page :desktop))
+    (list :project (field page :project))
+    (list :space (field page :space))
+    (list :page (field page :page))
+    (list :title (field page :title))
+    (list :acl-epoch (field page :acl-epoch))
+    (list :focus (field page :focus))
+    (list :surfaces
+      (map-with 'hysteresis/widget-doc nil (field page :surfaces)))
+    (list :layout (field page :layout))))
+
+(defun hysteresis/page-summary (page ignored)
+  (list (list :id (field page :id)) (list :title (field page :title))))
+
+(defun hysteresis/dock-page (page active)
+  (list
+    (list :id (field page :id))
+    (list :title (field page :title))
+    (list :project (field page :project))
+    (list :active (= (str (field page :id)) (str active)))))
+
+(defun hysteresis/dock-pages (pages active)
+  (map-with 'hysteresis/dock-page active pages))
+
+(defun hysteresis/workspace-document (state now-ms)
+  (let ((pages (field state :pages))
+        (active (hysteresis/active-page state)))
+    (list
+      (list :schema (hysteresis/workspace-schema))
+      (list :principal (field state :principal))
+      (list :acl-epoch (field state :acl-epoch))
+      (list :active-page (field state :active-page))
+      (list :mru (field state :mru))
+      (list :chrome
+        (list
+          (list :polybar
+            (list
+              (list :desktop (if (nil? active) nil (field active :desktop)))
+              (list :project (if (nil? active) nil (field active :project)))
+              (list :space (if (nil? active) nil (field active :space)))
+              (list :page (if (nil? active) nil (field active :page)))
+              (list :breadcrumbs
+                (if (nil? active)
+                    nil
+                    (list (field active :desktop) (field active :project) (field active :space))))
+              (list :pages (map-with 'hysteresis/page-summary nil pages))))
+          (list :dock
+            (list
+              (list :pages
+                (hysteresis/dock-pages pages (field state :active-page)))))
+          (list :margin
+            (list
+              (list :tabs (list "margin" "agent" "share"))
+              (list :scope (if (nil? active) nil (hysteresis/scope (field active :desktop) (field active :project) (field active :space) (field active :page) (field active :focus))))
+              (list :publish-authority #f)
+              (list :acl-inherited #t)))))
+      (list :lifecycle (hysteresis/lifecycle state now-ms))
+      (list :pages (map 'hysteresis/page-document pages))
+      (list :evidence
+        (list
+          (list :schema (hysteresis/evidence-schema))
+          (list :source "pure Soil policy over authorized projection; no host call in this module")
+          (list :at-ms now-ms))))))

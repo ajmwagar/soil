@@ -1,0 +1,6 @@
+"id","label","series","x","y"
+"status:review","review","verk","0","issues"
+"status:blocked","blocked","verk","3","issues"
+"status:in_progress","in_progress","verk","0","issues"
+"status:deferred","deferred","verk","0","issues"
+"status:closed","closed","verk","0","issues"

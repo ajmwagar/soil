@@ -65,6 +65,11 @@ class MuPresentTest(unittest.TestCase):
         self.assertIn('(defun mu/version () "2.0.0")', library)
         self.assertIn('(defun mu/capabilities ()', library)
 
+    def test_table_selection_with_non_numeric_cell_does_not_draw_nan_ring(self):
+        esm = MuPresent._esm
+        self.assertIn("Number.isFinite(selectedX)", esm)
+        self.assertIn("Number.isFinite(selectedY)", esm)
+
     def test_no_second_renderer_or_debug_chrome(self):
         esm = MuPresent._esm
         for banned in ("renderer</b>", "points</b>", "mu-fallback-note", "mu-webgpu-style"):

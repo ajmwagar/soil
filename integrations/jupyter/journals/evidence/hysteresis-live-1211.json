@@ -1,0 +1,357 @@
+{
+  "activity": {
+    "totals": {
+      "closed": 192,
+      "created": 919
+    },
+    "window_days": 14
+  },
+  "browser": {
+    "activity_paths": 2,
+    "cards": 4,
+    "child_csv_bytes": 832,
+    "child_marks": 7,
+    "child_table_rows": 18,
+    "desktop_marks": 13,
+    "light_dark_themes": true,
+    "narrow_horizontal_overflow": false,
+    "selection_table_row": true,
+    "titles": [
+      "FPL \u2192 Verk \u2192 Social-1",
+      "FPL Desktop \u00b7 Marbles projects",
+      "verk-social-1 \u00b7 selected child dashboard",
+      "FPL Desktop \u00b7 Marbles activity \u00b7 14d"
+    ],
+    "tree_marks": 3,
+    "tree_table_rows": 17
+  },
+  "captured_at": "2026-12-11T22:55:00Z",
+  "checks": {
+    "child_identity_exact": true,
+    "live_project_record_claimed": false,
+    "no_keyword_ownership": true,
+    "no_mock_marbles": true,
+    "parent_rollup_separate": true,
+    "project_record_fixture_labeled": true
+  },
+  "child_exact_ids": [
+    "verk-22nt",
+    "verk-4npx",
+    "verk-7e47",
+    "verk-c6mn",
+    "verk-uasi",
+    "verk-zgmv"
+  ],
+  "child_table": [
+    {
+      "id": "requested:Social-1",
+      "label": "Social-1 \u2192 verk-social-1",
+      "series": "requested child",
+      "x": "available",
+      "y": "exact project identity"
+    },
+    {
+      "id": "child-record",
+      "label": "verk-social-1",
+      "series": "project record",
+      "x": "fixture-only",
+      "y": "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json, /home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json"
+    },
+    {
+      "id": "parent:verk",
+      "label": "verk",
+      "series": "parent rollup",
+      "x": 27,
+      "y": "all issues in parent"
+    },
+    {
+      "id": "child-tasks",
+      "label": "exact Marbles IDs",
+      "series": "child-specific",
+      "x": "6/6 found",
+      "y": "missing: none"
+    },
+    {
+      "id": "dataset",
+      "label": "dataset",
+      "series": "provenance",
+      "x": "v3",
+      "y": "datasets/verk-social-1/20261206-v3/manifest.json"
+    },
+    {
+      "id": "child-status:open",
+      "label": "open",
+      "series": "verk-social-1 exact",
+      "x": 6,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:review",
+      "label": "review",
+      "series": "verk-social-1 exact",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:blocked",
+      "label": "blocked",
+      "series": "verk-social-1 exact",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:in_progress",
+      "label": "in_progress",
+      "series": "verk-social-1 exact",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:deferred",
+      "label": "deferred",
+      "series": "verk-social-1 exact",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:closed",
+      "label": "closed",
+      "series": "verk-social-1 exact",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "parent-status:open",
+      "label": "open",
+      "series": "verk rollup",
+      "x": 24,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "parent-status:review",
+      "label": "review",
+      "series": "verk rollup",
+      "x": 0,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "parent-status:blocked",
+      "label": "blocked",
+      "series": "verk rollup",
+      "x": 3,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "parent-status:in_progress",
+      "label": "in_progress",
+      "series": "verk rollup",
+      "x": 0,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "parent-status:deferred",
+      "label": "deferred",
+      "series": "verk rollup",
+      "x": 0,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "parent-status:closed",
+      "label": "closed",
+      "series": "verk rollup",
+      "x": 0,
+      "y": "parent, not child ownership"
+    },
+    {
+      "id": "meta:read",
+      "label": "source read",
+      "series": "freshness",
+      "x": "2026-12-11T22:58:24+00:00",
+      "y": "revision 1797029562"
+    }
+  ],
+  "correction": "Social-1 is a child of Verk, not a top-level project. Exact child identity verk-social-1 is read from the existing Mycelium project preset; it is fixture-only/live:false, not a live project record.",
+  "counts": {
+    "canonical_project_ids": 29,
+    "child_exact_ids": 6,
+    "child_found_ids": 6,
+    "child_status": {
+      "blocked": 0,
+      "closed": 0,
+      "deferred": 0,
+      "in_progress": 0,
+      "open": 6,
+      "review": 0
+    },
+    "events": 11940,
+    "issues": 1610,
+    "parent_status": {
+      "blocked": 3,
+      "closed": 0,
+      "deferred": 0,
+      "in_progress": 0,
+      "open": 24,
+      "review": 0
+    },
+    "parent_verk": 27
+  },
+  "kernel": "soil-hysteresis-readonly",
+  "notebook": "workbench/HysteresisLive.ipynb",
+  "project_catalog": {
+    "child_id": "verk-social-1",
+    "child_live": false,
+    "dataset_manifest": "datasets/verk-social-1/20261206-v3/manifest.json",
+    "dataset_revision": "v3",
+    "errors": [],
+    "fixture_schema": "mycelium.model-project.fixture.v1",
+    "parent": "verk",
+    "sources": [
+      "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json",
+      "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json"
+    ]
+  },
+  "renderer": "MuPresent 0.4.0",
+  "schema": "soil.journals.hysteresis-live.evidence.v2",
+  "screenshots": {
+    "hysteresis-live-1211-activity.png": "1ab42d72587778df51d2f0560107c0c6e88ced90365d7a969d700a4a6a1e4f8c",
+    "hysteresis-live-1211-dark.png": "2bf65c6d103a10524e3cf9b3a5bca5db6c45887482794e5664078ae850283f5b",
+    "hysteresis-live-1211-detail-table.png": "854ddcb76b5ed304d8ae24ea198c6950b17a7d5321b52a24c931971f1c09b0a0",
+    "hysteresis-live-1211-detail.png": "6fdf75afc3adbd76a09a27b65869887576e628e4ebfdff0a13842e964b065d14",
+    "hysteresis-live-1211-light-table.png": "3b4e8143fd5e1d1dfd4eb24aef5cf3c5d5cd8f6e131ec9cbee9bc92b0135c95e",
+    "hysteresis-live-1211-light.png": "5aadcd3264c32b2b0403f80c612669dc12e52b1b27e7603c226e016143ed1d45",
+    "hysteresis-live-1211-narrow.png": "33cb38e62eff3b4a5034083e15ec671735aae2538725b08aefa9f78dc3aeb383",
+    "hysteresis-live-1211-tree-table.png": "a5bbd8ae0ae1064c48330653a324feb832c38bf76979793dc427e56127ed252a"
+  },
+  "source": {
+    "book": "fpl/avery/marbles",
+    "desktop": "fpl",
+    "entries": 23035,
+    "pages": 6,
+    "query": "paged soil:records/scan",
+    "read_at": "2026-12-11T22:58:24+00:00",
+    "revision": 1797029562,
+    "stale_after_ms": 15000
+  },
+  "surface": "authenticated JupyterLab preview https://notebooks.myc (token removed)",
+  "tree_table": [
+    {
+      "id": "root:fpl",
+      "label": "FPL Desktop",
+      "series": "tree",
+      "x": "fpl",
+      "y": "root"
+    },
+    {
+      "id": "parent:verk",
+      "label": "  Verk",
+      "series": "parent",
+      "x": 27,
+      "y": "rollup \u00b7 27 issues"
+    },
+    {
+      "id": "child:verk-social-1",
+      "label": "    Social-1",
+      "series": "child",
+      "x": 6,
+      "y": "exact id verk-social-1 \u00b7 project record available"
+    },
+    {
+      "id": "child-record",
+      "label": "    project preset",
+      "series": "provenance",
+      "x": "fixture-only",
+      "y": "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json, /home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json"
+    },
+    {
+      "id": "child-tasks",
+      "label": "    exact Marbles IDs",
+      "series": "linkage",
+      "x": "6/6 found",
+      "y": "missing: none"
+    },
+    {
+      "id": "child-status:open",
+      "label": "      open",
+      "series": "child",
+      "x": 6,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:review",
+      "label": "      review",
+      "series": "child",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:blocked",
+      "label": "      blocked",
+      "series": "child",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:in_progress",
+      "label": "      in_progress",
+      "series": "child",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:deferred",
+      "label": "      deferred",
+      "series": "child",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "child-status:closed",
+      "label": "      closed",
+      "series": "child",
+      "x": 0,
+      "y": "child-specific"
+    },
+    {
+      "id": "parent-status:open",
+      "label": "    verk open",
+      "series": "parent",
+      "x": 24,
+      "y": "parent rollup"
+    },
+    {
+      "id": "parent-status:review",
+      "label": "    verk review",
+      "series": "parent",
+      "x": 0,
+      "y": "parent rollup"
+    },
+    {
+      "id": "parent-status:blocked",
+      "label": "    verk blocked",
+      "series": "parent",
+      "x": 3,
+      "y": "parent rollup"
+    },
+    {
+      "id": "parent-status:in_progress",
+      "label": "    verk in_progress",
+      "series": "parent",
+      "x": 0,
+      "y": "parent rollup"
+    },
+    {
+      "id": "parent-status:deferred",
+      "label": "    verk deferred",
+      "series": "parent",
+      "x": 0,
+      "y": "parent rollup"
+    },
+    {
+      "id": "parent-status:closed",
+      "label": "    verk closed",
+      "series": "parent",
+      "x": 0,
+      "y": "parent rollup"
+    }
+  ]
+}

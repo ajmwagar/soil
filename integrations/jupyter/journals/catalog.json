@@ -345,18 +345,14 @@
         "status": "pass",
         "tier": "P0-first-cut"
       },
+      "renderer": "MuPresent 0.5.0 canonical hover snapping",
       "source": "integrations/jupyter/journals/SignalLab.ipynb",
       "source_sha256": "eef109e3a7d0d4c863cbade9eaeac88eadf1f15457957bc9a2fec9ddd851f1e3",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/SignalLab.ipynb",
       "verified": {
         "code_cells": 2,
         "controls": 4,
-        "events_qualified": 2,
-        "mu_cards": 2,
-        "kinds": [
-          "line",
-          "line"
-        ],
+        "dsp_library": "lib/signal.soil 1.0.0",
         "event_1_changed": [
           "time_series",
           "spectrum",
@@ -369,26 +365,30 @@
           "table",
           "audio"
         ],
+        "events_qualified": 2,
         "fake_sliders": false,
-        "status": "ok",
-        "x_domain_zoom": true,
-        "y_domain_fixed": true,
-        "stale_session_ux": "old kernel shows raw JSON/no cards; stable package path + MuGalleryStaleSession restart guidance added",
-        "fresh_live_kernel": "actual live server REST session + kernel websocket: 0 errors, 2 widgets",
         "fresh_live_browser": "actual live workspace: 2 cards, 4 controls, 750 Hz event changed table",
+        "fresh_live_kernel": "actual live server REST session + kernel websocket: 0 errors, 2 widgets",
+        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands",
+        "inline_dsp_defuns": false,
+        "kinds": [
+          "line",
+          "line"
+        ],
+        "mu_api": "lib/mu_api.soil 1.0.0",
+        "mu_cards": 2,
+        "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0, lib/math.soil, mu@0.3.0",
         "package_version": "2.0.0",
         "stable_library": "dist/mu.soil",
-        "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0, lib/math.soil, mu@0.3.0",
-        "tend_live_run": "0 errors, 2 widgets",
-        "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table",
+        "stale_session_ux": "old kernel shows raw JSON/no cards; stable package path + MuGalleryStaleSession restart guidance added",
+        "status": "ok",
         "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
+        "tend_live_browser": "2 cards, 4 controls, 750 Hz event changed table",
+        "tend_live_run": "0 errors, 2 widgets",
         "tend_native_digest": true,
-        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands",
-        "dsp_library": "lib/signal.soil 1.0.0",
-        "mu_api": "lib/mu_api.soil 1.0.0",
-        "inline_dsp_defuns": false
-      },
-      "renderer": "MuPresent 0.5.0 canonical hover snapping"
+        "x_domain_zoom": true,
+        "y_domain_fixed": true
+      }
     },
     {
       "cell_ids": [
@@ -873,6 +873,7 @@
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MuGallery.ipynb",
       "verified": {
         "cards": 4,
+        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands",
         "kinds": [
           "line",
           "scatter",
@@ -887,8 +888,7 @@
           "scatter_xy_opt_in": true,
           "x_domain_zoom": true,
           "y_domain_invariant": true
-        },
-        "hover_snapping": "continuous x-Voronoi midpoint selection; no interior gaps; multi-series shared anchor; missing/duplicate explicit; scatter hysteresis; bars bands"
+        }
       },
       "webgpu": "not-promoted; SVG first paint"
     },
@@ -1040,7 +1040,7 @@
       "kind": "symbolic-native-plugin-reactive",
       "provider": "fpl:symbolic/math@0.1.0",
       "quality": {
-        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f′ plot; Tend math wrapper 1.0.0; hard preemptive timeout",
+        "data": "compact typed expression, exact derivative and numeric evaluation; engine-derived LaTeX and reactive Mu f/f\u2032 plot; Tend math wrapper 1.0.0; hard preemptive timeout",
         "evidence": [
           "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
           "artifacts/journals-reactive-hard-timeout-1211/tend-context-check-native.txt",
@@ -1077,6 +1077,11 @@
       "source_sha256": "6fa60717fd73c54f8fc2935733cd59ad7a9b0e85d4b523681ae0d214e89453de",
       "url": "https://jupyter.fpl.dev/lab/tree/workbench/MathLab.ipynb",
       "verified": {
+        "approximate_operations": [
+          "evaluate",
+          "sample"
+        ],
+        "browser_light_dark": true,
         "code_cells": 4,
         "controls": 4,
         "events_qualified": 2,
@@ -1085,24 +1090,97 @@
           "simplify",
           "substitute"
         ],
-        "approximate_operations": [
-          "evaluate",
-          "sample"
-        ],
-        "latex_source": "SymEngine printer",
-        "raw_json_visible": false,
         "hard_preemptive_timeout": true,
-        "worker_process_isolation": true,
-        "status": "ok",
-        "wrapper": "lib/math.soil 1.0.0",
-        "tend_members_include_lib": true,
+        "latex_source": "SymEngine printer",
         "live_kernel_status": "pass",
-        "browser_light_dark": true,
         "package_context": "tend.lock.v1; Tend context loads journals-runtime@1.0.0 and lib/math.soil before notebook cells",
-        "tend_live_run": "0 errors, 1 widget",
+        "raw_json_visible": false,
+        "status": "ok",
         "tend_context_loader": "tools/tend/digest.soil + tools/tend/context.soil; data-only tend.context.v1; fail closed on err",
-        "tend_native_digest": true
+        "tend_live_run": "0 errors, 1 widget",
+        "tend_members_include_lib": true,
+        "tend_native_digest": true,
+        "worker_process_isolation": true,
+        "wrapper": "lib/math.soil 1.0.0"
       }
+    },
+    {
+      "book": "fpl/avery/marbles",
+      "cell_ids": [
+        "intro",
+        "tree",
+        "desktop-intro",
+        "desktop-projects",
+        "detail-intro",
+        "social-1",
+        "activity-intro",
+        "activity",
+        "contract"
+      ],
+      "desktop": "fpl",
+      "executed": "workbench/HysteresisLive.ipynb",
+      "executed_sha256": "2a559a9b434b3801b686ab5abff3fa978965da9a115677997f2a00a93227e08b",
+      "id": "HysteresisLive",
+      "kind": "records-readonly-desktop-project",
+      "library": "integrations/jupyter/hysteresis_kernel.py",
+      "project_record": {
+        "catalog": [
+          "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/project.json",
+          "/home/ajmwagar/swiss-watch/model-project-fixture-verk-social-1/model-project.json"
+        ],
+        "fixture": true,
+        "live": false,
+        "source": "Mycelium model project preset"
+      },
+      "project_tree": {
+        "child": "verk-social-1",
+        "parent": "verk",
+        "requested_alias": "Social-1",
+        "root": "fpl"
+      },
+      "quality": {
+        "data": "live marbles.issue@1 and marbles.marbles_event@1 from fpl/avery/marbles; existing Mycelium project preset read-only for hierarchy/linkage",
+        "evidence": [
+          "evidence/hysteresis-live-1211.json",
+          "evidence/hysteresis-live-qualification-1211.json",
+          "evidence/hysteresis-live-1211-light.png",
+          "evidence/hysteresis-live-1211-tree-table.png",
+          "evidence/hysteresis-live-1211-detail-table.png",
+          "evidence/hysteresis-live-1211-dark.png",
+          "evidence/hysteresis-live-1211-activity.png",
+          "evidence/hysteresis-live-1211-narrow.png",
+          "evidence/hysteresis-live-1211-child-export.csv",
+          "integrations/jupyter/tests/test_hysteresis_kernel.py",
+          "integrations/jupyter/tests/test_mu_present.py"
+        ],
+        "last_qualified": "2026-12-11T22:58:00Z",
+        "outputs": [
+          "soil.mu.plot.v1 widget",
+          "application/json",
+          "text/html table",
+          "SVG/PNG/CSV/JSON exports"
+        ],
+        "prerequisites": [
+          "authorized fpl/avery/marbles book",
+          "read-only soil:records binding",
+          "soil-hysteresis-readonly kernel"
+        ],
+        "purpose": "Live read-only FPL Desktop/Project projection with FPL \u2192 Verk \u2192 Social-1 hierarchy, exact child identity `verk-social-1`, parent rollup separated from child-specific Marbles IDs, and explicit project-record fixture status.",
+        "requested_projects": [
+          "Social-1"
+        ],
+        "run_policy": "read-only; manual reread after 15s cache; no background polling or writes",
+        "status": "pass",
+        "tier": "P0-first-cut",
+        "unavailable": [
+          "live Social-1 project record: current catalog entry is fixture-only (live:false)",
+          "live dataset materialization and typed run metrics remain unavailable"
+        ]
+      },
+      "renderer": "MuPresent 0.4.0",
+      "source": "integrations/jupyter/journals/HysteresisLive.ipynb",
+      "source_sha256": "9fc90561d58b39b15ac95a41359261955531e7bcadeabf7eb43c1c6c94db4f86",
+      "url": "https://jupyter.fpl.dev/lab/tree/workbench/HysteresisLive.ipynb"
     }
   ],
   "not_published": [
@@ -1132,14 +1210,14 @@
     "before": "integrations/jupyter/journals/evidence/mu-gallery.png",
     "deployed_root": "/home/ajmwagar/swiss-watch/jupyter-preview/root",
     "first_cut": "integrations/jupyter/journals/evidence/FIRST-CUT-1211.md",
+    "hard_timeout": "artifacts/journals-reactive-hard-timeout-1211/hard-timeout-evidence.txt",
+    "live_preview": "artifacts/journals-reactive-hard-timeout-1211/live-preview-startup.json",
     "mu_browser": "integrations/jupyter/journals/evidence/mu-gallery-browser-1211.json",
     "mu_qualification": "integrations/jupyter/journals/evidence/journals-qualification-mu-1211.json",
     "reactive": "artifacts/journals-reactive-hard-timeout-1211/browser-reactive-results.json",
-    "hard_timeout": "artifacts/journals-reactive-hard-timeout-1211/hard-timeout-evidence.txt",
-    "live_preview": "artifacts/journals-reactive-hard-timeout-1211/live-preview-startup.json",
-    "tend_package_context": "artifacts/journals-reactive-hard-timeout-1211/TEND-JUPYTER-RECEIPT.md",
     "tend_clean_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-package-gate.txt",
-    "tend_native_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt"
+    "tend_native_gate": "artifacts/journals-reactive-hard-timeout-1211/tend-native-package-gate.txt",
+    "tend_package_context": "artifacts/journals-reactive-hard-timeout-1211/TEND-JUPYTER-RECEIPT.md"
   },
   "schema": "soil.jupyter.journals.v1",
   "source_revision": "5e23d80fa7f3aa941a658261d99a5bcf2cb2bd67",
