@@ -1,6 +1,15 @@
 ; SPDX-License-Identifier: MIT OR Apache-2.0
 ; Host-free Hysteresis orchestrator policy tests.
 
+(defun h/project-id-is? (project id)
+  (= (field project :id) id))
+
+(defun h/widget-id (widget ignored)
+  (field widget :id))
+
+(defun h/find-root (roots id)
+  (find-with 'h/project-id-is? id roots))
+
 (defun h/sample-projection ()
   (list
     (list :principal "avery@fpl.dev")
@@ -70,7 +79,7 @@
   (let ((tree (hysteresis/tree (h/sample-projection)))
         (fpl (first (field tree :desktops)))
         (roots (field fpl :projects))
-        (verk (find (lambda (p) (= (field p :id) "verk")) (field (find (lambda (p) (= (field p :id) "verk")) roots) :children))))
+        (verk (h/find-root (field (h/find-root roots "verk") :children) "verk")))
     (and
       (= (field tree :schema) "fpl.hysteresis.tree@1")
       (= (field tree :principal) "avery@fpl.dev")
@@ -116,7 +125,7 @@
             (h/widget "normal-b" "overview" "records" 2 #f #f 15000)
             (h/widget "fresh-pinned" "overview" "records" 2 #t #f 15000)))
         (ranked (hysteresis/rank widgets 5000))
-        (ids (map (lambda (w) (field w :id)) ranked)))
+        (ids (map-with 'h/widget-id nil ranked)))
     (and
       (= (first ids) "stale-pinned")
       (= (nth 1 ids) "fresh-pinned")
@@ -124,7 +133,7 @@
       (= (nth 3 ids) "normal-b")
       (= (nth 4 ids) "low")
       (= (last-of ids) "dismissed")
-      (= (map (lambda (w) (field w :id)) (hysteresis/rank widgets 5000)) ids))))
+      (= (map-with 'h/widget-id nil (hysteresis/rank widgets 5000)) ids))))
 
 (defun test/hysteresis-layout ()
   (let ((widgets

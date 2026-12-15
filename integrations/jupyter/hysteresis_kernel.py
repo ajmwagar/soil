@@ -474,10 +474,14 @@ def activity_spec(snap, days):
     }
 
 
-AGENTS_RECORDS_ROOT = os.environ.get(
-    "HYSTERESIS_AGENTS_RECORDS_ROOT",
-    "/home/ajmwagar/.local/share/theseus/desktops-fpl-directors/fpl/records",
-)
+AGENTS_RECORDS_ROOTS = [item for item in os.environ.get(
+    "HYSTERESIS_AGENTS_RECORDS_ROOTS",
+    os.environ.get("HYSTERESIS_AGENTS_RECORDS_ROOT", "") or
+    os.pathsep.join([
+        "/home/ajmwagar/.local/share/theseus/desktops-fpl-directors/fpl/records",
+        "/home/ajmwagar/.local/share/theseus/records",
+    ]),
+).split(os.pathsep) if item]
 AGENTS_RECORDS_BOOK = os.environ.get("HYSTERESIS_AGENTS_RECORDS_BOOK", "soil")
 
 
@@ -489,59 +493,61 @@ def agent_snapshot():
     unavailable state, never a fixture roster.
     """
     now_ms = int(time.time() * 1000)
-    entries = []
-    cursor = None
-    pages = 0
-    try:
-        while pages < MAX_PAGES:
-            result = scan_page(cursor, PAGE_LIMIT, AGENTS_RECORDS_ROOT, AGENTS_RECORDS_BOOK)
-            pages += 1
-            if not isinstance(result, list) or len(result) != 2 or result[0] != "ok":
-                raise RuntimeError("agent records scan failed: " + json.dumps(result)[:1200])
-            page = result[1]
-            entries.extend(page.get("entries") or [])
-            cursor = page.get("next")
-            if not cursor:
-                break
-        agents = []
-        for entry in entries:
-            if entry.get("schema") != "theseus.agent.v1":
+    errors = []
+    for root in AGENTS_RECORDS_ROOTS:
+        entries = []
+        cursor = None
+        pages = 0
+        try:
+            while pages < MAX_PAGES:
+                result = scan_page(cursor, PAGE_LIMIT, root, AGENTS_RECORDS_BOOK)
+                pages += 1
+                if not isinstance(result, list) or len(result) != 2 or result[0] != "ok":
+                    raise RuntimeError("agent records scan failed: " + json.dumps(result)[:1200])
+                page = result[1]
+                entries.extend(page.get("entries") or [])
+                cursor = page.get("next")
+                if not cursor:
+                    break
+            agents = []
+            for entry in entries:
+                if entry.get("schema") != "theseus.agent.v1":
+                    continue
+                fields = body(entry)
+                agents.append({
+                    "id": (entry.get("key") or {}).get("id"),
+                    "name": fields.get("name") or (entry.get("key") or {}).get("id"),
+                    "parent": fields.get("parent"),
+                    "status": fields.get("status") or "unknown",
+                    "task": fields.get("task") or "",
+                    "job": fields.get("job") or "",
+                    "conversation": fields.get("conversation") or "",
+                    "updated_ms": fields.get("updated") or entry.get("updated-at-ms") or 0,
+                    "revision": entry.get("revision"),
+                })
+            if not agents:
+                errors.append("no theseus.agent.v1 records observed in %s" % root)
                 continue
-            fields = body(entry)
-            agents.append({
-                "id": (entry.get("key") or {}).get("id"),
-                "name": fields.get("name") or (entry.get("key") or {}).get("id"),
-                "parent": fields.get("parent"),
-                "status": fields.get("status") or "unknown",
-                "task": fields.get("task") or "",
-                "job": fields.get("job") or "",
-                "conversation": fields.get("conversation") or "",
-                "updated_ms": fields.get("updated") or entry.get("updated-at-ms") or 0,
-                "revision": entry.get("revision"),
-            })
-        if not agents:
-            return {"state": "unavailable", "detail": "no theseus.agent.v1 records observed",
-                    "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
-                    "read_at": iso_ms(now_ms), "agents": [], "pages": pages}
-        agents.sort(key=lambda row: (-(row.get("updated_ms") or 0), str(row.get("name") or "")))
-        counts = {}
-        for row in agents:
-            counts[row["status"]] = counts.get(row["status"], 0) + 1
-        revision = max([row.get("updated_ms") or 0 for row in agents] + [0])
-        return {
-            "state": "ok",
-            "source": "soil:records/scan %s · %s · theseus.agent.v1" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
-            "read_at": iso_ms(now_ms),
-            "revision": revision,
-            "pages": pages,
-            "counts": counts,
-            "total": len(agents),
-            "agents": agents,
-        }
-    except Exception as error:
-        return {"state": "unavailable", "detail": str(error),
-                "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, AGENTS_RECORDS_ROOT),
-                "read_at": iso_ms(now_ms), "agents": [], "pages": pages}
+            agents.sort(key=lambda row: (-(row.get("updated_ms") or 0), str(row.get("name") or "")))
+            counts = {}
+            for row in agents:
+                counts[row["status"]] = counts.get(row["status"], 0) + 1
+            revision = max([row.get("updated_ms") or 0 for row in agents] + [0])
+            return {
+                "state": "ok",
+                "source": "soil:records/scan %s · %s · theseus.agent.v1" % (AGENTS_RECORDS_BOOK, root),
+                "read_at": iso_ms(now_ms),
+                "revision": revision,
+                "pages": pages,
+                "counts": counts,
+                "total": len(agents),
+                "agents": agents,
+            }
+        except Exception as error:
+            errors.append("%s: %s" % (root, error))
+    return {"state": "unavailable", "detail": "; ".join(errors) or "no agent records root",
+            "source": "soil:records/scan %s · %s" % (AGENTS_RECORDS_BOOK, os.pathsep.join(AGENTS_RECORDS_ROOTS)),
+            "read_at": iso_ms(now_ms), "agents": [], "pages": 0}
 
 
 def agent_spec(agents=None):
