@@ -25,10 +25,11 @@ use crate::{
     metainfo::{Magnet, TorrentMeta},
     peer::Peer,
     registrar::{ContentRegistrar, RegisterOutcome, UnavailableRegistrar},
+    tracker::{self, AnnounceRequest, TrackerEvent},
     transport::{SystemTunnelProbe, TransportProfile, TunnelProbe},
     types::{
-        AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, SourceKind, SourceProvenance,
-        SourceSpec,
+        AcquiredFile, AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, SourceKind,
+        SourceProvenance, SourceSpec,
     },
 };
 
@@ -44,6 +45,9 @@ pub struct ManagerConfig {
     pub connect_timeout: Duration,
     pub io_timeout: Duration,
     pub metadata_limit: usize,
+    /// Port advertised to trackers. This adapter downloads only; it does not
+    /// listen for inbound peer connections.
+    pub announce_port: u16,
 }
 
 impl ManagerConfig {
@@ -57,6 +61,7 @@ impl ManagerConfig {
             connect_timeout: Duration::from_secs(5),
             io_timeout: Duration::from_secs(10),
             metadata_limit: 4 * 1024 * 1024,
+            announce_port: 6881,
         }
     }
 
@@ -86,6 +91,7 @@ struct Job {
     id: String,
     spec: SourceSpec,
     options: AcquisitionOptions,
+    peer_id: [u8; 20],
     status: Mutex<AcquisitionStatus>,
     pause: AtomicBool,
     cancel: AtomicBool,
@@ -176,11 +182,13 @@ impl AcquisitionManager {
             detail: None,
             updated_at_ms: now_ms(),
             provenance,
+            files: Vec::new(),
         };
         let job = Arc::new(Job {
             id: id.clone(),
             spec,
             options,
+            peer_id: crate::peer::local_peer_id(),
             status: Mutex::new(status),
             pause: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
@@ -289,7 +297,7 @@ impl AcquisitionManager {
             .spawn(move || {
                 let _guard = ActiveGuard(active);
                 let result = run_job(&job_for_thread, &config);
-                finish_job(&job_for_thread, result);
+                finish_job(&job_for_thread, &config, result);
                 job_for_thread.running.store(false, Ordering::SeqCst);
             })
             .map_err(|error| {
@@ -421,6 +429,7 @@ struct StagingPaths {
 fn cleanup_staging(paths: &StagingPaths) -> std::io::Result<()> {
     let _ = fs::remove_file(&paths.file);
     let _ = fs::remove_file(&paths.state);
+    let _ = fs::remove_dir_all(paths.dir.join("files"));
     if paths.dir.is_dir() && fs::read_dir(&paths.dir)?.next().is_none() {
         fs::remove_dir(&paths.dir)?;
     }
@@ -494,21 +503,36 @@ fn safe_file_name(job: &Job) -> String {
 }
 
 fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
-    // A protected profile is checked before metadata, staging or any peer
-    // socket. A tunnel that is absent at start never creates a staging file.
-    if let TransportProfile::Protected(protected) = &config.transport {
-        config.tunnel_probe.verify(protected)?;
-    }
+    // A protected profile is checked before metadata, staging, tracker or any
+    // peer socket. A tunnel that is absent at start never creates staging.
+    ensure_transport(config)?;
+    let mut started_announced = false;
+    let mut discovery_peers = Vec::new();
+    let mut tracker_errors = Vec::new();
     let mut meta = match &job.spec {
         SourceSpec::Torrent { meta } => (**meta).clone(),
         SourceSpec::Magnet { magnet } => {
             set_phase(job, AcquisitionPhase::FetchingMetadata, None);
-            let peers = peers_for(job);
+            let trackers = merged_trackers(&magnet.trackers, &job.options.trackers);
+            let (peers, errors) = announce_trackers(
+                job,
+                config,
+                &trackers,
+                &magnet.info_hash,
+                0,
+                0,
+                0,
+                TrackerEvent::Started,
+            )?;
+            started_announced = true;
+            discovery_peers = peers;
+            tracker_errors = errors;
+            let peers = peers_for(job, &discovery_peers);
             if peers.is_empty() {
-                return Err(Error::NoPeers(
-                    "magnet has no explicit peers; tracker announce is not part of this slice"
-                        .into(),
-                ));
+                return Err(Error::NoPeers(format!(
+                    "magnet has no usable peers{}",
+                    format_tracker_errors(&tracker_errors)
+                )));
             }
             let metadata = fetch_metadata(job, config, &peers, &magnet.info_hash)?;
             check_control(job)?;
@@ -522,9 +546,28 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     };
     // Keep the caller's trackers in provenance even when a magnet or torrent
     // supplied its own list.
-    meta.trackers.extend(job.options.trackers.iter().cloned());
-    meta.trackers.sort();
-    meta.trackers.dedup();
+    meta.trackers = merged_trackers(&meta.trackers, &job.options.trackers);
+    if !started_announced {
+        let (peers, errors) = announce_trackers(
+            job,
+            config,
+            &meta.trackers,
+            &meta.info_hash,
+            meta.total_length,
+            0,
+            0,
+            TrackerEvent::Started,
+        )?;
+        discovery_peers = peers;
+        tracker_errors = errors;
+    }
+    let all_peers = peers_for(job, &discovery_peers);
+    if all_peers.is_empty() {
+        return Err(Error::NoPeers(format!(
+            "no peers supplied or discovered{}",
+            format_tracker_errors(&tracker_errors)
+        )));
+    }
     let paths = StagingPaths {
         dir: config.staging_root.join(&job.id),
         file: config.staging_root.join(&job.id).join(safe_file_name(job)),
@@ -537,7 +580,10 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     update_status(job, |status| {
         status.provenance.partial_state = Some(paths.state.clone());
     });
-    let mut staging = Staging::open(&paths, &meta, provenance_for(&job.spec, &job.options))?;
+    let mut provenance = provenance_for(&job.spec, &job.options);
+    provenance.trackers = meta.trackers.clone();
+    provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
+    let mut staging = Staging::open(&paths, &meta, provenance)?;
     update_status(job, |status| {
         status.total_bytes = meta.total_length;
         status.piece_count = meta.piece_count();
@@ -545,20 +591,16 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
         status.verified_pieces = staging.state.have.iter().filter(|have| **have).count();
         status.provenance.partial_state = Some(paths.state.clone());
         status.provenance.trackers = meta.trackers.clone();
+        status.provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
         status.phase = AcquisitionPhase::Downloading;
         status.detail = Some("downloading verified pieces".into());
     });
     write_json(&paths.provenance, &staging.state.source)?;
 
-    let peers = peers_for(job);
-    if peers.is_empty() {
-        return Err(Error::NoPeers(
-            "no peers supplied; this slice uses explicit/local peers".into(),
-        ));
-    }
     let mut pool = PeerPool::connect(
-        &peers,
+        &all_peers,
         &meta.info_hash,
+        &job.peer_id,
         meta.piece_count(),
         config,
         job.options.max_peers.max(1),
@@ -628,31 +670,175 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     }
     let mut provenance = staging.state.source.clone();
     provenance.content_id = Some(actual.clone());
-    provenance.vfs_path = Some(job.options.output_path.clone());
     provenance.partial_state = Some(paths.state.clone());
-    let outcome = config.registrar.register(
-        &job.options.output_path,
-        &paths.file,
-        &actual,
-        &job.options.media_type,
-        &provenance,
-    )?;
-    verify_registration(&outcome, &actual)?;
-    provenance.vfs_path = Some(outcome.path.clone());
+    let registered_root;
+    let mut acquired_files = Vec::new();
+    if meta.multi_file {
+        let root = normalize_vfs_root(&job.options.output_path);
+        provenance.vfs_path = Some(root.clone());
+        let files_root = paths.dir.join("files");
+        let _ = fs::remove_dir_all(&files_root);
+        fs::create_dir_all(&files_root)?;
+        for file in &meta.files {
+            let target = files_root.join(file.path.iter().collect::<PathBuf>());
+            if let Some(parent) = target.parent() {
+                fs::create_dir_all(parent)?;
+            }
+            materialize_file(&paths.file, &target, file.offset, file.length)?;
+            let file_id = blake3_file(&target)?;
+            let vfs_path = join_vfs_path(&root, &file.relative_path());
+            let outcome = config.registrar.register(
+                &vfs_path,
+                &target,
+                &file_id,
+                &job.options.media_type,
+                &provenance,
+            )?;
+            verify_registration(&outcome, &file_id)?;
+            acquired_files.push(AcquiredFile {
+                path: outcome.path,
+                length: file.length,
+                content_id: file_id,
+            });
+        }
+        let _ = fs::remove_dir_all(&files_root);
+        provenance.vfs_path = Some(root.clone());
+        registered_root = root;
+    } else {
+        let outcome = config.registrar.register(
+            &job.options.output_path,
+            &paths.file,
+            &actual,
+            &job.options.media_type,
+            &provenance,
+        )?;
+        verify_registration(&outcome, &actual)?;
+        registered_root = outcome.path.clone();
+        provenance.vfs_path = Some(outcome.path.clone());
+        acquired_files.push(AcquiredFile {
+            path: outcome.path,
+            length: meta.total_length,
+            content_id: actual.clone(),
+        });
+    }
     provenance.partial_state = None;
     write_json(&paths.provenance, &provenance)?;
+    // Best-effort completed announce after verification and registration. A
+    // tracker outage never invalidates already verified, registered bytes.
+    let _ = announce_trackers(
+        job,
+        config,
+        &meta.trackers,
+        &meta.info_hash,
+        0,
+        meta.total_length,
+        0,
+        TrackerEvent::Completed,
+    );
     let _ = fs::remove_file(&paths.state);
     let _ = fs::remove_file(&paths.file);
     update_status(job, |status| {
         status.phase = AcquisitionPhase::Complete;
         status.content_id = Some(actual.clone());
-        status.vfs_path = Some(outcome.path.clone());
+        status.vfs_path = Some(registered_root.clone());
         status.downloaded_bytes = meta.total_length;
         status.verified_pieces = meta.piece_count();
         status.peers_connected = 0;
         status.provenance = provenance.clone();
+        status.files = acquired_files.clone();
         status.detail = Some("whole-file hash verified; VFS entry registered".into());
     });
+    Ok(())
+}
+
+fn merged_trackers(first: &[String], second: &[String]) -> Vec<String> {
+    let mut trackers: Vec<String> = first.iter().chain(second.iter()).cloned().collect();
+    trackers.sort();
+    trackers.dedup();
+    trackers
+}
+
+#[allow(clippy::too_many_arguments)]
+fn announce_trackers(
+    job: &Job,
+    config: &ManagerConfig,
+    trackers: &[String],
+    info_hash: &[u8; 20],
+    left: u64,
+    downloaded: u64,
+    uploaded: u64,
+    event: TrackerEvent,
+) -> Result<(Vec<SocketAddr>, Vec<String>), Error> {
+    let mut peers = Vec::new();
+    let mut errors = Vec::new();
+    for tracker_url in trackers {
+        check_control(job)?;
+        ensure_transport(config)?;
+        let request = AnnounceRequest {
+            tracker_url,
+            info_hash,
+            peer_id: &job.peer_id,
+            port: config.announce_port,
+            downloaded,
+            left,
+            uploaded,
+            event,
+            max_peers: job.options.max_peers.max(1),
+        };
+        match tracker::announce(
+            &request,
+            &config.transport,
+            config.tunnel_probe.as_ref(),
+            config.io_timeout,
+        ) {
+            Ok(response) => peers.extend(response.peers),
+            Err(error) => errors.push(format!("{tracker_url}: {error}")),
+        }
+    }
+    peers.sort();
+    peers.dedup();
+    Ok((peers, errors))
+}
+
+fn format_tracker_errors(errors: &[String]) -> String {
+    if errors.is_empty() {
+        String::new()
+    } else {
+        format!(" (tracker errors: {})", errors.join("; "))
+    }
+}
+
+fn normalize_vfs_root(path: &str) -> String {
+    let trimmed = path.trim_end_matches('/');
+    if trimmed.is_empty() {
+        "/".into()
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+fn join_vfs_path(root: &str, relative: &str) -> String {
+    if root == "/" {
+        format!("/{relative}")
+    } else if root.ends_with('/') {
+        format!("{root}{relative}")
+    } else {
+        format!("{root}/{relative}")
+    }
+}
+
+fn materialize_file(flat: &Path, target: &Path, offset: u64, length: u64) -> Result<(), Error> {
+    let mut source = File::open(flat)?;
+    source.seek(SeekFrom::Start(offset))?;
+    let mut destination = File::create(target)?;
+    let copied = std::io::copy(&mut source.take(length), &mut destination)?;
+    if copied != length {
+        return Err(Error::Internal(format!(
+            "materialized {} bytes for {} (wanted {length})",
+            copied,
+            target.display()
+        )));
+    }
     Ok(())
 }
 
@@ -771,6 +957,7 @@ impl PeerPool {
     fn connect(
         addresses: &[SocketAddr],
         info_hash: &[u8; 20],
+        peer_id: &[u8; 20],
         piece_count: usize,
         config: &ManagerConfig,
         max_peers: usize,
@@ -781,6 +968,7 @@ impl PeerPool {
             match Peer::connect(
                 *address,
                 info_hash,
+                peer_id,
                 &config.transport,
                 config.tunnel_probe.as_ref(),
                 config.connect_timeout,
@@ -847,6 +1035,7 @@ fn fetch_metadata(
         match Peer::connect(
             *address,
             info_hash,
+            &job.peer_id,
             &config.transport,
             config.tunnel_probe.as_ref(),
             config.connect_timeout,
@@ -871,11 +1060,12 @@ fn fetch_metadata(
     }))
 }
 
-fn peers_for(job: &Job) -> Vec<SocketAddr> {
+fn peers_for(job: &Job, discovered: &[SocketAddr]) -> Vec<SocketAddr> {
     let mut peers = job.options.peers.clone();
     if let SourceSpec::Magnet { magnet } = &job.spec {
         peers.extend(magnet.peers.iter().copied());
     }
+    peers.extend(discovered.iter().copied());
     peers.sort();
     peers.dedup();
     peers
@@ -898,7 +1088,45 @@ fn check_control(job: &Job) -> Result<(), Error> {
     Ok(())
 }
 
-fn finish_job(job: &Job, result: Result<(), Error>) {
+fn announce_stopped(job: &Job, config: &ManagerConfig) {
+    let trackers = match &job.spec {
+        SourceSpec::Torrent { meta } => merged_trackers(&meta.trackers, &job.options.trackers),
+        SourceSpec::Magnet { magnet } => merged_trackers(&magnet.trackers, &job.options.trackers),
+    };
+    if trackers.is_empty() {
+        return;
+    }
+    let info_hash = job.spec.info_hash();
+    let (downloaded, total) = job
+        .status
+        .lock()
+        .map(|status| (status.downloaded_bytes, status.total_bytes))
+        .unwrap_or((0, 0));
+    for tracker_url in trackers {
+        if ensure_transport(config).is_err() {
+            continue;
+        }
+        let request = AnnounceRequest {
+            tracker_url: &tracker_url,
+            info_hash: &info_hash,
+            peer_id: &job.peer_id,
+            port: config.announce_port,
+            downloaded,
+            left: total.saturating_sub(downloaded),
+            uploaded: 0,
+            event: TrackerEvent::Stopped,
+            max_peers: job.options.max_peers.max(1),
+        };
+        let _ = tracker::announce(
+            &request,
+            &config.transport,
+            config.tunnel_probe.as_ref(),
+            config.io_timeout,
+        );
+    }
+}
+
+fn finish_job(job: &Job, config: &ManagerConfig, result: Result<(), Error>) {
     match result {
         Ok(()) => {}
         Err(Error::Paused) => {
@@ -911,6 +1139,7 @@ fn finish_job(job: &Job, result: Result<(), Error>) {
             status.updated_at_ms = now_ms();
         }
         Err(Error::Cancelled) => {
+            announce_stopped(job, config);
             let dir = job
                 .status
                 .lock()
@@ -986,10 +1215,8 @@ fn blake3_file(path: &Path) -> Result<ContentId, Error> {
         }
         hasher.update(&buffer[..read]);
     }
-    Ok(
-        ContentId::parse(&format!("blake3:{}", hasher.finalize().to_hex()))
-            .map_err(|error| Error::Internal(format!("blake3 content id: {error}")))?,
-    )
+    ContentId::parse(&format!("blake3:{}", hasher.finalize().to_hex()))
+        .map_err(|error| Error::Internal(format!("blake3 content id: {error}")))
 }
 
 fn write_json(path: &Path, value: &impl Serialize) -> Result<(), Error> {

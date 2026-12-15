@@ -20,7 +20,7 @@ pub fn decode_20(value: &str) -> Result<[u8; 20], Error> {
         ));
     }
     let mut out = [0u8; 20];
-    for (index, pair) in bytes.chunks_exact(2).enumerate() {
+    for (index, pair) in bytes.as_chunks::<2>().0.iter().enumerate() {
         out[index] = (nibble(pair[0])? << 4) | nibble(pair[1])?;
     }
     Ok(out)

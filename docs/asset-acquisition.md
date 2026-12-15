@@ -1,29 +1,48 @@
 # Torrent asset acquisition (`fungos-torrent`)
 
-Status: first working slice, 2026-12-13. Host-side only; no guest world is
-wired, no public tracker/DHT is contacted, and no host route or firewall is
-changed.
+Status: bounded host-side acquisition slice, updated 2026-12-15. No guest world
+is wired, no public tracker/DHT is contacted by the test suite, and no host
+route or firewall is changed.
 
 ## Scope
 
 `crates/fungos-torrent` implements the typed acquisition surface proposed in
 `wit/proposals/soil-content.wit` (`acquisition`). It accepts a `.torrent` or a
-magnet, downloads from explicit/local peers, verifies every piece, verifies the
-whole file's BLAKE3 `ContentId`, and registers the result in `fungos-vfs`.
+magnet, discovers peers through standard trackers or explicit peers, verifies
+every piece, verifies the whole torrent stream's BLAKE3 `ContentId`, materializes
+verified files, and registers them through `fungos-vfs`/`ContentRegistrar`.
 
-Deliberately narrow in this slice:
+Implemented in this slice:
 
-- Single-file torrents. Multi-file torrents are rejected with `unsupported`
-  rather than registered incorrectly.
-- Explicit peers (`x.pe` or `AcquisitionOptions::peers`). Tracker URLs and
-  torrent announces are preserved in provenance but not contacted. DHT, PEX,
-  web seeds, public seeding and RSS are out of scope.
-- `libtorrent` is not used. The peer wire, BEP 9/10 metadata exchange and piece
-  verification are small enough to keep in Rust without a C++ build, which
-  also keeps the memory/disk budget bounded.
-- The VFS registrar reads the verified staged file into memory for the existing
-  `Vfs::put` API. That is acceptable for the tested small assets; large-asset
-  registration needs a streaming VFS ingest API in a later slice.
+- **Single-file and multi-file torrents (BEP 3).** Multi-file `info.files` are
+  parsed into validated relative paths, offsets and lengths. Pieces are mapped
+  across arbitrary file boundaries using the verified concatenated stream.
+  Paths reject absolute paths, `.`/`..`, empty components, NUL/control
+  characters, `/`, `\`, `:`, duplicates, and file/directory prefix conflicts.
+  Files are materialized only inside the job staging directory and then
+  registered individually under `output_path`; `AcquisitionStatus.files` records
+  each registered VFS path, length and `ContentId`. `status.content_id` remains
+  the whole-stream BLAKE3 id (the concatenation of all files in torrent order).
+- **Tracker announcements (BEP 3/7/12/23 HTTP, BEP 15 UDP).** Trackers from
+  `.torrent` `announce`/`announce-list` or magnet `tr=` plus caller-supplied
+  trackers are announced through the configured transport profile. HTTP
+  responses support compact IPv4 peers and dictionary peer lists; UDP supports
+  the standard connect/announce exchange and compact IPv4 peers. `started` is
+  sent before metadata/download peer work, `completed` is best-effort after
+  verification/registration, and `stopped` is best-effort on cancel. Tracker
+  failures are reported when no usable peer remains; an explicit peer can still
+  proceed. HTTPS trackers are rejected as `unsupported` in this bounded slice
+  (no TLS dependency or heavy build was added). DHT, PEX, web seeds, public
+  seeding and RSS are out of scope; DHT is the successor if resource budget
+  allows.
+- **Explicit peers** (`x.pe` or `AcquisitionOptions::peers`) are merged with
+  tracker-discovered peers and deduplicated; `max_peers` still bounds connects.
+- **No `libtorrent` dependency.** The peer wire, BEP 9/10 metadata exchange,
+  tracker clients and piece verification stay in Rust, keeping the memory/disk
+  budget bounded and avoiding a C++ build.
+- **VFS/CAS reuse.** `VfsRegistrar` rechecks staged bytes against the verified
+  `ContentId` before `Vfs::put`. It reads each verified file into memory for the
+  existing `Vfs::put` API; streaming large-asset ingest remains a later slice.
 
 ## Typed operations
 
@@ -40,22 +59,26 @@ Rust (`AcquisitionManager`) and the proposed WIT have the same shape:
 
 `ManagerConfig::max_active` is the hard active-job cap. `start_pending` never
 exceeds it; `start` returns `Capacity` when full. Per-job peer connections are
-also capped (`max_peers`).
+also capped (`max_peers`). `ManagerConfig::announce_port` is the port advertised
+to trackers (default 6881); this adapter does not listen for inbound peers.
 
 ## Verification and partial state
 
 1. Parse the torrent/magnet and retain the raw `info` bytes. The info hash is
    SHA-1 over those bytes, never a re-encoding.
 2. For a magnet, fetch metadata over `ut_metadata` from a peer, then require
-   `SHA1(metadata) == info_hash` before parsing any field.
+   `SHA1(metadata) == info_hash` before parsing any field. Tracker `started` can
+   supply that peer.
 3. For each piece, require the peer block length and `SHA1(piece)` to match.
    A corrupt piece drops that peer and retries another; it is never written.
-4. Journal the verified-piece bitmap and downloaded byte count after each
-   piece (`state.json`), atomically. On resume, every claimed piece is rehashed
-   from the staging file before it is trusted.
-5. After all pieces, stream the staged file through BLAKE3 and compare to the
+4. Write verified pieces into the concatenated staging stream and journal the
+   verified-piece bitmap and downloaded byte count after each piece
+   (`state.json`), atomically. On resume, every claimed piece is rehashed from
+   the staging file before it is trusted.
+5. After all pieces, stream the staged stream through BLAKE3 and compare to the
    optional expected `ContentId`.
-6. Register through `ContentRegistrar`. `VfsRegistrar` rechecks the staged
+6. Materialize multi-file paths safely (or keep the single staged file), then
+   register through `ContentRegistrar`. `VfsRegistrar` rechecks each file's
    bytes, writes the VFS namespace entry, and refuses if the VFS id differs.
 7. Only then is the status `complete`. Staging bytes and partial state are
    removed; the provenance sidecar remains.
@@ -74,22 +97,29 @@ label. Before any metadata, staging, tracker or peer operation:
 - the interface must exist and be up (`getifaddrs` on Unix), and
 - it must still own the configured local address.
 
-Every peer socket is then bound to that address. If the tunnel is absent, down,
-or no longer owns the address, the job fails. There is no direct fallback and no
-alternate route. Verification is repeated for every peer connect, so tunnel loss
-mid-job stops the next connect rather than continuing unprotected.
+Every peer TCP socket and tracker UDP socket is bound to that address; every
+HTTP tracker connect uses the same protected TCP path. Protected tracker
+announcements require a literal IP tracker host so the host resolver cannot
+leak before the socket binds; a hostname tracker is refused. If the tunnel is
+absent, down, or no longer owns the address, the job fails. There is no direct
+fallback and no alternate route. Verification is repeated before every tracker
+announce and between piece requests, so tunnel loss mid-job stops the next
+operation rather than continuing unprotected.
 
 Tests use `FixtureTunnel` to simulate tunnel loss. The fixture never edits a
 host route, firewall or interface; it only answers whether the simulated tunnel
-is up. Production uses `SystemTunnelProbe`.
+is up. Production uses `SystemTunnelProbe`. **This is not a production VPN
+claim:** real network-namespace tests for DNS/IPv4/IPv6/UDP leaks and tunnel
+failure remain required before production use.
 
 ## Source-aware durability
 
 `SourceProvenance` travels with status and is written to `provenance.json`.
-It records source kind (torrent file/magnet), info hash, trackers, peers,
-licence, D0-D4 durability class, independent-source count, optional seeders,
-source health, verified content id, VFS path and the partial-state path. A
-completed job keeps the sidecar after staging is removed.
+It records source kind (torrent file/magnet), info hash, trackers, peers
+(including tracker-discovered peers), licence, D0-D4 durability class,
+independent-source count, optional seeders, source health, verified content id,
+VFS path/root and the partial-state path. A completed job keeps the sidecar
+after staging is removed.
 
 Durability is caller-supplied; this adapter does not invent availability claims
 or auto-promote/demote pinned assets. A later placement/replication policy can
@@ -105,19 +135,23 @@ cargo test -p fungos-torrent --features vfs --offline
 cargo test -p soil-abi --test soil_content_proposal --offline
 ```
 
-Covered with a self-created payload and local peer processes:
+Covered with self-created payloads and local peer/tracker processes (HTTP and
+UDP trackers bound to loopback; no public network or bulk download):
 
 - `.torrent` download, piece verification, whole-file `ContentId`, registration
   with a recording registrar;
 - magnet metadata exchange from a local peer (`ut_metadata`), then download;
+- HTTP and UDP tracker announce `started`/`completed`, plus `stopped` on cancel;
 - pause keeps verified pieces and journals state; resume finishes;
 - cancel removes partial staging and leaves the registrar empty;
 - bounded active-job concurrency (`max_active = 1`, second job stays queued);
-- protected profile fails closed when the fixture tunnel is absent (zero peer
-  accepts, no registrar call), stops mid-download when the tunnel is lost, and
-  completes when it is up;
-- real `VfsRegistrar` writes a VFS namespace entry whose id equals the verified
-  `ContentId`.
+- multi-file piece mapping across file boundaries, safe path materialization,
+  duplicate/prefix/path-traversal rejection, and per-file registration;
+- protected profile fails closed when the fixture tunnel is absent or lost
+  (zero tracker/peer accepts, no registrar call, no direct fallback), and
+  completes when it is up (including tracker discovery via protected HTTP);
+- real `VfsRegistrar` writes single-file and multi-file VFS namespace entries
+  whose ids equal the verified `ContentId`s.
 
 No bulk download, no paid resource, no ACL change and no global host route or
 firewall mutation was performed.

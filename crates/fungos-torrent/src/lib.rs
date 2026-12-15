@@ -17,18 +17,20 @@ mod manager;
 mod metainfo;
 mod peer;
 mod registrar;
+mod tracker;
 mod transport;
 mod types;
 
 pub use manager::{AcquisitionManager, ManagerConfig};
-pub use metainfo::{Magnet, TorrentMeta};
+pub use metainfo::{Magnet, PieceExtent, TorrentFile, TorrentMeta};
 pub use registrar::{ContentRegistrar, RegisterOutcome, UnavailableRegistrar};
+pub use tracker::{AnnounceRequest, TrackerEvent};
 pub use transport::{
     FixtureTunnel, ProtectedTransport, SystemTunnelProbe, TransportProfile, TunnelProbe,
 };
 pub use types::{
-    AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, DurabilityClass, SourceKind,
-    SourceProvenance, SourceSpec,
+    AcquiredFile, AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, DurabilityClass,
+    SourceKind, SourceProvenance, SourceSpec,
 };
 
 #[cfg(feature = "vfs")]

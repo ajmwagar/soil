@@ -56,6 +56,10 @@ fn proposed_soil_content_contract_is_valid_wit() {
     );
 
     let acquisition = &resolve.interfaces[package.interfaces["acquisition"]];
+    assert!(
+        acquisition.types.contains_key("acquired-file"),
+        "acquisition is missing `acquired-file`"
+    );
     for function in [
         "add-torrent",
         "add-magnet",

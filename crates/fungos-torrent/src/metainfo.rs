@@ -8,6 +8,33 @@ use sha1::{Digest, Sha1};
 
 use crate::{Error, bencode, hex};
 
+/// One file described by a torrent, with its byte range in the concatenated
+/// torrent byte stream. Pieces span files; this is the mapping used to split a
+/// verified stream back into safe relative paths.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TorrentFile {
+    /// Validated relative path components. Never absolute, `.`, `..`, empty or
+    /// containing a path separator.
+    pub path: Vec<String>,
+    pub length: u64,
+    pub offset: u64,
+}
+
+impl TorrentFile {
+    pub fn relative_path(&self) -> String {
+        self.path.join("/")
+    }
+}
+
+/// A byte range of one piece that belongs to one file.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PieceExtent {
+    pub file_index: usize,
+    pub file_offset: u64,
+    pub piece_offset: usize,
+    pub length: usize,
+}
+
 /// A parsed `.torrent` (BEP 3) or magnet-derived metainfo.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TorrentMeta {
@@ -18,9 +45,13 @@ pub struct TorrentMeta {
     pub pieces: Vec<[u8; 20]>,
     pub total_length: u64,
     pub trackers: Vec<String>,
-    /// The single file's name inside the payload, if this is a single-file
-    /// torrent. Multi-file torrents are rejected before this is used.
+    /// The single file's name, or the root directory name for a multi-file
+    /// torrent. Staging uses a sanitized version of this value.
     pub file_name: String,
+    /// True when the torrent came from `info.files` rather than `info.length`.
+    pub multi_file: bool,
+    /// Files in torrent order. A single-file torrent has one entry at offset 0.
+    pub files: Vec<TorrentFile>,
 }
 
 impl TorrentMeta {
@@ -45,13 +76,12 @@ impl TorrentMeta {
         if parsed.as_dict().is_none() {
             return Err(Error::InvalidTorrent("info is not a dictionary".into()));
         }
-        if parsed.get(b"files").is_some() {
-            return Err(Error::Unsupported(
-                "multi-file torrents are not supported by this first adapter".into(),
+        let piece_length = unsigned(parsed.get(b"piece length"), "piece length")?;
+        if piece_length == 0 {
+            return Err(Error::InvalidTorrent(
+                "piece length must be greater than zero".into(),
             ));
         }
-        let piece_length = unsigned(parsed.get(b"piece length"), "piece length")?;
-        let total_length = unsigned(parsed.get(b"length"), "length")?;
         let pieces_bytes = parsed
             .get(b"pieces")
             .and_then(bencode::Spanned::as_bytes)
@@ -61,25 +91,7 @@ impl TorrentMeta {
                 "pieces length is not a multiple of 20".into(),
             ));
         }
-        let pieces: Vec<[u8; 20]> = pieces_bytes
-            .chunks_exact(20)
-            .map(|chunk| {
-                let mut hash = [0u8; 20];
-                hash.copy_from_slice(chunk);
-                hash
-            })
-            .collect();
-        let expected_pieces = if total_length == 0 {
-            0
-        } else {
-            total_length.div_ceil(u64::from(piece_length)) as usize
-        };
-        if pieces.len() != expected_pieces {
-            return Err(Error::InvalidTorrent(format!(
-                "{} piece hashes for {total_length} bytes at {piece_length}/piece",
-                pieces.len()
-            )));
-        }
+        let pieces: Vec<[u8; 20]> = pieces_bytes.as_chunks::<20>().0.to_vec();
         let file_name = parsed
             .get(b"name.utf-8")
             .or_else(|| parsed.get(b"name"))
@@ -88,6 +100,40 @@ impl TorrentMeta {
             .map(ToOwned::to_owned)
             .or(name_hint)
             .ok_or_else(|| Error::InvalidTorrent("missing name".into()))?;
+        let (multi_file, files, total_length) = if let Some(files_value) = parsed.get(b"files") {
+            let files = parse_files(files_value)?;
+            let total = files.iter().try_fold(0u64, |total, file| {
+                total
+                    .checked_add(file.length)
+                    .ok_or_else(|| Error::InvalidTorrent("total file length overflow".into()))
+            })?;
+            (true, files, total)
+        } else {
+            let length = unsigned(parsed.get(b"length"), "length")?;
+            let path = validate_path_component(file_name.as_bytes(), "file name")?;
+            (
+                false,
+                vec![TorrentFile {
+                    path: vec![path],
+                    length,
+                    offset: 0,
+                }],
+                length,
+            )
+        };
+        let expected_pieces = if total_length == 0 {
+            0
+        } else {
+            total_length.div_ceil(piece_length) as usize
+        };
+        if pieces.len() != expected_pieces {
+            return Err(Error::InvalidTorrent(format!(
+                "{} piece hashes for {total_length} bytes at {piece_length}/piece",
+                pieces.len()
+            )));
+        }
+        let piece_length = u32::try_from(piece_length)
+            .map_err(|_| Error::InvalidTorrent("piece length exceeds u32".into()))?;
         let name = file_name.clone();
         trackers.sort();
         trackers.dedup();
@@ -95,12 +141,13 @@ impl TorrentMeta {
             info_hash,
             info_bytes,
             name,
-            piece_length: u32::try_from(piece_length)
-                .map_err(|_| Error::InvalidTorrent("piece length exceeds u32".into()))?,
+            piece_length,
             pieces,
             total_length,
             trackers,
             file_name,
+            multi_file,
+            files,
         })
     }
 
@@ -111,6 +158,32 @@ impl TorrentMeta {
     pub fn piece_size(&self, index: usize) -> usize {
         let offset = index as u64 * u64::from(self.piece_length);
         (self.total_length - offset).min(u64::from(self.piece_length)) as usize
+    }
+
+    /// Map one piece's byte interval onto the file(s) it overlaps. A piece can
+    /// cross any number of file boundaries.
+    pub fn piece_extents(&self, index: usize) -> Vec<PieceExtent> {
+        if index >= self.piece_count() {
+            return Vec::new();
+        }
+        let piece_start = index as u64 * u64::from(self.piece_length);
+        let piece_end = piece_start + self.piece_size(index) as u64;
+        let mut extents = Vec::new();
+        for (file_index, file) in self.files.iter().enumerate() {
+            let file_start = file.offset;
+            let file_end = file.offset + file.length;
+            let start = piece_start.max(file_start);
+            let end = piece_end.min(file_end);
+            if start < end {
+                extents.push(PieceExtent {
+                    file_index,
+                    file_offset: start - file_start,
+                    piece_offset: (start - piece_start) as usize,
+                    length: (end - start) as usize,
+                });
+            }
+        }
+        extents
     }
 
     pub fn info_hash_hex(&self) -> String {
@@ -127,6 +200,108 @@ impl TorrentMeta {
         let actual = Sha1::digest(bytes);
         actual.as_slice() == expected
     }
+}
+
+fn parse_files(value: &bencode::Spanned) -> Result<Vec<TorrentFile>, Error> {
+    let bencode::Value::List(list) = &value.value else {
+        return Err(Error::InvalidTorrent("files is not a list".into()));
+    };
+    if list.is_empty() {
+        return Err(Error::InvalidTorrent("files list is empty".into()));
+    }
+    if list.len() > 10_000 {
+        return Err(Error::InvalidTorrent(
+            "files list exceeds 10000 entries".into(),
+        ));
+    }
+    let mut files = Vec::with_capacity(list.len());
+    let mut offset = 0u64;
+    let mut seen = std::collections::BTreeSet::new();
+    for entry in list {
+        let length = unsigned(entry.get(b"length"), "file length")?;
+        let path_value = entry
+            .get(b"path.utf-8")
+            .or_else(|| entry.get(b"path"))
+            .ok_or_else(|| Error::InvalidTorrent("file entry is missing path".into()))?;
+        let bencode::Value::List(components) = &path_value.value else {
+            return Err(Error::InvalidTorrent("file path is not a list".into()));
+        };
+        if components.is_empty() {
+            return Err(Error::InvalidTorrent("file path is empty".into()));
+        }
+        if components.len() > 64 {
+            return Err(Error::InvalidTorrent(
+                "file path has more than 64 components".into(),
+            ));
+        }
+        let mut path = Vec::with_capacity(components.len());
+        let mut path_len = 0usize;
+        for component in components {
+            let bytes = component
+                .as_bytes()
+                .ok_or_else(|| Error::InvalidTorrent("file path component is not bytes".into()))?;
+            let component = validate_path_component(bytes, "file path component")?;
+            path_len = path_len
+                .checked_add(component.len() + 1)
+                .ok_or_else(|| Error::InvalidTorrent("file path length overflow".into()))?;
+            if path_len > 1024 {
+                return Err(Error::InvalidTorrent("file path exceeds 1024 bytes".into()));
+            }
+            path.push(component);
+        }
+        // Reject duplicates and a file path that is also another file's parent
+        // directory; either would make safe materialization ambiguous.
+        for prefix_len in 1..path.len() {
+            if seen.contains(&path[..prefix_len]) {
+                return Err(Error::InvalidTorrent(format!(
+                    "file path {} conflicts with another file path",
+                    path.join("/")
+                )));
+            }
+        }
+        if !seen.insert(path.clone()) {
+            return Err(Error::InvalidTorrent(format!(
+                "duplicate file path {}",
+                path.join("/")
+            )));
+        }
+        files.push(TorrentFile {
+            path,
+            length,
+            offset,
+        });
+        offset = offset
+            .checked_add(length)
+            .ok_or_else(|| Error::InvalidTorrent("total file length overflow".into()))?;
+    }
+    Ok(files)
+}
+
+fn validate_path_component(bytes: &[u8], field: &str) -> Result<String, Error> {
+    let text = std::str::from_utf8(bytes)
+        .map_err(|_| Error::InvalidTorrent(format!("{field} is not utf-8")))?;
+    if text.is_empty() || text == "." || text == ".." {
+        return Err(Error::InvalidTorrent(format!(
+            "unsafe {field} component {text:?}"
+        )));
+    }
+    if text.len() > 255 {
+        return Err(Error::InvalidTorrent(format!(
+            "{field} component exceeds 255 bytes"
+        )));
+    }
+    if text.chars().any(|character| {
+        character == '/'
+            || character == '\\'
+            || character == ':'
+            || character == '\0'
+            || character.is_control()
+    }) {
+        return Err(Error::InvalidTorrent(format!(
+            "unsafe character in {field} {text:?}"
+        )));
+    }
+    Ok(text.to_owned())
 }
 
 fn trackers_from_root(root: &bencode::Spanned) -> Vec<String> {
@@ -349,10 +524,86 @@ mod tests {
         assert_eq!(magnet.info_hash, hex::decode_20(hash).unwrap());
     }
 
+    fn multi_file_info(files: &[(&[&str], u64)]) -> Vec<u8> {
+        let mut file_entries = Vec::new();
+        for (path, length) in files {
+            let components = path
+                .iter()
+                .map(|component| bencode::Spanned {
+                    value: bencode::bytes(component.as_bytes().to_vec()),
+                    start: 0,
+                    end: 0,
+                })
+                .collect();
+            file_entries.push(bencode::Spanned {
+                value: bencode::dict([
+                    (b"length".to_vec(), bencode::int(*length as i64)),
+                    (b"path".to_vec(), bencode::Value::List(components)),
+                ]),
+                start: 0,
+                end: 0,
+            });
+        }
+        let info = bencode::dict([
+            (b"files".to_vec(), bencode::Value::List(file_entries)),
+            (b"name".to_vec(), bencode::bytes(b"root".to_vec())),
+            (b"piece length".to_vec(), bencode::int(3)),
+            (b"pieces".to_vec(), bencode::bytes(vec![0u8; 20 * 2])),
+        ]);
+        bencode::encoded(&info)
+    }
+
     #[test]
-    fn rejects_multi_file_torrents() {
-        let info = b"d5:filesld6:lengthi1e4:pathl1:aeee4:name1:x12:piece lengthi1e6:pieces0:e";
+    fn parses_multi_file_torrents_and_maps_pieces_across_files() {
+        let info = multi_file_info(&[(&["dir", "a.bin"], 4), (&["b.bin"], 2)]);
+        let meta = TorrentMeta::from_info(
+            info.clone(),
+            *Sha1::digest(&info).as_ref(),
+            Vec::new(),
+            None,
+        )
+        .unwrap();
+        assert!(meta.multi_file);
+        assert_eq!(meta.total_length, 6);
+        assert_eq!(meta.files.len(), 2);
+        assert_eq!(meta.files[0].relative_path(), "dir/a.bin");
+        assert_eq!(meta.files[1].offset, 4);
+        let extents = meta.piece_extents(1);
+        assert_eq!(extents.len(), 2);
+        assert_eq!(extents[0].file_index, 0);
+        assert_eq!(extents[0].file_offset, 3);
+        assert_eq!(extents[0].length, 1);
+        assert_eq!(extents[1].file_index, 1);
+        assert_eq!(extents[1].piece_offset, 1);
+        assert_eq!(extents[1].length, 2);
+    }
+
+    #[test]
+    fn rejects_unsafe_or_conflicting_multi_file_paths() {
+        for files in [
+            vec![(&[".."][..], 1)],
+            vec![(&["/abs"][..], 1)],
+            vec![(&["a/b"][..], 1)],
+            vec![(&["a\\b"][..], 1)],
+            vec![(&[""][..], 1)],
+            vec![(&["a"][..], 1), (&["a"][..], 1)],
+            vec![(&["a"][..], 1), (&["a", "b"][..], 1)],
+        ] {
+            let info = multi_file_info(&files);
+            let meta = TorrentMeta::from_info(
+                info.clone(),
+                *Sha1::digest(&info).as_ref(),
+                Vec::new(),
+                None,
+            );
+            assert!(matches!(meta, Err(Error::InvalidTorrent(_))), "{files:?}");
+        }
+    }
+
+    #[test]
+    fn rejects_zero_piece_length() {
+        let info = b"d6:lengthi1e4:name1:x12:piece lengthi0e6:pieces20:aaaaaaaaaaaaaaaaaaaae";
         let meta = TorrentMeta::from_info(info.to_vec(), [0; 20], Vec::new(), None);
-        assert!(matches!(meta, Err(Error::Unsupported(_))));
+        assert!(matches!(meta, Err(Error::InvalidTorrent(_))));
     }
 }
