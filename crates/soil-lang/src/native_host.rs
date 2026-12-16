@@ -74,6 +74,7 @@ impl NativeHost {
             "attach-handle" => serde_json::json!({
                 "op": "image-attach-handle",
                 "id": text(args.first()),
+                "role": std::env::var("LOAM_IMAGE_ROLE").ok(),
             }),
             "eval-handle-guarded" => serde_json::json!({
                 "op": "image-eval-handle",
