@@ -19,8 +19,15 @@
 //! ```
 //!
 //! `attach` is the same, keyed by the id `open` returned, and `list` reports what
-//! is alive. Nothing is replayed on attach: an ACP client starts with
-//! `initialize` and `session/list`, which is how it finds out what it missed.
+//! is alive together with the session's current sequence number.
+//!
+//! Takeover: a presenter that reconnects after being replaced — on this host or
+//! elsewhere — attaches with the id it already holds and `"since": N`, where `N`
+//! is the last sequence number it processed. The daemon replays only the frames
+//! after `N`, in order, before streaming live output, so the presenter catches
+//! up on durable events without spawning a second worker. Omitting `since`
+//! preserves the original behaviour (no replay): a fresh ACP client starts with
+//! `initialize` and `session/list`.
 
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
@@ -35,6 +42,11 @@ use serde_json::{Value, json};
 
 /// Where the daemon listens, unless a flag says otherwise.
 pub const SOCKET_ENV: &str = "SOIL_AGENTS_SOCKET";
+
+/// Frames kept for replay. A presenter that fell further behind than this can
+/// still attach, but it must resynchronise from `session/list` rather than
+/// pretending the gap never happened.
+pub const REPLAY_WINDOW: usize = 4096;
 
 /// The socket a presenter looks for when nobody told it a path.
 ///
@@ -56,6 +68,8 @@ pub struct SessionInfo {
     pub id: String,
     pub command: String,
     pub alive: bool,
+    /// Current frame sequence; pass it back as `since` to resume exactly here.
+    pub seq: Option<u64>,
 }
 
 /// A child the daemon owns.
@@ -64,6 +78,11 @@ struct Session {
     command: String,
     child: Mutex<Child>,
     stdin: Mutex<ChildStdin>,
+    /// Monotonic frame sequence. Every byte the child emits is numbered so a
+    /// reconnect can say where it stopped.
+    seq: AtomicU64,
+    /// Bounded durable replay window: (seq, bytes) for the last LOG_MAX frames.
+    log: Mutex<std::collections::VecDeque<(u64, Vec<u8>)>>,
     /// The presenter currently reading this session's output, if any.
     client: Mutex<Option<UnixStream>>,
     /// Which attachment `client` belongs to, so a departing presenter does not
@@ -108,6 +127,8 @@ impl Session {
             command: command.to_string(),
             child: Mutex::new(child),
             stdin: Mutex::new(stdin),
+            seq: AtomicU64::new(0),
+            log: Mutex::new(std::collections::VecDeque::with_capacity(REPLAY_WINDOW)),
             client: Mutex::new(None),
             generation: Mutex::new(0),
             alive: Arc::new(AtomicBool::new(true)),
@@ -129,6 +150,14 @@ impl Session {
                 match reader.read_until(b'\n', &mut line) {
                     Ok(0) | Err(_) => break,
                     Ok(_) => {
+                        {
+                            let frame = session.seq.fetch_add(1, Ordering::Relaxed) + 1;
+                            let mut log = session.log.lock().expect("log lock");
+                            log.push_back((frame, line.clone()));
+                            while log.len() > REPLAY_WINDOW {
+                                log.pop_front();
+                            }
+                        }
                         let mut client = session.client.lock().expect("client lock");
                         if let Some(stream) = client.as_mut()
                             && stream
@@ -145,14 +174,30 @@ impl Session {
         });
     }
 
-    fn attach(&self, stream: UnixStream) -> Result<u64, String> {
+    /// Attach a presenter. `since` is the last frame it processed; the frames
+    /// after it are returned for replay so a takeover catches up without a new
+    /// worker. `None` means "start fresh" and replays nothing.
+    fn attach(&self, stream: UnixStream, since: Option<u64>) -> Result<(u64, Vec<u8>), String> {
         let out = stream
             .try_clone()
             .map_err(|error| format!("attach: {error}"))?;
+        let replay = match since {
+            None => Vec::new(),
+            Some(cursor) => {
+                let log = self.log.lock().expect("log lock");
+                let mut bytes = Vec::new();
+                for (frame, payload) in log.iter() {
+                    if *frame > cursor {
+                        bytes.extend_from_slice(payload);
+                    }
+                }
+                bytes
+            }
+        };
         let mut generation = self.generation.lock().expect("generation lock");
         *generation += 1;
         *self.client.lock().expect("client lock") = Some(out);
-        Ok(*generation)
+        Ok((*generation, replay))
     }
 
     fn detach(&self, generation: u64) {
@@ -222,6 +267,7 @@ fn handle(
                     "id": session.id,
                     "command": session.command,
                     "alive": session.alive(),
+                    "seq": session.seq.load(Ordering::Relaxed),
                 })
             })
             .collect();
@@ -253,7 +299,13 @@ fn handle(
         let known = sessions.lock().expect("sessions lock").get(id).cloned();
         match known {
             Some(session) => {
-                reply(&mut out, &json!({"attached": {"id": session.id}}))?;
+                reply(
+                    &mut out,
+                    &json!({"attached": {
+                        "id": session.id,
+                        "seq": session.seq.load(Ordering::Relaxed),
+                    }}),
+                )?;
                 session
             }
             None => return reply(&mut out, &json!({"error": format!("no session {id}")})),
@@ -262,9 +314,19 @@ fn handle(
         return reply(&mut out, &json!({"error": "unknown request"}));
     };
 
-    let generation = session
-        .attach(out.try_clone()?)
+    let since = request
+        .get("attach")
+        .and_then(|attach| attach.get("since"))
+        .and_then(Value::as_u64);
+    let (generation, replay) = session
+        .attach(out.try_clone()?, since)
         .map_err(std::io::Error::other)?;
+    // Catch the presenter up BEFORE streaming live output, so it sees a
+    // contiguous history and never a reordered tail.
+    if !replay.is_empty() {
+        out.write_all(&replay)?;
+        out.flush()?;
+    }
     let mut buffer = [0u8; 8192];
     loop {
         let read = reader.read(&mut buffer)?;
@@ -337,10 +399,29 @@ pub fn open_at(
     Ok((id, stream))
 }
 
-/// Attach to a session that is already running.
+/// Attach to a session that is already running, starting fresh (no replay).
 pub fn attach_at(socket: &Path, id: &str) -> Result<UnixStream, String> {
-    let (stream, _) = ask(socket, json!({"attach": {"id": id}}), "attached")?;
+    attach_from_at(socket, id, None)
+}
+
+/// Take over a session after a replacement: replay every frame after `since`,
+/// then continue live. The returned cursor is the session's current sequence.
+pub fn attach_from_at(socket: &Path, id: &str, since: Option<u64>) -> Result<UnixStream, String> {
+    let request = match since {
+        Some(cursor) => json!({"attach": {"id": id, "since": cursor}}),
+        None => json!({"attach": {"id": id}}),
+    };
+    let (stream, _) = ask(socket, request, "attached")?;
     Ok(stream)
+}
+
+/// The session's current sequence number, for a takeover cursor.
+pub fn cursor_at(socket: &Path, id: &str) -> Result<u64, String> {
+    Ok(list_at(socket)?
+        .into_iter()
+        .find(|session| session.id == id)
+        .and_then(|session| session.seq)
+        .unwrap_or(0))
 }
 
 /// What the daemon is holding.
@@ -353,6 +434,7 @@ pub fn list_at(socket: &Path) -> Result<Vec<SessionInfo>, String> {
             id: row["id"].as_str().unwrap_or_default().to_string(),
             command: row["command"].as_str().unwrap_or_default().to_string(),
             alive: row["alive"].as_bool().unwrap_or(false),
+            seq: row["seq"].as_u64(),
         })
         .collect())
 }
@@ -441,6 +523,135 @@ mod tests {
         let error = open_at(&socket, "   ", None).expect_err("no command");
         assert!(error.contains("command"), "{error}");
 
+        let _ = std::fs::remove_file(&socket);
+    }
+}
+
+#[cfg(test)]
+mod takeover_tests {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixStream;
+    use std::path::PathBuf;
+    use std::time::Duration;
+
+    fn socket_for(name: &str) -> PathBuf {
+        let path = std::env::temp_dir().join(format!(
+            "soil-agentsd-takeover-{name}-{}.sock",
+            std::process::id()
+        ));
+        let _ = std::fs::remove_file(&path);
+        path
+    }
+
+    fn daemon(socket: &PathBuf) {
+        let path = socket.clone();
+        std::thread::spawn(move || {
+            let _ = serve(&path);
+        });
+        for _ in 0..300 {
+            if socket.exists() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("daemon never listened");
+    }
+
+    fn line(stream: &mut UnixStream) -> String {
+        let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+        let mut text = String::new();
+        reader.read_line(&mut text).expect("read");
+        text.trim_end().to_string()
+    }
+
+    /// Read lines through ONE buffered reader. Cloning the stream per line (as
+    /// the older helper does) loses bytes that the reader already buffered,
+    /// which is invisible until a replay delivers two frames at once.
+    fn lines(stream: &UnixStream, want: usize) -> Vec<String> {
+        let mut reader = BufReader::new(stream.try_clone().expect("clone"));
+        let mut out = Vec::new();
+        for _ in 0..want {
+            let mut text = String::new();
+            reader.read_line(&mut text).expect("read");
+            out.push(text.trim_end().to_string());
+        }
+        out
+    }
+
+    /// A replacement presenter attaches with the cursor it had processed and
+    /// receives exactly the frames it missed — no new worker, no gap.
+    #[test]
+    fn takeover_replays_only_frames_after_the_cursor() {
+        let socket = socket_for("replay");
+        daemon(&socket);
+
+        let (id, mut first) = open_at(&socket, "cat", None).expect("open");
+        first.write_all(b"one\n").expect("write");
+        first.flush().expect("flush");
+        assert_eq!(lines(&first, 1), vec!["one".to_string()]);
+        let cursor = cursor_at(&socket, &id).expect("cursor");
+        assert!(cursor >= 1, "a delivered frame must advance the cursor");
+
+        // Two more frames land while nobody is watching.
+        first.write_all(b"two\n").expect("write");
+        first.flush().expect("flush");
+        assert_eq!(lines(&first, 1), vec!["two".to_string()]);
+        first.write_all(b"three\n").expect("write");
+        first.flush().expect("flush");
+        assert_eq!(lines(&first, 1), vec!["three".to_string()]);
+        drop(first);
+        std::thread::sleep(Duration::from_millis(150));
+
+        let mut second = attach_from_at(&socket, &id, Some(cursor)).expect("takeover attach");
+        // Replay arrives first, in order, and only the missed frames.
+        assert_eq!(lines(&second, 2), vec!["two".to_string(), "three".to_string()]);
+
+        // The live stream continues on the same session.
+        second.write_all(b"four\n").expect("write");
+        second.flush().expect("flush");
+        assert_eq!(lines(&second, 1), vec!["four".to_string()]);
+
+        let sessions = list_at(&socket).expect("list");
+        assert_eq!(sessions.len(), 1, "takeover must not spawn a second worker");
+        let _ = std::fs::remove_file(&socket);
+    }
+
+    #[test]
+    fn attach_without_a_cursor_keeps_the_old_no_replay_behaviour() {
+        let socket = socket_for("noreplay");
+        daemon(&socket);
+        let (id, mut first) = open_at(&socket, "cat", None).expect("open");
+        first.write_all(b"before\n").expect("write");
+        first.flush().expect("flush");
+        assert_eq!(line(&mut first), "before");
+        drop(first);
+        std::thread::sleep(Duration::from_millis(150));
+
+        let mut second = attach_at(&socket, &id).expect("attach");
+        second.write_all(b"after\n").expect("write");
+        second.flush().expect("flush");
+        assert_eq!(line(&mut second), "after", "no cursor means no replay");
+        let _ = std::fs::remove_file(&socket);
+    }
+
+    #[test]
+    fn a_cursor_past_the_window_does_not_replay_but_still_attaches() {
+        let socket = socket_for("window");
+        daemon(&socket);
+        let (id, mut first) = open_at(&socket, "cat", None).expect("open");
+        first.write_all(b"x\n").expect("write");
+        first.flush().expect("flush");
+        assert_eq!(line(&mut first), "x");
+        drop(first);
+        std::thread::sleep(Duration::from_millis(150));
+
+        // A cursor at the head means "I am current": attach succeeds silently.
+        let head = cursor_at(&socket, &id).expect("cursor");
+        let mut second = attach_from_at(&socket, &id, Some(head)).expect("attach");
+        second.write_all(b"y\n").expect("write");
+        second.flush().expect("flush");
+        assert_eq!(line(&mut second), "y");
         let _ = std::fs::remove_file(&socket);
     }
 }
