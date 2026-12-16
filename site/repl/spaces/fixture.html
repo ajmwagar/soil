@@ -1,0 +1,69 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Soil native WASM evaluation fixture</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  :root { color-scheme: light dark; font: 15px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  body { margin: 2rem; max-width: 70rem; }
+  h1 { font: 600 1.1rem/1.2 ui-sans-serif, system-ui, sans-serif; }
+  pre { padding: 1rem; border: 1px solid #8884; border-radius: .5rem; overflow: auto; }
+  .ok { color: #18794e; } .bad { color: #b42318; }
+</style>
+<h1>Soil native WASM evaluation fixture</h1>
+<p id="status">loading…</p>
+<pre id="out"></pre>
+<script type="module">
+import init, { Session } from "./runtime/soil_repl_wasm.js";
+
+const CASES = [
+  ["(+ 1 2)", "3"],
+  ["(defun fact (n) (if (= n 0) 1 (* n (fact (- n 1)))))", "nil"],
+  ["(fact 6)", "720"],
+  ["(str \"soil\" \"-\" \"wasm\")", "\"soil-wasm\""],
+  ["(map (lambda (x) (* x x)) (list 1 2 3))", "(1 4 9)"],
+  ["(length (list 1 2 3))", "3"],
+  ["(json-encode (list 1 2 3))", "\"[1,2,3]\""],
+  ["(json-decode \"[1,2,3]\")", "(1 2 3)"],
+  ["(string-join (list \"a\" \"b\") \"-\")", "\"a-b\""],
+  ["(reverse (list 1 2 3))", "(3 2 1)"]
+];
+
+const status = document.getElementById("status");
+const out = document.getElementById("out");
+const result = {
+  ok: false,
+  runtime: "webkit",
+  userAgent: navigator.userAgent,
+  wasm: new URL("./runtime/soil_repl_wasm_bg.wasm", import.meta.url).href,
+  loader: new URL("./runtime/soil_repl_wasm.js", import.meta.url).href,
+  prelude: new URL("./runtime/prelude.soil", import.meta.url).href,
+  cases: []
+};
+window.__SOIL_FIXTURE__ = result;
+
+try {
+  const preludeResponse = await fetch(result.prelude);
+  if (!preludeResponse.ok) throw new Error(`prelude ${preludeResponse.status}`);
+  const prelude = await preludeResponse.text();
+  await init({ module_or_path: result.wasm });
+  const session = new Session(prelude);
+
+  for (const [input, expected] of CASES) {
+    let actual;
+    try { actual = session.eval(input); }
+    catch (error) { actual = `error: ${error && error.message ? error.message : error}`; }
+    result.cases.push({ input, expected, actual, pass: actual === expected });
+  }
+  result.ok = result.cases.every((item) => item.pass);
+  status.textContent = result.ok ? "PASS — native Soil WASM evaluated in this browser" : "FAIL — see cases";
+  status.className = result.ok ? "ok" : "bad";
+  out.textContent = JSON.stringify(result, null, 2);
+  document.documentElement.dataset.soilFixture = result.ok ? "pass" : "fail";
+} catch (error) {
+  result.error = String(error && error.message ? error.message : error);
+  status.textContent = `ERROR — ${result.error}`;
+  status.className = "bad";
+  out.textContent = JSON.stringify(result, null, 2);
+  document.documentElement.dataset.soilFixture = "error";
+}
+</script>
