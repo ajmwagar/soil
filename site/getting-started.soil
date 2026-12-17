@@ -7,6 +7,7 @@
 (defun guide-styles ()
   (str
     (styles)
+    ".guide pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1em; border: 1px solid currentColor; border-radius: 8px; } .guide dt { font-weight: bold; } .guide dd { margin: 0 0 1em; }"
     ".guide { max-width: 820px; margin: 0 auto; padding: clamp(44px, 7vw, 88px) 28px 24px; }\n"
     ".guide h1 { margin: 0 0 16px; font-family: var(--font-display); font-size: clamp(38px, 6vw, 64px); letter-spacing: -.04em; }\n"
     ".guide h2 { margin: 42px 0 12px; font-family: var(--font-display); font-size: 26px; letter-spacing: -.02em; }\n"
@@ -56,39 +57,36 @@
           (el "h1" nil (list (txt (copy :guide :title))))
           (el "p" (list (attr :class "body")) (list (txt (copy :guide :lede))))
 
-          (el "h2" nil (list (txt (copy :guide :release-title))))
-          (el "p" (list (attr :class "body"))
-            (list (txt (copy :guide :release-body))))
-          (el "div" (list (attr :class "actions"))
-            (list
-              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-compiler-v0.0.1.tar.gz" "btn primary"
-                (list (txt (copy :guide :release-compiler-label))))
-              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-core-v0.0.1.tar.gz" "btn"
-                (list (txt (copy :guide :release-core-label))))
-              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/soil-tend-v0.0.1.tar.gz" "btn"
-                (list (txt (copy :guide :release-tend-label))))
-              (a "https://github.com/ajmwagar/soil/releases/download/v0.0.1/SHA256SUMS" "btn"
-                (list (txt (copy :guide :release-checksums-label))))))
-          (el "h2" nil (list (txt (copy :guide :release-checksum-title))))
-          (code-block (copy :guide :release-checksum-code))
-          (el "h2" nil (list (txt (copy :guide :release-smoke-title))))
-          (code-block (copy :guide :release-smoke-code))
-          (el "p" (list (attr :class "body"))
-            (list (txt (copy :guide :release-note))))
-
-          (el "h2" nil (list (txt (copy :guide :build-title))))
-          (el "p" (list (attr :class "body"))
-            (list (txt (copy :guide :build-body))))
-          (code-block (copy :guide :build-code))
-
-          (el "h2" nil (list (txt (copy :guide :run-title))))
-          (el "p" (list (attr :class "body"))
-            (list (txt (copy :guide :run-body))))
-          (code-block (copy :guide :hello-code))
-          (code-block (copy :guide :run-code))
-          (el "p" (list (attr :class "body"))
-            (list (txt (copy :guide :run-note))))
-
+          (el "p" nil (list (txt "Soil is a Lisp that compiles to WebAssembly. Loam hosts Wasm programs and gives them access to services such as storage and events.") ))
+          (el "p" nil (list (txt "Try this in the ") (a "/#try" "" (list (txt "browser REPL") ))(txt ". The last expression should return ") (el "b" nil (list (txt "144") ))(txt ".") ))
+          (el "pre" nil (list (txt "(defun square (x) (* x x))\n(square 12)") ))
+          (el "h2" (list (attr :id "install")) (list (txt "Install the developer tools") ))
+          (el "p" nil (list (txt "Developer build · Soil ") (a "https://github.com/ajmwagar/soil/tree/2bd4e601306abac688e22c83d6fba4e4c0716b30" "" (list (txt "2bd4e60") ))(txt " · runtime component ") (a "https://github.com/ajmwagar/soil-rust/tree/01a9b8b143f685e8babe5258ac56e6a5adb1b794" "" (list (txt "01a9b8b") ))(txt " · Loam ") (a "https://github.com/mycelium-linux/loam/releases/tag/v0.1.0-soil-smyx.4" "" (list (txt "v0.1.0-soil-smyx.4") ))))
+          (el "p" nil (list (txt "For Apple Silicon or Linux with glibc on x86-64 or ARM64. Install Git, curl, tar, Rust with Cargo and the wasm32-wasip2 target, and a native linker first. Review the ") (a "install.sh" "" (list (txt "script") ))(txt " before running it. It verifies the pinned Loam release archive against its SHA256SUMS digest, installs Loam, builds the soil-wasm component from the pinned soil-rust commit, registers it as the Loam command named soil, and checks hello through Loam.") ))
+          (el "pre" nil (list (txt "curl -fsSLo install.sh https://soil-lang.org/install.sh\nless install.sh\nsh install.sh") ))
+          (el "p" nil (list (txt "Use the printed installation directory as KIT. Add its bin directory to PATH and confirm Loam is installed.") ))
+          (el "pre" nil (list (txt "KIT=\"$HOME/.local/share/soil-kit/01a9b8b143f685e8babe5258ac56e6a5adb1b794-v0.1.0-soil-smyx.4\"\nexport PATH=\"$KIT/bin:$PATH\"\nloam doctor") ))
+          (el "p" nil (list (txt "Run hello through Loam's command registry. Soil sources are fed on stdin with --no-prelude when no host preopens are available.") ))
+          (el "pre" nil (list (txt "echo '(defun main () (println \"hello from Soil\"))' | loam run --root \"$KIT/commands\" --stream soil --stdin --no-prelude --call main") ))
+          (el "p" nil (list (txt "Expect ") (el "code" nil (list (txt "hello from Soil") ))(txt ". For a file that needs the prelude, concatenate prelude and sources in order and pipe them to the same Loam command:") ))
+          (el "pre" nil (list (txt "cat \"$KIT/share/soil/prelude.soil\" hello.soil | loam run --root \"$KIT/commands\" --stream soil --stdin --no-prelude --call main") ))
+          (el "p" nil (list (txt "This uses the bootstrap interpreter component under Loam. A component using Records also needs a configured Loam host and grants. If installation stops, inspect the reported directory and first error. To uninstall, remove its PATH entry and move only that version directory to the trash after saving any changes.") ))
+          (el "h2" (list (attr :id "records")) (list (txt "Store a task in soil:records") ))
+          (el "p" nil (list (txt "Import ") (a "https://github.com/mycelium-linux/loam/blob/v0.1.0-soil-smyx.4/wit/soil-records.wit" "" (list (txt "soil:records/records@0.1.0") ))(txt ". Give your app read and write access to a test collection. Use the same ID on every retry. A task title can change, so keep it out of the key.") ))
+          (el "p" nil (list (txt "Here is the flow in WIT-style pseudocode. Unwrap each successful result before using it.") ))
+          (el "pre" nil (list (txt "key = {collection: \"demo.task\", id: \"42\"}\ntask = {key, schema: \"demo.task.v1\", revision: 0,\n        origin: \"\", updated-at-ms: now_ms(), deleted: false,\n        body: utf8('{\"title\":\"Ship\",\"done\":false}')}\ncreated = compare-and-swap(key, none, task)\nold = get(key)\nversion = {revision: old.revision, origin: old.origin}\nedited = copy(old, body: utf8('{\"title\":\"Ship\",\"done\":true}'),\n              updated-at-ms: now_ms())\nsaved = compare-and-swap(key, some(version), edited)") ))
+          (el "p" nil (list (txt "If creation returns ") (el "code" nil (list (txt "applied=false") ))(txt ", inspect the existing entry before editing. Try the last call twice with the same version. The second write should lose and return the current entry. Reconcile with the user’s edits before retrying. Use ") (el "code" nil (list (txt "upsert") ))(txt " for unconditional replacement. The host assigns the local revision and origin.") ))
+          (el "h3" nil (list (txt "Read only what you need") ))
+          (el "pre" nil (list (txt "query({collection: \"demo.task\", prefix: none,\n  filters: [{field: \"title\", op: eq, value: some(\"Ship\")}],\n  fields: [\"title\",\"done\"], cursor: none, limit: 25})") ))
+          (el "p" nil (list (txt "Use a host-supported body encoding for filtering. Follow ") (el "code" nil (list (txt "page.next") ))(txt " until absent, keeping the query fixed. Use ") (el "code" nil (list (txt "scan") ))(txt " for revision order and ") (el "code" nil (list (txt "aggregate") ))(txt " for counts grouped by fields such as done. A projected body may omit data. Fetch the full entry before writing it back.") ))
+          (el "h3" nil (list (txt "Sync and recovery") ))
+          (el "p" nil (list (el "code" nil (list (txt "delete") ))(txt " writes a tombstone. Transport pages from ") (el "code" nil (list (txt "changes") ))(txt " to the peer’s ") (el "code" nil (list (txt "apply") ))(txt " and checkpoint after acknowledgment. Higher revision wins, with lexicographic origin breaking ties. Resume before tombstones expire. For a stale cursor, restart from a reconciled snapshot. On denied, check collection grants. On over-budget, reduce page size. On unsupported, check the host’s contract and backend.") ))
+          (el "h2" (list (attr :id "wit")) (list (txt "Choose a host interface") ))
+          (el "p" nil (list (txt "WIT describes the types and functions a component imports. Compare your imports with the ") (a "https://github.com/mycelium-linux/loam/tree/v0.1.0-soil-smyx.4/wit" "" (list (txt "release contracts") ))(txt " and grant only what each component uses.") ))
+          (el "dl" nil (list (el "dt" nil (list (txt "soil:vfs") ))(el "dd" nil (list (txt "Read a workspace file such as a task attachment. Store its reference in the task body.") ))(el "dt" nil (list (txt "soil:vfs-mut") ))(el "dd" nil (list (txt "Request separately when the app must create or change files. A reader can omit this import.") ))(el "dt" nil (list (txt "soil:vfs-cid") ))(el "dd" nil (list (txt "Look up a specific content revision when a mutable path could change between reads.") ))(el "dt" nil (list (txt "soil:unibus") ))(el "dd" nil (list (txt "Notify listeners after a successful save. On reconnect, refresh from Records so missed events cannot hide an edit.") ))))
+          (el "h2" (list (attr :id "port")) (list (txt "Port an existing project") ))
+          (el "p" nil (list (txt "Open your repository in a coding assistant and copy this ") (a "port.txt" "" (list (txt "migration prompt") ))(txt ".") ))
+          (el "pre" (list (attr :id "prompt")) (list (txt "Port one user-visible workflow from this repository to Soil on Loam. Inspect the README, tests, entry points, data model and runtime dependencies. Pick a small workflow with persistence. First capture its observable behavior in a repeatable test with synthetic data. Keep the original runnable.\n\nRead the installed host WITs and one working Tend manifest. Record the Soil revision, Loam tag, package versions, required imports and minimum grants. Use Soil for application logic and manifest definitions. Isolate host calls behind a small adapter. Use soil:records for structured state, VFS for file bytes and Unibus for notifications where available. Report missing bindings explicitly. Never invent APIs or silently substitute a node-local store.\n\nMap keys, body schemas, uniqueness constraints, transactions, authorization and deletion. Build a dry-run importer with stable IDs and a resumable checkpoint. Preserve the source. Exercise duplicate import, competing edits, permission denial, pagination and restart. If an invariant needs multi-record atomicity, retain that operation in the original service until proven safe.\n\nImplement in an isolated branch. Run both versions against identical fixtures and compare outputs and persisted state. Deliver a small diff, exact build/run/test commands, observed results, remaining gaps and rollback instructions. Leave production data and traffic untouched.\n") ))
           (el "h2" nil (list (txt (copy :guide :examples-title))))
           (el "p" (list (attr :class "body"))
             (list (txt (copy :guide :examples-body))))

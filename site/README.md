@@ -13,11 +13,13 @@ The Lisp 101 book and interactive demos have their own copy in
 programs live in `examples/lisp/` and are generated into `site/lisp-code.soil`
 by `site/gen-examples.py`.
 
-Build the static site with a compatible `soil-lang` binary from the bootstrap
-compiler or another host:
+Build the static site through Loam's command registry using the pinned
+`soil-wasm` component (built from `bootstrap/soil-rust.commit`):
 
 ```sh
-SOIL_LANG=/path/to/soil-lang ./site/build.sh
+LOAM=/path/to/loam SOIL_COMMAND_ROOT=/path/to/commands ./site/build.sh
+# or let the helper cache a command root from the component:
+LOAM=/path/to/loam SOIL_WASM=/path/to/soil-wasm.wasm ./site/build.sh
 # site/dist/index.html
 # site/dist/getting-started.html
 # site/dist/lisp-101.html
@@ -25,10 +27,14 @@ SOIL_LANG=/path/to/soil-lang ./site/build.sh
 # site/dist/examples/*.html
 ```
 
+`SOIL_COMMAND_ROOT` contains `soil/command.toml` (copy of
+`site/soil-command.toml`) and `soil/module.wasm`. Sources are concatenated in
+order and passed to `loam run --root ... soil --stdin --no-prelude --call main`.
+
 Or build and serve locally:
 
 ```sh
-SOIL_LANG=/path/to/soil-lang ./site/serve.sh
+LOAM=/path/to/loam SOIL_COMMAND_ROOT=/path/to/commands ./site/serve.sh
 # open http://127.0.0.1:8000/
 # after the first build: SKIP_BUILD=1 ./site/serve.sh
 ```
@@ -36,7 +42,7 @@ SOIL_LANG=/path/to/soil-lang ./site/serve.sh
 For live reload while editing Soil:
 
 ```sh
-SOIL_LANG=/path/to/soil-lang ./site/dev.sh
+LOAM=/path/to/loam SOIL_COMMAND_ROOT=/path/to/commands ./site/dev.sh
 # open http://127.0.0.1:8000/
 ```
 
@@ -49,11 +55,19 @@ catalog — order, titles, summaries — lives in `site/docs-copy.soil`.
 ## Deploy
 
 GitHub Pages builds `.github/workflows/pages.yml` on every push to `master`.
-The workflow checks out `ajmwagar/soil-rust`, builds `soil-run`, and uses it as
-`SOIL_LANG`:
+The workflow checks out `ajmwagar/soil-rust` at
+`bootstrap/soil-rust.commit`, builds the `soil-wasm` component for
+`wasm32-wasip2`, installs the pinned Loam release via
+`scripts/install-loam.sh` (verified against the pinned release SHA256SUMS
+digest), registers the component as Loam's `soil` command, and renders the site
+with `LOAM=... SOIL_COMMAND_ROOT=... ./site/build.sh`:
 
 ```sh
-SOIL_PRELUDE=core/prelude.soil SOIL_DOCS=1 SOIL_LANG=soil-run ./site/build.sh
+cargo build --release --locked --manifest-path soil-rust/Cargo.toml \
+  -p soil-wasm --target wasm32-wasip2
+sh scripts/install-loam.sh "$RUNNER_TEMP/loam"
+LOAM="$RUNNER_TEMP/loam/bin/loam" SOIL_COMMAND_ROOT="$RUNNER_TEMP/loam-commands" \
+  SOIL_DOCS=1 ./site/build.sh
 ```
 
 `site/build.sh` writes `CNAME` (`soil-lang.org`) and `.nojekyll` into
@@ -64,7 +78,8 @@ Link checks are part of the Pages workflow:
 
 ```sh
 node site/check-links.mjs site/dist
-node site/check-links.mjs --base http://soil-lang.org
+sh site/check-release.sh live
+node site/check-links.mjs --base https://soil-lang.org
 ```
 
 ## Example runtime
