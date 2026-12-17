@@ -7628,6 +7628,7 @@ dependencies = [
  "tiny_http",
  "ureq 2.12.1",
  "wasmtime",
+ "webpki-roots 0.26.11",
 ]
 
 [[package]]
