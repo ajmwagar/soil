@@ -40,6 +40,7 @@ cp site/docs.js site/dist/docs.js
 cp site/strata.svg site/dist/strata.svg
 cp site/favicon.svg site/dist/favicon.svg
 cp site/og.png site/dist/og.png
+cp site/install.sh site/port.txt site/dist/
 
 run_soil \
   core/prelude.soil \

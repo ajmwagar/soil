@@ -46,6 +46,21 @@ jobs:
           SOIL_DOCS: "1"
         run: ./site/build.sh
 
+      - uses: bytecodealliance/actions/wasmtime/setup@v1
+      - name: Verify getting started and test installation
+        run: |
+          sh site/check-release.sh
+          command -v wasmtime
+          output=$(CARGO_HOME="$HOME/.cargo" RUSTUP_HOME="$HOME/.rustup" HOME="$RUNNER_TEMP/soil-test" sh site/dist/install.sh)
+          printf '%s\n' "$output"
+          KIT=$(printf '%s\n' "$output" | sed -n 's/^Installed at //p')
+          test -n "$KIT"
+          "$KIT/bin/loam" --help >/dev/null
+          echo '(defun main () (println "hello from Soil"))' > "$RUNNER_TEMP/soil-test/hello.soil"
+          hello=$("$KIT/bin/soil-run" --prelude "$KIT/soil-rust/crates/soil-lang/stdlib/prelude.soil" --call main "$RUNNER_TEMP/soil-test/hello.soil")
+          printf '%s\n' "$hello"
+          printf '%s\n' "$hello" | grep -Fq 'hello from Soil'
+
       - name: Check local links
         run: node site/check-links.mjs site/dist
 
@@ -56,6 +71,7 @@ jobs:
           path: site/dist
 
   deploy:
+    if: github.ref == 'refs/heads/master'
     needs: build
     runs-on: ubuntu-latest
     environment:
@@ -69,5 +85,11 @@ jobs:
 
       - name: Check deployed links
         run: |
-          sleep 5
-          node site/check-links.mjs --base http://soil-lang.org
+          for attempt in 1 2 3 4 5 6; do
+            if sh site/check-release.sh live; then
+              node site/check-links.mjs --base https://soil-lang.org
+              exit 0
+            fi
+            sleep 15
+          done
+          exit 1

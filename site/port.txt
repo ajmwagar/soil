@@ -1,0 +1,7 @@
+Port one user-visible workflow from this repository to Soil on Loam. Inspect the README, tests, entry points, data model and runtime dependencies. Pick a small workflow with persistence. First capture its observable behavior in a repeatable test with synthetic data. Keep the original runnable.
+
+Read the installed host WITs and one working Tend manifest. Record the Soil revision, Loam tag, package versions, required imports and minimum grants. Use Soil for application logic and manifest definitions. Isolate host calls behind a small adapter. Use soil:records for structured state, VFS for file bytes and Unibus for notifications where available. Report missing bindings explicitly. Never invent APIs or silently substitute a node-local store.
+
+Map keys, body schemas, uniqueness constraints, transactions, authorization and deletion. Build a dry-run importer with stable IDs and a resumable checkpoint. Preserve the source. Exercise duplicate import, competing edits, permission denial, pagination and restart. If an invariant needs multi-record atomicity, retain that operation in the original service until proven safe.
+
+Implement in an isolated branch. Run both versions against identical fixtures and compare outputs and persisted state. Deliver a small diff, exact build/run/test commands, observed results, remaining gaps and rollback instructions. Leave production data and traffic untouched.

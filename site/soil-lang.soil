@@ -136,6 +136,7 @@
                   (el "div" (list (attr :class "actions"))
                     (list
                       (a "getting-started.html" "btn primary" (list (txt (copy :hero :primary-label))))
+                      (a "getting-started.html#install" "btn" (list (txt "Install Soil + Loam")))
                       (a "https://github.com/ajmwagar/soil" "btn" (list (txt (copy :hero :github-label))))))))
               (el "div" (list (attr :class "hero-code"))
                 (list
