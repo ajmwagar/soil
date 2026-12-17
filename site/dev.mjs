@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // Live-reloading dev server for soil-lang.org.
 //
-//   SOIL_LANG=/path/to/soil-lang node site/dev.mjs
+//   LOAM=/path/to/loam SOIL_COMMAND_ROOT=/path/to/commands node site/dev.mjs
 //
-// Builds with site/build.sh, watches Soil sources, and reloads open pages after
-// a successful build. No npm dependencies. No Rust in this checkout.
+// Builds with site/build.sh through Loam's soil command, watches Soil sources,
+// and reloads open pages after a successful build. No npm dependencies.
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const dist = path.join(here, "dist");
-const bin = process.env.SOIL_LANG || "soil-lang";
+const soilRunner = path.join(here, "loam-soil.sh");
 const port = Number(process.env.PORT || 8000);
 const clients = new Set();
 let timer = null;
@@ -64,7 +64,6 @@ function build() {
     cwd: root,
     env: {
       ...process.env,
-      SOIL_LANG: bin,
       SOIL_DOCS: withDocs ? "1" : "0",
     },
   });
@@ -220,10 +219,9 @@ async function runExample(request, response) {
   let stdout = "";
   let stderr = "";
   const child = spawn(
-    bin,
+    soilRunner,
     [
-      "--call", "main",
-      "--prelude", "core/prelude.soil",
+      "core/prelude.soil",
       "core/ui.soil",
       "examples/ui/prelude.soil",
       `examples/ui/${name}.soil`,

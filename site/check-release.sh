@@ -17,6 +17,6 @@ if grep -Fq 'v0.0.1' "$dir/getting-started.html" "$dir/index.html"; then
   echo 'Stale v0.0.1 instructions remain' >&2
   exit 1
 fi
-for marker in 'soil:records' 'compare-and-swap' 'query' 'aggregate' 'changes' 'soil:vfs' 'soil:vfs-mut' 'soil:unibus' 'port.txt' 'v0.1.0-soil-smyx.4' '2bd4e60' 'https://soil-lang.org/install.sh'; do
-  grep -Fq "$marker" "$dir/getting-started.html" || { echo "Missing $marker" >&2; exit 1; }
+for marker in 'soil:records' 'compare-and-swap' 'query' 'aggregate' 'changes' 'soil:vfs' 'soil:vfs-mut' 'soil:unibus' 'port.txt' 'v0.1.0-soil-smyx.4' '01a9b8b' '2bd4e60' 'https://soil-lang.org/install.sh' 'loam run --root' '--stdin' '--no-prelude'; do
+  grep -Fq -- "$marker" "$dir/getting-started.html" || { echo "Missing $marker" >&2; exit 1; }
 done

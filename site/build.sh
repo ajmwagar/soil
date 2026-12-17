@@ -1,22 +1,27 @@
 #!/usr/bin/env sh
 # Build soil-lang.org and the inline examples from the Soil source in this repo.
-# Rust is not part of this checkout: provide a `soil-lang` binary from the
-# bootstrap compiler (or any compatible host) with SOIL_LANG.
+# Rendering runs through Loam's command registry using the pinned soil-wasm
+# component. Provide LOAM plus either SOIL_COMMAND_ROOT (containing
+# soil/command.toml + soil/module.wasm) or SOIL_WASM (component path).
 set -eu
 cd "$(dirname "$0")/.."
 
-BIN=${SOIL_LANG:-}
-if [ -z "$BIN" ] && command -v soil-lang >/dev/null 2>&1; then
-  BIN=$(command -v soil-lang)
+if [ -z "${LOAM:-}" ]; then
+  LOAM=$(command -v loam || true)
 fi
-if [ -z "$BIN" ] || [ ! -x "$BIN" ]; then
-  echo "set SOIL_LANG to a compatible soil-lang binary" >&2
+if [ -z "$LOAM" ]; then
+  echo "set LOAM to a Loam binary" >&2
   exit 1
 fi
+if [ -z "${SOIL_COMMAND_ROOT:-}" ] && [ -z "${SOIL_WASM:-}" ]; then
+  echo "set SOIL_COMMAND_ROOT or SOIL_WASM for the Loam soil command" >&2
+  exit 1
+fi
+export LOAM SOIL_COMMAND_ROOT="${SOIL_COMMAND_ROOT:-}" SOIL_WASM="${SOIL_WASM:-}"
 
 run_soil() {
   output=$(mktemp)
-  "$BIN" "$@" > "$output"
+  sh ./site/loam-soil.sh "$@" > "$output"
   python3 - "$output" <<'PY'
 import sys
 text = open(sys.argv[1]).read()
