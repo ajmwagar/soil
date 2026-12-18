@@ -663,9 +663,16 @@ fn packages(root: &Path) -> Result<Vec<PathBuf>> {
 fn scan(root: &Path, pins: &BTreeMap<String, String>) -> Result<Vec<Installed>> {
     let mut installed = Vec::new();
     for dir in packages(root)? {
-        let id = soil_spore::Manifest::load(&dir)
-            .map(|manifest| manifest.spore.id)
-            .map_err(|error| Error::Invalid(format!("{}: {error}", dir.display())))?;
+        let id = match soil_spore::Manifest::load(&dir) {
+            Ok(manifest) => manifest.spore.id,
+            // One package the store cannot parse (a newer manifest field, a
+            // capability namespace this reader does not know) is not a reason
+            // to hide every other installed Spore. Say so and keep scanning.
+            Err(error) => {
+                eprintln!("soil-store: skipping {}: {error}", dir.display());
+                continue;
+            }
+        };
         // Display metadata may come from the catalog, but *trust* provenance is
         // what the host recorded at install time. Until the store records it,
         // pass `None`: using the catalog's current publisher as "what was
