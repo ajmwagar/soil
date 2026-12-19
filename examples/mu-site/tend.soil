@@ -1,0 +1,8 @@
+(tend
+  (version 1)
+  (members "src/*.soil")
+  (dependency "mu@0.3.0" (path "../../packages/mu"))
+  (spore
+    (id "dev.soil.mu-site")
+    (name "mu-site")
+    (version "0.1.0")))

@@ -104,13 +104,14 @@
             (tend/ok (tend/set manifest :benches (append benches (list bench)))))
           result))))
 
-(defun tend/dependency-with (name kind path url rev)
+(defun tend/dependency-with (name kind path url rev subdir)
   (list
     (list :name name)
     (list :kind kind)
     (list :path path)
     (list :url url)
-    (list :rev rev)))
+    (list :rev rev)
+    (list :subdir subdir)))
 
 (defun tend/parse-dependency (item manifest)
   (let ((name (nth 1 item))
@@ -118,12 +119,14 @@
     (let ((kind (first source)))
       (cond
         ((= kind 'path)
-          (let ((dependency (tend/dependency-with name "path" (nth 1 source) nil nil))
+          (let ((dependency (tend/dependency-with name "path" (nth 1 source) nil nil nil))
                 (dependencies (or-empty (field manifest :dependencies))))
             (tend/ok (tend/set manifest :dependencies
               (append dependencies (list dependency))))))
         ((= kind 'git)
-          (let ((dependency (tend/dependency-with name "git" nil (nth 1 source) (nth 2 source)))
+          (let ((dependency
+                  (tend/dependency-with name "git" nil
+                    (nth 1 source) (nth 2 source) (nth 3 source)))
                 (dependencies (or-empty (field manifest :dependencies))))
             (tend/ok (tend/set manifest :dependencies
               (append dependencies (list dependency))))))
@@ -414,9 +417,14 @@
     (if (= kind "path")
         (str "  (dependency " name
              " (path " (tend/quote (field dependency :path)) "))\n")
-        (str "  (dependency " name
-             " (git " (tend/quote (field dependency :url))
-             " " (tend/quote (field dependency :rev)) "))\n"))))
+        (let ((subdir (field dependency :subdir)))
+          (str "  (dependency " name
+               " (git " (tend/quote (field dependency :url))
+               " " (tend/quote (field dependency :rev))
+               (if (nil? subdir)
+                   ""
+                   (str " " (tend/quote subdir)))
+               "))\n")))))
 
 (defun tend/emit-dependencies (dependencies)
   (if (nil? dependencies)

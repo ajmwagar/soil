@@ -61,11 +61,11 @@
   (let ((manifest (tend/manifest)))
     (if (not (ok? manifest))
         manifest
-        (let ((inputs (tend/inputs (value manifest))))
+        (let ((inputs (tend/build-inputs)))
           (if (not (ok? inputs))
               inputs
               (tend/prepare-source (value manifest)
-                (tend/sort (value inputs))))))))
+                (value inputs)))))))
 
 ;;; --- Live image preview helpers ---
 

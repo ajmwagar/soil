@@ -1,0 +1,38 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Hello Mu site: Mu's typed plot spec is the source, Soil renders the HTML/SVG.
+; The Mu library comes through the Tend dependency graph, not a copied body.
+
+(defun tend-app/title ()
+  "Mu in Soil · live")
+
+(defun tend-app/initial ()
+  1)
+
+(defun tend-app/update (state action)
+  (cond
+    ((= action "inc") (+ state 1))
+    ((= action "dec") (max 1 (- state 1)))
+    ((= action "reset") 1)
+    (else state)))
+
+(defun tend-app/frequency (state)
+  (+ 100 (* state 25)))
+
+(defun tend-app/spec (state)
+  (mu/time-series-spec
+    (str (tend-app/title) " · " (tend-app/frequency state) " Hz")
+    (mu/values "sine" 11500 (tend-app/frequency state) 96)
+    8000
+    "Tend dependency mu@0.3.0 · live Soil image · server-rendered Mu SVG"))
+
+(defun tend-app/controls ()
+  (str
+    "<div class=\"row\" style=\"justify-content:center\">"
+    "<button type=\"button\" data-preview-op=\"dec\">− frequency</button>"
+    "<button type=\"button\" data-preview-op=\"reset\">Reset</button>"
+    "<button type=\"button\" class=\"primary\" data-preview-op=\"inc\">+ frequency</button>"
+    "</div>"))
+
+(defun tend-app/render (state)
+  (str (mu/render-html (tend-app/spec state))
+       (tend-app/controls)))

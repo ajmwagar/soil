@@ -52,9 +52,11 @@ point series, and `(mu/heatmap typed-field opts)` accepts the
 reactive cell returns a pure `soil.mu.reactive.v1` bundle; the kernel updates
 only declared definitions and never replays a mutating cell.
 
-The low-level `mu/*-spec` helpers remain public for advanced plots. The renderer
-is `MuPresent 0.6.0` (SVG-first Present Comm) with scalar-field heatmap support;
-there is no second renderer and no WebGPU claim.
+The low-level `mu/*-spec` helpers remain public for advanced plots. The
+Jupyter/notebook renderer is `MuPresent 0.6.0` (SVG-first Present Comm) with
+scalar-field heatmap support. For browser/Tend sites, `lib/mu_html.soil` is the
+host-free HTML/SVG renderer over the same `soil.mu.plot.v1` contract
+(`mu/render-html`), with no scripting or duplicate data model.
 
 ## Hover contract
 

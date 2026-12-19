@@ -1,0 +1,9 @@
+(spore
+  (schema 1)
+  (id "dev.soil.mu-site")
+  (name "mu-site")
+  (version "0.1.0")
+  (license "MIT OR Apache-2.0")
+  (summary "A live Mu HTML site rendered in Soil")
+  (surfaces (surface "web" (kind "web") (entry "app.html")))
+  (grants ("loam:image" "edit and render the local live image")))
