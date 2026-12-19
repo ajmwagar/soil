@@ -1,13 +1,12 @@
-# Self-hosting the numeric-core compiler
+# Self-hosting the Soil compiler
 
-Status: **bootstrap stages 0, 1, and the Wasm-hosted compiler**, 2026-11-22.
+Status: **bootstrap stages 0–4 complete; fixed point verified** (v0.0.2 source).
 
-The Rust compiler remains the reference. The Soil compiler lives in
-`compiler/core.soil` and has two backends:
+The compiler lives in `compiler/core.soil` and has two backends:
 
 - `compiler/compile-wat` emits WebAssembly text
-- `compiler/compile-wasm` emits the binary module, byte-for-byte matching the
-  Rust numeric-core compiler on the current corpus
+- `compiler/compile-wasm` emits the binary module, matching the Rust reference
+  on the differential corpus and reaching a self-compilation fixed point
 
 ```lisp
 (compiler/compile-source "(defun add (a b) (+ a b))")
@@ -25,142 +24,88 @@ The Rust compiler remains the reference. The Soil compiler lives in
 
 ## Why start with WAT
 
-WAT lets us prove the compiler pipeline without owning:
-
-- Wasm binary section encoding
-- LEB128
-- opcode tables
-- the object representation
-
-It is still a compiler written in Soil, and its output runs under Wasmtime.
+WAT lets us prove the compiler pipeline without owning Wasm binary section
+encoding, LEB128, opcode tables, and the object representation. It is still a
+compiler written in Soil, and its output runs under Wasmtime.
 
 ## Bootstrap stages
 
-### Stage 0 — WAT compiler in Soil
+### Stage 0 — WAT compiler in Soil — done
 
 - read forms with `(read source)`
 - lower `defun`, `if`, arithmetic, comparisons, and calls
 - emit text
 - differential-test against the Rust compiler's shapes and semantics
 
-Current limits:
-
-- no function dependency closure
-- no host imports or object model
-- no self-compilation yet
-
 ### Stage 1 — binary emitter in Soil — done
 
-`compiler/compile-wasm` now emits:
-
-- LEB128 signed/unsigned integers
-- type/function/export/code sections
-- the same instruction stream as the Rust reference compiler
-
-The differential test `crates/soil-lang/tests/selfhost.rs` compares the Soil
-compiler's bytes with `soil_lang::compile` for addition, `if`, `let`, `cond`,
-calls, `defconst`, `and`, `or`, and `not`.
+`compiler/compile-wasm` emits LEB128 signed/unsigned integers, type/function/
+export/code sections, and the same instruction stream as the Rust reference
+compiler. The `soil-rust` differential tests compare the Soil compiler's bytes
+with `soil_lang::compile` across the corpus.
 
 ### Wasm-hosted compiler — done
 
-`compiler` embeds the Soil compiler and runs it on the
-`wasm32-wasip2` interpreter:
+The compiler can run inside the `wasm32-wasip2` interpreter:
 
 ```sh
 wasmtime run --dir . soil-compiler-wasm.wasm input.soil > output.wasm
 ```
 
-The compiler logic is Soil. The interpreter is the Rust-written `soil-lang`
-core compiled to Wasm. This is not the fixed point yet, but it proves the
-compiler can run in Wasm and emit a runnable module.
+The compiler logic is Soil. The first interpreter is the Rust-written
+`soil-lang` core compiled to Wasm; that seed is what runs the first Soil-written
+compiler.
 
-### Stage 2 — the object model — started
+### Stage 2 — object model — done
 
-`compiler/runtime.soil` now implements the first Soil-native object
-runtime: linear memory, a mutable heap global, bump allocation, and cons cells.
-It is compiled by the Soil compiler and runs under Loam/Wasmtime. See
-[Object model](object-model.md).
+`compiler/runtime.soil` implements the Soil-native object runtime used by the
+compiled compiler: linear memory, a heap, kind-tagged cons cells, strings,
+symbols, byte buffers, environments, boxed integers, checked allocation, and
+growing byte buffers. See [Object model](object-model.md).
 
-### Stage 2 — full object model
+### Stage 3 — compile the compiler — done
 
-A compiler that can compile itself needs:
+`scripts/selfhost-stage3-receipt.sh` runs the bootstrapped compiler to compile
+`compiler/runtime.soil` + `compiler/core.soil`, validates the emitted Wasm, and
+checks that the result executes. The meta-level reader, evaluator, and macro
+expander are implemented in the compiled program rather than borrowed from the
+host.
 
-- strings
-- lists or arrays
-- byte buffers
-- symbols
-- a way to write bytes
+### Stage 4 — fixed point — done
 
-That is the first real expansion of the numeric core. Without it, the compiler
-can compile numeric functions but cannot be compiled itself.
-
-### Stage 3 — measured blocker
-
-Asking the compiler to compile itself today reaches the meta-level:
-
-```sh
-scripts/selfhost-stage3-receipt.sh
-# {"status":"blocked","blocker":"macroexpand", ...}
-```
-
-The 2026-12-06 increment lowered variadic `str` to `rt/str2`, added the text
-predicates, conditional content-equality `=` (only when `rt/equal` is in the target), UTF-8 `string->bytes`, one-character-string
-`string-chars`, `string-join`, `json-encode`, `nth` and `drop`, tagged heap
-objects, and removed the remaining `map`/`lambda` use from the compiler's own
-compile path. The next
-blocker is implementing `read`/`eval`/`macroexpand` inside the compiled program.
-
-The binary backend lowers a call it does not define to a call by name. Compiling
-the compiler in one module therefore needs every name the compiler itself calls,
-which is the "primitive floor" `boot/boot.soil` names — but now in Soil, in the
-target module.
-
-Enumerated statically from `compiler/core.soil` (defined = 155 functions; the
-scan has local-variable noise, the primitives below are the real set):
+`scripts/selfhost-stage4-receipt.sh` asks the stage-3 compiler to compile the
+same source and compares the emitted bytes:
 
 ```text
-nil?  first  rest  length  append  reverse  map  min  max  atom
-symbol?  keyword?  str  read  eval  macroexpand  println  json-encode
-string->bytes  string-chars  string-join
+stage3 == stage4
 ```
 
-`compiler/runtime.soil` now has the first slice (`rt/nil?`, `rt/first`,
-`rt/rest`, `rt/length`, `rt/append`, `rt/reverse`, with probes). The hard end of
-the list is the meta-level: `read`, `eval`, `macroexpand` — the compiler expands
-macros at compile time by evaluating `defmacro` forms in its host, so a
-self-compiled compiler needs macro expansion *inside the compiled program*, plus
-a reader, plus `str`/`json-encode` for codegen text.
-
-### Stage 3 — compile the compiler
-
-Use the Rust reference compiler to compile the Soil compiler to Wasm, then run
-that Wasm compiler under the existing `soil-lang-wasm` runner.
-
-### Stage 4 — fixed point
-
-Compile the compiler with itself. Compare:
+For the v0.0.2 release source:
 
 ```text
-Rust compiler(compiler)  ==  Soil compiler(compiler)
+stage3_sha256 = aa1f2b5b6604514874f3c55da8aade3bb639b50eb17739ccabcc014a705774a6
+stage4_sha256 = aa1f2b5b6604514874f3c55da8aade3bb639b50eb17739ccabcc014a705774a6
+status        = fixed-point
 ```
 
-Then bootstrap again from the output. The fixed point is the real self-hosting
-milestone.
+The released `soil-compiler-v0.0.2.wasm` is this fixed-point module.
+
+## Lowering status
+
+WIT emission and canonical-ABI lowering are implemented in the same compiler:
+interface exports, records, lists, options, results, variants, strings,
+resources, query contracts, and component composition through Loam. Tend build
+lowers a Spore source set to a core module before host componentization.
 
 ## Guardrail
 
 The Wasmtime **runtime** stays in Rust. Self-hosting applies to the compiler:
 Soil source → Wasm artifact. It does not mean writing a Wasm VM in Soil.
 
-## Object smoke
+## Remaining boundary
 
-The selfhost binary compiler now covers multiple body forms, list literals,
-record literals, field lookup, and string objects:
-
-```sh
-SOIL_C=/tmp/soil-rust-target/debug/soil-c scripts/test-selfhost-objects.sh
-```
-
-This is still the numeric-core object model: i64 values, cons cells, and
-length-plus-elements strings. It is enough to compile a small runtime, not yet
-the full compiler.
+- The Rust seed/bootstrap driver (`soil-c`, `soil-run`) remains in
+  `ajmwagar/soil-rust`; `soil-c --selfhost` runs the Soil compiler from this
+  repository.
+- Releases are checksummed source/compiler artifacts, not signed native
+  binaries or an OTA channel.
