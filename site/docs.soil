@@ -33,7 +33,7 @@
 (defun onboarding-llms ()
   (str "# Soil + Loam editable preview\n\n"
        "Tested: Linux x86-64 glibc. Apple Silicon and Linux ARM64 are unverified until the release workflow publishes and tests their assets.\n"
-       "Pins: Soil dbbb6e9eb6c86b6d77a790ade6d07ef1237038b8; runtime component 01a9b8b143f685e8babe5258ac56e6a5adb1b794; Loam v0.1.0-soil-smyx.5.\n\n"
+       "Pins: Soil v0.0.2 (48015bca7af373f4a02026ff864f3404b36ee012); runtime component 01a9b8b143f685e8babe5258ac56e6a5adb1b794; Loam v0.1.0-soil-smyx.5.\n\n"
        "## Install and preview\n\n"
        "```sh\ncurl -fsSLo install.sh https://soil-lang.org/install.sh\nless install.sh\nsh install.sh\n"
        "KIT=\"$HOME/.local/share/soil-kit/01a9b8b143f685e8babe5258ac56e6a5adb1b794-v0.1.0-soil-smyx.5\"\n"

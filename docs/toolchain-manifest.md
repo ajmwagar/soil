@@ -18,7 +18,7 @@ The existing install layout remains authoritative:
 
 ```sh
 scripts/toolchain.sh status
-scripts/toolchain.sh select be64582
+scripts/toolchain.sh select <version>
 scripts/toolchain.sh rollback
 ```
 

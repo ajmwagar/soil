@@ -38,7 +38,7 @@ match the Rust seed used by the Spore's tests.
 host-free runner:
 
 ```sh
-SOIL_LANG=soil-lang python3 scripts/run-core-tests.py
+SOIL_WASM=/path/to/soil-wasm.wasm scripts/run-core-tests.sh
 ```
 
 ## UI
