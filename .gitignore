@@ -4,5 +4,8 @@ dist/
 .DS_Store
 site/lisp-code.soil
 .scratch/
+artifacts/
 __pycache__/
 *.pyc
+
+.worktrees/

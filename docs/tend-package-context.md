@@ -168,6 +168,6 @@ docs/tend-package-context.md
 ```
 
 The Journals worker owns notebooks, kernel/bridge code, `lib/mu.soil`,
-`lib/math.soil`, integrations/jupyter, and live SignalLab/MathLab changes. This
+`lib/math.soil`, journals work (now in `ajmwagar/soil-jupyter`), and live SignalLab/MathLab changes. This
 lane declares package context and does not edit the worker's notebook or UI
 files.

@@ -14,8 +14,8 @@ source and use this library only for computation and typed rows.
 
 The Tend package manifest is `packages/data/tend.soil`; its source is the
 canonical root member `lib/data.soil`. The Journals runtime manifest records the
-same file in `journals-runtime.tend.soil` and the resolved context verifies its
-SHA-256 before load.
+same file in the Journals runtime manifest (`ajmwagar/soil-jupyter`) and the
+resolved context verifies its SHA-256 before load.
 
 ## API
 

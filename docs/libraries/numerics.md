@@ -9,7 +9,7 @@ RK4, Lorenz-63, phase projections, measured initial-condition separation,
 convergence helpers and the scalar primitives they need. It does not fetch
 data, start an image, call Python, or reimplement `black_book` robotics,
 orbital, NACA or structural algorithms. See
-`docs/receipts/black-book-capability-audit-1212.md`.
+`https://github.com/ajmwagar/soil-jupyter/blob/master/docs/receipts/black-book-capability-audit-1212.md`.
 
 `numerics/lorenz-trails` returns the two full 3D trails plus a bounded probe
 used by the typed `soil.trajectory3d.scene.v1` presenter. The helper does not

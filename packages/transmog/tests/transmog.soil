@@ -2,7 +2,7 @@
 ;;; Contract test over the actual cached Transmog enclosure report.
 
 (defun test/transmog-cache ()
-  (json-decode (value (fs/read "artifacts/journals-transmog-enclosure-1212/scene-cache.json"))))
+  (json-decode (value (fs/read "tests/fixtures/transmog/scene-cache.json"))))
 
 (defun test/transmog-public-contract ()
   (let ((cache (test/transmog-cache)))

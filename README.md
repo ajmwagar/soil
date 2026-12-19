@@ -82,6 +82,12 @@ You can learn more about Soil at [https://soil-lang.org](https://soil-lang.org)
 - [`examples/ui/`](examples/ui) — counter, todo, calculator, tic-tac-toe, tabs, form
 - [`examples/lisp/`](examples/lisp) — Fibonacci, prime sieve, Towers of Hanoi, Game of Life
 
+## Related repositories
+
+- [`ajmwagar/soil-rust`](https://github.com/ajmwagar/soil-rust) — Rust bootstrap compiler and interpreter
+- [`ajmwagar/soil-jupyter`](https://github.com/ajmwagar/soil-jupyter) — Jupyter kernels, journals, notebooks, and notebook execution evidence
+- [`mycelium-linux/loam`](https://github.com/mycelium-linux/loam) — runtime host for Soil Spores and live images
+
 ## Running the output
 
 Soil emits WebAssembly. You can run it with

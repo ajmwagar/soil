@@ -1,6 +1,6 @@
 # Journals library reference
 
-These are the versioned, Tend-resolved libraries used by the stable Journals.
+These are the versioned, Tend-resolved Soil libraries used by Journals and other consumers.
 Every source is an ordinary Soil file; no notebook defines a parallel resolver
 or copies a package body.
 
@@ -16,10 +16,12 @@ or copies a package body.
 | `lib/mycelium.soil` | 1.0.0 | `packages/mycelium/tend.soil` | reusable Mycelium fleet/resource/service client and Mu widgets |
 | `packages/transmog` | 0.1.0 | `packages/transmog/tend.soil` | one coherent Transmog report reader/composition package; no CAD/DFM/solver implementation |
 
-The deployed manifest is `journals-runtime.tend.soil`; `tend lock` writes
-`tend.lock.json` and a data-only `tend.context.soil`. Both the canonical Loam
-REPL/image and the Journals kernels load the same verified context. A missing
-or tampered source is a typed fail-closed error, never a notebook fallback.
+The Journals runtime manifest, `journals-runtime.tend.soil`, and its
+`tend.lock.json` / `tend.context.soil` now live in
+[`ajmwagar/soil-jupyter`](https://github.com/ajmwagar/soil-jupyter). Both the
+canonical Loam REPL/image and the Journals kernels load the same verified
+context. A missing or tampered source is a typed fail-closed error, never a
+notebook fallback.
 
 ```text
 docs/libraries/signal.md
@@ -32,6 +34,6 @@ docs/libraries/mycelium.md
 docs/libraries/transmog.md
 
 `black_book` is audited separately in
-[`docs/receipts/black-book-capability-audit-1212.md`](../receipts/black-book-capability-audit-1212.md).
+[`black-book-capability-audit-1212.md`](https://github.com/ajmwagar/soil-jupyter/blob/master/docs/receipts/black-book-capability-audit-1212.md).
 It is not currently an installed Tend provider.
 ```
