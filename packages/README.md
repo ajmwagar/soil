@@ -15,6 +15,7 @@ on `tools/devex` (audio + low-level presentation). `lib/mu.soil` is owned by the
 Journals worker; this lane only declares its package context.
 
 `packages/data/tend.soil` points at the canonical `lib/data.soil`; the
-Journals `journals-runtime.tend.soil` manifest also lists it as a root member so
-the live kernel and REPL load the same verified bytes. API reference:
+The Journals `journals-runtime.tend.soil` manifest in `ajmwagar/soil-jupyter`
+also lists it as a root member so the live kernel and REPL load the same
+verified bytes. API reference:
 `docs/libraries/data.md`.

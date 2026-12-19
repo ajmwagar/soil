@@ -5,7 +5,7 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=$(CDPATH= cd -- "$HERE/../.." && pwd)
 python3 - "$HERE/bin/transmog-engineering-host" \
-  "$ROOT/artifacts/journals-transmog-enclosure-1212/enclosure-coupon.ron" <<'PY'
+  "$ROOT/tests/fixtures/engineering/enclosure-coupon.ron" <<'PY'
 import json, subprocess, sys
 binary, ron_path = sys.argv[1], sys.argv[2]
 ron = open(ron_path, encoding="utf-8").read()

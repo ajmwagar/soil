@@ -101,7 +101,7 @@ assert ok and ':expression "-3 + 3*x**2"' in text, text
 
 # Geometry/DFM from the actual Transmog owner, inline so the image does not
 # depend on a host filesystem preopen it was not granted.
-design = open(os.path.join(root, "artifacts/journals-transmog-enclosure-1212/enclosure-coupon.ron"),
+design = open(os.path.join(root, "tests/fixtures/engineering/enclosure-coupon.ron"),
               encoding="utf-8").read()
 ok, text = result(cell(f"(engineering/geometry {json.dumps(design)} \"enclosure-coupon\")"))
 assert ok, text

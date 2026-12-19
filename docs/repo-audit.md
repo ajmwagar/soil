@@ -1,7 +1,16 @@
 # Repository audit: what belongs in `ajmwagar/soil`
 
-Status: audit and proposed split. Date: 2026-12-18.
-Snapshot: `origin/master` at `6bdbf357`.
+Status: split executed. Date: 2026-12-18.
+Snapshot audited: `origin/master` at `6bdbf357`.
+
+The Jupyter/journals surface moved to
+[`ajmwagar/soil-jupyter`](https://github.com/ajmwagar/soil-jupyter); this
+document records the original audit and the resulting boundary.
+
+Result after the split: the Soil tree dropped from 1,048 tracked files to 507,
+from 119 Python files to 10, and from 60 notebooks to 0. The Jupyter kernels,
+journals, artifacts, receipts, and journal scripts remain in
+`ajmwagar/soil-jupyter` (with `ajmwagar/soil` pinned as its `soil/` submodule).
 
 Soil is the language, compiler, standard library, WIT contracts, examples,
 language tests, package manifests, and the canonical site/DevEx tooling. It is

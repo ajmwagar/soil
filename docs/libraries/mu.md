@@ -62,6 +62,6 @@ Line/spectrum/bar hover uses continuous nearest-visible-x selection over the
 plot interior, midpoint Voronoi boundaries, a shared multi-series anchor,
 stable first-source duplicate-x selection, preserved missing-y gaps, and
 scatter-only screen-distance hysteresis. The Chromium pixel sweep in
-`integrations/jupyter/tests/test_mu_zoom_browser.py` proves the snapped
+`ajmwagar/soil-jupyter` (`integrations/jupyter/tests/test_mu_zoom_browser.py`) proves the snapped
 crosshair is actually painted at every sampled interior x after real widget CSS
 is injected.

@@ -48,7 +48,7 @@
         "redefinition/state persistence"
       ],
       "kind": "live-soil-computation",
-      "path": "integrations/jupyter/examples/live-oscillator-v1.ipynb"
+      "path": "https://github.com/ajmwagar/soil-jupyter/blob/master/integrations/jupyter/examples/live-oscillator-v1.ipynb"
     },
     {
       "checks": [
@@ -57,17 +57,17 @@
         "macroexpand"
       ],
       "kind": "live-package-import",
-      "path": "integrations/jupyter/examples/presentation-namespace-v1.ipynb"
+      "path": "https://github.com/ajmwagar/soil-jupyter/blob/master/integrations/jupyter/examples/presentation-namespace-v1.ipynb"
     },
     {
       "kind": "presentation-only-readback",
       "label": "NOT live computation",
-      "path": "integrations/jupyter/examples/soil-gpu-lab-v1.ipynb"
+      "path": "https://github.com/ajmwagar/soil-jupyter/blob/master/integrations/jupyter/examples/soil-gpu-lab-v1.ipynb"
     },
     {
       "kind": "presentation-only-readback",
       "label": "NOT live computation",
-      "path": "integrations/jupyter/examples/soil-audio-lab-v1.ipynb"
+      "path": "https://github.com/ajmwagar/soil-jupyter/blob/master/integrations/jupyter/examples/soil-audio-lab-v1.ipynb"
     }
   ],
   "exports": [
