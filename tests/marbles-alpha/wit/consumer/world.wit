@@ -1,0 +1,6 @@
+package marbles:consumer@0.1.0;
+
+world consumer {
+  import marbles:facade/facets@0.1.0;
+  export wasi:cli/run@0.2.0;
+}
