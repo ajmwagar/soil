@@ -1,0 +1,25 @@
+(spore
+  (schema 1)
+  (kind "spore")
+
+  (id "dev.fungos.manimgx-take")
+  (name "manimgx-take")
+  (version "0.1.0")
+  (license "MIT OR Apache-2.0")
+  (summary "Low-level ManimGX take encoder and inspector; no Python")
+  (homepage "https://github.com/academa-labs/manimgx")
+
+  (world "root:component")
+  (module "module.wasm")
+  (distribution "source")
+
+  (requires
+    ("wasi:cli" "command-line surface and stdio")
+    ("wasi:filesystem" "read a spec and take, write a take"))
+
+  (surfaces
+    (surface "cli" (world "wasi:cli/command@0.2.0")))
+
+  (docs
+    (usage "manimgx-take encode SPEC.json [OUT] | demo [OUT] | inspect TAKE")
+    (man "README.md")))
