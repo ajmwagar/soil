@@ -22,6 +22,7 @@ LOAM=/path/to/loam SOIL_COMMAND_ROOT=/path/to/commands ./site/build.sh
 LOAM=/path/to/loam SOIL_WASM=/path/to/soil-wasm.wasm ./site/build.sh
 # site/dist/index.html
 # site/dist/getting-started.html
+# site/dist/agents.html
 # site/dist/lisp-101.html
 # site/dist/demos.html
 # site/dist/examples/*.html

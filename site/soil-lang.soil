@@ -21,6 +21,7 @@
               (a "/#library" "" (list (txt (copy :nav :core))))
               (a "/#loam" "" (list (txt (copy :nav :loam))))
               (a "/#examples" "" (list (txt (copy :nav :examples))))
+              (a "agents.html" "" (list (txt (copy :nav :agents))))
               (a "docs/" "" (list (txt (copy :nav :api))))
           (a "https://github.com/ajmwagar/soil" "nav-source"
             (list (txt (copy :nav :github)))))))))))
