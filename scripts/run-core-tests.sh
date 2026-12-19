@@ -181,6 +181,15 @@ else
   skipped=$((skipped + 1))
 fi
 
+if command -v git >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
+  if ! SOIL_WASM="$WASM" "$ROOT/scripts/test-tend-mu-site.sh"; then
+    failed=$((failed + 1))
+  fi
+else
+  echo "SKIP test-tend-mu-site: git or python3 not installed"
+  skipped=$((skipped + 1))
+fi
+
 if command -v gitmycd >/dev/null 2>&1 && command -v fungos-vfs >/dev/null 2>&1; then
   if ! "$ROOT/scripts/test-tend-vfs-slice.sh"; then
     failed=$((failed + 1))

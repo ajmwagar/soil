@@ -14,7 +14,9 @@ A package keeps using the existing forms:
   (members "lib/*.soil")
   (dependency "math-lib@2.0.0" (path "../math-lib"))
   (dependency "external-math@1.0.0"
-    (git "https://example.invalid/external-math.git" "40-hex-revision")))
+    (git "https://example.invalid/external-math.git" "40-hex-revision"))
+  (dependency "mu@0.3.0"
+    (git "https://github.com/ajmwagar/soil.git" "40-hex-revision" "packages/mu")))
 ```
 
 `name@version` is the package identity recorded in the lock. The `@version` is
@@ -25,13 +27,16 @@ plain manifest data, not new syntax. Path dependencies resolve a sibling
 $TEND_CACHE/git/<blake3(url)>/<revision>/
   tend.soil
   lib/...
+  packages/mu/tend.soil    ; optional (git URL REV "subdir") form
 ```
 
 Tend never shells out and never performs network I/O. A missing cached git
 revision is a typed error; populate the cache with the existing git/VFS owner
-when online. Relative paths are normalized before use, so a dependency may
-refer to a sibling of its own package even when the caller resolved it through
-a longer relative path.
+when online. The optional third source element selects a package subdirectory
+inside that cached repository, so monorepo libraries such as `packages/mu`
+resolve without copying their bodies into consumers. Relative paths are
+normalized before use, so a dependency may refer to a sibling of its own package
+even when the caller resolved it through a longer relative path.
 
 ## Commands
 
@@ -94,6 +99,9 @@ resolver.
 
 ## Lock schema
 
+`tend prepare` and `tend build` consume the same verified dependency-first
+source order as `tend context`; there is no separate preview/build resolver.
+
 The lock is `tend.lock.json`, schema `tend.lock.v2`. It records:
 
 - the root manifest path, byte count and BLAKE3 content id (`blake3:<64 hex>`);
@@ -101,7 +109,7 @@ The lock is `tend.lock.json`, schema `tend.lock.v2`. It records:
 - every package source path, byte count and BLAKE3 id;
 - every root source path, byte count and BLAKE3 id;
 - the deduplicated `:objects` inventory (`digest`, `bytes`) used by CAS;
-- pinned git `url`/`rev` provenance for git packages;
+- pinned git `url`/`rev` and optional `subdir` provenance for git packages;
 - the dependency-first context load order.
 
 `tend lock --check` rejects a stale manifest digest, a missing root digest

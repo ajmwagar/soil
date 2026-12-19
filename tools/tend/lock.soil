@@ -312,10 +312,13 @@
 (defun tend/lock-git-root (dependency)
   (let ((cache (getenv "TEND_CACHE")))
     (let ((cache (if (nil? cache) ".tend/cache" cache)))
-      (tend/lock-join
-        (tend/lock-join (tend/lock-join cache "git")
-          (blake3 (field dependency :url)))
-        (field dependency :rev)))))
+      (let ((root
+              (tend/lock-join
+                (tend/lock-join (tend/lock-join cache "git")
+                  (blake3 (field dependency :url)))
+                (field dependency :rev))))
+        (let ((subdir (field dependency :subdir)))
+          (if (nil? subdir) root (tend/lock-join root subdir)))))))
 
 (defun tend/lock-directory (base dependency)
   (cond
@@ -364,6 +367,8 @@
                                                          (field dependency :url) nil))
                                           (list :rev (if (= (field dependency :kind) "git")
                                                          (field dependency :rev) nil))
+                                          (list :subdir (if (= (field dependency :kind) "git")
+                                                            (field dependency :subdir) nil))
                                           (list :dependencies (map (lambda (child) (field child :name)) (value children)))
                                           (list :_children (value children)))))))))))))))))
 
@@ -398,6 +403,7 @@
     (list :files (field package :files))
     (list :url (field package :url))
     (list :rev (field package :rev))
+    (list :subdir (field package :subdir))
     (list :dependencies (field package :dependencies))))
 
 (defun tend/lock-context-package (package)
@@ -450,6 +456,15 @@
                                 (list :context
                                   (append (tend/lock-context-files (value packages) nil)
                                           (map (lambda (file) (field file :path)) (value root))))))))))))))))
+
+(defun tend/locked-sources (manifest-path)
+  (let ((resolved (tend/lock-resolve manifest-path)))
+    (if (not (ok? resolved))
+        resolved
+        (let ((context (field (value resolved) :context)))
+          (if (nil? context)
+              (tend/lock-err "resolved context has no sources")
+              (tend/lock-ok context))))))
 
 (defun tend/lock-json (resolved manifest-path)
   (json-encode resolved))
@@ -517,13 +532,15 @@
 (defun tend/lock-check-provenance (package)
   (if (= (field package :kind) "git")
       (let ((url (field package :url))
-            (rev (field package :rev)))
+            (rev (field package :rev))
+            (subdir (field package :subdir)))
         (if (or (nil? url) (nil? rev))
             (tend/lock-err
               (str "stale tend.lock.json: git package " (field package :name)
                    " is missing pinned url/rev; run `tend lock`"))
             (let ((expected (tend/lock-git-root
-                              (list (list :url url) (list :rev rev)))))
+                              (list (list :url url) (list :rev rev)
+                                    (list :subdir subdir)))))
               (if (= expected (field package :path))
                   (tend/lock-ok nil)
                   (tend/lock-err

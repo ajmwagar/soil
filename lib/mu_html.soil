@@ -1,0 +1,167 @@
+; SPDX-License-Identifier: Apache-2.0 OR MIT
+; Server-side HTML/SVG renderer for the typed Mu plot contract.
+;
+; `soil.mu.plot.v1` remains the source of truth: Soil computes the values and
+; layout metadata, this module turns the same JSON spec into a passive SVG
+; figure. It has no host imports and emits no scripts; a Tend live image can
+; return the fragment from `tend-app/render` while the browser preview keeps
+; its own editable-source shell.
+
+(defun mu/html-escape (text)
+  (string-replace
+    (string-replace
+      (string-replace (str text) "&" "&amp;")
+      "<" "&lt;")
+    ">" "&gt;"))
+
+(defun mu/html-attr (text)
+  (string-replace (mu/html-escape text) "\"" "&quot;"))
+
+(defun mu/html-num (value)
+  (if (nil? value) 0 value))
+
+(defun mu/html-fmt (value)
+  (let ((rounded (int (+ (* value 10) (if (< value 0) -0.5 0.5)))))
+    (str (/ rounded 10))))
+
+(defun mu/html-extent (points xmin xmax ymin ymax)
+  (if (nil? points)
+      (list xmin xmax ymin ymax)
+      (let ((point (first points)))
+        (let ((x (mu/html-num (first point)))
+              (y (mu/html-num (nth 1 point))))
+          (mu/html-extent (rest points)
+            (if (nil? xmin) x (min xmin x))
+            (if (nil? xmax) x (max xmax x))
+            (if (nil? ymin) y (min ymin y))
+            (if (nil? ymax) y (max ymax y)))))))
+
+(defun mu/html-series-extent (series xmin xmax ymin ymax)
+  (if (nil? series)
+      (list xmin xmax ymin ymax)
+      (let ((bounds
+              (mu/html-extent (field (first series) :points)
+                xmin xmax ymin ymax)))
+        (mu/html-series-extent (rest series)
+          (nth 0 bounds) (nth 1 bounds) (nth 2 bounds) (nth 3 bounds)))))
+
+(defun mu/html-bounds (spec)
+  (let ((raw (mu/html-series-extent (field spec :series) nil nil nil nil)))
+    (let ((xmin (nth 0 raw)) (xmax (nth 1 raw))
+          (ymin (nth 2 raw)) (ymax (nth 3 raw)))
+      (let ((xmin (if (nil? xmin) 0 xmin))
+            (xmax (if (nil? xmax) 1 xmax))
+            (ymin (if (nil? ymin) -1 ymin))
+            (ymax (if (nil? ymax) 1 ymax)))
+        (list
+          (if (= xmin xmax) (- xmin 1) xmin)
+          (if (= xmin xmax) (+ xmax 1) xmax)
+          (if (= ymin ymax) (- ymin 1) ymin)
+          (if (= ymin ymax) (+ ymax 1) ymax))))))
+
+(defun mu/html-map-x (x xmin xmax)
+  (+ 64 (* (/ (- x xmin) (- xmax xmin)) 636)))
+
+(defun mu/html-map-y (y ymin ymax)
+  (+ 24 (* (- 1 (/ (- y ymin) (- ymax ymin))) 264)))
+
+(defun mu/html-coords (points xmin xmax ymin ymax out)
+  (if (nil? points)
+      (string-join (reverse out) " ")
+      (let ((point (first points)))
+        (let ((x (mu/html-num (first point)))
+              (y (mu/html-num (nth 1 point))))
+          (mu/html-coords (rest points) xmin xmax ymin ymax
+            (cons
+              (str (mu/html-fmt (mu/html-map-x x xmin xmax)) ","
+                   (mu/html-fmt (mu/html-map-y y ymin ymax)))
+              out))))))
+
+(defun mu/html-series-svg (series xmin xmax ymin ymax out)
+  (if (nil? series)
+      (string-join (reverse out) "")
+      (let ((item (first series)))
+        (let ((name (if (nil? (field item :name)) "series" (field item :name)))
+              (color (if (nil? (field item :color)) "#2f6fed" (field item :color)))
+              (points (mu/html-coords (field item :points)
+                        xmin xmax ymin ymax nil)))
+          (mu/html-series-svg (rest series) xmin xmax ymin ymax
+            (cons
+              (str "<polyline fill=\"none\" stroke=\"" (mu/html-attr color)
+                   "\" stroke-width=\"2.5\" stroke-linejoin=\"round\""
+                   " stroke-linecap=\"round\" data-series=\""
+                   (mu/html-attr name) "\" points=\"" points "\"/>")
+              out))))))
+
+(defun mu/html-legend-item (series out)
+  (if (nil? series)
+      (string-join (reverse out) "")
+      (let ((item (first series)))
+        (let ((name (if (nil? (field item :name)) "series" (field item :name)))
+              (color (if (nil? (field item :color)) "#2f6fed" (field item :color))))
+          (mu/html-legend-item (rest series)
+            (cons
+              (str "<span class=\"mu-legend-item\"><i style=\"background:"
+                   (mu/html-attr color) "\"></i>"
+                   (mu/html-escape name) "</span>")
+              out))))))
+
+(defun mu/html-svg (spec)
+  (let ((bounds (mu/html-bounds spec)))
+    (let ((xmin (nth 0 bounds)) (xmax (nth 1 bounds))
+          (ymin (nth 2 bounds)) (ymax (nth 3 bounds)))
+      (let ((title (if (nil? (field spec :title)) "Mu plot" (field spec :title)))
+            (x-label (if (nil? (field spec :x-label)) "" (field spec :x-label)))
+            (y-label (if (nil? (field spec :y-label)) "" (field spec :y-label)))
+            (series (field spec :series)))
+        (str
+          "<svg xmlns=\"http://www.w3.org/2000/svg\" class=\"mu-plot-svg\""
+          " viewBox=\"0 0 720 340\" role=\"img\" aria-label=\""
+          (mu/html-attr title) "\">"
+          "<rect x=\"64\" y=\"24\" width=\"636\" height=\"264\""
+          " rx=\"10\" fill=\"#fbfaf7\" stroke=\"#d8d3c8\"/>"
+          "<line x1=\"64\" y1=\"24\" x2=\"64\" y2=\"288\" stroke=\"#d8d3c8\"/>"
+          "<line x1=\"64\" y1=\"288\" x2=\"700\" y2=\"288\" stroke=\"#d8d3c8\"/>"
+          "<line x1=\"64\" y1=\"156\" x2=\"700\" y2=\"156\""
+          " stroke=\"#ebe6dc\" stroke-dasharray=\"4 5\"/>"
+          (mu/html-series-svg series xmin xmax ymin ymax nil)
+          "<text x=\"64\" y=\"18\" fill=\"#756f64\" font-size=\"11\""
+          " font-family=\"ui-monospace,monospace\">" (mu/html-escape (mu/html-fmt ymax)) "</text>"
+          "<text x=\"64\" y=\"314\" fill=\"#756f64\" font-size=\"11\""
+          " font-family=\"ui-monospace,monospace\">" (mu/html-escape (mu/html-fmt ymin)) "</text>"
+          "<text x=\"700\" y=\"314\" text-anchor=\"end\" fill=\"#756f64\" font-size=\"11\""
+          " font-family=\"ui-monospace,monospace\">" (mu/html-escape (mu/html-fmt xmax)) "</text>"
+          "<text x=\"64\" y=\"314\" text-anchor=\"start\" fill=\"#756f64\" font-size=\"11\""
+          " font-family=\"ui-monospace,monospace\">" (mu/html-escape (mu/html-fmt xmin)) "</text>"
+          "<text x=\"382\" y=\"332\" text-anchor=\"middle\" fill=\"#575249\" font-size=\"12\""
+          " font-family=\"ui-sans-serif,system-ui,sans-serif\">"
+          (mu/html-escape x-label) "</text>"
+          "<text x=\"14\" y=\"156\" transform=\"rotate(-90 14 156)\" text-anchor=\"middle\""
+          " fill=\"#575249\" font-size=\"12\""
+          " font-family=\"ui-sans-serif,system-ui,sans-serif\">"
+          (mu/html-escape y-label) "</text>"
+          "</svg>")))))
+
+;;; Render one decoded or encoded `soil.mu.plot.v1` spec as an HTML fragment.
+(defun mu/render-html (spec)
+  (let ((decoded (if (string? spec) (json-decode spec) spec)))
+    (let ((title (if (nil? (field decoded :title)) "Mu plot" (field decoded :title)))
+          (source (if (nil? (field decoded :source)) "" (field decoded :source)))
+          (series (field decoded :series)))
+      (str
+        "<style>"
+        ".mu-site{margin:0 auto;max-width:780px;color:#191917;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif}"
+        ".mu-site h2{margin:0 0 4px;font-size:20px;letter-spacing:-.02em}"
+        ".mu-site .mu-source{margin:0 0 10px;color:#756f64;font:11px ui-monospace,SFMono-Regular,Menlo,monospace}"
+        ".mu-figure{margin:0;padding:14px;border:1px solid #d8d3c8;border-radius:16px;background:#fff}"
+        ".mu-plot-svg{display:block;width:100%;height:auto}"
+        ".mu-legend{display:flex;flex-wrap:wrap;gap:12px;margin:10px 2px 0;font-size:12px;color:#575249}"
+        ".mu-legend-item{display:inline-flex;align-items:center;gap:6px}"
+        ".mu-legend-item i{display:inline-block;width:10px;height:10px;border-radius:999px}"
+        "</style>"
+        "<section class=\"mu-site\">"
+        "<h2>" (mu/html-escape title) "</h2>"
+        "<p class=\"mu-source\">" (mu/html-escape source) "</p>"
+        "<figure class=\"mu-figure\">" (mu/html-svg decoded)
+        "<div class=\"mu-legend\">" (mu/html-legend-item series nil) "</div>"
+        "</figure></section>"))))

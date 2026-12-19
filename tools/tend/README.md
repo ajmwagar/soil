@@ -116,14 +116,24 @@ rejects absolute and `..` paths, and loads only verified source strings. Missing
 capabilities and verification failures are typed errors; a host fails closed on
 an `(err …)` result.
 
-Git dependencies resolve only from `$TEND_CACHE/git/<blake3(url)>/<rev>`; Tend
-does not spawn a process or use the network. Missing dependencies, stale locks,
-missing root digests, git provenance mismatches and source digest mismatches are
-typed errors. The lock records every transitive package and every root member,
-and source digests use the host-computed BLAKE3 content id from the
+Git dependencies resolve only from `$TEND_CACHE/git/<blake3(url)>/<rev>`;
+an optional fourth element names a package subdirectory inside the cached
+repository:
+
+```soil
+(dependency "mu@0.3.0"
+  (git "https://github.com/ajmwagar/soil.git" "<40-hex-revision>" "packages/mu"))
+```
+
+Tend does not spawn a process or use the network. Missing dependencies, stale
+locks, missing root digests, git provenance mismatches and source digest
+mismatches are typed errors. The lock records every transitive package and every
+root member, and source digests use the host-computed BLAKE3 content id from the
 `soil:digest` WIT capability (`blake3:<64 hex>`, the same identity as
 `soil:vfs`). There is no pure-Soil hash fallback and no host-free digest
-builtin in the Tend path. See
+builtin in the Tend path. `tend prepare` (live preview) and `tend build` both
+consume the verified dependency-first source order from the lock resolver; they
+do not invent a second dependency graph. See
 [`docs/tend-package-context.md`](../../docs/tend-package-context.md) for the
 schema and ownership boundary.
 
