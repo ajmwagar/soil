@@ -36,6 +36,8 @@
               (tend/context (field command :args)))
             ((= (field command :name) "api")
               (tend/api (field command :args)))
+            ((= (field command :name) "prepare")
+              (tend/prepare (field command :args)))
             (else
               (list 'err (str "builtin command execution is not wired yet: "
                               (field command :name)))))))))

@@ -1,0 +1,11 @@
+(spore
+  (schema 1)
+  (id "dev.soil.preview.web")
+  (name "preview")
+  (version "0.1.0")
+  (license "MIT OR Apache-2.0")
+  (summary "Tend local editable preview shell")
+  (anycast (name "soil-preview") (kind "web") (alpns ("soil/http/1")))
+  (surfaces (surface "web" (kind "web") (entry "web/index.html")))
+  (grants
+    ("loam:image" "call the local live image eval bridge")))

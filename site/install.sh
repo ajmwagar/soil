@@ -1,24 +1,25 @@
 #!/bin/sh
 set -eu
 umask 077
+soil_rev=dbbb6e9eb6c86b6d77a790ade6d07ef1237038b8
 soil_rust_rev=01a9b8b143f685e8babe5258ac56e6a5adb1b794
-loam_tag=v0.1.0-soil-smyx.4
+loam_tag=v0.1.0-soil-smyx.5
 fail() { echo "$*" >&2; exit 1; }
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
     target=x86_64-unknown-linux-gnu
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=5b3b6f1ba16d0141bcdb0d843d73ff3e7747c03b7c7466db9d59b0aeed7430b1
+    # Digest from the published Loam v0.1.0-soil-smyx.5 SHA256SUMS asset.
+    loam_digest=83671a349c98e8cf68d5e17b398ca9a4167e5b36ece9562c51d105036cc1a03d
     ;;
   Linux-aarch64)
     target=aarch64-unknown-linux-gnu
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=129ff53b947747f5ce182e9bd8b0715ac29a7bad4a3c87b524e39e28534504e9
+    # Published in SHA256SUMS; not yet tested on this fixture.
+    loam_digest=96a0bbf73053a0d2346df6b7b2dccee1728d6e0e4d023dd817bae1a2c094aaa2
     ;;
   Darwin-arm64)
     target=aarch64-apple-darwin
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=4878d382f461abff756d4e95952631446acb5f7095c86504a1263c7264614349
+    # Published in SHA256SUMS; macOS remains unverified until tested.
+    loam_digest=6efcb52c8185ef2baa4aea782d965fb67893486139396a5be85338dacb8becfd
     ;;
   *) fail "No matching Loam asset for this system" ;;
 esac
@@ -94,9 +95,173 @@ max_stdout_bytes = 67108864
 max_stderr_bytes = 4194304
 max_memory_bytes = 1073741824
 TOML
+# 4. Install Soil sources and the Loam-native Tend tooling.
+git init -q soil
+git -C soil fetch -q --depth 1 --filter=blob:none https://github.com/ajmwagar/soil.git "$soil_rev"
+git -C soil sparse-checkout init --cone >/dev/null
+git -C soil sparse-checkout set core std compiler tools scripts >/dev/null
+git -C soil checkout -q --detach "$soil_rev"
+[ "$(git -C soil rev-parse HEAD)" = "$soil_rev" ] || fail 'Unexpected Soil commit'
+cp "$root/soil/tend.soil" "$root/share/soil/tend.soil"
+cp -R "$root/soil/core" "$root/soil/std" "$root/soil/compiler" "$root/soil/tools" "$root/share/soil/"
 cp "$root/soil-rust/crates/soil-lang/stdlib/prelude.soil" "$root/share/soil/prelude.soil"
+mkdir -p "$root/var/tmp"
 
-# 4. Prove hello through the installed Loam command registry.
+cat > "$root/bin/tend-image-runtime" <<'RUNTIME'
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WS=${LOAM_IMAGE_WORKSPACE:?LOAM_IMAGE_WORKSPACE is required}
+cd "$WS"
+exec "$ROOT/bin/loam" run --stream --workspace "$WS" --root "$ROOT/commands" soil \
+  --prelude .tend/image/runtime/core/prelude.soil --call main \
+  .tend/image/runtime/std/bindings/wasi-io.generated.soil \
+  .tend/image/runtime/std/bindings/wasi-cli.generated.soil \
+  .tend/image/runtime/std/wasi/stdio.soil \
+  .tend/image/runtime/std/wasi/fs.soil \
+  .tend/image/runtime/core/ui.soil \
+  .tend/image/runtime/core/image.soil \
+  .tend/image/runtime/tools/image/main.soil \
+  .tend/image/app.soil \
+  .tend/image/runtime/tools/tend/preview.soil
+RUNTIME
+chmod +x "$root/bin/tend-image-runtime"
+
+cat > "$root/bin/tend" <<'TEND'
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+SHARE="$ROOT/share/soil"
+LOAM="$ROOT/bin/loam"
+LOAMD="$ROOT/bin/loamd"
+mkdir -p "$ROOT/var/tmp"
+tmp="$ROOT/var/tmp/tend.$$"
+trap 'rm -f "$tmp"' EXIT HUP INT TERM
+
+run_soil() {
+  : > "$tmp"
+  for arg in "$@"; do printf '%s\n' "$arg" >> "$tmp"; done
+  set -- --workspace "$PWD" --root "$ROOT/commands" --stream soil \
+    --stdin --no-prelude --call main
+  while IFS= read -r arg; do set -- "$@" --arg "$arg"; done < "$tmp"
+  {
+    cat "$SHARE/core/prelude.soil"
+    printf '\n'
+    for file in \
+      std/bindings/wasi-io.generated.soil \
+      std/bindings/wasi-cli.generated.soil \
+      std/wasi/stdio.soil std/wasi/fs.soil \
+      compiler/core.soil \
+      tools/tend/manifest.soil tools/tend/dispatch.soil \
+      tools/tend/run.soil tools/tend/init.soil tools/tend/build.soil \
+      tools/tend/preview.soil tools/tend/main.soil; do
+      cat "$SHARE/$file"
+      printf '\n'
+    done
+  } | "$LOAM" run "$@"
+}
+
+preview_run() {
+  port=8799
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --port)
+        [ "$#" -ge 2 ] || { echo "tend run: --port needs a number" >&2; exit 2; }
+        port=$2
+        shift 2
+        ;;
+      *) echo "tend run: unknown option $1" >&2; exit 2 ;;
+    esac
+  done
+  image="$PWD/.tend/image"
+  state="$PWD/.tend/run"
+  mkdir -p "$image" "$state"
+  rm -rf "$image/runtime"
+  mkdir -p "$image/runtime"
+  cp -R "$SHARE/core" "$SHARE/std" "$SHARE/compiler" "$SHARE/tools" "$image/runtime/"
+  run_soil prepare >/dev/null
+  if [ -S "$state/loamd.sock" ]; then
+    "$LOAMD" shutdown --socket "$state/loamd.sock" >/dev/null 2>&1 || true
+    rm -f "$state/loamd.sock"
+  fi
+  LOAM_IMAGE_WORKSPACE="$PWD" "$LOAMD" serve \
+    --root "$SHARE/tools/tend" \
+    --web-listen "127.0.0.1:$port" \
+    --socket "$state/loamd.sock" \
+    --no-publish-leases \
+    --image-runtime "$ROOT/bin/tend-image-runtime" \
+    --log-dir "$state/logs" >"$state/loamd.log" 2>&1 &
+  daemon=$!
+  trap 'kill "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; rm -f "$tmp"' EXIT HUP INT TERM
+  n=0
+  while [ ! -S "$state/loamd.sock" ] && [ "$n" -lt 100 ]; do sleep 0.1; n=$((n+1)); done
+  if [ ! -S "$state/loamd.sock" ]; then
+    cat "$state/loamd.log" >&2
+    exit 1
+  fi
+  "$LOAMD" image start "$image" --id preview --socket "$state/loamd.sock" >"$state/image.json"
+  url="http://127.0.0.1:$port/?image=preview"
+  printf '%s\n' "$url" > "$state/url"
+  printf 'Preview %s\n' "$url"
+  wait "$daemon"
+}
+
+preview_repl() {
+  image_id=preview
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --image)
+        [ "$#" -ge 2 ] || { echo "tend repl: --image needs an id" >&2; exit 2; }
+        image_id=$2
+        shift 2
+        ;;
+      *) echo "tend repl: unknown option $1" >&2; exit 2 ;;
+    esac
+  done
+  state="$PWD/.tend/run"
+  if [ ! -S "$state/loamd.sock" ]; then
+    echo "tend repl: no running preview; run tend run first" >&2
+    exit 1
+  fi
+  [ -t 0 ] && printf 'Tend repl (image %s, Ctrl-D to exit)\n' "$image_id" >&2
+  status=0
+  while :; do
+    [ -t 0 ] && printf '> ' >&2
+    IFS= read -r line || break
+    [ -n "$line" ] || continue
+    "$LOAMD" image eval "$image_id" "$line" --socket "$state/loamd.sock" || status=1
+  done
+  return "$status"
+}
+
+case "${1:-}" in
+  run)
+    shift
+    preview_run "$@"
+    ;;
+  repl)
+    shift
+    preview_repl "$@"
+    ;;
+  *)
+    rm -f build/module.wat build/world.txt build/embed.wasm
+    run_soil "$@"
+    [ -f build/module.wat ] || exit 0
+    WORLD=$(cat build/world.txt 2>/dev/null || true)
+    [ -n "$WORLD" ] || { printf '(err "build produced a module with no world")\n' >&2; exit 1; }
+    if ! command -v wasm-tools >/dev/null 2>&1; then
+      printf '(err "wasm-tools not found: build/module.wat left for a host that has it")\n' >&2
+      exit 1
+    fi
+    wasm-tools component embed wit --world "$WORLD" build/module.wat -o build/embed.wasm
+    wasm-tools component new build/embed.wasm -o module.wasm
+    ;;
+esac
+TEND
+chmod +x "$root/bin/tend"
+install -m 755 "$root/soil/scripts/smoke-tend-preview.sh" "$root/bin/tend-smoke"
+
+# 5. Prove hello through the installed Loam command registry.
 hello=$(
   {
     cat "$root/share/soil/prelude.soil"
@@ -105,5 +270,10 @@ hello=$(
 )
 [ "$hello" = "hello from Soil" ] || fail "Hello smoke test returned: $hello"
 "$root/bin/loam" --help >/dev/null
+smoke="$root/.tend-init-smoke"
+rm -rf "$smoke"
+mkdir "$smoke"
+(cd "$smoke" && "$root/bin/tend" init spore hello >/dev/null && test -f hello/tend.soil)
+rm -rf "$smoke"
 trap - EXIT
 printf 'Installed at %s\nAdd its bin directory to PATH.\n' "$root"

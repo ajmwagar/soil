@@ -56,6 +56,24 @@ tend init workspace my-spores
 `init` refuses to overwrite an existing file. It writes the manifest, source
 stub, test stub, and README for the selected package kind.
 
+## Local editable preview
+
+```sh
+tend init spore hello
+cd hello
+tend run --port 8799      # http://127.0.0.1:8799/?image=preview
+tend repl                 # attach to the same live image
+```
+
+`tend run` prepares `.tend/image/` from the manifest members using an
+explicit Loam `--workspace` grant, starts an isolated `loamd`, and serves a
+preview shell gated by the source manifest `loam:image` grant. The preview
+source defines `tend-app/title`, `tend-app/initial`, `tend-app/update`, and
+`tend-app/render`; `tools/tend/preview.soil` owns the readback/action helpers.
+The same image survives source definition edits and counter clicks; `tend repl`
+evaluates lines against that image. `scripts/smoke-tend-preview.sh` (installed
+as `tend-smoke`) is the repeatable clean-prefix check.
+
 ## Package context, lock and API
 
 The generic package path extends the manifest reader with `tend lock`,

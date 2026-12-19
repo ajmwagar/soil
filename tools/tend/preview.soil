@@ -1,0 +1,90 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Tend local editable preview.
+;
+; `tend/prepare` runs in the Tend interpreter over the project manifest and
+; stages a source image under `.tend/image/`. The `tend-preview/*` functions
+; run inside the live Loam image after the app source; they preserve the
+; current counter state in the image Store while definitions are re-evaluated.
+
+;;; --- Tend project preparation ---
+
+(defun tend/prepare-ensure-dir (path)
+  (let ((listed (fs/list path)))
+    (if (ok? listed)
+        (list 'ok path)
+        (fs/mkdir path))))
+
+(defun tend/prepare-spore-text (manifest)
+  (let ((spore (field manifest :spore)))
+    (let ((id (if (nil? spore) "dev.soil.preview" (field spore :id)))
+          (name (if (nil? spore) "preview" (field spore :name)))
+          (version (if (nil? spore) "0.1.0" (field spore :version))))
+      (str "(spore\n"
+           "  (schema 1)\n"
+           "  (id " (json-encode (if (nil? id) "dev.soil.preview" id)) ")\n"
+           "  (name " (json-encode (if (nil? name) "preview" name)) ")\n"
+           "  (version " (json-encode (if (nil? version) "0.1.0" version)) ")\n"
+           "  (license \"MIT OR Apache-2.0\")\n"
+           "  (summary \"Tend local editable preview\")\n"
+           "  (surfaces (surface \"web\" (kind \"web\") (entry \"app.html\")))\n"
+           "  (grants (\"loam:image\" \"local preview bridge\")))\n"))))
+
+(defun tend/prepare-write (manifest paths source)
+  (begin
+    (tend/prepare-ensure-dir ".tend")
+    (tend/prepare-ensure-dir ".tend/image")
+    (let ((written (fs/write ".tend/image/app.soil" source)))
+      (if (not (ok? written))
+          written
+          (let ((spore (fs/write ".tend/image/spore.soil"
+                        (tend/prepare-spore-text manifest))))
+            (if (not (ok? spore))
+                spore
+                (list 'ok
+                  (list
+                    (list :image ".tend/image")
+                    (list :sources paths)))))))))
+
+(defun tend/prepare-source (manifest paths)
+  (if (nil? paths)
+      (list 'err "manifest resolves no sources")
+      (let ((source (tend/concat paths "")))
+        (if (nil? source)
+            (list 'err "a source file could not be read")
+            (tend/prepare-write manifest paths source)))))
+
+(defun tend/prepare (args)
+  (let ((manifest (tend/manifest)))
+    (if (not (ok? manifest))
+        manifest
+        (let ((inputs (tend/inputs (value manifest))))
+          (if (not (ok? inputs))
+              inputs
+              (tend/prepare-source (value manifest)
+                (tend/sort (value inputs))))))))
+
+;;; --- Live image preview helpers ---
+
+(defun tend-preview/state ()
+  (tend-app/initial))
+
+(defun tend-preview/state-form (value)
+  (str "(defun tend-preview/state () " value ")"))
+
+(defun tend-preview/action (action)
+  (let ((next (tend-app/update (tend-preview/state) action)))
+    (begin
+      (load (tend-preview/state-form next))
+      (tend-preview/status))))
+
+(defun tend-preview/status ()
+  (json-encode
+    (list
+      (list :state (tend-preview/state))
+      (list :title (tend-app/title)))))
+
+(defun tend-preview/title-source ()
+  (str "(defun tend-app/title () " (json-encode (tend-app/title)) ")"))
+
+(defun tend-preview/render ()
+  (tend-app/render (tend-preview/state)))
