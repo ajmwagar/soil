@@ -1,6 +1,0 @@
-package fpl:symbolic-client@0.1.0;
-
-world guest {
-  import fpl:symbolic/math@0.1.0;
-  export wasi:cli/run@0.2.4;
-}

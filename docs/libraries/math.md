@@ -1,7 +1,8 @@
 # Symbolic math (`lib/math.soil` 1.0.0)
 
 `lib/math.soil` is the stable typed wrapper over the installed
-`fpl:symbolic/math@0.1.0` provider. The provider owns the SymEngine engine; this
+`fpl:symbolic/math@0.1.0` provider (package: `ajmwagar/spores`,
+`spores/symengine-math`). The provider owns the SymEngine engine; this
 library owns typed values, provenance, plot requests, and the LaTeX transport
 check. Notebooks never author raw provider JSON.
 

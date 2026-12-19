@@ -31,7 +31,7 @@ WebAssembly. You may use any Wasm runtime you like. However Soil is designed to 
 | [`wit/soil-streams.wit`](wit/soil-streams.wit) | Host-accepted duplex session contract |
 | [`wit/soil-inference.wit`](wit/soil-inference.wit) | Semantic inference contract |
 | [`examples/`](examples) | Core, std, and UI programs |
-| [`spores/`](spores) | Packaged Spores; `spores/marbles` is the first binary Spore |
+| [`spores/`](spores) | Packaged example Spores; `spores/marbles` is the first binary Spore |
 | [`tools/tend/`](tools/tend) | The Soil build tool: manifest, lint, format, docs |
 | [`wit/discovery.json`](wit/discovery.json) | Generated WIT discovery manifest for REPL/LSP/codemode |
 | [`tools/lsp/`](tools/lsp) | The Soil language server |
@@ -86,6 +86,7 @@ You can learn more about Soil at [https://soil-lang.org](https://soil-lang.org)
 
 - [`ajmwagar/soil-rust`](https://github.com/ajmwagar/soil-rust) — Rust bootstrap compiler and interpreter
 - [`ajmwagar/soil-jupyter`](https://github.com/ajmwagar/soil-jupyter) — Jupyter kernels, journals, notebooks, and notebook execution evidence
+- [`ajmwagar/spores`](https://github.com/ajmwagar/spores) — external provider Spores (engineering-native, engineering-soil, symengine-math)
 - [`mycelium-linux/loam`](https://github.com/mycelium-linux/loam) — runtime host for Soil Spores and live images
 
 ## Running the output
