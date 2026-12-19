@@ -70,6 +70,9 @@ jobs:
           "$KIT/bin/loam" --help >/dev/null
           printf '(defun main () (println "hello from Soil"))\n' | "$KIT/bin/loam" run --root "$KIT/commands" --stream soil --stdin --no-prelude --call main | tee "$RUNNER_TEMP/hello.txt"
           grep -Fq 'hello from Soil' "$RUNNER_TEMP/hello.txt"
+          mkdir -p "$RUNNER_TEMP/tend-init"
+          (cd "$RUNNER_TEMP/tend-init" && PATH="$KIT/bin:$PATH" tend init spore hello)
+          test -f "$RUNNER_TEMP/tend-init/hello/tend.soil"
 
       - name: Check local links
         run: node site/check-links.mjs site/dist
