@@ -32,6 +32,7 @@ CORE=(
 STD=(
   std/wasi/time.soil
   std/soil/records.soil
+  std/soil/spore_store.soil
   std/wasi/perf.soil
   std/soil/events.soil
   std/soil/diagnostics.soil
@@ -67,6 +68,7 @@ TESTS=(
   tests/package.soil
   tests/package-resolution.soil
   tests/image.soil
+  tests/spore-store.soil
   tests/selfhost.soil
   tests/edit.soil
   tests/safe-eval.soil
