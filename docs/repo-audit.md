@@ -11,6 +11,8 @@ Result after the split: the Soil tree dropped from 1,048 tracked files to 507,
 from 119 Python files to 10, and from 60 notebooks to 0. The Jupyter kernels,
 journals, artifacts, receipts, and journal scripts remain in
 `ajmwagar/soil-jupyter` (with `ajmwagar/soil` pinned as its `soil/` submodule).
+The provider Spores (`engineering-native`, `engineering-soil`, `symengine-math`),
+their fixtures, and `test-soil-provider-image.sh` moved to `ajmwagar/spores`.
 
 Soil is the language, compiler, standard library, WIT contracts, examples,
 language tests, package manifests, and the canonical site/DevEx tooling. It is
@@ -96,7 +98,7 @@ point into it:
 
 ## Binaries and generated content
 
-The current tree tracks release/build artifacts that should not be source:
+Snapshot of release/build artifacts at audit time (provider entries since moved to `ajmwagar/spores`):
 
 | File | Size | Issue |
 |---|---:|---|

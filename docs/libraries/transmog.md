@@ -27,7 +27,8 @@ references.
 ## Native provider
 
 The live path is the separately installed Loam plugin
-`fpl.engineering.native`, exporting `fpl:engineering/native@0.1.0`. It is a
+`fpl.engineering.native`, exporting `fpl:engineering/native@0.1.0` (provider
+package: `ajmwagar/spores`, `spores/engineering-native`). It is a
 function-only Wasm adapter over a native sidecar using the canonical
 `loam:plugin/ipc@0.1.0` boundary. The sidecar links:
 

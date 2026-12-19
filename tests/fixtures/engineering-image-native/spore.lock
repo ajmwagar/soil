@@ -1,6 +1,0 @@
-spore-lock 1
-spore fpl.engineering.soil.native.image
-version 0.1.0
-file 93428e11a2dd18f8ccaf421b43a493073dba73205d733d12298ae969fc565d1a 707604 module.wasm
-file ddfb888a23fb86b82ad450b09a605cea2c20994874be80a323df2a68edfc92a5 739 spore.toml
-digest 44abb99c9e6c3567871690ecc291b623eb001f5788eec6758231fe7e29a0c501
