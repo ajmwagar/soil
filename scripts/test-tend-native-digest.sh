@@ -43,6 +43,13 @@ run_tend() {
   )
 }
 
+now_ns() {
+  python3 - <<'PY'
+import time
+print(time.time_ns())
+PY
+}
+
 elapsed_ms() {
   python3 - "$1" "$2" <<'PY'
 import sys
@@ -75,9 +82,9 @@ cat > "$CANON/app/smoke.soil" <<'SOURCE'
 SOURCE
 
 echo "[1/4] canonical math/Mu/Present lock + deterministic context"
-start=$(date +%s%N)
+start=$(now_ns)
 run_tend "$CANON" --arg lock | tee "$TMP/canonical-lock.out"
-end=$(date +%s%N)
+end=$(now_ns)
 CANON_MS=$(elapsed_ms "$start" "$end")
 grep -q ':packages 4' "$TMP/canonical-lock.out"
 grep -q '^(tend/context-load "tend.lock.json" "sha256:' "$CANON/tend.context.soil"
@@ -172,9 +179,9 @@ cat > "$BIG/tend.soil" <<'MANIFEST'
   (version 1)
   (members "src/*.soil"))
 MANIFEST
-start=$(date +%s%N)
+start=$(now_ns)
 run_tend "$BIG" --arg lock | tee "$TMP/big-lock.out"
-end=$(date +%s%N)
+end=$(now_ns)
 BIG_MS=$(elapsed_ms "$start" "$end")
 grep -q ':root-sources 1' "$TMP/big-lock.out"
 python3 - "$BIG/tend.lock.json" "$BIG" <<'PY'

@@ -123,3 +123,25 @@ and source digests use the host-free `sha256-bytes` builtin with a portable
 pure-Soil fallback. See
 [`docs/tend-package-context.md`](../../docs/tend-package-context.md) for the
 schema and ownership boundary.
+
+## Portable CAS and materialize
+
+`tend lock` also stores each locked manifest and source byte string once in the
+local content-addressed store `$TEND_CAS` (default `.tend/cas`), under
+`sha256/<64-hex>`. The same `tend.lock.json` records the deduplicated `:objects`
+inventory. `$TEND_CAS` may point at a shared directory when the host preopens
+it; the installed `tend` wrapper preopens `$TEND_CAS` when it is set.
+
+```sh
+tend cas                  # populate missing objects from verified source files
+tend cas --check          # verify lock + CAS only; needs no source tree/cache
+tend materialize          # write the locked project from CAS into a fresh dir
+tend materialize --check  # verify lock, object references and safe paths only
+```
+
+`materialize` rejects paths that are absolute or contain `..`, refuses to
+overwrite a different existing file, verifies every `sha256:` object before
+writing, writes package/root files plus the generated `tend.context.soil`, and
+does not resolve or fetch anything. The same lock and object contract can be
+backed by a VFS store later; this slice uses ordinary filesystem objects and
+copies, with no symlink/reflink projection or live-image loader yet.

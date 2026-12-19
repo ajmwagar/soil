@@ -135,6 +135,12 @@
         (tend/lock-ok (value result))
         (tend/lock-err (str "cannot read " path ": " (value result))))))
 
+(defun tend/lock-file-bytes (path)
+  (let ((source (fs/read path)))
+    (if (ok? source)
+        (length (string->bytes (value source)))
+        0)))
+
 (defun tend/lock-source-files-file (path)
   (let ((source (fs/read path)))
     (if (ok? source)
@@ -352,6 +358,7 @@
                                           (list :path directory)
                                           (list :manifest (tend/lock-file directory))
                                           (list :digest (sha256-id (value (tend/lock-read (tend/lock-file directory)))))
+                                          (list :manifest-bytes (tend/lock-file-bytes (tend/lock-file directory)))
                                           (list :files (value files))
                                           (list :url (if (= (field dependency :kind) "git")
                                                          (field dependency :url) nil))
@@ -387,6 +394,7 @@
     (list :path (field package :path))
     (list :manifest (field package :manifest))
     (list :digest (field package :digest))
+    (list :manifest-bytes (field package :manifest-bytes))
     (list :files (field package :files))
     (list :url (field package :url))
     (list :rev (field package :rev))
@@ -433,7 +441,8 @@
                                 (list :schema "tend.lock.v1")
                                 (list :manifest
                                   (list (list :path manifest-path)
-                                        (list :digest (sha256-id (value manifest-source)))))
+                                        (list :digest (sha256-id (value manifest-source)))
+                                        (list :bytes (length (string->bytes (value manifest-source))))))
                                 (list :packages
                                   (tend/lock-sort-packages
                                     (map (lambda (package) (tend/lock-public-package package)) flat)))
@@ -456,25 +465,34 @@
   (let ((resolved (tend/lock-resolve manifest-path)))
     (if (not (ok? resolved))
         resolved
-        (let ((lock (value resolved)))
-          (let ((lock-text (json-encode lock)))
-          (let ((written (fs/write "tend.lock.json" lock-text)))
-            (if (not (ok? written))
-                (tend/lock-err (str "cannot write tend.lock.json: " (value written)))
-                (let ((context (fs/write "tend.context.soil"
-                                 (tend/lock-context-source lock-text))))
-                  (if (not (ok? context))
-                      (tend/lock-err (str "cannot write tend.context.soil: " (value context)))
-                      (tend/lock-ok
-                        (list
-                          (list :schema "tend.lock.v1")
-                          (list :manifest manifest-path)
-                          (list :packages (length (or-empty (field lock :packages))))
-                          (list :root-sources (length (or-empty (field lock :root))))
-                          (list :sources (length (or-empty (field lock :context))))
-                          (list :lock "tend.lock.json")
-                          (list :context "tend.context.soil")
-                          (list :write-lock write-lock))))))))))))
+        (let ((with-objects (tend/lock-with-objects (value resolved))))
+          (if (not (ok? with-objects))
+              with-objects
+              (let ((lock (value with-objects)))
+                (let ((ensured (tend/cas-put-records-trusted (tend/cas-lock-records lock))))
+                  (if (not (ok? ensured))
+                      ensured
+                      (let ((lock-text (json-encode lock)))
+                        (let ((written (fs/write "tend.lock.json" lock-text)))
+                          (if (not (ok? written))
+                              (tend/lock-err (str "cannot write tend.lock.json: " (value written)))
+                              (let ((context (fs/write "tend.context.soil"
+                                               (tend/lock-context-source lock-text))))
+                                (if (not (ok? context))
+                                    (tend/lock-err (str "cannot write tend.context.soil: " (value context)))
+                                    (tend/lock-ok
+                                      (list
+                                        (list :schema "tend.lock.v1")
+                                        (list :manifest manifest-path)
+                                        (list :packages (length (or-empty (field lock :packages))))
+                                        (list :root-sources (length (or-empty (field lock :root))))
+                                        (list :sources (length (or-empty (field lock :context))))
+                                        (list :cas-objects (length (or-empty (field lock :objects))))
+                                        (list :cas-bytes (tend/cas-total-bytes (field lock :objects)))
+                                        (list :cas (tend/cas-root))
+                                        (list :lock "tend.lock.json")
+                                        (list :context "tend.context.soil")
+                                        (list :write-lock write-lock))))))))))))))))
 
 (defun tend/lock-file-digest (path expected)
   (let ((source (fs/read path)))
@@ -605,3 +623,457 @@
                         (list :text (value source))))
                     source))
               (tend/lock-write manifest-path #f))))))
+
+;;; Portable content-addressed source store.
+;;;
+;;; The lock already carries the canonical `sha256:` identity of every manifest
+;;; and source file. This section stores those exact bytes once under
+;;; `$TEND_CAS` (default `.tend/cas/sha256/<hex>`) and can materialize a fresh
+;;; project from the lock plus the CAS alone. It does not resolve dependencies
+;;; or add a second lock format; the same `tend.lock.json` is the graph.
+
+(defun tend/cas-err (message)
+  (list 'err message))
+
+(defun tend/cas-root ()
+  (let ((root (getenv "TEND_CAS")))
+    (if (or (nil? root) (= root ""))
+        ".tend/cas"
+        root)))
+
+(defun tend/cas-digest-hex (digest)
+  (if (not (string? digest))
+      nil
+      (if (not (string-starts-with? digest "sha256:"))
+          nil
+          (let ((hex (tend/lock-text-after digest 7)))
+            (if (and (= (length (string-chars hex)) 64)
+                     (not (string-contains? hex "/"))
+                     (not (string-contains? hex "..")))
+                hex
+                nil)))))
+
+(defun tend/cas-object-path (digest)
+  (let ((hex (tend/cas-digest-hex digest)))
+    (if (nil? hex)
+        nil
+        (tend/lock-join (tend/lock-join (tend/cas-root) "sha256") hex))))
+
+(defun tend/cas-dir-exists? (path)
+  (let ((listed (fs/list path)))
+    (ok? listed)))
+
+(defun tend/cas-ensure-dir (path)
+  (if (tend/cas-dir-exists? path)
+      (list 'ok path)
+      (let ((parent (tend/lock-dirname path)))
+        (if (or (= parent path) (= parent "") (= parent "."))
+            (let ((made (fs/mkdir path)))
+              (if (ok? made)
+                  (list 'ok path)
+                  (if (tend/cas-dir-exists? path)
+                      (list 'ok path)
+                      made)))
+            (let ((made-parent (tend/cas-ensure-dir parent)))
+              (if (not (ok? made-parent))
+                  made-parent
+                  (let ((made (fs/mkdir path)))
+                    (if (ok? made)
+                        (list 'ok path)
+                        (if (tend/cas-dir-exists? path)
+                            (list 'ok path)
+                            made)))))))))
+
+(defun tend/cas-total-bytes (objects)
+  (if (nil? objects)
+      0
+      (+ (field (first objects) :bytes)
+         (tend/cas-total-bytes (rest objects)))))
+
+(defun tend/cas-read (digest)
+  (let ((path (tend/cas-object-path digest)))
+    (if (nil? path)
+        (tend/cas-err (str "invalid CAS digest: " (str digest)))
+        (let ((source (fs/read path)))
+          (if (not (ok? source))
+              (tend/cas-err (str "missing CAS object " digest))
+              (let ((actual (sha256-id (value source))))
+                (if (not (= actual digest))
+                    (tend/cas-err
+                      (str "corrupt CAS object " digest
+                           " expected " digest " got " actual))
+                    (list 'ok
+                      (list
+                        (list :path path)
+                        (list :digest actual)
+                        (list :source (value source))
+                        (list :bytes (length (string->bytes (value source)))))))))))))
+
+(defun tend/cas-put (digest source)
+  (let ((path (tend/cas-object-path digest)))
+    (if (nil? path)
+        (tend/cas-err (str "invalid CAS digest: " (str digest)))
+        (let ((actual (sha256-id source)))
+          (if (not (= actual digest))
+              (tend/cas-err
+                (str "source digest mismatch for CAS object: expected " digest
+                     " got " actual))
+              (let ((existing (fs/read path)))
+                (if (ok? existing)
+                    (if (= (value existing) source)
+                        (list 'ok path)
+                        (tend/cas-err
+                          (str "CAS object conflict at " path
+                               ": existing bytes do not match " digest)))
+                    (let ((parent (tend/cas-ensure-dir (tend/lock-dirname path))))
+                      (if (not (ok? parent))
+                          parent
+                          (let ((written (fs/write path source)))
+                            (if (ok? written)
+                                (list 'ok path)
+                                (tend/cas-err
+                                  (str "cannot write CAS object " path
+                                       ": " (value written))))))))))))))
+
+(defun tend/cas-put-trusted (digest source bytes)
+  (let ((path (tend/cas-object-path digest)))
+    (if (nil? path)
+        (tend/cas-err (str "invalid CAS digest: " (str digest)))
+        (if (not (= (length (string->bytes source)) bytes))
+            (tend/cas-err
+              (str "source byte count mismatch for CAS object: expected "
+                   (str bytes) " got " (str (length (string->bytes source)))))
+            (let ((existing (fs/read path)))
+              (if (ok? existing)
+                  (if (= (value existing) source)
+                      (list 'ok path)
+                      (tend/cas-err
+                        (str "CAS object conflict at " path
+                             ": existing bytes do not match " digest)))
+                  (let ((parent (tend/cas-ensure-dir (tend/lock-dirname path))))
+                    (if (not (ok? parent))
+                        parent
+                        (let ((written (fs/write path source)))
+                          (if (ok? written)
+                              (list 'ok path)
+                              (tend/cas-err
+                                (str "cannot write CAS object " path
+                                     ": " (value written)))))))))))))
+
+(defun tend/cas-entry-from-path (path expected)
+  (let ((source (tend/lock-read path)))
+    (if (not (ok? source))
+        source
+        (let ((digest (sha256-id (value source))))
+          (if (and (not (nil? expected)) (not (= digest expected)))
+              (tend/cas-err
+                (str "source digest mismatch: " path
+                     " expected " expected " got " digest))
+              (list 'ok
+                (list
+                  (list :path path)
+                  (list :digest digest)
+                  (list :bytes (length (string->bytes (value source))))
+                  (list :source (value source)))))))))
+
+(defun tend/cas-records->objects (records acc)
+  (if (nil? records)
+      (list 'ok acc)
+      (let ((record (first records)))
+        (if (nil? (field record :bytes))
+            (tend/cas-err
+              (str "locked record has no byte count: " (field record :path)))
+            (tend/cas-records->objects
+              (rest records)
+              (cons
+                (list
+                  (list :digest (field record :digest))
+                  (list :bytes (field record :bytes)))
+                acc))))))
+
+(defun tend/lock-package-object-records (packages)
+  (if (nil? packages)
+      nil
+      (let ((package (first packages)))
+        (append
+          (list
+            (list (list :path (field package :manifest))
+                  (list :digest (field package :digest))
+                  (list :bytes (field package :manifest-bytes))))
+          (append
+            (or-empty (field package :files))
+            (tend/lock-package-object-records (rest packages)))))))
+
+(defun tend/cas-lock-records (lock)
+  (append
+    (list (field lock :manifest))
+    (append
+      (tend/lock-package-object-records (field lock :packages))
+      (or-empty (field lock :root)))))
+
+(defun tend/object-cmp (a b)
+  (tend/lock-cmp (field a :digest) (field b :digest)))
+
+(defun tend/object-insert (item sorted)
+  (cond
+    ((nil? sorted) (list item))
+    ((<= (tend/object-cmp item (first sorted)) 0) (cons item sorted))
+    (else (cons (first sorted) (tend/object-insert item (rest sorted))))))
+
+(defun tend/object-sort (items)
+  (if (nil? items)
+      nil
+      (tend/object-insert (first items) (tend/object-sort (rest items)))))
+
+(defun tend/lock-object-dedupe (sorted acc)
+  (if (nil? sorted)
+      (list 'ok (reverse acc))
+      (let ((entry (first sorted)))
+        (if (nil? acc)
+            (tend/lock-object-dedupe (rest sorted)
+              (list
+                (list (list :digest (field entry :digest))
+                      (list :bytes (field entry :bytes)))))
+            (let ((last (first acc)))
+              (if (= (field last :digest) (field entry :digest))
+                  (if (= (field last :bytes) (field entry :bytes))
+                      (tend/lock-object-dedupe (rest sorted) acc)
+                      (tend/cas-err
+                        (str "CAS object size conflict for " (field entry :digest))))
+                  (tend/lock-object-dedupe (rest sorted)
+                    (cons (list (list :digest (field entry :digest))
+                                (list :bytes (field entry :bytes)))
+                          acc))))))))
+
+(defun tend/lock-objects (lock)
+  (let ((entries (tend/cas-records->objects (tend/cas-lock-records lock) nil)))
+    (if (not (ok? entries))
+        entries
+        (tend/lock-object-dedupe (tend/object-sort (value entries)) nil))))
+
+(defun tend/lock-with-objects (lock)
+  (let ((objects (tend/lock-objects lock)))
+    (if (not (ok? objects))
+        objects
+        (list 'ok (assoc :objects (value objects) lock)))))
+
+(defun tend/cas-put-records (records)
+  (if (nil? records)
+      (list 'ok nil)
+      (let ((record (first records)))
+        (let ((entry (tend/cas-entry-from-path
+                       (field record :path)
+                       (field record :digest))))
+          (if (not (ok? entry))
+              entry
+              (let ((put (tend/cas-put
+                           (field (value entry) :digest)
+                           (field (value entry) :source))))
+                (if (not (ok? put))
+                    put
+                    (tend/cas-put-records (rest records)))))))))
+
+(defun tend/cas-put-records-trusted (records)
+  (if (nil? records)
+      (list 'ok nil)
+      (let ((record (first records)))
+        (let ((source (tend/lock-read (field record :path))))
+          (if (not (ok? source))
+              source
+              (let ((put (tend/cas-put-trusted
+                           (field record :digest)
+                           (value source)
+                           (field record :bytes))))
+                (if (not (ok? put))
+                    put
+                    (tend/cas-put-records-trusted (rest records)))))))))
+(defun tend/object-find (objects digest)
+  (if (nil? objects)
+      nil
+      (if (= (field (first objects) :digest) digest)
+          (first objects)
+          (tend/object-find (rest objects) digest))))
+
+(defun tend/cas-check-record-refs (records objects)
+  (if (nil? records)
+      (list 'ok nil)
+      (let ((record (first records)))
+        (let ((object (tend/object-find objects (field record :digest))))
+          (if (nil? object)
+              (tend/cas-err
+                (str "lock references missing CAS object for " (field record :path)))
+              (if (and (not (nil? (field record :bytes)))
+                       (not (= (field record :bytes) (field object :bytes))))
+                  (tend/cas-err
+                    (str "CAS object byte count mismatch for " (field record :path)))
+                  (tend/cas-check-record-refs (rest records) objects)))))))
+
+(defun tend/cas-verify-objects (objects acc)
+  (if (nil? objects)
+      (list 'ok (reverse acc))
+      (let ((object (first objects)))
+        (let ((read (tend/cas-read (field object :digest))))
+          (if (not (ok? read))
+              read
+              (if (not (= (field (value read) :bytes) (field object :bytes)))
+                  (tend/cas-err
+                    (str "CAS object byte count mismatch for " (field object :digest)))
+                  (tend/cas-verify-objects (rest objects)
+                                            (cons object acc))))))))
+
+(defun tend/cas-verify-lock (lock)
+  (cond
+    ((not (= (field lock :schema) "tend.lock.v1"))
+      (tend/cas-err (str "unsupported lock schema: " (str (field lock :schema)))))
+    ((nil? (field lock :objects))
+      (tend/cas-err
+        "stale tend.lock.json: missing CAS object inventory; run `tend lock`"))
+    (else
+      (let ((objects (tend/cas-verify-objects (field lock :objects) nil)))
+        (if (not (ok? objects))
+            objects
+            (let ((refs (tend/cas-check-record-refs
+                          (tend/cas-lock-records lock)
+                          (value objects))))
+              (if (not (ok? refs))
+                  refs
+                  (list 'ok
+                    (list
+                      (list :objects (length (field lock :objects)))
+                      (list :bytes (tend/cas-total-bytes (field lock :objects))))))))))))
+
+(defun tend/cas-read-lock ()
+  (let ((source (tend/lock-read "tend.lock.json")))
+    (if (not (ok? source))
+        source
+        (let ((decoded (try-eval (json-decode (value source)))))
+          (if (not (ok? decoded))
+              (tend/cas-err (str "cannot parse tend.lock.json: " (value decoded)))
+              (list 'ok
+                (list
+                  (list :lock (value decoded))
+                  (list :text (value source)))))))))
+
+(defun tend/cas-summary (mode lock text)
+  (tend/cas-ok
+    (list
+      (list :schema "tend.cas.v1")
+      (list :mode mode)
+      (list :lock "tend.lock.json")
+      (list :lock-digest (sha256-id text))
+      (list :cas (tend/cas-root))
+      (list :objects (length (or-empty (field lock :objects))))
+      (list :bytes (tend/cas-total-bytes (field lock :objects))))))
+
+(defun tend/cas-ok (value)
+  (list 'ok value))
+
+(defun tend/cas (args)
+  (let ((check (and (not (nil? (first args))) (= (first args) "--check"))))
+    (let ((read (tend/cas-read-lock)))
+      (if (not (ok? read))
+          read
+          (let ((lock (field (value read) :lock))
+                (text (field (value read) :text)))
+            (if check
+                (let ((verified (tend/cas-verify-lock lock)))
+                  (if (not (ok? verified))
+                      verified
+                      (tend/cas-summary "check" lock text)))
+                (let ((ensured (tend/cas-put-records (tend/cas-lock-records lock))))
+                  (if (not (ok? ensured))
+                      ensured
+                      (let ((verified (tend/cas-verify-lock lock)))
+                        (if (not (ok? verified))
+                            verified
+                            (tend/cas-summary "populate" lock text)))))))))))
+
+(defun tend/cas-safe-path? (path)
+  (and (string? path)
+       (not (= path ""))
+       (not (= (first (string-chars path)) "/"))
+       (tend/cas-segments-safe? (tend/lock-split path))))
+
+(defun tend/cas-segments-safe? (segments)
+  (if (nil? segments)
+      #t
+      (if (= (first segments) "..")
+          #f
+          (tend/cas-segments-safe? (rest segments)))))
+
+(defun tend/materialize-check-safe (records)
+  (if (nil? records)
+      (list 'ok nil)
+      (let ((record (first records)))
+        (if (not (tend/cas-safe-path? (field record :path)))
+            (tend/cas-err (str "unsafe locked path: " (str (field record :path))))
+            (tend/materialize-check-safe (rest records))))))
+
+(defun tend/materialize-write-records (records)
+  (if (nil? records)
+      (list 'ok nil)
+      (let ((record (first records)))
+        (let ((path (field record :path)))
+          (if (not (tend/cas-safe-path? path))
+              (tend/cas-err (str "unsafe locked path: " (str path)))
+              (let ((read (tend/cas-read (field record :digest))))
+                (if (not (ok? read))
+                    read
+                    (let ((source (field (value read) :source)))
+                      (let ((existing (fs/read path)))
+                        (cond
+                          ((and (ok? existing) (not (= (value existing) source)))
+                            (tend/cas-err (str "refusing to overwrite " path)))
+                          ((ok? existing)
+                            (tend/materialize-write-records (rest records)))
+                          (else
+                            (let ((parent (tend/cas-ensure-dir (tend/lock-dirname path))))
+                              (if (not (ok? parent))
+                                  parent
+                                  (let ((written (fs/write path source)))
+                                    (if (not (ok? written))
+                                        (tend/cas-err
+                                          (str "cannot write " path ": " (value written)))
+                                        (tend/materialize-write-records (rest records)))))))))))))))))
+
+(defun tend/materialize (args)
+  (let ((check (and (not (nil? (first args))) (= (first args) "--check"))))
+    (let ((read (tend/cas-read-lock)))
+      (if (not (ok? read))
+          read
+          (let ((lock (field (value read) :lock))
+                (text (field (value read) :text)))
+            (let ((verified (tend/cas-verify-lock lock)))
+              (if (not (ok? verified))
+                  verified
+                  (let ((records (tend/cas-lock-records lock)))
+                    (let ((safe (tend/materialize-check-safe records)))
+                      (if (not (ok? safe))
+                          safe
+                          (if check
+                              (tend/cas-ok
+                                (list
+                                  (list :schema "tend.materialize.v1")
+                                  (list :mode "check")
+                                  (list :lock-digest (sha256-id text))
+                                  (list :cas (tend/cas-root))
+                                  (list :files (length records))
+                                  (list :objects (length (field lock :objects)))
+                                  (list :bytes (tend/cas-total-bytes (field lock :objects)))))
+                              (let ((written (tend/materialize-write-records records)))
+                          (if (not (ok? written))
+                              written
+                              (let ((context (fs/write "tend.context.soil"
+                                               (tend/lock-context-source text))))
+                                (if (not (ok? context))
+                                    (tend/cas-err
+                                      (str "cannot write tend.context.soil: " (value context)))
+                                    (tend/cas-ok
+                                      (list
+                                        (list :schema "tend.materialize.v1")
+                                        (list :mode "materialize")
+                                        (list :lock-digest (sha256-id text))
+                                        (list :cas (tend/cas-root))
+                                        (list :files (length records))
+                                        (list :objects (length (field lock :objects)))
+                                        (list :bytes (tend/cas-total-bytes (field lock :objects))))))))))))))))))))

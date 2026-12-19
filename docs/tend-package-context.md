@@ -40,6 +40,8 @@ tend lock                 # resolve path/git deps, write tend.lock.json + tend.c
 tend lock --check         # verify manifest, package bytes and context without writing
 tend context              # return the verified context text
 tend context --check      # verify only
+tend cas [--check]        # populate/verify the portable content-addressed source store
+tend materialize [--check] # write a fresh project from lock + CAS (or verify only)
 tend api                  # generate API.generated.md from the locked package context
 ```
 
@@ -92,10 +94,11 @@ unverified source or a second resolver.
 
 The lock is `tend.lock.json`, schema `tend.lock.v1`. It records:
 
-- the root manifest path and SHA-256 digest;
+- the root manifest path, byte count and SHA-256 digest;
 - every transitive package name/version/kind/path and manifest SHA-256 digest;
 - every package source path, byte count and SHA-256 digest;
 - every root source path, byte count and SHA-256 digest;
+- the deduplicated `:objects` inventory (`digest`, `bytes`) used by CAS;
 - pinned git `url`/`rev` provenance for git packages;
 - the dependency-first context load order.
 
@@ -104,6 +107,29 @@ section, a missing source, a package or root source digest mismatch, a git
 package whose pinned provenance does not match its cache path, and a missing
 context source. It performs no network access and does not require the git
 origin; the cached revision is enough.
+
+## Portable CAS
+
+`tend lock` stores every locked manifest and source byte string once under
+`$TEND_CAS` (default `.tend/cas`), at `sha256/<64-hex>`. Objects are keyed by
+the same `sha256:` identity already used by the lock. Existing object bytes
+must match exactly; a conflict is a typed error. `tend cas` re-verifies source
+files and populates missing objects, and `tend cas --check` verifies the lock
+and all referenced CAS objects without reading the source tree or git cache.
+
+`tend materialize` reads `tend.lock.json` and `$TEND_CAS`, verifies every object
+digest and byte count, rejects absolute or `..` lock paths, refuses to overwrite
+a different existing file, writes all package and root sources, and regenerates
+`tend.context.soil`. `tend materialize --check` performs validation without
+writing. A shared CAS directory must be preopened by the host; the installed
+`tend` wrapper passes `--dir "$TEND_CAS"` when `TEND_CAS` is set.
+
+This slice uses ordinary filesystem objects and copies. It does not yet project
+objects by symlink/reflink, back them with VFS blobs, run concurrent GC, or load
+a live image from the lock. `scripts/test-tend-cas.sh` proves two ordinary
+projects sharing one CAS, deduplicated storage, offline materialization and
+context execution, corrupted/missing object rejection, unsafe path rejection,
+overwrite refusal and idempotent replay.
 
 ## Source digests
 
@@ -153,6 +179,12 @@ It independently cross-checks every package and root source digest with Python
 with every source and the manifest, and benchmarks the ~36 KiB canonical set and
 a 1 MiB source.
 
+`scripts/test-tend-cas.sh` covers the portable CAS/lock slice. The separate
+`scripts/test-tend-vfs-slice.sh` exercises the existing `gitmycd` +
+`fungos-vfs` seam on a live-image Spore source tree: local Git -> VFS mount,
+VFS edit, `diff-vfs`, expected-HEAD apply, stale-HEAD refusal, hard reset
+rollback, and lazy placeholder hydration.
+
 ## File ownership
 
 This lane owns:
@@ -164,6 +196,7 @@ packages/mu/, packages/math/
 lib/tend.soil, lib/README.md, lib/tests/presentation.soil
 tests/fixtures/tend-package/
 scripts/test-tend-package.sh, scripts/test-tend-native-digest.sh
+scripts/test-tend-cas.sh, scripts/test-tend-vfs-slice.sh
 docs/tend-package-context.md
 ```
 
