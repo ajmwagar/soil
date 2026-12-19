@@ -126,26 +126,41 @@ Compiler work now uses the Soil-written selfhost path:
 soil-c --selfhost --soil-root . input.soil output.wasm
 ```
 
-## Bootstrap
+## Bootstrap and fixed point
 
-The Rust bootstrap compiler lives in
-[`ajmwagar/soil-rust`](https://github.com/ajmwagar/soil-rust). It exists only
-until Soil can compile itself.
+The Rust seed/bootstrap compiler lives in
+[`ajmwagar/soil-rust`](https://github.com/ajmwagar/soil-rust). It runs the
+Soil-written compiler on the Wasm host; the Soil compiler then compiles itself:
 
 ```text
-Rust bootstrap compiler
-  → runs compiler/core.soil
-  → emits Wasm
-  → Soil compiler
-  → emits Wasm
+Rust bootstrap seed
+  → runs compiler/runtime.soil + compiler/core.soil
+  → emits stage-3 compiler Wasm
+  → stage-3 compiler compiles itself
+  → emits stage-4 compiler Wasm (byte-identical to stage 3)
 ```
+
+The stage-3/stage-4 fixed point is verified by
+`scripts/selfhost-stage3-receipt.sh` and `scripts/selfhost-stage4-receipt.sh`.
+The canonical repository contains no Rust; the Wasm VM remains a host
+responsibility (Wasmtime, or Loam).
 
 ## Current state
 
-- compiler: WAT and binary Wasm backends
-- compiler host: runs inside the `wasm32-wasip2` interpreter
-- object runtime: linear memory, heap global, bump allocator, cons cells
-- not yet: tagged values, strings, byte buffers, full self-compilation, fixed point
+- compiler: WAT and binary Wasm backends, WIT emission and canonical-ABI
+  lowering for imports and exports (records, lists, options, strings,
+  resources, query contracts)
+- self-hosting: compiler reaches a verified fixed point (`stage3 == stage4`);
+  the released `soil-compiler` Wasm is the fixed-point module
+- object runtime: kind-tagged values, strings, symbols, byte buffers,
+  environments, checked allocation, growing byte buffers, proper tail calls
+- Tend: manifests, lint, format, docs, build, lock/context, and one-live-image
+  `tend run` / `tend repl` preview; browser and native REPLs are in `site/` and
+  `tools/repl/`
+- soil-c: `soil-c --selfhost` compiles through the Soil-written compiler
+  (`ajmwagar/soil-rust`)
+- not yet: replacing the Wasm VM or the Rust bootstrap seed; signed OTA
+  releases. Releases remain checksummed source/compiler artifacts.
 
 ## License
 
