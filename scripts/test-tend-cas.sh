@@ -65,6 +65,7 @@ run_tend() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" \
       "$ROOT/tools/tend/manifest.soil" \
       "$ROOT/tools/tend/dispatch.soil" \
@@ -87,6 +88,7 @@ run_tend_with_cas() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" \
       "$ROOT/tools/tend/manifest.soil" \
       "$ROOT/tools/tend/dispatch.soil" \
@@ -106,6 +108,7 @@ run_context() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
       tend.context.soil "$source"
   )
@@ -139,20 +142,21 @@ def records(lock):
 all_records = records(locks[0]) + records(locks[1])
 by_digest = {}
 for path, digest, size in all_records:
+    assert digest.startswith("blake3:") and len(digest) == 7 + 64, (path, digest)
     by_digest.setdefault(digest, set()).add(size)
 assert all(len(sizes) == 1 for sizes in by_digest.values())
 naive = sum(size for _, _, size in all_records)
 physical = sum(next(iter(sizes)) for sizes in by_digest.values())
-files = list((cas / "sha256").iterdir())
+files = list((cas / "blake3").iterdir())
 assert len(files) == len(by_digest) == 6, (len(files), len(by_digest))
-assert {f.name for f in files} == {d.removeprefix("sha256:") for d in by_digest}
+assert {f.name for f in files} == {d.removeprefix("blake3:") for d in by_digest}
 actual = sum(f.stat().st_size for f in files)
 assert actual == physical < naive, (actual, physical, naive)
 dep_a = {d for p, d, s in records(locks[0]) if p.startswith("deps/local-lib/")}
 dep_b = {d for p, d, s in records(locks[1]) if p.startswith("deps/local-lib/")}
 assert dep_a == dep_b and len(dep_a) == 2
 for d in dep_a:
-    assert (cas / "sha256" / d.removeprefix("sha256:")).is_file()
+    assert (cas / "blake3" / d.removeprefix("blake3:")).is_file()
 print(f"cas objects={len(files)} physical_bytes={physical} naive_bytes={naive} shared_dependency_objects={len(dep_a)}")
 PY
 
@@ -205,7 +209,7 @@ grep -q 'unsafe locked path' "$TMP/unsafe.out"
 echo "[5/7] corrupted and missing CAS objects are rejected"
 CORRUPT="$TMP/corrupt-cas"
 cp -R "$CAS" "$CORRUPT"
-OBJ=$(find "$CORRUPT/sha256" -type f | sort | head -1)
+OBJ=$(find "$CORRUPT/blake3" -type f | sort | head -1)
 printf '\ncorrupt\n' >> "$OBJ"
 if run_tend_with_cas "$FRESH_A" "$CORRUPT" --arg cas --arg --check >"$TMP/corrupt.out" 2>&1; then
   echo "FAIL: corrupted CAS object accepted" >&2; exit 1
@@ -213,7 +217,7 @@ fi
 grep -q 'corrupt CAS object' "$TMP/corrupt.out"
 MISSING="$TMP/missing-cas"
 cp -R "$CAS" "$MISSING"
-rm "$(find "$MISSING/sha256" -type f | sort | head -1)"
+rm "$(find "$MISSING/blake3" -type f | sort | head -1)"
 if run_tend_with_cas "$FRESH_A" "$MISSING" --arg materialize --arg --check >"$TMP/missing.out" 2>&1; then
   echo "FAIL: missing CAS object accepted" >&2; exit 1
 fi

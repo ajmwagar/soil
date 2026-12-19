@@ -154,6 +154,7 @@ set -- --prelude "$SHARE/core/prelude.soil" --call main \
   "$SHARE/std/wasi/stdio.soil" "$SHARE/std/wasi/fs.soil" \
   "$SHARE/compiler/core.soil" \
   "$SHARE/tools/tend/manifest.soil" "$SHARE/tools/tend/dispatch.soil" \
+  "$SHARE/std/bindings/soil-digest.soil" \
   "$SHARE/tools/tend/digest.soil" "$SHARE/tools/tend/lock.soil" \
   "$SHARE/tools/tend/context.soil" "$SHARE/tools/tend/api.soil" \
   "$SHARE/tools/tend/run.soil" \

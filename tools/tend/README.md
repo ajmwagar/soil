@@ -109,18 +109,21 @@ and `(dependency … (git URL REV))` forms, records source digests in
 canonical `tend/context-load` with the lock path and expected lock digest. The
 same context is consumed by an ordinary REPL/image and by the Journals kernel.
 
-Hosts load `tools/tend/digest.soil` and `tools/tend/context.soil`, then the
-context file. The loader verifies the lock digest, schema, root manifest, every
-package/root source digest and byte count, rejects absolute and `..` paths, and
-loads only verified source strings. Missing capabilities and verification
-failures are typed errors; a host fails closed on an `(err …)` result.
+Hosts load `std/bindings/soil-digest.soil`, `tools/tend/digest.soil` and
+`tools/tend/context.soil`, then the context file. The loader verifies the lock
+digest, schema, root manifest, every package/root source digest and byte count,
+rejects absolute and `..` paths, and loads only verified source strings. Missing
+capabilities and verification failures are typed errors; a host fails closed on
+an `(err …)` result.
 
-Git dependencies resolve only from `$TEND_CACHE/git/<sha256(url)>/<rev>`; Tend
+Git dependencies resolve only from `$TEND_CACHE/git/<blake3(url)>/<rev>`; Tend
 does not spawn a process or use the network. Missing dependencies, stale locks,
 missing root digests, git provenance mismatches and source digest mismatches are
 typed errors. The lock records every transitive package and every root member,
-and source digests use the host-free `sha256-bytes` builtin with a portable
-pure-Soil fallback. See
+and source digests use the host-computed BLAKE3 content id from the
+`soil:digest` WIT capability (`blake3:<64 hex>`, the same identity as
+`soil:vfs`). There is no pure-Soil hash fallback and no host-free digest
+builtin in the Tend path. See
 [`docs/tend-package-context.md`](../../docs/tend-package-context.md) for the
 schema and ownership boundary.
 
@@ -128,7 +131,7 @@ schema and ownership boundary.
 
 `tend lock` also stores each locked manifest and source byte string once in the
 local content-addressed store `$TEND_CAS` (default `.tend/cas`), under
-`sha256/<64-hex>`. The same `tend.lock.json` records the deduplicated `:objects`
+`blake3/<64-hex>`. The same `tend.lock.json` records the deduplicated `:objects`
 inventory. `$TEND_CAS` may point at a shared directory when the host preopens
 it; the installed `tend` wrapper preopens `$TEND_CAS` when it is set.
 
@@ -140,7 +143,7 @@ tend materialize --check  # verify lock, object references and safe paths only
 ```
 
 `materialize` rejects paths that are absolute or contain `..`, refuses to
-overwrite a different existing file, verifies every `sha256:` object before
+overwrite a different existing file, verifies every `blake3:` object before
 writing, writes package/root files plus the generated `tend.context.soil`, and
 does not resolve or fetch anything. The same lock and object contract can be
 backed by a VFS store later; this slice uses ordinary filesystem objects and

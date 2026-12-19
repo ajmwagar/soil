@@ -21,6 +21,29 @@ done
 
 TMP=$(mktemp -d "${TMPDIR:-/tmp}/tend-package.XXXXXX")
 trap 'rm -rf "$TMP"' EXIT HUP INT TERM
+
+cat > "$TMP/blake3-file.soil" <<'SOIL'
+(defun main ()
+  (let ((read (fs/read (first (argv)))))
+    (if (ok? read)
+        (println (blake3 (value read)))
+        (begin (println (str read)) (exit 1)))))
+SOIL
+
+blake3_of_file() {
+  local rel=$1
+  (
+    cd "$TMP"
+    "$WASMTIME" run --dir . --dir "$ROOT" "$WASM" \
+      --prelude "$ROOT/core/prelude.soil" --call main \
+      "$ROOT/std/bindings/wasi-io.generated.soil" \
+      "$ROOT/std/bindings/wasi-cli.generated.soil" \
+      "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" "$ROOT/tools/tend/digest.soil" \
+      blake3-file.soil --arg "$rel" | tail -n 1
+  )
+}
+
 APP="$TMP/app"
 cp -R "$ROOT/tests/fixtures/tend-package/app" "$APP"
 rm -rf "$APP/.tend" "$APP/tend.lock.json" "$APP/tend.context.soil" "$APP/API.generated.md"
@@ -57,7 +80,12 @@ INNER
 )
 REV=$(git --git-dir="$BARE" rev-parse main)
 URL="file://$BARE"
-HASH=$(printf '%s' "$URL" | sha256sum | cut -d' ' -f1)
+printf '%s' "$URL" > "$TMP/url.txt"
+HASH=$(blake3_of_file url.txt)
+case "$HASH" in
+  *[!0-9a-f]*|"") echo "FAIL: BLAKE3 helper returned '$HASH'" >&2; exit 1 ;;
+esac
+test "${#HASH}" = 64 || { echo "FAIL: BLAKE3 helper length ${#HASH}" >&2; exit 1; }
 CACHE="$APP/.tend/cache/git/$HASH/$REV"
 mkdir -p "$CACHE"
 git --git-dir="$BARE" archive "$REV" | tar -x -C "$CACHE"
@@ -81,6 +109,7 @@ run_tend() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" \
       "$ROOT/tools/tend/manifest.soil" \
       "$ROOT/tools/tend/dispatch.soil" \
@@ -101,6 +130,7 @@ run_context() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
       tend.context.soil "$@"
   )
@@ -115,6 +145,7 @@ run_loader() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
       "$source"
   )
@@ -129,6 +160,7 @@ run_loader_no_fs() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
       "$source"
   )
@@ -137,25 +169,24 @@ run_loader_no_fs() {
 echo "[1/8] lock + deterministic context"
 run_tend --arg lock | tee "$TMP/lock.out"
 grep -q ':packages 2' "$TMP/lock.out"
-grep -q '^(tend/context-load "tend.lock.json" "sha256:' "$APP/tend.context.soil"
+grep -q '^(tend/context-load "tend.lock.json" "blake3:' "$APP/tend.context.soil"
 if grep -Eq '^\s*\((load|fs/read) ' "$APP/tend.context.soil"; then
   echo "FAIL: context contains generated raw load code" >&2; exit 1
 fi
 python3 - "$APP/tend.lock.json" "$APP" <<'PY'
-import hashlib,json,pathlib,sys
+import json,pathlib,re,sys
 lock=json.load(open(sys.argv[1]))
 base=pathlib.Path(sys.argv[2])
-assert lock["schema"]=="tend.lock.v1", lock["schema"]
+assert lock["schema"]=="tend.lock.v2", lock["schema"]
 assert len(lock["packages"])==2, lock["packages"]
 assert len(lock["root"])==2, lock["root"]
-assert all(p["digest"].startswith("sha256:") for p in lock["packages"])
+assert all(re.fullmatch(r"blake3:[0-9a-f]{64}", p["digest"]) for p in lock["packages"])
 files=[f for p in lock["packages"] for f in p["files"]] + lock["root"]
 assert len(files)==4, files
 for f in files:
-    assert f["digest"].startswith("sha256:"), f
+    assert re.fullmatch(r"blake3:[0-9a-f]{64}", f["digest"]), f
     data=(base/f["path"]).read_bytes()
     assert f["bytes"]==len(data), (f["path"], f["bytes"], len(data))
-    assert f["digest"]=="sha256:"+hashlib.sha256(data).hexdigest(), f["path"]
 git=[p for p in lock["packages"] if p["kind"]=="git"]
 assert len(git)==1, git
 assert git[0]["url"] and git[0]["rev"], git[0]
@@ -168,15 +199,15 @@ test "$out" = "41" || { echo "FAIL: context answer $out" >&2; exit 1; }
 doctest=$(run_context doctest tests/doctest.soil | tail -n 1)
 test "$doctest" = "true" || { echo "FAIL: doctest $doctest" >&2; exit 1; }
 
-LOCK_DIGEST=$(sha256sum "$APP/tend.lock.json" | cut -d' ' -f1)
+LOCK_DIGEST=$(blake3_of_file app/tend.lock.json)
 cat > "$APP/context-load.soil" <<EOF
 (defun main ()
-  (println (str (tend/context-load "tend.lock.json" "sha256:$LOCK_DIGEST"))))
+  (println (str (tend/context-load "tend.lock.json" "blake3:$LOCK_DIGEST"))))
 EOF
 cat > "$APP/context-load-wrong.soil" <<'EOF'
 (defun main ()
   (println (str (tend/context-load "tend.lock.json"
-                                   "sha256:0000000000000000000000000000000000000000000000000000000000000000"))))
+                                   "blake3:0000000000000000000000000000000000000000000000000000000000000000"))))
 EOF
 cat > "$APP/context-load-unsafe.soil" <<'EOF'
 (defun main ()
@@ -206,6 +237,7 @@ if (cd "$MISS" && "$WASMTIME" run --dir . --dir "$ROOT" --env TEND_MANIFEST=tend
       "$WASM" --prelude "$ROOT/core/prelude.soil" --call main \
       "$ROOT/std/bindings/wasi-io.generated.soil" "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/manifest.soil" \
       "$ROOT/tools/tend/dispatch.soil" "$ROOT/tools/tend/lock.soil" \
       "$ROOT/tools/tend/api.soil" "$ROOT/tools/tend/run.soil" "$ROOT/tools/tend/main.soil" \
