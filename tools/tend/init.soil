@@ -5,7 +5,7 @@
 ; without touching a filesystem.
 
 (defun tend/init-usage ()
-  "usage: tend init <spore|library|plugin|workspace> <name>")
+  "usage: tend init [spore|library|plugin|workspace] <name>")
 
 (defun tend/init-file (path text)
   (list (list :path path) (list :text text)))
@@ -77,31 +77,16 @@
       (tend/init-spore-tend name))
     (tend/init-file (tend/init-prefix root "README.md")
       (str "# " name "\n\nA Soil Spore.\n"))
-    (tend/init-file (tend/init-prefix root "spore.toml")
-      (str "schema = 1\n\n"
-           "[spore]\n"
-           "id = \"dev.local." name "\"\n"
-           "name = \"" name "\"\n"
-           "version = \"0.1.0\"\n"
-           "license = \"MIT\"\n"
-           "summary = \"A Soil Spore\"\n"
-           "homepage = \"\"\n\n"
-           "[engine]\n"
-           "soil = \">=0.1\"\n"
-           "target = \"wasm32-wasip2\"\n\n"
-           "[module]\n"
-           "path = \"module.wasm\"\n\n"
-           "[launch]\n"
-           "default = \"native\"\n"
-           "surfaces = [\"native\"]\n\n"
-           "[grants]\n"
-           "\"soil:vfs\" = \"read the granted workspace\"\n\n"
-           "[denied]\n"
-           "host = [\"process\", \"secrets\", \"environment\", \"raw-filesystem\", \"clock\"]\n"
-           "transport = [\"socket\", \"quic\", \"iroh\"]\n\n"
-           "[presentation]\n"
-           "badge = \"" (string-join (take 1 (string-chars name)) "") "\"\n"
-           "color = \"#6f8cff\"\n"))
+    (tend/init-file (tend/init-prefix root "spore.soil")
+      (str "(spore\n"
+           "  (schema 1)\n"
+           "  (id \"dev.soil." name "\")\n"
+           "  (name \"" name "\")\n"
+           "  (version \"0.1.0\")\n"
+           "  (license \"MIT\")\n"
+           "  (summary \"A Soil Spore\")\n"
+           "  (surfaces (surface \"web\" (kind \"web\") (entry \"app.html\")))\n"
+           "  (grants (\"loam:image\" \"call the local live image eval bridge\")))\n"))
     (tend/init-file (tend/init-prefix root "src/main.soil")
       (tend/init-spore-main))
     (tend/init-file (tend/init-prefix root "tests/spore.soil")
@@ -218,8 +203,18 @@
                     (list :files (length files))))))))))
 
 (defun tend/init (args)
-  (let ((kind (first args))
-        (name (nth 1 args)))
+  (let ((first-arg (first args))
+        (second-arg (nth 1 args)))
+    (let ((kind (if (and (not (nil? first-arg))
+                         (nil? second-arg)
+                         (not (= first-arg "workspace")))
+                    "spore"
+                    first-arg))
+          (name (if (and (not (nil? first-arg))
+                         (nil? second-arg)
+                         (not (= first-arg "workspace")))
+                    first-arg
+                    second-arg)))
     (let ((name (if (and (= kind "workspace") (nil? name)) "." name)))
       (cond
       ((nil? kind) (list 'err (tend/init-usage)))
@@ -230,4 +225,4 @@
         (list 'err (str "unknown template " kind)))
       (else
         (let ((plan (tend/init-plan kind name)))
-          (tend/init-write plan)))))))
+          (tend/init-write plan))))))))

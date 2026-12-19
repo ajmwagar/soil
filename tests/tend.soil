@@ -157,7 +157,14 @@
     (and (= (field plan :kind) "spore")
          (= (field plan :root) "demo")
          (= (length (field plan :files)) 5)
-         (= (field (first (field plan :files)) :path) "demo/tend.soil"))))
+         (= (field (first (field plan :files)) :path) "demo/tend.soil")
+         (= (field (nth 2 (field plan :files)) :path) "demo/spore.soil")
+         (string-contains? (field (nth 2 (field plan :files)) :text) "(surfaces"))))
+
+(defun test/tend-edit-usage ()
+  (and (err? (tend/edit nil))
+       (err? (tend/edit (list "../outside.soil" "(defun x () 1)")))
+       (err? (tend/edit (list "/abs.soil" "(defun x () 1)")))))
 
 (defun test/tend-sha256 ()
   (and (= (sha256 "") "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")

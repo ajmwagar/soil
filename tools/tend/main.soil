@@ -4,7 +4,7 @@
 ;   soil-wasm ... --call main tools/tend/main.soil --arg fmt
 
 (defun tend/usage ()
-  "usage: tend <command> [args...]\n       tend init <spore|library|plugin|workspace> <name>\n       tend lock [--check]\n       tend context [--check]\n       tend api")
+  "usage: tend <command> [args...]\n       tend init [spore|library|plugin|workspace] <name>\n       tend lock [--check]\n       tend context [--check]\n       tend api\n       tend edit <source-path> <form>")
 
 (defun tend/manifest-path ()
   (let ((path (getenv "TEND_MANIFEST")))
@@ -15,17 +15,44 @@
     (if (nil? result) nil (println (str result)))
     (if (err? result) (exit 1) nil)))
 
+(defun tend/edit (args)
+  (let ((path (first args))
+        (form (nth 1 args)))
+    (cond
+      ((or (nil? path) (nil? form))
+        (list 'err "usage: tend edit <source-path> <form>"))
+      ((or (= path "") (string-contains? path "..")
+           (= (first (string-chars path)) "/"))
+        (list 'err "edit path must be relative to the project"))
+      (else
+        (let ((source (fs/read path)))
+          (if (not (ok? source))
+              source
+              (if (nil? (read form))
+                  (list 'err "edit form is empty")
+                  (let ((written (fs/write path
+                                   (str (value source) "\n" form "\n"))))
+                    (if (ok? written)
+                        (list 'ok
+                          (list
+                            (list :path path)
+                            (list :bytes (length form))
+                            (list :appended #t)))
+                        written)))))))))
+
 (defun main ()
   (let ((args (argv)))
     (if (nil? args)
         (println (tend/usage))
         (if (= (first args) "init")
             (tend/print-result (tend/init (rest args)))
-            (let ((manifest (fs/read (tend/manifest-path))))
-              (if (ok? manifest)
-                  (tend/print-result
-                    (tend/run-command
-                      (value manifest)
-                      (first args)
-                      (rest args)))
-                  (tend/print-result manifest)))))))
+            (if (= (first args) "edit")
+                (tend/print-result (tend/edit (rest args)))
+                (let ((manifest (fs/read (tend/manifest-path))))
+                  (if (ok? manifest)
+                      (tend/print-result
+                        (tend/run-command
+                          (value manifest)
+                          (first args)
+                          (rest args)))
+                      (tend/print-result manifest))))))))

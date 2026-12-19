@@ -54,7 +54,33 @@ tend init workspace my-spores
 ```
 
 `init` refuses to overwrite an existing file. It writes the manifest, source
-stub, test stub, and README for the selected package kind.
+stub, test stub, and README for the selected package kind. A Spore project uses
+one source manifest, `spore.soil`; there is no `spore.toml` split.
+
+## Build, install, and live edit a Spore
+
+`tend build` has one package pipeline for both Spore forms:
+
+- a live-image Spore (no `(package ...)` / `(world ...)` directives) builds to
+  `build/spore/` with `spore.soil`, `app.html`, `app.soil`, and `spore.lock`;
+- a WIT component Spore still lowers to `build/module.wat` / `world.txt` for
+  the host componentizer.
+
+```sh
+tend init spore hello
+cd hello
+tend build
+loam install build/spore --root "$ROOT" --allow-unsigned-dev
+```
+
+The built `build/spore` directory is the installable source Spore package.
+`tend run` stages the same `spore.soil` + `app.html` + `app.soil` layout under
+`.tend/image/`.
+
+In `tend repl`, successful top-level `defun` / `defconst` / `defmacro` forms are
+also appended to `src/main.soil` by the REPL wrapper, so a live edit persists to
+the project git worktree; run `tend build` again to refresh the installable
+package.
 
 ## Local editable preview
 

@@ -15,35 +15,39 @@
         (fs/mkdir path))))
 
 (defun tend/prepare-spore-text (manifest)
-  (let ((spore (field manifest :spore)))
-    (let ((id (if (nil? spore) "dev.soil.preview" (field spore :id)))
-          (name (if (nil? spore) "preview" (field spore :name)))
-          (version (if (nil? spore) "0.1.0" (field spore :version))))
-      (str "(spore\n"
-           "  (schema 1)\n"
-           "  (id " (json-encode (if (nil? id) "dev.soil.preview" id)) ")\n"
-           "  (name " (json-encode (if (nil? name) "preview" name)) ")\n"
-           "  (version " (json-encode (if (nil? version) "0.1.0" version)) ")\n"
-           "  (license \"MIT OR Apache-2.0\")\n"
-           "  (summary \"Tend local editable preview\")\n"
-           "  (surfaces (surface \"web\" (kind \"web\") (entry \"app.html\")))\n"
-           "  (grants (\"loam:image\" \"local preview bridge\")))\n"))))
+  (let ((root (fs/read "spore.soil")))
+    (if (ok? root)
+        (value root)
+        (let ((spore (field manifest :spore)))
+          (let ((id (if (nil? spore) "dev.soil.preview" (field spore :id)))
+                (name (if (nil? spore) "preview" (field spore :name)))
+                (version (if (nil? spore) "0.1.0" (field spore :version))))
+            (str "(spore\n"
+                 "  (schema 1)\n"
+                 "  (id " (json-encode (if (nil? id) "dev.soil.preview" id)) ")\n"
+                 "  (name " (json-encode (if (nil? name) "preview" name)) ")\n"
+                 "  (version " (json-encode (if (nil? version) "0.1.0" version)) ")\n"
+                 "  (license \"MIT OR Apache-2.0\")\n"
+                 "  (summary \"Tend local editable preview\")\n"
+                 "  (surfaces (surface \"web\" (kind \"web\") (entry \"app.html\")))\n"
+                 "  (grants (\"loam:image\" \"local preview bridge\")))\n"))))))
+
+(defun tend/prepare-html ()
+  (let ((app (fs/read "app.html")))
+    (if (ok? app) (value app) (tend/preview-html))))
 
 (defun tend/prepare-write (manifest paths source)
   (begin
     (tend/prepare-ensure-dir ".tend")
     (tend/prepare-ensure-dir ".tend/image")
-    (let ((written (fs/write ".tend/image/app.soil" source)))
+    (let ((written (tend/write-image-package ".tend/image"
+                     (tend/prepare-spore-text manifest) source (tend/prepare-html))))
       (if (not (ok? written))
           written
-          (let ((spore (fs/write ".tend/image/spore.soil"
-                        (tend/prepare-spore-text manifest))))
-            (if (not (ok? spore))
-                spore
-                (list 'ok
-                  (list
-                    (list :image ".tend/image")
-                    (list :sources paths)))))))))
+          (list 'ok
+            (list
+              (list :image ".tend/image")
+              (list :sources paths)))))))
 
 (defun tend/prepare-source (manifest paths)
   (if (nil? paths)
@@ -88,3 +92,6 @@
 
 (defun tend-preview/render ()
   (tend-app/render (tend-preview/state)))
+
+(defun tend/preview-html ()
+  "<!doctype html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>Tend preview</title>\n<style>\n  :root { color-scheme: dark; --bg: #14120f; --panel: #1b1814; --line: #3a342d; --ink: #f1ece3; --muted: #b8afa1; --accent: #d77b52; }\n  * { box-sizing: border-box; }\n  body { margin: 0; padding: 24px; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }\n  main.shell { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }\n  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }\n  h1 { margin: 0; font-size: 20px; }\n  .meta { color: var(--muted); font: 12px ui-monospace, monospace; }\n  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--panel); }\n  textarea { width: 100%; min-height: 96px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 10px; font: 13px/1.5 ui-monospace, monospace; }\n  button { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; background: var(--bg); color: var(--ink); cursor: pointer; font: inherit; }\n  button.primary { background: var(--accent); border-color: var(--accent); color: #1d120d; font-weight: 700; }\n  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }\n  #status { color: var(--muted); font: 12px ui-monospace, monospace; }\n  #preview { min-height: 210px; }\n</style>\n</head>\n<body>\n<main class=\"shell\">\n  <header>\n    <h1>Soil editable preview</h1>\n    <span class=\"meta\">Loam live image \u00b7 <span id=\"image-id\"></span></span>\n  </header>\n  <section class=\"card\" aria-label=\"Preview\">\n    <div id=\"preview\" data-state=\"\" data-title=\"\"></div>\n  </section>\n  <section class=\"card\" aria-label=\"Editable source\">\n    <label for=\"source\">Source definition (edit and apply; image state stays alive)</label>\n    <textarea id=\"source\" spellcheck=\"false\"></textarea>\n    <div class=\"row\">\n      <button id=\"apply\" class=\"primary\" type=\"button\">Apply source</button>\n      <button id=\"refresh\" type=\"button\">Readback</button>\n      <span id=\"status\">loading\u2026</span>\n    </div>\n  </section>\n</main>\n<script>\nconst params = new URLSearchParams(location.search);\nconst imageId = params.get(\"image\") || \"preview\";\nconst preview = document.getElementById(\"preview\");\nconst source = document.getElementById(\"source\");\nconst status = document.getElementById(\"status\");\nconst imageLabel = document.getElementById(\"image-id\");\nimageLabel.textContent = imageId;\n\nfunction resultText(data) {\n  if (typeof data === \"string\") return data;\n  if (data && typeof data.result === \"string\") return data.result;\n  if (data && data.result && typeof data.result.result === \"string\") return data.result.result;\n  return JSON.stringify(data);\n}\n\nasync function imageEval(code) {\n  const response = await fetch(\"/api/image/eval\", {\n    method: \"POST\",\n    headers: { \"content-type\": \"application/json\" },\n    body: JSON.stringify({ id: imageId, source: code }),\n  });\n  const payload = await response.json();\n  if (!response.ok || !payload.ok) throw new Error(payload.error || \"image eval failed\");\n  return resultText(payload.data);\n}\n\nasync function refresh() {\n  const statusText = await imageEval(\"(tend-preview/status)\");\n  const parsed = JSON.parse(statusText);\n  const html = await imageEval(\"(tend-preview/render)\");\n  preview.innerHTML = html;\n  preview.dataset.state = String(parsed.state);\n  preview.dataset.title = String(parsed.title);\n  status.textContent = \"state \" + parsed.state + \" \u00b7 \" + parsed.title;\n  return parsed;\n}\n\nasync function loadSource() {\n  source.value = await imageEval(\"(tend-preview/title-source)\");\n}\n\npreview.addEventListener(\"click\", async (event) => {\n  const button = event.target.closest(\"[data-preview-op]\");\n  if (!button) return;\n  try {\n    await imageEval(\"(tend-preview/action \" + JSON.stringify(button.dataset.previewOp) + \")\");\n    await refresh();\n  } catch (error) {\n    status.textContent = String(error.message || error);\n    status.classList.add(\"is-error\");\n  }\n});\n\ndocument.getElementById(\"apply\").addEventListener(\"click\", async () => {\n  try {\n    await imageEval(source.value);\n    await refresh();\n    await loadSource();\n  } catch (error) {\n    status.textContent = String(error.message || error);\n  }\n});\n\ndocument.getElementById(\"refresh\").addEventListener(\"click\", async () => {\n  try {\n    await refresh();\n    await loadSource();\n  } catch (error) {\n    status.textContent = String(error.message || error);\n  }\n});\n\n(async () => {\n  try {\n    await refresh();\n    await loadSource();\n    status.textContent = \"ready \u00b7 state \" + preview.dataset.state;\n  } catch (error) {\n    status.textContent = String(error.message || error);\n  }\n})();\n</script>\n</body>\n</html>\n")
