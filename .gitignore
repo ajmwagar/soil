@@ -6,3 +6,5 @@ site/lisp-code.soil
 .scratch/
 __pycache__/
 *.pyc
+
+.worktrees/
