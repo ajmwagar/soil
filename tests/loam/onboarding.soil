@@ -1,0 +1,20 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Public llms.txt onboarding quickstart contract.
+
+(defun test/onboarding-llms ()
+  (let ((text (onboarding-llms)))
+    (and
+      (string-contains? text "Soil v0.0.2")
+      (string-contains? text "loam doctor")
+      (string-contains? text "soil-revision")
+      (string-contains? text "tend init spore hello")
+      (string-contains? text "tend run --port 8799")
+      (string-contains? text "http://127.0.0.1:8799/?image=preview")
+      (string-contains? text "tend repl")
+      (string-contains? text "tend-smoke")
+      (string-contains? text "roll back")
+      (string-contains? text "loam:image")
+      (string-contains? text "soil:records")
+      (string-contains? text "https://soil-lang.org/docs/")
+      (string-contains? text "No Python")
+      (string-contains? text "Troubleshooting"))))

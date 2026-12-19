@@ -55,6 +55,7 @@ FIXTURES=(
 TESTS=(
   tests/loam/boot.soil tests/loam/cli.soil tests/loam/date.soil
   tests/loam/defconst.soil tests/loam/doc.soil tests/loam/events.soil
+  tests/loam/onboarding.soil
   tests/loam/frigate.soil tests/loam/home.soil tests/loam/hue.soil
   tests/loam/json.soil tests/loam/macros.soil tests/loam/playback.soil
   tests/loam/prelude.soil tests/loam/tco.soil tests/loam/ui.soil
@@ -91,6 +92,7 @@ test_files() {
   base_files
   case "$test_file" in
     tests/tend.soil) for f in tools/tend/*.soil; do printf '%s\n' "$f"; done ;;
+    tests/loam/onboarding.soil) printf '%s\n' site/docs.soil ;;
     tests/lsp.soil) for f in tools/lsp/*.soil; do printf '%s\n' "$f"; done ;;
     tests/selfhost.soil) printf '%s\n' compiler/core.soil ;;
     tests/witgen.soil) printf '%s\n' tools/witgen/main.soil ;;
