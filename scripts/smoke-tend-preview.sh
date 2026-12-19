@@ -71,12 +71,15 @@ expect "$(post '{"id":"preview","source":"(tend-preview/status)"}')" '\"state\":
 expect "$(post '{"id":"preview","source":"(defun tend-app/title () \"Smoke title\")"}')" '"ok":true'
 expect "$(post '{"id":"preview","source":"(tend-preview/status)"}')" '\"title\":\"Smoke title\"'
 expect "$(post '{"id":"preview","source":"(tend-preview/status)"}')" '\"state\":1'
+expect "$(post '{"id":"preview","source":"(defun tend-app/title () \"Soil counter\")"}')" '"ok":true'
+expect "$(post '{"id":"preview","source":"(tend-preview/status)"}')" '\"title\":\"Soil counter\"'
+expect "$(post '{"id":"preview","source":"(tend-preview/status)"}')" '\"state\":1'
 
 REPL=$(cd "$APP" && printf '%s\n' \
   '(tend-preview/action "inc")' \
   '(tend-preview/status)' | PATH="$KIT/bin:$PATH" tend repl)
 expect "$REPL" '\"state\":2'
-expect "$REPL" '\"title\":\"Smoke title\"'
+expect "$REPL" '\"title\":\"Soil counter\"'
 [ "$(cat "$APP/.tend/run/url")" = "$URL" ] || { echo "smoke: preview URL changed" >&2; exit 1; }
 
-printf 'tend preview smoke ok: %s (state 2, title edited, same image)\n' "$URL"
+printf 'tend preview smoke ok: %s (state 2, title edit/rollback, same image)\n' "$URL"

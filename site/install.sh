@@ -73,6 +73,7 @@ git -C soil-rust fetch -q --depth 1 https://github.com/ajmwagar/soil-rust.git "$
 git -C soil-rust checkout -q --detach "$soil_rust_rev"
 [ "$(git -C soil-rust rev-parse HEAD)" = "$soil_rust_rev" ] || fail 'Unexpected soil-rust commit'
 git -C soil-rust rev-parse HEAD > soil-rust-revision
+printf '%s\n' "$loam_tag" > loam-tag
 (
   cd soil-rust
   CARGO_TARGET_DIR="$root/target" cargo build --locked --release \
@@ -102,6 +103,7 @@ git -C soil sparse-checkout init --cone >/dev/null
 git -C soil sparse-checkout set core std compiler tools scripts >/dev/null
 git -C soil checkout -q --detach "$soil_rev"
 [ "$(git -C soil rev-parse HEAD)" = "$soil_rev" ] || fail 'Unexpected Soil commit'
+git -C soil rev-parse HEAD > soil-revision
 cp "$root/soil/tend.soil" "$root/share/soil/tend.soil"
 cp -R "$root/soil/core" "$root/soil/std" "$root/soil/compiler" "$root/soil/tools" "$root/share/soil/"
 cp "$root/soil-rust/crates/soil-lang/stdlib/prelude.soil" "$root/share/soil/prelude.soil"
