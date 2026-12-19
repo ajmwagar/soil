@@ -8,16 +8,18 @@ fail() { echo "$*" >&2; exit 1; }
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
     target=x86_64-unknown-linux-gnu
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=3d294723e049049ee4f6e6b8ca96a228c96df07c4769f103589f21d624c46882
+    # Digest from the published Loam v0.1.0-soil-smyx.5 SHA256SUMS asset.
+    loam_digest=83671a349c98e8cf68d5e17b398ca9a4167e5b36ece9562c51d105036cc1a03d
     ;;
   Linux-aarch64)
     target=aarch64-unknown-linux-gnu
-    fail "Loam $loam_tag $target asset is not published and verified for this release yet"
+    # Published in SHA256SUMS; not yet tested on this fixture.
+    loam_digest=96a0bbf73053a0d2346df6b7b2dccee1728d6e0e4d023dd817bae1a2c094aaa2
     ;;
   Darwin-arm64)
     target=aarch64-apple-darwin
-    fail "Loam $loam_tag $target asset is not published and verified for this release yet"
+    # Published in SHA256SUMS; macOS remains unverified until tested.
+    loam_digest=6efcb52c8185ef2baa4aea782d965fb67893486139396a5be85338dacb8becfd
     ;;
   *) fail "No matching Loam asset for this system" ;;
 esac
