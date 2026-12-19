@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tend preview</title>
+<style>
+  :root { color-scheme: dark; --bg: #14120f; --panel: #1b1814; --line: #3a342d; --ink: #f1ece3; --muted: #b8afa1; --accent: #d77b52; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, sans-serif; }
+  main.shell { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: 20px; }
+  .meta { color: var(--muted); font: 12px ui-monospace, monospace; }
+  .card { border: 1px solid var(--line); border-radius: 14px; padding: 16px; background: var(--panel); }
+  textarea { width: 100%; min-height: 96px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 10px; font: 13px/1.5 ui-monospace, monospace; }
+  button { border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; background: var(--bg); color: var(--ink); cursor: pointer; font: inherit; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #1d120d; font-weight: 700; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+  #status { color: var(--muted); font: 12px ui-monospace, monospace; }
+  #preview { min-height: 210px; }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <h1>Soil editable preview</h1>
+    <span class="meta">Loam live image · <span id="image-id"></span></span>
+  </header>
+  <section class="card" aria-label="Preview">
+    <div id="preview" data-state="" data-title=""></div>
+  </section>
+  <section class="card" aria-label="Editable source">
+    <label for="source">Source definition (edit and apply; image state stays alive)</label>
+    <textarea id="source" spellcheck="false"></textarea>
+    <div class="row">
+      <button id="apply" class="primary" type="button">Apply source</button>
+      <button id="refresh" type="button">Readback</button>
+      <span id="status">loading…</span>
+    </div>
+  </section>
+</main>
+<script>
+const params = new URLSearchParams(location.search);
+const imageId = params.get("image") || "preview";
+const preview = document.getElementById("preview");
+const source = document.getElementById("source");
+const status = document.getElementById("status");
+const imageLabel = document.getElementById("image-id");
+imageLabel.textContent = imageId;
+
+function resultText(data) {
+  if (typeof data === "string") return data;
+  if (data && typeof data.result === "string") return data.result;
+  if (data && data.result && typeof data.result.result === "string") return data.result.result;
+  return JSON.stringify(data);
+}
+
+async function imageEval(code) {
+  const response = await fetch("/api/image/eval", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ id: imageId, source: code }),
+  });
+  const payload = await response.json();
+  if (!response.ok || !payload.ok) throw new Error(payload.error || "image eval failed");
+  return resultText(payload.data);
+}
+
+async function refresh() {
+  const statusText = await imageEval("(tend-preview/status)");
+  const parsed = JSON.parse(statusText);
+  const html = await imageEval("(tend-preview/render)");
+  preview.innerHTML = html;
+  preview.dataset.state = String(parsed.state);
+  preview.dataset.title = String(parsed.title);
+  status.textContent = "state " + parsed.state + " · " + parsed.title;
+  return parsed;
+}
+
+async function loadSource() {
+  source.value = await imageEval("(tend-preview/title-source)");
+}
+
+preview.addEventListener("click", async (event) => {
+  const button = event.target.closest("[data-preview-op]");
+  if (!button) return;
+  try {
+    await imageEval("(tend-preview/action " + JSON.stringify(button.dataset.previewOp) + ")");
+    await refresh();
+  } catch (error) {
+    status.textContent = String(error.message || error);
+    status.classList.add("is-error");
+  }
+});
+
+document.getElementById("apply").addEventListener("click", async () => {
+  try {
+    await imageEval(source.value);
+    await refresh();
+    await loadSource();
+  } catch (error) {
+    status.textContent = String(error.message || error);
+  }
+});
+
+document.getElementById("refresh").addEventListener("click", async () => {
+  try {
+    await refresh();
+    await loadSource();
+  } catch (error) {
+    status.textContent = String(error.message || error);
+  }
+});
+
+(async () => {
+  try {
+    await refresh();
+    await loadSource();
+    status.textContent = "ready · state " + preview.dataset.state;
+  } catch (error) {
+    status.textContent = String(error.message || error);
+  }
+})();
+</script>
+</body>
+</html>

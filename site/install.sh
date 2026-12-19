@@ -4,29 +4,22 @@ umask 077
 soil_rev=2bd4e601306abac688e22c83d6fba4e4c0716b30
 soil_rust_rev=01a9b8b143f685e8babe5258ac56e6a5adb1b794
 loam_tag=v0.1.0-soil-smyx.4
-wasmtime_tag=v48.0.11
 fail() { echo "$*" >&2; exit 1; }
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
     target=x86_64-unknown-linux-gnu
-    wasmtime_target=x86_64-linux
     # Digest from the pinned Loam release SHA256SUMS asset.
     loam_digest=5b3b6f1ba16d0141bcdb0d843d73ff3e7747c03b7c7466db9d59b0aeed7430b1
-    wasmtime_digest=662d75719d9619feb70f4b365592c195dc9f62adf9707d4c7f10b0feac938192
     ;;
   Linux-aarch64)
     target=aarch64-unknown-linux-gnu
-    wasmtime_target=aarch64-linux
     # Digest from the pinned Loam release SHA256SUMS asset.
     loam_digest=129ff53b947747f5ce182e9bd8b0715ac29a7bad4a3c87b524e39e28534504e9
-    wasmtime_digest=b849d6f371f4affed3e2ad81183dfa0ce15db71e6fdf5f1c0c65f46cd0854ec7
     ;;
   Darwin-arm64)
     target=aarch64-apple-darwin
-    wasmtime_target=aarch64-macos
     # Digest from the pinned Loam release SHA256SUMS asset.
     loam_digest=4878d382f461abff756d4e95952631446acb5f7095c86504a1263c7264614349
-    wasmtime_digest=1fe542a81cdcd4e5fb48304142c04fede010d18e5a337111c6ba30594f477f18
     ;;
   *) fail "No matching Loam asset for this system" ;;
 esac
@@ -102,24 +95,7 @@ max_stdout_bytes = 67108864
 max_stderr_bytes = 4194304
 max_memory_bytes = 1073741824
 TOML
-# 4. Install the pinned Wasmtime binary used by the Tend filesystem wrapper.
-wasmtime_archive="wasmtime-$wasmtime_tag-$wasmtime_target.tar.xz"
-curl --proto '=https' --proto-redir '=https' -fsSL \
-  "https://github.com/bytecodealliance/wasmtime/releases/download/$wasmtime_tag/$wasmtime_archive" \
-  -o "$wasmtime_archive"
-if command -v sha256sum >/dev/null 2>&1; then
-  actual=$(sha256sum "$wasmtime_archive")
-else
-  actual=$(shasum -a 256 "$wasmtime_archive")
-fi
-[ "${actual%% *}" = "$wasmtime_digest" ] || fail 'Wasmtime archive digest mismatch'
-tar -xJf "$wasmtime_archive" -C loam-unpack
-wasmtime_bin="loam-unpack/wasmtime-$wasmtime_tag-$wasmtime_target/wasmtime"
-[ -f "$wasmtime_bin" ] || fail 'Unexpected Wasmtime archive layout'
-install -m 755 "$wasmtime_bin" "$root/bin/wasmtime"
-rm -f "$wasmtime_archive"
-
-# 5. Install Soil sources and a Tend wrapper for project scaffolding/building.
+# 4. Install Soil sources and the Loam-native Tend tooling.
 git init -q soil
 git -C soil fetch -q --depth 1 --filter=blob:none https://github.com/ajmwagar/soil.git "$soil_rev"
 git -C soil sparse-checkout init --cone >/dev/null
@@ -129,45 +105,162 @@ git -C soil checkout -q --detach "$soil_rev"
 cp "$root/soil/tend.soil" "$root/share/soil/tend.soil"
 cp -R "$root/soil/core" "$root/soil/std" "$root/soil/compiler" "$root/soil/tools" "$root/share/soil/"
 cp "$root/soil-rust/crates/soil-lang/stdlib/prelude.soil" "$root/share/soil/prelude.soil"
+mkdir -p "$root/var/tmp"
+
+cat > "$root/bin/tend-image-runtime" <<'RUNTIME'
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+WS=${LOAM_IMAGE_WORKSPACE:?LOAM_IMAGE_WORKSPACE is required}
+cd "$WS"
+exec "$ROOT/bin/loam" run --stream --workspace "$WS" --root "$ROOT/commands" soil \
+  --prelude .tend/image/runtime/core/prelude.soil --call main \
+  .tend/image/runtime/std/bindings/wasi-io.generated.soil \
+  .tend/image/runtime/std/bindings/wasi-cli.generated.soil \
+  .tend/image/runtime/std/wasi/stdio.soil \
+  .tend/image/runtime/std/wasi/fs.soil \
+  .tend/image/runtime/core/ui.soil \
+  .tend/image/runtime/core/image.soil \
+  .tend/image/runtime/tools/image/main.soil \
+  .tend/image/app.soil \
+  .tend/image/runtime/tools/tend/preview.soil
+RUNTIME
+chmod +x "$root/bin/tend-image-runtime"
 
 cat > "$root/bin/tend" <<'TEND'
 #!/bin/sh
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 SHARE="$ROOT/share/soil"
-WASM="$ROOT/commands/soil/module.wasm"
-[ -f "$WASM" ] || { echo "tend: missing $WASM" >&2; exit 1; }
-tmp=$(mktemp "${TMPDIR:-/tmp}/soil-tend.XXXXXX")
+LOAM="$ROOT/bin/loam"
+LOAMD="$ROOT/bin/loamd"
+mkdir -p "$ROOT/var/tmp"
+tmp="$ROOT/var/tmp/tend.$$"
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
-for arg in "$@"; do printf '%s\n' "$arg" >> "$tmp"; done
-set -- --prelude "$SHARE/core/prelude.soil" --call main \
-  "$SHARE/std/bindings/wasi-io.generated.soil" \
-  "$SHARE/std/bindings/wasi-cli.generated.soil" \
-  "$SHARE/std/wasi/stdio.soil" "$SHARE/std/wasi/fs.soil" \
-  "$SHARE/compiler/core.soil" \
-  "$SHARE/tools/tend/manifest.soil" "$SHARE/tools/tend/dispatch.soil" \
-  "$SHARE/tools/tend/run.soil" "$SHARE/tools/tend/init.soil" \
-  "$SHARE/tools/tend/build.soil" "$SHARE/tools/tend/main.soil"
-while IFS= read -r arg; do set -- "$@" --arg "$arg"; done < "$tmp"
-rm -f build/module.wat build/world.txt build/embed.wasm
-set +e
-"$ROOT/bin/wasmtime" run --dir . --dir "$SHARE" "$WASM" "$@"
-STATUS=$?
-set -e
-[ "$STATUS" -eq 0 ] || exit "$STATUS"
-[ -f build/module.wat ] || exit 0
-WORLD=$(cat build/world.txt 2>/dev/null || true)
-[ -n "$WORLD" ] || { printf '(err "build produced a module with no world")\n' >&2; exit 1; }
-if ! command -v wasm-tools >/dev/null 2>&1; then
-  printf '(err "wasm-tools not found: build/module.wat left for a host that has it")\n' >&2
-  exit 1
-fi
-wasm-tools component embed wit --world "$WORLD" build/module.wat -o build/embed.wasm
-wasm-tools component new build/embed.wasm -o module.wasm
+
+run_soil() {
+  : > "$tmp"
+  for arg in "$@"; do printf '%s\n' "$arg" >> "$tmp"; done
+  set -- --workspace "$PWD" --root "$ROOT/commands" --stream soil \
+    --stdin --no-prelude --call main
+  while IFS= read -r arg; do set -- "$@" --arg "$arg"; done < "$tmp"
+  {
+    cat "$SHARE/core/prelude.soil"
+    printf '\n'
+    for file in \
+      std/bindings/wasi-io.generated.soil \
+      std/bindings/wasi-cli.generated.soil \
+      std/wasi/stdio.soil std/wasi/fs.soil \
+      compiler/core.soil \
+      tools/tend/manifest.soil tools/tend/dispatch.soil \
+      tools/tend/run.soil tools/tend/init.soil tools/tend/build.soil \
+      tools/tend/preview.soil tools/tend/main.soil; do
+      cat "$SHARE/$file"
+      printf '\n'
+    done
+  } | "$LOAM" run "$@"
+}
+
+preview_run() {
+  port=8799
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --port)
+        [ "$#" -ge 2 ] || { echo "tend run: --port needs a number" >&2; exit 2; }
+        port=$2
+        shift 2
+        ;;
+      *) echo "tend run: unknown option $1" >&2; exit 2 ;;
+    esac
+  done
+  image="$PWD/.tend/image"
+  state="$PWD/.tend/run"
+  mkdir -p "$image" "$state"
+  rm -rf "$image/runtime"
+  mkdir -p "$image/runtime"
+  cp -R "$SHARE/core" "$SHARE/std" "$SHARE/compiler" "$SHARE/tools" "$image/runtime/"
+  run_soil prepare >/dev/null
+  if [ -S "$state/loamd.sock" ]; then
+    "$LOAMD" shutdown --socket "$state/loamd.sock" >/dev/null 2>&1 || true
+    rm -f "$state/loamd.sock"
+  fi
+  LOAM_IMAGE_WORKSPACE="$PWD" "$LOAMD" serve \
+    --root "$SHARE/tools/tend" \
+    --web-listen "127.0.0.1:$port" \
+    --socket "$state/loamd.sock" \
+    --no-publish-leases \
+    --image-runtime "$ROOT/bin/tend-image-runtime" \
+    --log-dir "$state/logs" >"$state/loamd.log" 2>&1 &
+  daemon=$!
+  trap 'kill "$daemon" 2>/dev/null || true; wait "$daemon" 2>/dev/null || true; rm -f "$tmp"' EXIT HUP INT TERM
+  n=0
+  while [ ! -S "$state/loamd.sock" ] && [ "$n" -lt 100 ]; do sleep 0.1; n=$((n+1)); done
+  if [ ! -S "$state/loamd.sock" ]; then
+    cat "$state/loamd.log" >&2
+    exit 1
+  fi
+  "$LOAMD" image start "$image" --id preview --socket "$state/loamd.sock" >"$state/image.json"
+  url="http://127.0.0.1:$port/?image=preview"
+  printf '%s\n' "$url" > "$state/url"
+  printf 'Preview %s\n' "$url"
+  wait "$daemon"
+}
+
+preview_repl() {
+  image_id=preview
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --image)
+        [ "$#" -ge 2 ] || { echo "tend repl: --image needs an id" >&2; exit 2; }
+        image_id=$2
+        shift 2
+        ;;
+      *) echo "tend repl: unknown option $1" >&2; exit 2 ;;
+    esac
+  done
+  state="$PWD/.tend/run"
+  if [ ! -S "$state/loamd.sock" ]; then
+    echo "tend repl: no running preview; run tend run first" >&2
+    exit 1
+  fi
+  [ -t 0 ] && printf 'Tend repl (image %s, Ctrl-D to exit)\n' "$image_id" >&2
+  status=0
+  while :; do
+    [ -t 0 ] && printf '> ' >&2
+    IFS= read -r line || break
+    [ -n "$line" ] || continue
+    "$LOAMD" image eval "$image_id" "$line" --socket "$state/loamd.sock" || status=1
+  done
+  return "$status"
+}
+
+case "${1:-}" in
+  run)
+    shift
+    preview_run "$@"
+    ;;
+  repl)
+    shift
+    preview_repl "$@"
+    ;;
+  *)
+    rm -f build/module.wat build/world.txt build/embed.wasm
+    run_soil "$@"
+    [ -f build/module.wat ] || exit 0
+    WORLD=$(cat build/world.txt 2>/dev/null || true)
+    [ -n "$WORLD" ] || { printf '(err "build produced a module with no world")\n' >&2; exit 1; }
+    if ! command -v wasm-tools >/dev/null 2>&1; then
+      printf '(err "wasm-tools not found: build/module.wat left for a host that has it")\n' >&2
+      exit 1
+    fi
+    wasm-tools component embed wit --world "$WORLD" build/module.wat -o build/embed.wasm
+    wasm-tools component new build/embed.wasm -o module.wasm
+    ;;
+esac
 TEND
 chmod +x "$root/bin/tend"
 
-# 6. Prove hello through the installed Loam command registry.
+# 5. Prove hello through the installed Loam command registry.
 hello=$(
   {
     cat "$root/share/soil/prelude.soil"
