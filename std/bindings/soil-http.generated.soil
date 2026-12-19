@@ -1,7 +1,7 @@
 ; SPDX-License-Identifier: MIT OR Apache-2.0
 ; Generated from wit/soil-http.wit. Regenerate with:
 ;   cargo run -p soil-lang --bin soil-witgen -- wit/soil-http.wit \
-;     --out crates/soil-lang/bindings/soil-http.soil
+;     --out std/bindings/soil-http.generated.soil
 
 (define-package "soil:http@0.2.0" :base "soil:http" :version "0.2.0")
 

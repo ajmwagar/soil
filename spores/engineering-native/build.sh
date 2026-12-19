@@ -7,8 +7,8 @@
 # normal wasm32-wasip2 components.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-TM=${TRANS_MOG_ROOT:-/home/ajmwagar/tm-build-oXxDH8}
-OCCT_PREFIX=${OCCT_PREFIX:-/home/ajmwagar/work/occt-prefix}
+TM=${TRANS_MOG_ROOT:-$HOME/work/tm-build}
+OCCT_PREFIX=${OCCT_PREFIX:-$HOME/work/occt-prefix}
 mkdir -p "$OCCT_PREFIX/include"
 ln -sfn /usr/include/opencascade "$OCCT_PREFIX/include/opencascade"
 ln -sfn /usr/lib/x86_64-linux-gnu "$OCCT_PREFIX/lib"

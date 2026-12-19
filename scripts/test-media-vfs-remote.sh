@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")/.."
 REMOTE=${REMOTE:-agora-one}
-REMOTE_VFS=${REMOTE_VFS:-/home/ajmwagar/.local/bin/fungos-vfs}
+REMOTE_VFS=${REMOTE_VFS:-$HOME/.local/bin/fungos-vfs}
 VFS_BIN=${VFS_BIN:-fungos-vfs}
 WASM=${SOIL_WASM:-"$HOME/.local/share/soil/current/bin/soil-wasm.wasm"}
 if ! ssh -o BatchMode=yes -o ConnectTimeout=5 "$REMOTE" true 2>/dev/null; then

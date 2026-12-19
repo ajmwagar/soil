@@ -15,9 +15,8 @@ owner; no duplicate repo or runtime):
 | `spores/engineering-native/{adapter,consumer,sidecar}` | `providers/engineering-native/` | source commit `6083e6ae6…`; Tend/Transmog pinned per each crate `Cargo.lock` |
 | `spores/engineering-soil` | `providers/engineering-soil/` | `soil-lang` path dep to be pinned to a soil-rust commit |
 | `spores/symengine-math/{adapter,consumer}` | `providers/symengine-math/` | per-crate `Cargo.lock` |
-| `artifacts/journals-transmog-enclosure-1212/build` | `providers/journals-transmog-enclosure/` | build scratch; regenerated from Transmog export |
-| `artifacts/journals-transmog-provider-1213/soil-provider` | `providers/journals-transmog-soil-provider/` | build scratch; regenerated |
 
 Provenance: the exact bytes remain retrievable from this commit's history and the
 `soil-v0.1.0-soil96t9.1.bundle` (sha256 `99d8fbd9…`). Reproducible builds for the
 engineering/symbolic providers run from the provider repo, not from canonical soil.
+Journal build scratch and execution evidence live in `ajmwagar/soil-jupyter`.

@@ -73,7 +73,6 @@ worker and never replays the failed call. The WIT error enum carries `timeout`.
 ## Provenance
 
 The package is unsigned except for the explicit local development seal; it is
-installed with `--allow-unsigned-dev` in an isolated root. Package and lock
-digests are recorded in the receipt under
-`/home/ajmwagar/artifacts/journals-reattach-symbolic-1211/`. This is a prototype,
-not a production publisher trust decision.
+installed with `--allow-unsigned-dev` in an isolated root. Package and lock digests are recorded in the journals execution artifacts
+(`ajmwagar/soil-jupyter`). This is a prototype, not a production publisher trust
+decision.

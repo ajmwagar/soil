@@ -6,7 +6,7 @@
 # Override these paths to use an existing SymEngine build.
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-SCRATCH=${SYMENGINE_SCRATCH:-/home/ajmwagar/work/mathlab-symengine-1211}
+SCRATCH=${SYMENGINE_SCRATCH:-$HOME/work/mathlab-symengine}
 SRC=${SYMENGINE_SRC:-$SCRATCH/symengine-src}
 PREFIX=${SYMENGINE_PREFIX:-$SCRATCH/symengine-install}
 ADAPTER_TARGET=${ADAPTER_TARGET:-$SCRATCH/adapter-target}

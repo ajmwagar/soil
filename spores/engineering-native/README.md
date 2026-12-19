@@ -29,10 +29,10 @@ crates at their pinned revisions.
 ```
 
 `build.sh` uses the local Transmog source export at
-`${TRANS_MOG_ROOT:-/home/ajmwagar/tm-build-oXxDH8}` and the pinned
+`${TRANS_MOG_ROOT:-$HOME/work/tm-build}` and the pinned
 `black_book` revision in that workspace's `Cargo.toml`
 `f5a7c0b34635a48f29b70adad205995ca0f54dd2`. It creates a local OCCT prefix
-symlink (`/home/ajmwagar/work/occt-prefix`) rather than modifying the system.
+symlink (`${OCCT_PREFIX:-$HOME/work/occt-prefix}`) rather than modifying the system.
 It packs `spore.lock` but does not install into the user's global Spore roots.
 
 Install into isolated qualification roots:

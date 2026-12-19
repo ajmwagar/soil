@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 umask 077
-soil_rev=dbbb6e9eb6c86b6d77a790ade6d07ef1237038b8
+soil_rev=48015bca7af373f4a02026ff864f3404b36ee012
 soil_rust_rev=01a9b8b143f685e8babe5258ac56e6a5adb1b794
 loam_tag=v0.1.0-soil-smyx.5
 fail() { echo "$*" >&2; exit 1; }

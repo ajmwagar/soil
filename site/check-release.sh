@@ -13,10 +13,10 @@ fi
 for file in install.sh port.txt; do cmp "site/$file" "$dir/$file"; done
 sh -n "$dir/install.sh"
 grep -Fq 'getting-started.html#install' "$dir/index.html"
-if grep -Fq 'v0.0.1' "$dir/getting-started.html" "$dir/index.html"; then
-  echo 'Stale v0.0.1 instructions remain' >&2
+if grep -Fq 'v0.0.1' "$dir/getting-started.html" "$dir/index.html" || grep -Fq 'dbbb6e9e' "$dir/getting-started.html" "$dir/index.html"; then
+  echo 'Stale pre-v0.0.2 instructions remain' >&2
   exit 1
 fi
-for marker in 'soil:records' 'compare-and-swap' 'query' 'aggregate' 'changes' 'soil:vfs' 'soil:vfs-mut' 'soil:unibus' 'port.txt' 'v0.1.0-soil-smyx.5' '01a9b8b' 'dbbb6e9e' 'tend init spore hello' 'tend run --port 8799' 'tend repl' 'tend-smoke' 'http://127.0.0.1:8799/?image=preview' '--workspace DIR' 'loam:image' 'stay unverified' 'https://soil-lang.org/install.sh' 'Troubleshooting'; do
+for marker in 'soil:records' 'compare-and-swap' 'query' 'aggregate' 'changes' 'soil:vfs' 'soil:vfs-mut' 'soil:unibus' 'port.txt' 'v0.1.0-soil-smyx.5' '01a9b8b' 'v0.0.2' '48015bca' 'tend init spore hello' 'tend run --port 8799' 'tend repl' 'tend-smoke' 'http://127.0.0.1:8799/?image=preview' '--workspace DIR' 'loam:image' 'stay unverified' 'https://soil-lang.org/install.sh' 'Troubleshooting'; do
   grep -Fq -- "$marker" "$dir/getting-started.html" || { echo "Missing $marker" >&2; exit 1; }
 done
