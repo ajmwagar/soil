@@ -4,7 +4,7 @@
 ;   soil-wasm ... --call main tools/tend/main.soil --arg fmt
 
 (defun tend/usage ()
-  "usage: tend <command> [args...]\n       tend init [spore|library|plugin|workspace] <name>\n       tend lock [--check]\n       tend context [--check]\n       tend api\n       tend edit <source-path> <form>")
+  "usage: tend <command> [args...]\n       tend init [spore|library|plugin|workspace] <name>\n       tend lock [--check]\n       tend context [--check]\n       tend cas [--check]\n       tend materialize [--check]\n       tend api\n       tend edit <source-path> <form>")
 
 (defun tend/manifest-path ()
   (let ((path (getenv "TEND_MANIFEST")))
@@ -48,11 +48,15 @@
             (tend/print-result (tend/init (rest args)))
             (if (= (first args) "edit")
                 (tend/print-result (tend/edit (rest args)))
-                (let ((manifest (fs/read (tend/manifest-path))))
-                  (if (ok? manifest)
-                      (tend/print-result
-                        (tend/run-command
-                          (value manifest)
-                          (first args)
-                          (rest args)))
-                      (tend/print-result manifest))))))))
+                (if (= (first args) "cas")
+                    (tend/print-result (tend/cas (rest args)))
+                    (if (= (first args) "materialize")
+                        (tend/print-result (tend/materialize (rest args)))
+                        (let ((manifest (fs/read (tend/manifest-path))))
+                          (if (ok? manifest)
+                              (tend/print-result
+                                (tend/run-command
+                                  (value manifest)
+                                  (first args)
+                                  (rest args)))
+                              (tend/print-result manifest))))))))))

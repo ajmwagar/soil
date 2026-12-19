@@ -145,16 +145,25 @@ fi
 tmp=$(mktemp "${TMPDIR:-/tmp}/soil-tend.XXXXXX")
 trap 'rm -f "$tmp"' EXIT HUP INT TERM
 for arg in "$@"; do printf '%s\n' "$arg" >> "$tmp"; done
+if [ -n "${TEND_CAS:-}" ]; then
+  mkdir -p "$TEND_CAS"
+fi
 set -- --prelude "$SHARE/core/prelude.soil" --call main \
   "$SHARE/std/bindings/wasi-io.generated.soil" \
   "$SHARE/std/bindings/wasi-cli.generated.soil" \
   "$SHARE/std/wasi/stdio.soil" "$SHARE/std/wasi/fs.soil" \
   "$SHARE/compiler/core.soil" \
   "$SHARE/tools/tend/manifest.soil" "$SHARE/tools/tend/dispatch.soil" \
-  "$SHARE/tools/tend/digest.soil" "$SHARE/tools/tend/run.soil" \
+  "$SHARE/std/bindings/soil-digest.soil" \
+  "$SHARE/tools/tend/digest.soil" "$SHARE/tools/tend/lock.soil" \
+  "$SHARE/tools/tend/context.soil" "$SHARE/tools/tend/api.soil" \
+  "$SHARE/tools/tend/run.soil" \
   "$SHARE/tools/tend/init.soil" "$SHARE/tools/tend/build.soil" \
   "$SHARE/tools/tend/preview.soil" "$SHARE/tools/tend/main.soil"
 while IFS= read -r arg; do set -- "$@" --arg "$arg"; done < "$tmp"
+if [ -n "${TEND_CAS:-}" ]; then
+  set -- --dir "$TEND_CAS" "$@"
+fi
 
 # Soil emits the core module; the canonical ABI is wasm-tools' job, which the
 # sandbox cannot run (no process capability). The guest owns the result line;

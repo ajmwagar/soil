@@ -2,13 +2,13 @@
 ; Canonical Tend package-context loader.
 ;
 ; `tend context` writes a small data-only context file that calls
-; `(tend/context-load "tend.lock.json" "sha256:...")`. This module performs the
+; `(tend/context-load "tend.lock.json" "blake3:...")`. This module performs the
 ; verification and the loads. It never accepts a caller-supplied source path:
 ; only the lock path, the manifest path stored in the lock, and the files named
 ; by the lock are read, and every path must be relative and free of `..`.
 ;
 ; Verification is ordinary Soil over the existing `fs/read` seam and the
-; SHA-256 digest module. It is therefore the same on the bootstrap runner and a
+; BLAKE3 digest module. It is therefore the same on the bootstrap runner and a
 ; compiled image. If `fs/read` or the digest is missing/denied, the result is
 ; an explicit capability error rather than an unverified fallback.
 
@@ -46,16 +46,15 @@
                 (str "cannot read " path ": " (tend/context-probe-text result))))))))
 
 (defun tend/context-digest (source)
-  ;; Probe with a small input so the native path is one step and the portable
-  ;; pure-Soil fallback still fits inside a generous bounded evaluation. The
-  ;; actual digest is then called directly; the native builtin is constant-cost
-  ;; and the fallback is intentionally the slow legacy path.
-  (let ((probe (try-eval (sha256-id "") 100000000)))
+  ;; Probe first so a missing/denied soil:digest capability becomes a typed
+  ;; capability error instead of an unverified load. The host computes BLAKE3
+  ;; in native code over the whole string; there is no pure-Soil fallback.
+  (let ((probe (try-eval (blake3-id ""))))
     (if (ok? probe)
-        (tend/context-ok (sha256-id source))
+        (tend/context-ok (blake3-id source))
         (tend/context-err
           "capability"
-          (str "SHA-256 digest is unavailable; no unverified source was loaded: "
+          (str "BLAKE3 digest is unavailable; no unverified source was loaded: "
                (tend/context-probe-text probe))))))
 
 (defun tend/context-absolute? (path)
@@ -95,10 +94,10 @@
         (let ((expected (field file :digest))
               (bytes (field file :bytes)))
           (if (not (and (string? expected)
-                        (string-starts-with? expected "sha256:")))
+                        (string-starts-with? expected "blake3:")))
               (tend/context-err
                 "invalid-lock"
-                (str "locked source has no SHA-256 identity: " path))
+                (str "locked source has no BLAKE3 identity: " path))
               (if (nil? bytes)
                   (tend/context-err
                     "invalid-lock"
@@ -185,7 +184,7 @@
                                   (str "cannot parse " lock-path ": "
                                        (tend/context-probe-text parsed)))
                                 (let ((lock (value parsed)))
-                                  (if (not (= (field lock :schema) "tend.lock.v1"))
+                                  (if (not (= (field lock :schema) "tend.lock.v2"))
                                       (tend/context-err
                                         "schema"
                                         (str "unsupported lock schema: "
