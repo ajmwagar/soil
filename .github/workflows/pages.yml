@@ -73,6 +73,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tend-init"
           (cd "$RUNNER_TEMP/tend-init" && PATH="$KIT/bin:$PATH" tend init spore hello)
           test -f "$RUNNER_TEMP/tend-init/hello/tend.soil"
+          SMOKE_PORT=18799 sh scripts/smoke-tend-preview.sh "$KIT"
 
       - name: Check local links
         run: node site/check-links.mjs site/dist

@@ -1,25 +1,23 @@
 #!/bin/sh
 set -eu
 umask 077
-soil_rev=2bd4e601306abac688e22c83d6fba4e4c0716b30
+soil_rev=a820066d8c386f4e105a439861c2182ef0f33838
 soil_rust_rev=01a9b8b143f685e8babe5258ac56e6a5adb1b794
-loam_tag=v0.1.0-soil-smyx.4
+loam_tag=v0.1.0-soil-smyx.5
 fail() { echo "$*" >&2; exit 1; }
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
     target=x86_64-unknown-linux-gnu
     # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=5b3b6f1ba16d0141bcdb0d843d73ff3e7747c03b7c7466db9d59b0aeed7430b1
+    loam_digest=3d294723e049049ee4f6e6b8ca96a228c96df07c4769f103589f21d624c46882
     ;;
   Linux-aarch64)
     target=aarch64-unknown-linux-gnu
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=129ff53b947747f5ce182e9bd8b0715ac29a7bad4a3c87b524e39e28534504e9
+    fail "Loam $loam_tag $target asset is not published and verified for this release yet"
     ;;
   Darwin-arm64)
     target=aarch64-apple-darwin
-    # Digest from the pinned Loam release SHA256SUMS asset.
-    loam_digest=4878d382f461abff756d4e95952631446acb5f7095c86504a1263c7264614349
+    fail "Loam $loam_tag $target asset is not published and verified for this release yet"
     ;;
   *) fail "No matching Loam asset for this system" ;;
 esac
@@ -99,7 +97,7 @@ TOML
 git init -q soil
 git -C soil fetch -q --depth 1 --filter=blob:none https://github.com/ajmwagar/soil.git "$soil_rev"
 git -C soil sparse-checkout init --cone >/dev/null
-git -C soil sparse-checkout set core std compiler tools >/dev/null
+git -C soil sparse-checkout set core std compiler tools scripts >/dev/null
 git -C soil checkout -q --detach "$soil_rev"
 [ "$(git -C soil rev-parse HEAD)" = "$soil_rev" ] || fail 'Unexpected Soil commit'
 cp "$root/soil/tend.soil" "$root/share/soil/tend.soil"
@@ -259,6 +257,7 @@ case "${1:-}" in
 esac
 TEND
 chmod +x "$root/bin/tend"
+install -m 755 "$root/soil/scripts/smoke-tend-preview.sh" "$root/bin/tend-smoke"
 
 # 5. Prove hello through the installed Loam command registry.
 hello=$(

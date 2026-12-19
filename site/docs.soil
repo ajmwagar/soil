@@ -30,18 +30,38 @@
     (list :path "docs/index.html")
     (list :text (doc-index-html "Soil" pages))))
 
+(defun onboarding-llms ()
+  (str "# Soil + Loam editable preview\n\n"
+       "Tested: Linux x86-64 glibc. Apple Silicon and Linux ARM64 are unverified until the release workflow publishes and tests their assets.\n"
+       "Pins: Soil a820066d8c386f4e105a439861c2182ef0f33838; runtime component 01a9b8b143f685e8babe5258ac56e6a5adb1b794; Loam v0.1.0-soil-smyx.5.\n\n"
+       "## Install and preview\n\n"
+       "```sh\ncurl -fsSLo install.sh https://soil-lang.org/install.sh\nless install.sh\nsh install.sh\n"
+       "KIT=\"$HOME/.local/share/soil-kit/01a9b8b143f685e8babe5258ac56e6a5adb1b794-v0.1.0-soil-smyx.5\"\n"
+       "export PATH=\"$KIT/bin:$PATH\"\nloam doctor\ncd \"$(mktemp -d)\"\ntend init spore hello\ncd hello\ntend run --port 8799\n"
+       "# open http://127.0.0.1:8799/?image=preview\n```\n\n"
+       "Click +, edit the source title and Apply, then reload: counter state and URL stay the same because one Loam live image keeps the Store. Attach to the same image with:\n\n"
+       "```sh\nprintf '%s\\n' '(tend-preview/status)' '(tend-preview/action \"inc\")' | tend repl\n```\n\n"
+       "Single repeatable smoke suitable for clean Linux CI (no Python):\n\n```sh\ntend-smoke\n```\n\n"
+       "## Capability grants\n\n"
+       "The command runner grants only the explicitly named workspace directory via loam run --workspace DIR, read/write. Home, /tmp and other host paths are not preopened. The preview web bridge is gated by the source manifest grant loam:image; the preview image uses spore.soil with a native surface entry and gets no records, network, credentials, or Unibus authority. Soil implements compiler/Tend/UI/REPL; native Loam implements the workspace preopen, live image lifecycle, and gated HTTP bridge. No Python and no external credentials are used.\n\n"
+       "## Troubleshooting\n\n"
+       "If the preview fails: read .tend/run/loamd.log and .tend/run/image.json; run loamd image list --socket .tend/run/loamd.sock. If the port is busy, pass another --port. A failed install leaves the printed directory for inspection; move only that version directory aside before retrying. To uninstall, remove the KIT PATH entry and move only that KIT directory to the trash. Ctrl-C or tend-smoke stops the isolated loamd.\n\n"
+       "## Agent onboarding prompt\n\n"
+       "Install released Soil + Loam from https://soil-lang.org/install.sh into an isolated HOME/prefix with no preexisting Soil in PATH. Add the printed KIT/bin to PATH and run loam doctor. From an empty directory run tend init spore hello, cd hello, start tend run --port 8799, and verify http://127.0.0.1:8799/?image=preview: readback state 0/title, click + to reach state 1, edit the source title and Apply while state stays 1 and URL stays unchanged, reload to verify readback, then pipe (tend-preview/action \"inc\") and (tend-preview/status) through tend repl and verify state 2 on the same image. Finish with tend-smoke. Use Soil for compiler/Tend/UI/REPL and native Loam capabilities only; do not add Python. Grant only the project workspace via --workspace; do not change production services or use external credentials.\n\n"))
+
 (defun docs-llms-file (pages)
   (list
     (list :path "llms.txt")
-    (list :text (doc-index-markdown "Soil" pages))))
+    (list :text (str (onboarding-llms) "---\n\n" (doc-index-markdown "Soil" pages)))))
 
 (defun docs-full-file (pages)
   (list
     (list :path "llms-full.txt")
     (list :text
-      (doc-full-markdown
-        (doc-index-markdown "Soil" pages)
-        pages))))
+      (str (onboarding-llms) "---\n\n"
+        (doc-full-markdown
+          (doc-index-markdown "Soil" pages)
+          pages)))))
 
 (defun docs-page-files (pages)
   (map 'docs-page-file pages))
