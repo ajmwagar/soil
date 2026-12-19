@@ -151,8 +151,9 @@ set -- --prelude "$SHARE/core/prelude.soil" --call main \
   "$SHARE/std/wasi/stdio.soil" "$SHARE/std/wasi/fs.soil" \
   "$SHARE/compiler/core.soil" \
   "$SHARE/tools/tend/manifest.soil" "$SHARE/tools/tend/dispatch.soil" \
-  "$SHARE/tools/tend/run.soil" "$SHARE/tools/tend/init.soil" \
-  "$SHARE/tools/tend/build.soil" "$SHARE/tools/tend/main.soil"
+  "$SHARE/tools/tend/digest.soil" "$SHARE/tools/tend/run.soil" \
+  "$SHARE/tools/tend/init.soil" "$SHARE/tools/tend/build.soil" \
+  "$SHARE/tools/tend/preview.soil" "$SHARE/tools/tend/main.soil"
 while IFS= read -r arg; do set -- "$@" --arg "$arg"; done < "$tmp"
 
 # Soil emits the core module; the canonical ABI is wasm-tools' job, which the

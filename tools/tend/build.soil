@@ -267,6 +267,87 @@
 
 ; --- build ---
 
+(defun tend/ensure-dir (path)
+  (let ((listed (fs/list path)))
+    (if (ok? listed) (list 'ok path) (fs/mkdir path))))
+
+(defun tend/spore-form (forms)
+  (cond
+    ((nil? forms) nil)
+    ((and (not (atom (first forms)))
+          (= (str (first (first forms))) "spore"))
+      (first forms))
+    (else (tend/spore-form (rest forms)))))
+
+(defun tend/spore-field (form key)
+  (if (nil? form) nil
+      (if (nil? (rest form)) nil
+          (let ((item (first (rest form))))
+            (if (and (not (atom item))
+                     (= (str (first item)) key))
+                (nth 1 item)
+                (tend/spore-field (cons 'spore (rest (rest form))) key))))))
+
+(defun tend/spore-text-field (text key)
+  (tend/spore-field (tend/spore-form (read text)) key))
+
+(defun tend/file-line (path text)
+  (str "file " (sha256 text) " "
+       (length (string->bytes text)) " " path "\n"))
+
+(defun tend/image-lock (spore-soil app-html)
+  (let ((id (tend/spore-text-field spore-soil "id"))
+        (version (tend/spore-text-field spore-soil "version")))
+    (let ((body
+            (str "spore-lock 1\n"
+                 "spore " id "\n"
+                 "version " version "\n"
+                 (tend/file-line "app.html" app-html)
+                 (tend/file-line "spore.soil" spore-soil))))
+      (str body "digest " (sha256 body) "\n"))))
+
+(defun tend/write-image-package (dir spore-soil source app-html)
+  (begin
+    (tend/ensure-dir (if (string-contains? dir "/")
+                         (nth 0 (tend/cut dir (tend/last-find dir "/")))
+                         "."))
+    (tend/ensure-dir dir)
+    (let ((a (fs/write (str dir "/spore.soil") spore-soil)))
+      (if (not (ok? a)) a
+          (let ((b (fs/write (str dir "/app.soil") source)))
+            (if (not (ok? b)) b
+                (let ((c (fs/write (str dir "/app.html") app-html)))
+                  (if (not (ok? c)) c
+                      (let ((d (fs/write (str dir "/spore.lock")
+                                   (tend/image-lock spore-soil app-html))))
+                        d)))))))))
+
+(defun tend/last-find (text needle)
+  (let ((first (tend/find text needle)))
+    (if (nil? first) nil
+        (let ((rest (tend/find (nth 1 (tend/cut text (+ first 1))) needle)))
+          (if (nil? rest) first (+ first 1 rest))))))
+
+(defun tend/build-image (manifest paths source)
+  (let ((spore (fs/read "spore.soil")))
+    (if (not (ok? spore))
+        (list 'err "live-image Spore needs spore.soil")
+        (let ((html (fs/read "app.html")))
+          (let ((app-html (if (ok? html) (value html) (tend/preview-html))))
+            (tend/ensure-dir "build")
+            (let ((written (tend/write-image-package "build/spore"
+                             (value spore) source app-html)))
+              (if (not (ok? written))
+                  written
+                  (list 'ok
+                    (list
+                      (list :kind "image-spore")
+                      (list :package "build/spore")
+                      (list :manifest "build/spore/spore.soil")
+                      (list :lock "build/spore/spore.lock")
+                      (list :sources paths)
+                      (list :bytes (length source)))))))))))
+
 (defun tend/build (args)
   (let ((manifest (tend/manifest)))
     (if (not (ok? manifest)) manifest
@@ -275,7 +356,14 @@
               (let ((paths (tend/sort (value inputs))))
                 (if (nil? paths)
                     (list 'err "manifest resolves no sources")
-                    (tend/build-paths paths))))))))
+                    (let ((source (tend/concat paths "")))
+                      (if (nil? source)
+                          (list 'err "a source file could not be read")
+                          (let ((forms (read source)))
+                            (if (and (nil? (tend/directive forms "package"))
+                                     (nil? (tend/directive forms "world")))
+                                (tend/build-image (value manifest) paths source)
+                                (tend/lower-source paths source))))))))))))
 
 (defun tend/build-paths (paths)
   (let ((source (tend/concat paths "")))

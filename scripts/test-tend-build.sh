@@ -34,8 +34,9 @@ run_build() {
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
       "$ROOT/compiler/core.soil" \
       "$ROOT/tools/tend/manifest.soil" "$ROOT/tools/tend/dispatch.soil" \
-      "$ROOT/tools/tend/run.soil" "$ROOT/tools/tend/init.soil" \
-      "$ROOT/tools/tend/build.soil" "$ROOT/tools/tend/main.soil" \
+      "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/run.soil" \
+      "$ROOT/tools/tend/init.soil" "$ROOT/tools/tend/build.soil" \
+      "$ROOT/tools/tend/preview.soil" "$ROOT/tools/tend/main.soil" \
       --arg build
   )
 }
@@ -87,6 +88,35 @@ cp -R "$ROOT/tests/fixtures/spore-hello" "$tmp/noworld"
 sed -i.bak '/^(world /d' "$tmp/noworld/src/main.soil"
 out=$(run_build "$tmp/noworld" 2>&1)
 echo "$out" | grep -q 'no (world' || fail "noworld" "missing world was not rejected: $out"
+
+# 5. A live-image Spore packages to spore.soil-only build/spore with lock.
+mkdir -p "$tmp/live/src"
+cat > "$tmp/live/tend.soil" <<'EOF'
+(tend (version 1) (members "src/*.soil"))
+EOF
+cat > "$tmp/live/src/main.soil" <<'EOF'
+(defun tend-app/title () "live demo")
+(defun tend-app/initial () 0)
+(defun tend-app/update (state action) state)
+(defun tend-app/render (state) (str state))
+EOF
+cat > "$tmp/live/spore.soil" <<'EOF'
+(spore
+  (schema 1)
+  (id "dev.soil.live-demo")
+  (name "live-demo")
+  (version "0.1.0")
+  (surfaces (surface "web" (kind "web") (entry "app.html")))
+  (grants ("loam:image" "local preview bridge")))
+EOF
+out=$(run_build "$tmp/live" 2>&1)
+echo "$out" | grep -q '^(ok ' || fail "live" "build did not report ok: $out"
+[ -f "$tmp/live/build/spore/spore.soil" ] || fail "live" "no build/spore/spore.soil"
+[ -f "$tmp/live/build/spore/app.soil" ] || fail "live" "no build/spore/app.soil"
+[ -f "$tmp/live/build/spore/app.html" ] || fail "live" "no build/spore/app.html"
+[ -f "$tmp/live/build/spore/spore.lock" ] || fail "live" "no build/spore/spore.lock"
+grep -q '^spore dev.soil.live-demo$' "$tmp/live/build/spore/spore.lock" ||
+  fail "live" "lock has no spore id"
 
 if [ "$failures" -ne 0 ]; then
   echo "test-tend-build: $failures failure(s)" >&2
