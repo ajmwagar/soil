@@ -143,7 +143,8 @@ Rust bootstrap seed
 The stage-3/stage-4 fixed point is verified by
 `scripts/selfhost-stage3-receipt.sh` and `scripts/selfhost-stage4-receipt.sh`.
 The canonical repository contains no Rust; the Wasm VM remains a host
-responsibility (Wasmtime, or Loam).
+responsibility (Wasmtime, or Loam). The current fixed-point compiler release is
+[`v0.0.2`](https://github.com/ajmwagar/soil/releases/tag/v0.0.2).
 
 ## Current state
 
