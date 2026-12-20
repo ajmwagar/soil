@@ -154,9 +154,15 @@
       ((= action :load)
         (let ((source (field step :source)))
           (if (repl/complete? source)
-              (let ((value (load source)))
+              (let ((result (repl/execute source nil)))
                 (let ((state (session/complete-buffer state id source)))
-                  (nth 1 (session/broadcast state id :eval (repl/text value) source))))
+                  (if (ok? result)
+                      (nth 1 (session/broadcast
+                               state id :eval
+                               (repl/text (value result)) source))
+                      (nth 1 (session/broadcast
+                               state id :error
+                               (field (value result) :message) source)))))
               (session/set-buffer state id source))))
       (else
         (nth 1 (session/record state id :error
