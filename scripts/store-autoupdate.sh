@@ -45,6 +45,9 @@ while IFS=$(printf '\t') read -r id class from to; do
       --spores-root "$ROOT" --index "$INDEX" --packages "$PACKAGES" --origin "$ORIGIN" \
       >> "$LOG" 2>&1; then
     printf '%s store-autoupdate: installed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$id" >> "$LOG"
+    if [ "$id" = "dev.fungos.store" ] && command -v launchctl >/dev/null 2>&1; then
+      launchctl kickstart -k "gui/$(id -u)/dev.fungos.soil-store" >/dev/null 2>&1 || true
+    fi
   else
     printf '%s store-autoupdate: failed %s (will retry on next run)\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$id" >> "$LOG"
   fi
