@@ -65,6 +65,28 @@ pub struct Rating {
     pub weighted: f64,
 }
 
+/// A public author handle for a Mycelium or desktop principal.
+///
+/// `mycelium:ajmwagar` → `@ajmwagar`, `avery@fpl.dev` → `@avery`, and a
+/// publisher principal such as `mycelium:fungos/release` → `@fungos`.
+/// The raw principal stays in the review record; this is the human spelling.
+pub fn handle(principal: &str) -> String {
+    let trimmed = principal.trim();
+    if trimmed.is_empty() {
+        return "@local".into();
+    }
+    let without_scheme = trimmed
+        .split_once(':')
+        .filter(|(scheme, _)| {
+            matches!(*scheme, "mycelium" | "soil" | "loam" | "unix" | "fungos")
+        })
+        .map_or(trimmed, |(_, rest)| rest);
+    let without_path = without_scheme.split('/').next().unwrap_or(without_scheme);
+    let name = without_path.split('@').next().unwrap_or(without_path).trim();
+    let name = if name.is_empty() { trimmed } else { name };
+    format!("@{name}")
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct Aggregate {
@@ -318,6 +340,15 @@ mod tests {
             "one five-star review must not outrank a history: {}",
             aggregate.current.weighted
         );
+    }
+
+    #[test]
+    fn principals_have_stable_handles() {
+        assert_eq!(handle("mycelium:ajmwagar"), "@ajmwagar");
+        assert_eq!(handle("avery@fpl.dev"), "@avery");
+        assert_eq!(handle("mycelium:avery"), "@avery");
+        assert_eq!(handle("mycelium:fungos/release"), "@fungos");
+        assert_eq!(handle("unix:501"), "@501");
     }
 
     #[test]
