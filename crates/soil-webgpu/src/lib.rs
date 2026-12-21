@@ -29,7 +29,7 @@ use wasmtime::component::{Component, HasSelf, Linker, Resource, ResourceTable};
 use wasmtime::{Config, Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
-use crate::soil::present::input;
+use soil::present::input;
 use soil_agent_host::{AgentBackend, Answer, Binding, Page};
 use soil_appdata_host::{AppDataHost, AppDataStore, appdata as appdata_host};
 use ::soil::dispatch::{Dispatch, DispatchRole};
@@ -1862,7 +1862,7 @@ fn installed(state: soil_install::InstalledState) -> soil::spore::install::Insta
 }
 
 fn install_error(error: soil_install::InstallError) -> soil::spore::install::Error {
-    use crate::soil::spore::install::Error;
+    use soil::spore::install::Error;
     match error {
         soil_install::InstallError::Denied => Error::Denied,
         soil_install::InstallError::NotFound => Error::NotFound,
@@ -1887,7 +1887,7 @@ fn catalog_error(error: CatalogError) -> soil::spore::catalog::Error {
 pub struct AgentSubscription;
 
 fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
-    use crate::soil::agents::types::Error;
+    use soil::agents::types::Error;
     match error {
         soil_agent_host::Error::Denied => Error::Denied,
         soil_agent_host::Error::NotFound => Error::NotFound,
@@ -1901,7 +1901,7 @@ fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
 }
 
 fn agent_phase(phase: soil_agent_host::Phase) -> soil::agents::types::Phase {
-    use crate::soil::agents::types::Phase;
+    use soil::agents::types::Phase;
     match phase {
         soil_agent_host::Phase::Connecting => Phase::Connecting,
         soil_agent_host::Phase::Idle => Phase::Idle,
@@ -1915,7 +1915,7 @@ fn agent_phase(phase: soil_agent_host::Phase) -> soil::agents::types::Phase {
 }
 
 fn agent_activity_kind(kind: soil_agent_host::ActivityKind) -> soil::agents::types::ActivityKind {
-    use crate::soil::agents::types::ActivityKind;
+    use soil::agents::types::ActivityKind;
     match kind {
         soil_agent_host::ActivityKind::You => ActivityKind::You,
         soil_agent_host::ActivityKind::Model => ActivityKind::Model,
@@ -1932,7 +1932,7 @@ fn agent_activity_kind(kind: soil_agent_host::ActivityKind) -> soil::agents::typ
 }
 
 fn agent_status(status: soil_agent_host::Status) -> soil::agents::types::Status {
-    use crate::soil::agents::types::Status;
+    use soil::agents::types::Status;
     match status {
         soil_agent_host::Status::Running => Status::Running,
         soil_agent_host::Status::Ok => Status::Ok,
@@ -1942,7 +1942,7 @@ fn agent_status(status: soil_agent_host::Status) -> soil::agents::types::Status 
 }
 
 fn agent_prompt_kind(kind: soil_agent_host::PromptKind) -> soil::agents::types::PromptKind {
-    use crate::soil::agents::types::PromptKind;
+    use soil::agents::types::PromptKind;
     match kind {
         soil_agent_host::PromptKind::Question => PromptKind::Question,
         soil_agent_host::PromptKind::Approval => PromptKind::Approval,
@@ -1951,7 +1951,7 @@ fn agent_prompt_kind(kind: soil_agent_host::PromptKind) -> soil::agents::types::
 }
 
 fn agent_role(role: soil_agent_host::Role) -> soil::agents::types::Role {
-    use crate::soil::agents::types::Role;
+    use soil::agents::types::Role;
     match role {
         soil_agent_host::Role::User => Role::User,
         soil_agent_host::Role::Assistant => Role::Assistant,
@@ -1977,7 +1977,7 @@ fn agent_device(device: soil_agent_host::Device) -> soil::agents::types::Device 
 }
 
 fn agent_scope(scope: soil_agent_host::Scope) -> soil::agents::types::Scope {
-    use crate::soil::agents::types::ScopeKind;
+    use soil::agents::types::ScopeKind;
     soil::agents::types::Scope {
         kind: match scope.kind {
             soil_agent_host::ScopeKind::Device => ScopeKind::Device,
