@@ -12,6 +12,7 @@ publish = false
 # whole point of moving this out of the Lua tool was to stop shelling out to a
 # binary whose version somebody else owns.
 soil-spore = { path = "../soil-spore" }
+soil-store = { path = "../soil-store" }
 serde_json = "1"
 
 [[bin]]
