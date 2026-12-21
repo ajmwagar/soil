@@ -523,12 +523,11 @@ fn local_username() -> String {
             }
         }
     }
-    if let Ok(home) = std::env::var("HOME") {
-        if let Some(name) = Path::new(&home).file_name().and_then(|name| name.to_str()) {
-            if !name.is_empty() {
-                return name.to_owned();
-            }
-        }
+    if let Ok(home) = std::env::var("HOME")
+        && let Some(name) = Path::new(&home).file_name().and_then(|name| name.to_str())
+        && !name.is_empty()
+    {
+        return name.to_owned();
     }
     "local".into()
 }
@@ -884,14 +883,14 @@ fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
                 "handle": crate::review::handle(&local_principal),
                 "source": "unix",
             })];
-            if let Some(mycelium) = configured_mycelium_principal() {
-                if mycelium != local_principal {
-                    identities.push(serde_json::json!({
-                        "principal": mycelium,
-                        "handle": crate::review::handle(&mycelium),
-                        "source": "configured",
-                    }));
-                }
+            if let Some(mycelium) = configured_mycelium_principal()
+                && mycelium != local_principal
+            {
+                identities.push(serde_json::json!({
+                    "principal": mycelium,
+                    "handle": crate::review::handle(&mycelium),
+                    "source": "configured",
+                }));
             }
             if let Some(gateway) = gateway.as_ref() {
                 let already = identities.iter().any(|identity| {
