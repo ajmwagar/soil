@@ -6,8 +6,10 @@
 //! gateway owns the name, the certificate and the outside world.
 
 use std::collections::BTreeMap;
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use soil_spore::manual::{Manual, read_prose};
 
@@ -30,8 +32,10 @@ pub struct Store {
     pub packages: Option<std::path::PathBuf>,
     /// Where the bytes behind an `ipfs://` link live, named by their CID.
     pub media: Option<std::path::PathBuf>,
-    /// The operator's review file, read once at startup.
-    pub reviews: Option<crate::Reviews>,
+    /// The operator's review file, read once at startup and updated by POSTs.
+    pub reviews: Mutex<Option<crate::Reviews>>,
+    /// Where accepted reviews are persisted. Absent means read-only reviews.
+    pub reviews_path: Option<PathBuf>,
     /// A Spore's own storefront page, served instead of the built-in one.
     pub page_html: Option<String>,
 }
@@ -49,7 +53,8 @@ impl Store {
             index: index.cloned(),
             packages: None,
             media: None,
-            reviews: None,
+            reviews: Mutex::new(None),
+            reviews_path: None,
             page_html: None,
         }
     }
@@ -69,7 +74,14 @@ impl Store {
 
     /// Serve the operator's reviews.
     pub fn with_reviews(mut self, reviews: crate::Reviews) -> Self {
-        self.reviews = Some(reviews);
+        self.reviews = Mutex::new(Some(reviews));
+        self
+    }
+
+    /// Serve reviews and persist new ones to `path`.
+    pub fn with_reviews_at(mut self, path: &Path, reviews: crate::Reviews) -> Self {
+        self.reviews_path = Some(path.to_path_buf());
+        self.reviews = Mutex::new(Some(reviews));
         self
     }
 
@@ -110,6 +122,8 @@ impl Store {
     pub fn row(&self, entry: &Entry) -> serde_json::Value {
         let ratings = self
             .reviews
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
             .as_ref()
             .map(|reviews| reviews.aggregate(&entry.digest, &entry.spore_id));
         // Whether this host already runs it, and whether the offering is newer
@@ -436,15 +450,21 @@ impl Store {
 
         // A rating is a claim about a digest, so the heading says which one:
         // "4.6 of this build" and "4.2 across all versions" are two facts.
-        let review_section = match (entry, self.reviews.as_ref()) {
+        let review_section = match (entry, self
+            .reviews
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .as_ref())
+        {
             (Some(entry), Some(reviews)) => {
                 let aggregate = reviews.aggregate(&entry.digest, &entry.spore_id);
                 let mut items = String::new();
                 for review in reviews.visible(&entry.digest) {
                     items.push_str(&format!(
-                        r#"<li><span class="stars">{}</span><strong>{}</strong><p>{}</p></li>"#,
+                        r#"<li><span class="stars">{}</span><strong title="{}">{}</strong><p>{}</p></li>"#,
                         "★".repeat(usize::from(review.rating)),
                         escape(&review.principal),
+                        escape(&crate::review::handle(&review.principal)),
                         escape(&review.body),
                     ));
                 }
@@ -494,6 +514,270 @@ pub fn serve(listener: TcpListener, store: Store) -> Result<()> {
     Ok(())
 }
 
+fn local_username() -> String {
+    for key in ["USER", "LOGNAME"] {
+        if let Ok(value) = std::env::var(key) {
+            let trimmed = value.trim();
+            if !trimmed.is_empty() {
+                return trimmed.to_owned();
+            }
+        }
+    }
+    if let Ok(home) = std::env::var("HOME")
+        && let Some(name) = Path::new(&home).file_name().and_then(|name| name.to_str())
+        && !name.is_empty()
+    {
+        return name.to_owned();
+    }
+    "local".into()
+}
+
+fn request_principal(headers: &[(String, String)], peer: Option<SocketAddr>) -> Option<String> {
+    if let Some((_, value)) = headers
+        .iter()
+        .find(|(name, value)| name == "x-mycelium-principal" && !value.trim().is_empty())
+    {
+        return Some(value.trim().to_owned());
+    }
+    peer.filter(|address| address.ip().is_loopback())
+        .map(|_| format!("mycelium:{}", local_username()))
+}
+
+fn configured_mycelium_principal() -> Option<String> {
+    let home = std::env::var_os("HOME").map(PathBuf::from)?;
+    let dir = home.join(".config/fungos/desktops");
+    let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("toml"))
+        .collect();
+    files.sort();
+    for file in files {
+        let Ok(text) = std::fs::read_to_string(&file) else {
+            continue;
+        };
+        for line in text.lines() {
+            let line = line.trim();
+            if let Some(rest) = line.strip_prefix("principal") {
+                let rest = rest.trim_start();
+                if let Some(value) = rest.strip_prefix('=') {
+                    let value = value.trim().trim_matches('"');
+                    if !value.is_empty() {
+                        return Some(value.to_owned());
+                    }
+                }
+            }
+        }
+    }
+    None
+}
+
+fn post_install(store: &Store, peer: Option<SocketAddr>, body: &[u8]) -> (&'static str, Vec<u8>, &'static str) {
+    if !peer.is_some_and(|address| address.ip().is_loopback()) {
+        return ("403 Forbidden", b"installs are accepted on loopback only\n".to_vec(), TEXT);
+    }
+    if store.snapshot.value["source"]["verified"].as_bool() != Some(true) {
+        return (
+            "400 Bad Request",
+            b"refusing to install from an unverified catalog source\n".to_vec(),
+            TEXT,
+        );
+    }
+    let value: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(value) => value,
+        Err(error) => {
+            return (
+                "400 Bad Request",
+                format!("invalid JSON: {error}\n").into_bytes(),
+                TEXT,
+            );
+        }
+    };
+    let id = value
+        .get("id")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    if !store.catalog.contains_key(id) {
+        return ("404 Not Found", b"no such Spore in this catalog\n".to_vec(), TEXT);
+    }
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return ("500 Internal Server Error", b"HOME is not set\n".to_vec(), TEXT);
+    };
+    let soil = home.join(".local/share/fungos/bin/soil");
+    let mut command = soil
+        .to_str()
+        .map(std::process::Command::new)
+        .unwrap_or_else(|| std::process::Command::new("soil"));
+    let output = command
+        .arg("install")
+        .arg("--id")
+        .arg(id)
+        .arg("--json")
+        .arg("--spores-root")
+        .arg(home.join(".local/share/fungos/spores"))
+        .arg("--index")
+        .arg(home.join(".local/share/fungos/store/index.json"))
+        .arg("--packages")
+        .arg(home.join(".local/share/fungos/store/packages"))
+        .arg("--origin")
+        .arg("http://127.0.0.1:8800")
+        .output();
+    match output {
+        Ok(output) => {
+            let status = output.status.code().unwrap_or(1);
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            let payload = serde_json::json!({
+                "id": id,
+                "ok": output.status.success(),
+                "status": status,
+                "stdout": stdout.trim(),
+                "stderr": stderr.trim(),
+            });
+            if output.status.success() {
+                ("200 OK", payload.to_string().into_bytes(), JSON)
+            } else {
+                ("502 Bad Gateway", payload.to_string().into_bytes(), JSON)
+            }
+        }
+        Err(error) => (
+            "502 Bad Gateway",
+            format!("could not run soil install: {error}\n").into_bytes(),
+            TEXT,
+        ),
+    }
+}
+
+fn review_json(store: &Store, review: &crate::review::Review) -> serde_json::Value {
+    let verified = store
+        .installed
+        .iter()
+        .any(|app| app.id() == review.spore_id && app.digest == review.digest);
+    serde_json::json!({
+        "spore_id": review.spore_id,
+        "version": review.version,
+        "digest": review.digest,
+        "principal": review.principal,
+        "handle": crate::review::handle(&review.principal),
+        "rating": review.rating,
+        "body": review.body,
+        "created_at": review.created_at,
+        "verified": verified,
+    })
+}
+
+fn post_review(
+    store: &Store,
+    headers: &[(String, String)],
+    peer: Option<SocketAddr>,
+    body: &[u8],
+) -> (&'static str, Vec<u8>, &'static str) {
+    let value: serde_json::Value = match serde_json::from_slice(body) {
+        Ok(value) => value,
+        Err(error) => {
+            return (
+                "400 Bad Request",
+                format!("invalid JSON: {error}\n").into_bytes(),
+                TEXT,
+            );
+        }
+    };
+    let digest = value
+        .get("digest")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    let Some(entry) = store.catalog.values().find(|entry| entry.digest == digest).cloned() else {
+        return (
+            "404 Not Found",
+            b"no such package in this catalog\n".to_vec(),
+            TEXT,
+        );
+    };
+    let rating = value
+        .get("rating")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0);
+    if !(1..=5).contains(&rating) {
+        return (
+            "400 Bad Request",
+            b"rating must be 1..=5\n".to_vec(),
+            TEXT,
+        );
+    }
+    let text = value
+        .get("body")
+        .and_then(serde_json::Value::as_str)
+        .unwrap_or_default()
+        .trim();
+    if text.chars().count() > 4000 {
+        return (
+            "413 Payload Too Large",
+            b"review body is limited to 4000 characters\n".to_vec(),
+            TEXT,
+        );
+    }
+    let Some(principal) = request_principal(headers, peer) else {
+        return (
+            "403 Forbidden",
+            b"a review needs an authenticated principal\n".to_vec(),
+            TEXT,
+        );
+    };
+    let Some(path) = store.reviews_path.as_ref() else {
+        return (
+            "503 Service Unavailable",
+            b"this store was started read-only; reviews cannot be written\n".to_vec(),
+            TEXT,
+        );
+    };
+    let review = crate::review::Review {
+        spore_id: entry.spore_id.clone(),
+        version: entry.version.clone(),
+        digest: entry.digest.clone(),
+        principal,
+        rating: rating as u8,
+        body: text.to_owned(),
+        created_at: std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|duration| duration.as_secs())
+            .unwrap_or_default(),
+    };
+    let mut guard = store
+        .reviews
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    let Some(reviews) = guard.as_mut() else {
+        return ("404 Not Found", b"no reviews here\n".to_vec(), TEXT);
+    };
+    if let Err(error) = reviews.add(review.clone()) {
+        return (
+            "400 Bad Request",
+            format!("{error}\n").into_bytes(),
+            TEXT,
+        );
+    }
+    if let Err(error) = reviews.write(path) {
+        return (
+            "500 Internal Server Error",
+            format!("{error}\n").into_bytes(),
+            TEXT,
+        );
+    }
+    let ratings = reviews.aggregate(&review.digest, &review.spore_id);
+    let response = serde_json::json!({
+        "review": review_json(store, &review),
+        "ratings": ratings,
+    });
+    (
+        "201 Created",
+        response.to_string().into_bytes(),
+        JSON,
+    )
+}
+
 fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream.try_clone()?);
     let mut request = String::new();
@@ -522,6 +806,21 @@ fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
                 }
             }
             Err(_) => break,
+        }
+    }
+
+    let mut body = Vec::new();
+    if method == "POST" {
+        let declared = headers
+            .iter()
+            .find(|(name, _)| name == "content-length")
+            .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+            .unwrap_or(0);
+        if declared <= 64 * 1024 {
+            body.resize(declared, 0);
+            if declared > 0 {
+                reader.read_exact(&mut body)?;
+            }
         }
     }
 
@@ -566,26 +865,60 @@ fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
             // Who this request is, as far as the store can tell. The gateway
             // authenticates (OIDC or mTLS) and passes the principal down; a
             // loopback request with no proxy is this machine's own user. The
-            // page shows this, and never invents an account when it is absent.
-            let principal = headers
+            // page shows the public handle and keeps the raw principal in title.
+            let gateway = headers
                 .iter()
-                .find(|(name, _)| name == "x-mycelium-principal")
-                .map(|(_, value)| value.clone())
-                .or_else(|| {
-                    let loopback = stream
-                        .peer_addr()
-                        .map(|address| address.ip().is_loopback())
-                        .unwrap_or(false);
-                    loopback.then(|| "mycelium:local".to_owned())
+                .find(|(name, value)| name == "x-mycelium-principal" && !value.trim().is_empty())
+                .map(|(_, value)| value.trim().to_owned());
+            let loopback = stream
+                .peer_addr()
+                .map(|address| address.ip().is_loopback())
+                .unwrap_or(false);
+            let local_principal = format!("mycelium:{}", local_username());
+            let principal = gateway
+                .clone()
+                .or_else(|| loopback.then(|| local_principal.clone()));
+            let mut identities = vec![serde_json::json!({
+                "principal": local_principal,
+                "handle": crate::review::handle(&local_principal),
+                "source": "unix",
+            })];
+            if let Some(mycelium) = configured_mycelium_principal()
+                && mycelium != local_principal
+            {
+                identities.push(serde_json::json!({
+                    "principal": mycelium,
+                    "handle": crate::review::handle(&mycelium),
+                    "source": "configured",
+                }));
+            }
+            if let Some(gateway) = gateway.as_ref() {
+                let already = identities.iter().any(|identity| {
+                    identity["principal"].as_str() == Some(gateway.as_str())
                 });
+                if !already && *gateway != local_principal {
+                    identities.push(serde_json::json!({
+                        "principal": gateway,
+                        "handle": crate::review::handle(gateway),
+                        "source": "mycelium",
+                    }));
+                }
+            }
+            let mycelium_principal = configured_mycelium_principal();
             (
                 "200 OK",
                 serde_json::json!({
                     "principal": principal,
+                    "handle": principal.as_deref().map(crate::review::handle),
+                    "local_principal": local_principal,
+                    "local_handle": crate::review::handle(&local_principal),
+                    "mycelium_principal": mycelium_principal,
+                    "mycelium_handle": mycelium_principal
+                        .as_deref()
+                        .map(crate::review::handle),
+                    "identities": identities,
                     "store": store.snapshot.value["source"]["name"],
-                    "through_gateway": headers
-                        .iter()
-                        .any(|(name, _)| name == "x-mycelium-principal"),
+                    "through_gateway": gateway.is_some(),
                 })
                 .to_string()
                 .into_bytes(),
@@ -610,25 +943,35 @@ fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
         }
         ("GET", "/api/reviews") => {
             let requested = param(query, "digest").unwrap_or_default();
-            match (
-                store.reviews.as_ref(),
-                store
-                    .catalog
-                    .values()
-                    .find(|entry| entry.digest == requested),
-            ) {
-                (Some(reviews), Some(entry)) => (
-                    "200 OK",
-                    serde_json::json!({
-                        "digest": requested,
-                        "spore_id": entry.spore_id,
-                        "ratings": reviews.aggregate(&requested, &entry.spore_id),
-                        "reviews": reviews.visible(&requested),
-                    })
-                    .to_string()
-                    .into_bytes(),
-                    JSON,
-                ),
+            let entry = store
+                .catalog
+                .values()
+                .find(|entry| entry.digest == requested)
+                .cloned();
+            let guard = store
+                .reviews
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            match (guard.as_ref(), entry) {
+                (Some(reviews), Some(entry)) => {
+                    let rows: Vec<_> = reviews
+                        .visible(&requested)
+                        .into_iter()
+                        .map(|review| review_json(store, review))
+                        .collect();
+                    (
+                        "200 OK",
+                        serde_json::json!({
+                            "digest": requested,
+                            "spore_id": entry.spore_id,
+                            "ratings": reviews.aggregate(&requested, &entry.spore_id),
+                            "reviews": rows,
+                        })
+                        .to_string()
+                        .into_bytes(),
+                        JSON,
+                    )
+                }
                 (None, _) => ("404 Not Found", b"no reviews here\n".to_vec(), TEXT),
                 (Some(_), None) => (
                     "404 Not Found",
@@ -637,6 +980,10 @@ fn answer(mut stream: TcpStream, store: &Store) -> std::io::Result<()> {
                 ),
             }
         }
+        ("POST", "/api/reviews") => {
+            post_review(store, &headers, stream.peer_addr().ok(), &body)
+        }
+        ("POST", "/api/install") => post_install(store, stream.peer_addr().ok(), &body),
         ("GET", "/api/search") => {
             let text = param(query, "q").unwrap_or_default();
             let category = param(query, "category");

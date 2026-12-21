@@ -161,7 +161,8 @@ fn run(args: Vec<String>) -> Result<()> {
                 store = store.with_media(media);
             }
             if let Some(reviews) = named(rest, "--reviews") {
-                store = store.with_reviews(soil_store::Reviews::read(Path::new(&reviews))?);
+                let path = Path::new(&reviews);
+                store = store.with_reviews_at(path, soil_store::Reviews::read(path)?);
             }
             if let Some(page) = named(rest, "--page") {
                 store = store.with_page(&page);

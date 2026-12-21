@@ -662,3 +662,29 @@ ranges such as `>=0.1 <0.2`; they are never the key.
 - No publisher accounts beyond Mycelium principals.
 - No store-side key generation. The operator key is a Mycelium principal;
   delegations are records it signs, and revocation stays in Mycelium.
+
+### Publishing with `tend`
+
+`tend publish` is the cargo-style publisher entry point for one Spore directory:
+
+```sh
+tend publish <spore-dir> \
+  --publisher mycelium:fungos/release \
+  --key <publisher-key-fingerprint> \
+  --delegation ~/.local/share/fungos/store/delegation.json \
+  --operator-key <operator-key-fingerprint> \
+  --operator-public ~/.local/share/fungos/store/operator.asc \
+  --index ~/.local/share/fungos/store/index.json \
+  --packages ~/.local/share/fungos/packages \
+  --media ~/.local/share/fungos/media
+```
+
+It refreshes `spore.lock`, enforces the mechanical publish listing checks (unless
+`--no-verify`), builds and addresses the listing document, verifies all referenced
+media exists, packs the tar, updates or appends the entry in the existing index,
+merges the delegation, signs the entries and checkpoint, writes the package tar
+and signature before the index atomically, and optionally runs `--reload-cmd`.
+`--dry-run` performs every check and signature step without writing. Defaults
+for the local store paths and publishing identity may come from `FUNGOS_STORE_*`
+and `FUNGOS_PUBLISHER*` environment variables; `tend lock <spore-dir>` updates a
+lock separately.

@@ -12,16 +12,16 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use ::soil::http_host::{
+use soil_host::http_host::{
     self, CredentialProvider, DirectTransport, HttpPolicy, HttpTransport, NoCredentials,
     Request as HttpRequest,
 };
-use ::soil::desktops::DesktopsHost;
-use ::soil::git_host::GitHost;
-use ::soil::principal_host::PrincipalHost;
-use ::soil::records_host::{self, Namespace, NamespacedRecordsHost};
-use ::soil::unibus::{Bus, MemoryBus};
-use ::soil::vfs_host::VfsHost;
+use soil_host::desktops::DesktopsHost;
+use soil_host::git_host::GitHost;
+use soil_host::principal_host::PrincipalHost;
+use soil_host::records_host::{self, Namespace, NamespacedRecordsHost};
+use soil_host::unibus::{Bus, MemoryBus};
+use soil_host::vfs_host::VfsHost;
 use anyhow::{Context, Result};
 use wasi_webgpu_wasmtime::reexports::{wgpu_core, wgpu_types};
 use wasi_webgpu_wasmtime::{WasiWebGpuCtx, WasiWebGpuCtxView, WasiWebGpuOptions};
@@ -29,10 +29,9 @@ use wasmtime::component::{Component, HasSelf, Linker, Resource, ResourceTable};
 use wasmtime::{Config, Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
 
-use crate::soil::present::input;
 use soil_agent_host::{AgentBackend, Answer, Binding, Page};
 use soil_appdata_host::{AppDataHost, AppDataStore, appdata as appdata_host};
-use ::soil::dispatch::{Dispatch, DispatchRole};
+use soil_host::dispatch::{Dispatch, DispatchRole};
 
 pub mod fb;
 
@@ -60,15 +59,15 @@ wasmtime::component::bindgen!({
         // Same WIT package, one binding: the runner answers with the host
         // crate's own `soil:vfs` and `soil:principal` types rather than a
         // second generated copy that would need converting field by field.
-        "soil:vfs/vfs@1.0.0": ::soil::vfs_host::vfs,
+        "soil:vfs/vfs@1.0.0": soil_host::vfs_host::vfs,
         // `vfs-cid` answers "where do these bytes live" from the same index `vfs`
         // lists, so it is the same host object, not a second one that could
         // disagree with it.
-        "soil:vfs-cid/cid@0.1.0": ::soil::vfs_host::cid,
-        "soil:principal/principal@0.1.0": ::soil::principal_host::api,
-        "soil:git/git@0.1.0": ::soil::git_host::git,
-        "soil:vfs-mut/vfs-mut@0.1.0": ::soil::vfs_host::vfs_mut,
-        "soil:desktops/desktops@0.1.0": ::soil::desktops::desktops,
+        "soil:vfs-cid/cid@0.1.0": soil_host::vfs_host::cid,
+        "soil:principal/principal@0.1.0": soil_host::principal_host::api,
+        "soil:git/git@0.1.0": soil_host::git_host::git,
+        "soil:vfs-mut/vfs-mut@0.1.0": soil_host::vfs_host::vfs_mut,
+        "soil:desktops/desktops@0.1.0": soil_host::desktops::desktops,
         // A subscription is host state, not a generated shadow type: the
         // backend keeps the position, so two subscriptions cannot disagree.
         "soil:agents/observe.subscription": AgentSubscription,
@@ -1015,17 +1014,17 @@ impl WebGpuHost {
     }
 }
 
-impl soil::present::input::Host for WebGpuHost {
+impl soil::present::soil::present::input::Host for WebGpuHost {
     fn interactive(&mut self) -> bool {
         self.interactive
     }
 
-    fn poll(&mut self, timeout_ms: u32) -> Option<input::Event> {
+    fn poll(&mut self, timeout_ms: u32) -> Option<soil::present::input::Event> {
         let deadline = Instant::now() + Duration::from_millis(u64::from(timeout_ms));
         loop {
             if let Some(event) = self.input.lock().expect("input queue poisoned").pop_front() {
                 return Some(match event {
-                    InputEvent::Key(key) => input::Event::KeyInput(input::Key {
+                    InputEvent::Key(key) => soil::present::input::Event::KeyInput(soil::present::input::Key {
                         key: key.key,
                         text: key.text,
                         pressed: key.pressed,
@@ -1034,24 +1033,24 @@ impl soil::present::input::Host for WebGpuHost {
                         alt: key.alt,
                         meta: key.meta,
                     }),
-                    InputEvent::Moved { x, y } => input::Event::Moved(input::PointerMove { x, y }),
+                    InputEvent::Moved { x, y } => soil::present::input::Event::Moved(soil::present::input::PointerMove { x, y }),
                     InputEvent::Button {
                         x,
                         y,
                         button,
                         pressed,
-                    } => input::Event::Button(input::PointerPress {
+                    } => soil::present::input::Event::Button(soil::present::input::PointerPress {
                         x,
                         y,
                         button: match button {
-                            PointerButton::Left => input::PointerButton::Left,
-                            PointerButton::Right => input::PointerButton::Right,
-                            PointerButton::Middle => input::PointerButton::Middle,
+                            PointerButton::Left => soil::present::input::PointerButton::Left,
+                            PointerButton::Right => soil::present::input::PointerButton::Right,
+                            PointerButton::Middle => soil::present::input::PointerButton::Middle,
                         },
                         pressed,
                     }),
                     InputEvent::Scrolled { x, y, lines } => {
-                        input::Event::Scrolled(input::PointerScroll { x, y, lines })
+                        soil::present::input::Event::Scrolled(soil::present::input::PointerScroll { x, y, lines })
                     }
                 });
             }
@@ -1147,22 +1146,22 @@ impl soil::present::surface::Host for WebGpuHost {
     }
 }
 
-impl ::soil::unibus::bus::Host for WebGpuHost {
+impl soil_host::unibus::bus::Host for WebGpuHost {
     fn poll(
         &mut self,
         kinds: Vec<String>,
         cursor: Option<String>,
         limit: u32,
-    ) -> std::result::Result<::soil::unibus::bus::Page, ::soil::unibus::bus::Error> {
+    ) -> std::result::Result<soil_host::unibus::bus::Page, soil_host::unibus::bus::Error> {
         let page = self
             .bus
             .poll(&kinds, cursor.as_deref(), limit)
             .map_err(bus_error)?;
-        Ok(::soil::unibus::bus::Page {
+        Ok(soil_host::unibus::bus::Page {
             frames: page
                 .frames
                 .into_iter()
-                .map(|frame| ::soil::unibus::bus::Frame {
+                .map(|frame| soil_host::unibus::bus::Frame {
                     kind: frame.kind,
                     producer: frame.producer,
                     issued_at_ms: frame.issued_at_ms,
@@ -1179,10 +1178,10 @@ impl ::soil::unibus::bus::Host for WebGpuHost {
         body: Vec<u8>,
         destination: Option<String>,
         ttl_ms: u64,
-    ) -> std::result::Result<::soil::unibus::bus::Receipt, ::soil::unibus::bus::Error> {
+    ) -> std::result::Result<soil_host::unibus::bus::Receipt, soil_host::unibus::bus::Error> {
         self.bus
             .publish(&kind, &body, destination.as_deref(), ttl_ms)
-            .map(|receipt| ::soil::unibus::bus::Receipt {
+            .map(|receipt| soil_host::unibus::bus::Receipt {
                 request_id: receipt.request_id,
             })
             .map_err(bus_error)
@@ -1190,9 +1189,9 @@ impl ::soil::unibus::bus::Host for WebGpuHost {
 }
 
 /// The bus reports failure in its own vocabulary; the guest sees the WIT one.
-fn bus_error(error: ::soil::unibus::BusError) -> ::soil::unibus::bus::Error {
-    use ::soil::unibus::BusError as Bus;
-    use ::soil::unibus::bus::Error as Wire;
+fn bus_error(error: soil_host::unibus::BusError) -> soil_host::unibus::bus::Error {
+    use soil_host::unibus::BusError as Bus;
+    use soil_host::unibus::bus::Error as Wire;
     match error {
         Bus::Denied => Wire::Denied,
         Bus::Invalid => Wire::Invalid,
@@ -1202,26 +1201,26 @@ fn bus_error(error: ::soil::unibus::BusError) -> ::soil::unibus::bus::Error {
     }
 }
 
-impl ::soil::vfs_host::vfs::Host for WebGpuHost {
+impl soil_host::vfs_host::vfs::Host for WebGpuHost {
     fn ls(
         &mut self,
         parent: String,
         offset: u64,
         limit: u32,
-    ) -> std::result::Result<::soil::vfs_host::vfs::Page, ::soil::vfs_host::vfs::Error> {
+    ) -> std::result::Result<soil_host::vfs_host::vfs::Page, soil_host::vfs_host::vfs::Error> {
         self.vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs::Error::Denied)?
+            .ok_or(soil_host::vfs_host::vfs::Error::Denied)?
             .ls(parent, offset, limit)
     }
 
     fn stat(
         &mut self,
         path: String,
-    ) -> std::result::Result<::soil::vfs_host::vfs::Entry, ::soil::vfs_host::vfs::Error> {
+    ) -> std::result::Result<soil_host::vfs_host::vfs::Entry, soil_host::vfs_host::vfs::Error> {
         self.vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs::Error::Denied)?
+            .ok_or(soil_host::vfs_host::vfs::Error::Denied)?
             .stat(path)
     }
 
@@ -1230,49 +1229,49 @@ impl ::soil::vfs_host::vfs::Host for WebGpuHost {
         path: String,
         offset: u64,
         length: u32,
-    ) -> std::result::Result<::soil::vfs_host::vfs::Chunk, ::soil::vfs_host::vfs::Error> {
+    ) -> std::result::Result<soil_host::vfs_host::vfs::Chunk, soil_host::vfs_host::vfs::Error> {
         self.vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs::Error::Denied)?
+            .ok_or(soil_host::vfs_host::vfs::Error::Denied)?
             .read(path, offset, length)
     }
 }
 
-impl ::soil::vfs_host::vfs_mut::HostWriter for WebGpuHost {
+impl soil_host::vfs_host::vfs_mut::HostWriter for WebGpuHost {
     fn write(
         &mut self,
-        _writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+        _writer: wasmtime::component::Resource<soil_host::vfs_host::VfsWriter>,
         _data: Vec<u8>,
-    ) -> std::result::Result<u64, ::soil::vfs_host::vfs_mut::Error> {
-        Err(::soil::vfs_host::vfs_mut::Error::Denied)
+    ) -> std::result::Result<u64, soil_host::vfs_host::vfs_mut::Error> {
+        Err(soil_host::vfs_host::vfs_mut::Error::Denied)
     }
 
     fn finish(
         &mut self,
-        _writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+        _writer: wasmtime::component::Resource<soil_host::vfs_host::VfsWriter>,
     ) -> std::result::Result<
-        ::soil::vfs_host::vfs_mut::WriteResult,
-        ::soil::vfs_host::vfs_mut::Error,
+        soil_host::vfs_host::vfs_mut::WriteResult,
+        soil_host::vfs_host::vfs_mut::Error,
     > {
-        Err(::soil::vfs_host::vfs_mut::Error::Denied)
+        Err(soil_host::vfs_host::vfs_mut::Error::Denied)
     }
 
     fn abort(
         &mut self,
-        _writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
-    ) -> std::result::Result<(), ::soil::vfs_host::vfs_mut::Error> {
-        Err(::soil::vfs_host::vfs_mut::Error::Denied)
+        _writer: wasmtime::component::Resource<soil_host::vfs_host::VfsWriter>,
+    ) -> std::result::Result<(), soil_host::vfs_host::vfs_mut::Error> {
+        Err(soil_host::vfs_host::vfs_mut::Error::Denied)
     }
 
     fn drop(
         &mut self,
-        _writer: wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
+        _writer: wasmtime::component::Resource<soil_host::vfs_host::VfsWriter>,
     ) -> std::result::Result<(), wasmtime::Error> {
         Ok(())
     }
 }
 
-impl ::soil::vfs_host::vfs_mut::Host for WebGpuHost {
+impl soil_host::vfs_host::vfs_mut::Host for WebGpuHost {
     fn begin_write(
         &mut self,
         _path: String,
@@ -1281,10 +1280,10 @@ impl ::soil::vfs_host::vfs_mut::Host for WebGpuHost {
         _expected_version: Option<u64>,
         _mode: Option<u32>,
     ) -> std::result::Result<
-        wasmtime::component::Resource<::soil::vfs_host::VfsWriter>,
-        ::soil::vfs_host::vfs_mut::Error,
+        wasmtime::component::Resource<soil_host::vfs_host::VfsWriter>,
+        soil_host::vfs_host::vfs_mut::Error,
     > {
-        Err(::soil::vfs_host::vfs_mut::Error::Denied)
+        Err(soil_host::vfs_host::vfs_mut::Error::Denied)
     }
 
     fn write(
@@ -1295,14 +1294,14 @@ impl ::soil::vfs_host::vfs_mut::Host for WebGpuHost {
         expected_version: Option<u64>,
         mode: Option<u32>,
     ) -> std::result::Result<
-        ::soil::vfs_host::vfs_mut::WriteResult,
-        ::soil::vfs_host::vfs_mut::Error,
+        soil_host::vfs_host::vfs_mut::WriteResult,
+        soil_host::vfs_host::vfs_mut::Error,
     > {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::write(
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::write(
             vfs,
             path,
             data,
@@ -1317,47 +1316,47 @@ impl ::soil::vfs_host::vfs_mut::Host for WebGpuHost {
         path: String,
         mode: u32,
     ) -> std::result::Result<
-        ::soil::vfs_host::vfs_mut::WriteResult,
-        ::soil::vfs_host::vfs_mut::Error,
+        soil_host::vfs_host::vfs_mut::WriteResult,
+        soil_host::vfs_host::vfs_mut::Error,
     > {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::chmod(vfs, path, mode)
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::chmod(vfs, path, mode)
     }
 
     fn remove(
         &mut self,
         path: String,
-    ) -> std::result::Result<(), ::soil::vfs_host::vfs_mut::Error> {
+    ) -> std::result::Result<(), soil_host::vfs_host::vfs_mut::Error> {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::remove(vfs, path)
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::remove(vfs, path)
     }
 
     fn mkdir(
         &mut self,
         path: String,
-    ) -> std::result::Result<(), ::soil::vfs_host::vfs_mut::Error> {
+    ) -> std::result::Result<(), soil_host::vfs_host::vfs_mut::Error> {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::mkdir(vfs, path)
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::mkdir(vfs, path)
     }
 
     fn rmdir(
         &mut self,
         path: String,
-    ) -> std::result::Result<(), ::soil::vfs_host::vfs_mut::Error> {
+    ) -> std::result::Result<(), soil_host::vfs_host::vfs_mut::Error> {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::rmdir(vfs, path)
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::rmdir(vfs, path)
     }
 
     fn rename(
@@ -1365,43 +1364,43 @@ impl ::soil::vfs_host::vfs_mut::Host for WebGpuHost {
         source: String,
         target: String,
     ) -> std::result::Result<
-        ::soil::vfs_host::vfs_mut::WriteResult,
-        ::soil::vfs_host::vfs_mut::Error,
+        soil_host::vfs_host::vfs_mut::WriteResult,
+        soil_host::vfs_host::vfs_mut::Error,
     > {
         let vfs = self
             .vfs
             .as_mut()
-            .ok_or(::soil::vfs_host::vfs_mut::Error::Denied)?;
-        ::soil::vfs_host::vfs_mut::Host::rename(vfs, source, target)
+            .ok_or(soil_host::vfs_host::vfs_mut::Error::Denied)?;
+        soil_host::vfs_host::vfs_mut::Host::rename(vfs, source, target)
     }
 }
 
-impl ::soil::git_host::git::Host for WebGpuHost {
+impl soil_host::git_host::git::Host for WebGpuHost {
     fn status(
         &mut self,
         path: String,
-    ) -> std::result::Result<::soil::git_host::git::Repository, ::soil::git_host::git::Error>
+    ) -> std::result::Result<soil_host::git_host::git::Repository, soil_host::git_host::git::Error>
     {
         let git = self
             .git
             .as_mut()
-            .ok_or(::soil::git_host::git::Error::Denied)?;
-        ::soil::git_host::git::Host::status(git, path)
+            .ok_or(soil_host::git_host::git::Error::Denied)?;
+        soil_host::git_host::git::Host::status(git, path)
     }
 }
 
-impl ::soil::vfs_host::cid::Host for WebGpuHost {
+impl soil_host::vfs_host::cid::Host for WebGpuHost {
     fn find(
         &mut self,
         content_id: String,
         offset: u64,
         limit: u32,
-    ) -> std::result::Result<::soil::vfs_host::cid::Page, ::soil::vfs_host::cid::Error>
+    ) -> std::result::Result<soil_host::vfs_host::cid::Page, soil_host::vfs_host::cid::Error>
     {
-        <VfsHost as ::soil::vfs_host::cid::Host>::find(
+        <VfsHost as soil_host::vfs_host::cid::Host>::find(
             self.vfs
                 .as_mut()
-                .ok_or(::soil::vfs_host::cid::Error::Denied)?,
+                .ok_or(soil_host::vfs_host::cid::Error::Denied)?,
             content_id,
             offset,
             limit,
@@ -1409,66 +1408,66 @@ impl ::soil::vfs_host::cid::Host for WebGpuHost {
     }
 }
 
-impl ::soil::desktops::desktops::Host for WebGpuHost {
+impl soil_host::desktops::desktops::Host for WebGpuHost {
     fn available(
         &mut self,
     ) -> std::result::Result<
-        Vec<::soil::desktops::desktops::Desktop>,
-        ::soil::desktops::desktops::Error,
+        Vec<soil_host::desktops::desktops::Desktop>,
+        soil_host::desktops::desktops::Error,
     > {
         let desktops = self
             .desktops
             .as_mut()
-            .ok_or(::soil::desktops::desktops::Error::Denied)?;
-        ::soil::desktops::desktops::Host::available(desktops)
+            .ok_or(soil_host::desktops::desktops::Error::Denied)?;
+        soil_host::desktops::desktops::Host::available(desktops)
     }
 
     fn open(
         &mut self,
         id: String,
     ) -> std::result::Result<
-        ::soil::desktops::desktops::Desktop,
-        ::soil::desktops::desktops::Error,
+        soil_host::desktops::desktops::Desktop,
+        soil_host::desktops::desktops::Error,
     > {
         let desktops = self
             .desktops
             .as_mut()
-            .ok_or(::soil::desktops::desktops::Error::Denied)?;
-        let row = ::soil::desktops::desktops::Host::open(desktops, id)?;
+            .ok_or(soil_host::desktops::desktops::Error::Denied)?;
+        let row = soil_host::desktops::desktops::Host::open(desktops, id)?;
         // The barrier: rebind the workspace every path-shaped capability reads,
         // after `open` has already refused anything it could not have.
         let root = desktops.bound_root();
         self.vfs = Some(
             VfsHost::open(&root)
-                .map_err(|_| ::soil::desktops::desktops::Error::Io)?,
+                .map_err(|_| soil_host::desktops::desktops::Error::Io)?,
         );
         self.git = Some(GitHost::open(&root));
         Ok(row)
     }
 }
 
-impl ::soil::principal_host::api::Host for WebGpuHost {
+impl soil_host::principal_host::api::Host for WebGpuHost {
     fn current(
         &mut self,
     ) -> std::result::Result<
-        ::soil::principal_host::api::Identity,
-        ::soil::principal_host::api::Error,
+        soil_host::principal_host::api::Identity,
+        soil_host::principal_host::api::Error,
     > {
         self.principal
             .as_mut()
-            .ok_or(::soil::principal_host::api::Error::Denied)?
+            .ok_or(soil_host::principal_host::api::Error::Denied)?
             .current()
     }
 
     fn signing_key(
         &mut self,
     ) -> std::result::Result<
-        Option<::soil::principal_host::api::SigningKeyInfo>,
-        ::soil::principal_host::api::Error,
+        Option<soil_host::principal_host::api::SigningKeyInfo>,
+        soil_host::principal_host::api::Error,
     > {
         self.principal
             .as_mut()
-            .ok_or(::soil::principal_host::api::Error::Denied)?
+            .ok_or(soil_host::principal_host::api::Error::Denied)?
             .signing_key()
     }
 }
@@ -1862,7 +1861,7 @@ fn installed(state: soil_install::InstalledState) -> soil::spore::install::Insta
 }
 
 fn install_error(error: soil_install::InstallError) -> soil::spore::install::Error {
-    use crate::soil::spore::install::Error;
+    type Error = soil::spore::install::Error;
     match error {
         soil_install::InstallError::Denied => Error::Denied,
         soil_install::InstallError::NotFound => Error::NotFound,
@@ -1887,7 +1886,7 @@ fn catalog_error(error: CatalogError) -> soil::spore::catalog::Error {
 pub struct AgentSubscription;
 
 fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
-    use crate::soil::agents::types::Error;
+    type Error = soil::agents::types::Error;
     match error {
         soil_agent_host::Error::Denied => Error::Denied,
         soil_agent_host::Error::NotFound => Error::NotFound,
@@ -1901,7 +1900,7 @@ fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
 }
 
 fn agent_phase(phase: soil_agent_host::Phase) -> soil::agents::types::Phase {
-    use crate::soil::agents::types::Phase;
+    type Phase = soil::agents::types::Phase;
     match phase {
         soil_agent_host::Phase::Connecting => Phase::Connecting,
         soil_agent_host::Phase::Idle => Phase::Idle,
@@ -1915,7 +1914,7 @@ fn agent_phase(phase: soil_agent_host::Phase) -> soil::agents::types::Phase {
 }
 
 fn agent_activity_kind(kind: soil_agent_host::ActivityKind) -> soil::agents::types::ActivityKind {
-    use crate::soil::agents::types::ActivityKind;
+    type ActivityKind = soil::agents::types::ActivityKind;
     match kind {
         soil_agent_host::ActivityKind::You => ActivityKind::You,
         soil_agent_host::ActivityKind::Model => ActivityKind::Model,
@@ -1932,7 +1931,7 @@ fn agent_activity_kind(kind: soil_agent_host::ActivityKind) -> soil::agents::typ
 }
 
 fn agent_status(status: soil_agent_host::Status) -> soil::agents::types::Status {
-    use crate::soil::agents::types::Status;
+    type Status = soil::agents::types::Status;
     match status {
         soil_agent_host::Status::Running => Status::Running,
         soil_agent_host::Status::Ok => Status::Ok,
@@ -1942,7 +1941,7 @@ fn agent_status(status: soil_agent_host::Status) -> soil::agents::types::Status 
 }
 
 fn agent_prompt_kind(kind: soil_agent_host::PromptKind) -> soil::agents::types::PromptKind {
-    use crate::soil::agents::types::PromptKind;
+    type PromptKind = soil::agents::types::PromptKind;
     match kind {
         soil_agent_host::PromptKind::Question => PromptKind::Question,
         soil_agent_host::PromptKind::Approval => PromptKind::Approval,
@@ -1951,7 +1950,7 @@ fn agent_prompt_kind(kind: soil_agent_host::PromptKind) -> soil::agents::types::
 }
 
 fn agent_role(role: soil_agent_host::Role) -> soil::agents::types::Role {
-    use crate::soil::agents::types::Role;
+    type Role = soil::agents::types::Role;
     match role {
         soil_agent_host::Role::User => Role::User,
         soil_agent_host::Role::Assistant => Role::Assistant,
@@ -1977,7 +1976,7 @@ fn agent_device(device: soil_agent_host::Device) -> soil::agents::types::Device 
 }
 
 fn agent_scope(scope: soil_agent_host::Scope) -> soil::agents::types::Scope {
-    use crate::soil::agents::types::ScopeKind;
+    type ScopeKind = soil::agents::types::ScopeKind;
     soil::agents::types::Scope {
         kind: match scope.kind {
             soil_agent_host::ScopeKind::Device => ScopeKind::Device,
@@ -2371,7 +2370,7 @@ impl WebGpuRuntime {
         soil::present::surface::add_to_linker::<_, HasSelf<_>>(&mut linker, |host| host)
             .map_err(anyhow::Error::from)
             .context("link soil:present")?;
-        soil::present::input::add_to_linker::<_, HasSelf<_>>(&mut linker, |host| host)
+        soil::present::soil::present::input::add_to_linker::<_, HasSelf<_>>(&mut linker, |host| host)
             .map_err(anyhow::Error::from)
             .context("link soil:present input")?;
         soil::present::cursor::add_to_linker::<_, HasSelf<_>>(&mut linker, |host| host)
@@ -2401,39 +2400,39 @@ impl WebGpuRuntime {
         records_host::add_to_linker::<WebGpuHost>(&mut linker).context("link soil:records")?;
         soil_appdata_host::add_to_linker::<WebGpuHost>(&mut linker)
             .context("link soil:appdata")?;
-        ::soil::vfs_host::vfs::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
+        soil_host::vfs_host::vfs::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
             &mut linker,
             |host| host,
         )
         .map_err(anyhow::Error::from)
         .context("link soil:vfs")?;
-        ::soil::vfs_host::vfs_mut::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
+        soil_host::vfs_host::vfs_mut::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
             &mut linker,
             |host| host,
         )
         .map_err(anyhow::Error::from)
         .context("link soil:vfs-mut")?;
-        ::soil::git_host::git::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
+        soil_host::git_host::git::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
             &mut linker,
             |host| host,
         )
         .map_err(anyhow::Error::from)
         .context("link soil:git")?;
-        ::soil::vfs_host::cid::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
+        soil_host::vfs_host::cid::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
             &mut linker,
             |host| host,
         )
         .map_err(anyhow::Error::from)
         .context("link soil:vfs-cid")?;
-        ::soil::desktops::desktops::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
+        soil_host::desktops::desktops::add_to_linker::<WebGpuHost, HasSelf<WebGpuHost>>(
             &mut linker,
             |host| host,
         )
         .map_err(anyhow::Error::from)
         .context("link soil:desktops")?;
-        ::soil::principal_host::add_to_linker::<WebGpuHost>(&mut linker)
+        soil_host::principal_host::add_to_linker::<WebGpuHost>(&mut linker)
             .context("link soil:principal")?;
-        ::soil::unibus::add_to_linker::<WebGpuHost>(&mut linker).context("link soil:unibus")?;
+        soil_host::unibus::add_to_linker::<WebGpuHost>(&mut linker).context("link soil:unibus")?;
         Ok(Self {
             engine,
             linker,
@@ -2635,10 +2634,10 @@ impl Grants {
     /// Attest `actor` as a human principal. Local development only: a host
     /// that verifies a real identity builds its own provider.
     pub fn actor(self, actor: impl Into<String>) -> Self {
-        let principal = PrincipalHost::new(::soil::principal_host::StaticPrincipalProvider::new(
-            ::soil::principal_host::Principal {
+        let principal = PrincipalHost::new(soil_host::principal_host::StaticPrincipalProvider::new(
+            soil_host::principal_host::Principal {
                 actor: actor.into(),
-                kind: ::soil::principal_host::PrincipalKind::Human,
+                kind: soil_host::principal_host::PrincipalKind::Human,
                 display_name: None,
                 device: Some(gethostname()),
                 teams: Vec::new(),

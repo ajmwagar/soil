@@ -67,3 +67,20 @@ inventory and the per-node intent are the principal and sync work.
 
 Until 3 and 4 exist, the surface can still show `available`/`fetched`/
 `installed`/`warm` - which is already more than "3 updates ready".
+
+## Automatic application
+
+Updates do not have to wait for a person to press a button. `scripts/store-autoupdate.sh`
+runs from the user service manager (LaunchAgent `dev.fungos.store-autoupdate` on macOS,
+or a timer on Linux), asks `soil-store plan` for the current signed catalog, and
+applies only `live` and `restart` classes through `soil install --id`. `consent`,
+`system` and `hold` remain staged for a human. The script journals each applied
+update to `$HOME/.local/share/fungos/store/autoupdate.log` and uses a lock so two
+ticks cannot install at once.
+
+The store service itself accepts two loopback mutations for the browser storefront:
+`POST /api/reviews` records a digest-bound review or comment under the authenticated
+principal (or the local user handle on loopback), and `POST /api/install` asks the
+host's `soil install` to apply one verified catalog entry. `/api/whoami` resolves a
+public handle from the principal (`@ajmwagar`, `@avery`) and reports the local Unix
+identity and the configured Mycelium principal separately.

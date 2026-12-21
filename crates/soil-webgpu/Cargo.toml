@@ -10,7 +10,7 @@ publish = false
 libc = "0.2"
 soil-install = { path = "../soil-install" }
 soil-spore = { path = "../soil-spore" }
-soil = { path = "../soil", default-features = false, features = ["http", "principal", "records", "vfs", "wasi", "dispatch", "git", "desktops"] }
+soil_host = { package = "soil", path = "../soil", default-features = false, features = ["http", "principal", "records", "vfs", "wasi", "dispatch", "git", "desktops"] }
 soil-agent-host = { path = "../soil-agent-host" }
 soil-appdata-host = { path = "../soil-appdata-host" }
 ureq = "2"
