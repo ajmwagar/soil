@@ -1,0 +1,160 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Layered appearance resolution for the Canvas shell.
+;
+; This module is pure Soil and has no host imports. It decides *which layer
+; supplies a field*; it never draws anything and never touches the VFS.
+;
+; Precedence, lowest to highest: theme, project, desktop. Resolution is
+; field-level, not document-level: the highest layer that names a field wins
+; that field, and a layer naming nothing contributes nothing. That is
+; deliberate. `docs/coordinator-and-scope.md` §6.8 forbids rebasing
+; `WorkspacePatch` and calls inventing a rebase operator a one-way door, so no
+; two layers are ever merged into one stored document — they are layered at
+; read time and the document on disk is never rewritten to reflect a preference.
+;
+; Three rules are inherited from `canvas-core::appearance`, because the reason
+; each exists still holds here:
+;
+; - An unknown *field* is refused, not ignored. A misspelled key that is
+;   silently dropped looks exactly like a setting that had no effect, and the
+;   whole point of an override is being able to tell whether it did anything.
+; - An unknown background *kind* is retained and flagged, not refused. That is
+;   a document written by a newer Canvas; `Background::Unsupported` keeps it
+;   verbatim rather than taking the whole surface down, because a blank wall
+;   during a demo is indistinguishable from a crash.
+; - Nothing here clamps a number. Range sanitisation already lives in Rust
+;   (`Density::sanitized`, `Panels::sanitized`, `MAX_CANVAS_PADDING`) and is
+;   tested there. Repeating the ranges in Soil would put one security- and
+;   appearance-relevant contract in two places, which is the duplication
+;   §5 of that same document says has to die.
+;
+; Provenance is returned per field, not globally. "The desktop layer changed
+; the background" and "the desktop layer was present but named nothing" are
+; different facts, and only the first one tells an operator their override took.
+
+;;; Background kinds this build can draw. Mirrors `KNOWN_BACKGROUND_KINDS` in
+;;; `canvas-workspace`; a kind outside this list is a newer Canvas, not a typo.
+(defun appearance/background-kinds ()
+  (list 'theme 'solid 'gradient 'image 'shader))
+
+;;; Keys a layer may name. `name` identifies the layer for provenance and is
+;;; not an appearance field.
+(defun appearance/layer-keys ()
+  (list :name :background :chrome))
+
+;;; Keys of a chrome block. Mirrors `SurfaceChrome`.
+(defun appearance/chrome-keys ()
+  (list :title :canvas-padding :surface-gap))
+
+;;; Keys a background of `kind` may name, `:kind` included. Mirrors the
+;;; `Background` variants; the tag is always legal, the variant fields are not.
+(defun appearance/background-keys (kind)
+  (cons :kind
+        (cond
+          ((= kind 'theme) (list))
+          ((= kind 'solid) (list :color))
+          ((= kind 'gradient) (list :angle-degrees :stops))
+          ((= kind 'image) (list :asset :fit))
+          ((= kind 'shader) (list :shader-id :speed))
+          (else (list)))))
+
+(defun appearance/eq-to (candidate wanted)
+  (= candidate wanted))
+
+(defun appearance/kind-known? (kind)
+  ;; `find-with` is `(p arg xs)` and calls `(p element arg)`, so the value being
+  ;; searched for is the argument and the collection is the list.
+  (not (nil? (find-with 'appearance/eq-to kind (appearance/background-kinds)))))
+
+(defun appearance/key-known? (key allowed)
+  (not (nil? (find-with 'appearance/eq-to key allowed))))
+
+;;; The first key of `record` that `allowed` does not name, or nil.
+(defun appearance/first-unknown-key (record allowed)
+  (if (nil? record)
+      nil
+      (let ((key (first (first record))))
+        (if (appearance/key-known? key allowed)
+            (appearance/first-unknown-key (rest record) allowed)
+            key))))
+
+;;; A background this build cannot draw. Retained, never refused.
+(defun appearance/background-unsupported? (background)
+  (let ((kind (field background :kind)))
+    (if (nil? kind) #f (not (appearance/kind-known? kind)))))
+
+(defun appearance/background-refusal (background)
+  (let ((kind (field background :kind)))
+    (cond
+      ((nil? kind) 'background-missing-kind)
+      ;; An unknown kind is a newer Canvas: keep it, flag it elsewhere.
+      ((not (appearance/kind-known? kind)) nil)
+      (else (appearance/first-unknown-key background
+                                           (appearance/background-keys kind))))))
+
+(defun appearance/chrome-refusal (chrome)
+  (if (nil? chrome)
+      nil
+      (appearance/first-unknown-key chrome (appearance/chrome-keys))))
+
+;;; The first refusal anywhere in `layers`, or nil. Checked across every layer
+;;; before any layer is resolved, so one malformed layer cannot be masked by a
+;;; higher-precedence one that would have overridden it.
+(defun appearance/first-refusal (layers)
+  (if (nil? layers)
+      nil
+      (let ((layer (first layers)))
+        (or (appearance/layer-refusal layer)
+            (appearance/first-refusal (rest layers))))))
+
+(defun appearance/layer-refusal (layer)
+  (let ((unknown (appearance/first-unknown-key layer (appearance/layer-keys))))
+    (if (not (nil? unknown))
+        unknown
+        (let ((background (field layer :background)))
+          (if (nil? background)
+              (appearance/chrome-refusal (field layer :chrome))
+              (or (appearance/background-refusal background)
+                  (appearance/chrome-refusal (field layer :chrome))))))))
+
+;;; The highest layer naming `key`, as a flat `(value layer-name)` pair, or nil.
+;;; Layers are walked lowest to highest and the accumulator is overwritten, so
+;;; the last writer wins. This pair is internal and is never a record; only
+;;; `assemble`'s return is one.
+(defun appearance/pick (key layers acc)
+  (if (nil? layers)
+      acc
+      (let ((value (field (first layers) key)))
+        (if (nil? value)
+            (appearance/pick key (rest layers) acc)
+            (appearance/pick key (rest layers)
+                             (list value (field (first layers) :name)))))))
+
+(defun appearance/named (picked index)
+  (if (nil? picked) nil (nth index picked)))
+
+;;; A record is a list of `(key value)` pairs, so every field is wrapped: a bare
+;;; `(list :ok #t)` is a two-atom list and reads back as no fields at all.
+(defun appearance/assemble (layers)
+  (let ((background (appearance/pick :background layers nil))
+        (chrome (appearance/pick :chrome layers nil)))
+    (list (list :ok #t)
+          (list :background (appearance/named background 0))
+          (list :background-source (appearance/named background 1))
+          (list :chrome (appearance/named chrome 0))
+          (list :chrome-source (appearance/named chrome 1))
+          ;; Reported, not enforced here: an override that names a kind this
+          ;; build cannot draw still resolves, and the host draws its fallback.
+          (list :unsupported (appearance/background-unsupported?
+                              (appearance/named background 0))))))
+
+;;; Resolve a request record holding `:layers`, lowest precedence first.
+;;; Returns `((:error <reason>))` on a malformed layer, otherwise the resolved
+;;; appearance with per-field provenance.
+(defun appearance/resolve (request)
+  (let ((layers (field request :layers)))
+    (cond
+      ((nil? layers) (list (list :error 'no-layers)))
+      ((not (appearance/first-refusal layers))
+       (appearance/assemble layers))
+      (else (list (list :error (appearance/first-refusal layers)))))))
