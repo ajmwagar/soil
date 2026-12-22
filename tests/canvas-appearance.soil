@@ -1,0 +1,137 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Pure tests for layered Canvas appearance resolution.
+
+(defun appearance-test/image (asset)
+  (list (list :kind 'image) (list :asset asset) (list :fit 'fill)))
+
+(defun appearance-test/layer (name background chrome)
+  (let ((layer (list (list :name name))))
+    (let ((layer (if (nil? background) layer (assoc :background background layer))))
+      (if (nil? chrome) layer (assoc :chrome chrome layer)))))
+
+;;; Wrap a layer list in the request shape `appearance/resolve` expects, so no
+;;; test carries four levels of nesting around one expression.
+(defun appearance-test/resolve (layers)
+  (appearance/resolve (list (list :layers layers))))
+
+(defun test/appearance-empty-layers-is-an-error ()
+  (= (field (appearance-test/resolve nil) :error) 'no-layers))
+
+;;; A layer naming nothing changes nothing, and says so: provenance is nil
+;;; rather than pointing at a layer that contributed nothing.
+(defun test/appearance-no-override-resolves-to-nothing ()
+  (let ((result (appearance-test/resolve (list (appearance-test/layer 'theme nil nil)))))
+    (and (= (field result :ok) #t)
+         (nil? (field result :background))
+         (nil? (field result :background-source)))))
+
+(defun test/appearance-project-override-wins-over-theme ()
+  (let ((layers (list (appearance-test/layer 'theme nil nil)
+                      (appearance-test/layer 'project
+                                             (appearance-test/image "a.png")
+                                             nil)))
+        (result (appearance-test/resolve layers)))
+    (and (= (field result :background-source) 'project)
+         (= (field (field result :background) :kind) 'image)
+         (= (field (field result :background) :asset) "a.png"))))
+
+;;; The whole point of per-desktop override: a desktop layer beats the project
+;;; document without the project document being rewritten.
+(defun test/appearance-desktop-beats-project ()
+  (let ((layers (list (appearance-test/layer 'theme nil nil)
+                      (appearance-test/layer 'project
+                                             (appearance-test/image "project.png")
+                                             nil)
+                      (appearance-test/layer 'desktop
+                                             (appearance-test/image "desktop.png")
+                                             nil)))
+        (result (appearance-test/resolve layers)))
+    (and (= (field result :background-source) 'desktop)
+         (= (field (field result :background) :asset) "desktop.png"))))
+
+;;; Field-level, not document-level: the desktop names only chrome, so the
+;;; project's background survives.
+(defun test/appearance-fields-resolve-independently ()
+  (let ((layers (list (appearance-test/layer 'project
+                                             (appearance-test/image "p.png")
+                                             nil)
+                      (appearance-test/layer 'desktop
+                                             nil
+                                             (list (list :title 'hidden)))))
+        (result (appearance-test/resolve layers)))
+    (and (= (field result :background-source) 'project)
+         (= (field result :chrome-source) 'desktop)
+         (= (field (field result :chrome) :title) 'hidden))))
+
+;;; An unknown field is refused, not ignored — a silent no-op is indistinguishable
+;;; from a setting that had no effect. The refusal names the offending key, and
+;;; layer keys are keywords, so it comes back as `:backgroud` rather than the
+;;; symbol `'backgroud`; in Soil those are not equal.
+(defun test/appearance-refuses-unknown-layer-key ()
+  (let ((layer (cons (list :backgroud (appearance-test/image "a.png"))
+                     (appearance-test/layer 'desktop nil nil)))
+        (result (appearance-test/resolve (list layer))))
+    (= (field result :error) :backgroud)))
+
+(defun test/appearance-refuses-unknown-background-key ()
+  ;; :fit belongs to image, not solid.
+  (let ((background (cons (list :fit 'fill)
+                          (list (list :kind 'solid) (list :color (list 0 0 0 255)))))
+        (result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop background nil)))))
+    (not (nil? (field result :error)))))
+
+(defun test/appearance-refuses-unknown-chrome-key ()
+  (let ((result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop
+                                               nil
+                                               (list (list :canvas-pading 24)))))))
+    (not (nil? (field result :error)))))
+
+;;; A missing `kind` is malformed, not a newer Canvas.
+(defun test/appearance-refuses-background-without-kind ()
+  (let ((result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop
+                                               (list (list :asset "a.png"))
+                                               nil)))))
+    (= (field result :error) 'background-missing-kind)))
+
+;;; A kind this build cannot draw is retained and flagged, never refused: that
+;;; is a newer Canvas, and refusing it would blank the wall.
+(defun test/appearance-keeps-unknown-kind-and-flags-it ()
+  (let ((future (list (list :kind 'volumetric) (list :density 3)))
+        (result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop future nil)))))
+    (and (= (field result :ok) #t)
+         (= (field result :unsupported) #t)
+         (= (field (field result :background) :kind) 'volumetric))))
+
+(defun test/appearance-known-kind-is-not-flagged ()
+  (let ((result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop
+                                               (appearance-test/image "a.png")
+                                               nil)))))
+    (= (field result :unsupported) #f)))
+
+;;; One malformed low-precedence layer must not be masked by a higher one that
+;;; would have overridden the field it malforms.
+(defun test/appearance-refuses-bad-low-layer-despite-good-high-layer ()
+  (let ((bad (cons (list :wat 1) (appearance-test/layer 'theme nil nil)))
+        (layers (list bad
+                      (appearance-test/layer 'desktop
+                                             (appearance-test/image "d.png")
+                                             nil)))
+        (result (appearance-test/resolve layers)))
+    (not (nil? (field result :error)))))
+
+(defun appearance-test/kind-ok? (kind)
+  (let ((result (appearance-test/resolve
+                  (list (appearance-test/layer 'desktop
+                                               (list (list :kind kind))
+                                               nil)))))
+    (and (= (field result :ok) #t) (= (field result :unsupported) #f))))
+
+;;; Every drawable kind resolves, so a manifest cannot be rejected for naming
+;;; something `KNOWN_BACKGROUND_KINDS` already allows.
+(defun test/appearance-every-known-kind-resolves ()
+  (all? 'appearance-test/kind-ok? (appearance/background-kinds)))

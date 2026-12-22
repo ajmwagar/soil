@@ -79,6 +79,7 @@ TESTS=(
   tests/diagnostics.soil
   tests/presentation.soil
   tests/hysteresis.soil
+  tests/canvas-appearance.soil
 )
 
 base_files() {
@@ -106,6 +107,7 @@ test_files() {
     # run against an image with no `hysteresis/*` definitions and every one of
     # them fails on an unbound form.
     tests/hysteresis.soil) printf '%s\n' lib/hysteresis.soil ;;
+    tests/canvas-appearance.soil) printf '%s\n' tools/canvas/appearance.soil ;;
   esac
   printf '%s\n' "$test_file"
 }
