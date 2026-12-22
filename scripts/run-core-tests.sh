@@ -78,6 +78,7 @@ TESTS=(
   tests/vitals.soil
   tests/diagnostics.soil
   tests/presentation.soil
+  tests/hysteresis.soil
 )
 
 base_files() {
@@ -101,6 +102,10 @@ test_files() {
       printf '%s\n' std/loam/edit-lsp.soil
       ;;
     tests/presentation.soil) printf '%s\n' tools/devex/presentation.soil ;;
+    # The library under test, not just the test file: without this the tests
+    # run against an image with no `hysteresis/*` definitions and every one of
+    # them fails on an unbound form.
+    tests/hysteresis.soil) printf '%s\n' lib/hysteresis.soil ;;
   esac
   printf '%s\n' "$test_file"
 }
