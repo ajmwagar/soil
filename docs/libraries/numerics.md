@@ -23,7 +23,7 @@ draw, transcode or infer parameters.
 ```
 
 The package manifest is `packages/numerics/tend.soil`; the Journals runtime
-manifest records the same source and the resolved `tend.lock.v1` context
+manifest records the same source and the resolved `tend.lock.v2` context
 verifies its SHA-256 before load.
 
 ## API

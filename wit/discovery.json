@@ -1,6 +1,66 @@
 {
   "packages": [
     {
+      "docs": "Host-computed content digests.\n\nA Soil program names the identity it needs; it does not implement a digest\nbuiltin. The host computes the bytes in native code and returns the canonical\nspelling. Tend package locks and CAS use BLAKE3, the same identity the VFS\nalready publishes as `content-id`.",
+      "grants": [
+        "soil:digest"
+      ],
+      "handles": [],
+      "interface": "soil:digest",
+      "interfaces": [
+        {
+          "functions": [
+            {
+              "docs": "Canonical BLAKE3 content id (`blake3:<64 lowercase hex>`) of the UTF-8\nbytes of `text`. This is the identity used by Tend locks and CAS and by\n`soil:vfs` entries.",
+              "kind": "freestanding",
+              "name": "blake3",
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string"
+                }
+              ],
+              "result": "string",
+              "signature": "blake3(text: string) -> string"
+            },
+            {
+              "docs": "Lowercase SHA-256 hex of the UTF-8 bytes of `text`.\n\nCompatibility only: the existing Spore v0 `spore.lock` format records\nSHA-256 hex. New content-addressed state uses `blake3`.",
+              "kind": "freestanding",
+              "name": "sha256",
+              "params": [
+                {
+                  "name": "text",
+                  "type": "string"
+                }
+              ],
+              "result": "string",
+              "signature": "sha256(text: string) -> string"
+            }
+          ],
+          "grant": "soil:digest",
+          "name": "digest",
+          "resources": [],
+          "types": {}
+        }
+      ],
+      "name": "soil:digest@0.1.0",
+      "provider": "soil",
+      "providers": [
+        "soil"
+      ],
+      "source": {
+        "digest": "sha256:4ec2b0529dd96016d984e1794ad6b5eeda75615bb93e8d409192872b08f1fd8f",
+        "file_digests": {
+          "wit/soil-digest.wit": "sha256:4ec2b0529dd96016d984e1794ad6b5eeda75615bb93e8d409192872b08f1fd8f"
+        },
+        "files": [
+          "wit/soil-digest.wit"
+        ],
+        "root": "wit"
+      },
+      "version": "0.1.0"
+    },
+    {
       "docs": "Bounded host-mediated HTTP.\n\nThe guest names an absolute URL and an optional host-resolved credential\nhandle. The host checks its origin allowlist, injects the credential, refuses\nunbounded bodies and redirects, and returns one bounded response. Raw sockets,\nDNS control, proxy configuration and secret bytes never cross this boundary.",
       "grants": [
         "soil:http"

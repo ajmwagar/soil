@@ -8,6 +8,7 @@ publishes exactly:
 | `soil:http` | `0.2.0` | `wit/soil-http.wit` |
 | `soil:inference` | `0.4.0` | `wit/soil-inference.wit` |
 | `soil:streams` | `0.1.0` | `wit/soil-streams.wit` |
+| `soil:digest` | `0.1.0` | `wit/soil-digest.wit` |
 
 The runtime host contracts for VFS, Records, Index, Spore, Principal, Creds and
 the other `soil:` capabilities live in Loam until the compiler/Tend and Loam

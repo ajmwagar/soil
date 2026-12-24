@@ -155,7 +155,9 @@ run_soil() {
       std/wasi/stdio.soil std/wasi/fs.soil \
       compiler/core.soil \
       tools/tend/manifest.soil tools/tend/dispatch.soil \
-      tools/tend/digest.soil tools/tend/run.soil tools/tend/init.soil \
+      std/bindings/soil-digest.soil \
+      tools/tend/digest.soil tools/tend/lock.soil tools/tend/context.soil \
+      tools/tend/api.soil tools/tend/run.soil tools/tend/init.soil \
       tools/tend/build.soil tools/tend/preview.soil tools/tend/main.soil; do
       cat "$SHARE/$file"
       printf '\n'

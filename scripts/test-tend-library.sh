@@ -53,6 +53,7 @@ run_tend_build() {
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
       "$ROOT/compiler/core.soil" \
       "$ROOT/tools/tend/manifest.soil" "$ROOT/tools/tend/dispatch.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/run.soil" \
       "$ROOT/tools/tend/init.soil" "$ROOT/tools/tend/build.soil" \
       "$ROOT/tools/tend/preview.soil" "$ROOT/tools/tend/main.soil" \

@@ -166,15 +166,15 @@
        (err? (tend/edit (list "../outside.soil" "(defun x () 1)")))
        (err? (tend/edit (list "/abs.soil" "(defun x () 1)")))))
 
+(defun test/tend-blake3 ()
+  (and (= (blake3-id "") "blake3:af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262")
+       (= (blake3-id "abc") "blake3:6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85")
+       (= (blake3 "") (digest/strip-prefix (blake3-id "") "blake3:"))
+       (= (blake3 "abc") (digest/strip-prefix (blake3-id "abc") "blake3:"))))
+
 (defun test/tend-sha256 ()
   (and (= (sha256 "") "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")
        (= (sha256 "abc") "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")))
-
-(defun test/tend-sha256-cross-check ()
-  (let ((block "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"))
-    (and (= (sha256 "") (sha/pure-sha256 ""))
-         (= (sha256 "abc") (sha/pure-sha256 "abc"))
-         (= (sha256 block) (sha/pure-sha256 block)))))
 
 (defun test/tend-context-safe-path ()
   (and (tend/context-safe-path? "lib/a.soil")

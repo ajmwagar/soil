@@ -1,0 +1,23 @@
+(define-package "soil:digest@0.1.0" :base "soil:digest" :version "0.1.0")
+
+(define-capability soil:digest/blake3
+  :interface "soil:digest"
+  :function "blake3"
+  :grant "soil:digest"
+  :version "0.1.0"
+  :params ((text string))
+  :result string)
+
+(defun soil:digest/blake3 (text)
+  (host-call "soil:digest" "blake3" (list text)))
+
+(define-capability soil:digest/sha256
+  :interface "soil:digest"
+  :function "sha256"
+  :grant "soil:digest"
+  :version "0.1.0"
+  :params ((text string))
+  :result string)
+
+(defun soil:digest/sha256 (text)
+  (host-call "soil:digest" "sha256" (list text)))

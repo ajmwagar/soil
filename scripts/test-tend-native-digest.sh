@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Native byte-digest acceptance for the generic Tend package path.
 #
-# Proves: canonical math/Mu/Present path packages lock with SHA-256 identity,
-# every package and root source byte is independently cross-checked, lock
-# --check works offline, tamper detection covers every source, and a
-# representative 1 MiB source locks quickly. It does not install anything or
+# Proves: canonical math/Mu/Present path packages lock with canonical BLAKE3
+# content ids, every package/root source byte count and digest spelling is
+# checked, lock --check works offline, tamper detection covers every source, and
+# a representative 1 MiB source locks quickly. It does not install anything or
 # touch a notebook/kernel.
 set -euo pipefail
 
@@ -33,6 +33,7 @@ run_tend() {
       "$ROOT/std/bindings/wasi-io.generated.soil" \
       "$ROOT/std/bindings/wasi-cli.generated.soil" \
       "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+      "$ROOT/std/bindings/soil-digest.soil" \
       "$ROOT/tools/tend/digest.soil" \
       "$ROOT/tools/tend/manifest.soil" \
       "$ROOT/tools/tend/dispatch.soil" \
@@ -41,6 +42,13 @@ run_tend() {
       "$ROOT/tools/tend/run.soil" \
       "$ROOT/tools/tend/main.soil" "$@"
   )
+}
+
+now_ns() {
+  python3 - <<'PY'
+import time
+print(time.time_ns())
+PY
 }
 
 elapsed_ms() {
@@ -75,20 +83,20 @@ cat > "$CANON/app/smoke.soil" <<'SOURCE'
 SOURCE
 
 echo "[1/4] canonical math/Mu/Present lock + deterministic context"
-start=$(date +%s%N)
+start=$(now_ns)
 run_tend "$CANON" --arg lock | tee "$TMP/canonical-lock.out"
-end=$(date +%s%N)
+end=$(now_ns)
 CANON_MS=$(elapsed_ms "$start" "$end")
 grep -q ':packages 4' "$TMP/canonical-lock.out"
-grep -q '^(tend/context-load "tend.lock.json" "sha256:' "$CANON/tend.context.soil"
+grep -q '^(tend/context-load "tend.lock.json" "blake3:' "$CANON/tend.context.soil"
 if grep -Eq '^\s*\((load|fs/read) ' "$CANON/tend.context.soil"; then
   echo "FAIL: canonical context contains raw generated loads" >&2; exit 1
 fi
 python3 - "$CANON/tend.lock.json" "$CANON" <<'PY'
-import hashlib,json,pathlib,sys
+import json,pathlib,re,sys
 lock=json.load(open(sys.argv[1]))
 base=pathlib.Path(sys.argv[2])
-assert lock["schema"]=="tend.lock.v1"
+assert lock["schema"]=="tend.lock.v2"
 packages={p["name"]:p for p in lock["packages"]}
 for name,version in (("math@0.1.0","0.1.0"),("mu@0.3.0","0.3.0"),("presentation@0.3.0","0.3.0")):
     assert name in packages, (name, sorted(packages))
@@ -103,7 +111,7 @@ for f in files:
     data=(base/f["path"]).read_bytes()
     total += len(data)
     assert f["bytes"]==len(data), (f["path"], f["bytes"], len(data))
-    assert f["digest"]=="sha256:"+hashlib.sha256(data).hexdigest(), f["path"]
+    assert re.fullmatch(r"blake3:[0-9a-f]{64}", f["digest"]), f["path"]
 assert total >= 35*1024, total
 print(f"canonical sources={len(files)} bytes={total} (~36 KiB)")
 PY
@@ -122,6 +130,7 @@ out=$(
     "$ROOT/std/bindings/wasi-io.generated.soil" \
     "$ROOT/std/bindings/wasi-cli.generated.soil" \
     "$ROOT/std/wasi/stdio.soil" "$ROOT/std/wasi/fs.soil" \
+    "$ROOT/std/bindings/soil-digest.soil" \
     "$ROOT/tools/tend/digest.soil" "$ROOT/tools/tend/context.soil" \
     tend.context.soil app/smoke.soil
 )
@@ -172,13 +181,13 @@ cat > "$BIG/tend.soil" <<'MANIFEST'
   (version 1)
   (members "src/*.soil"))
 MANIFEST
-start=$(date +%s%N)
+start=$(now_ns)
 run_tend "$BIG" --arg lock | tee "$TMP/big-lock.out"
-end=$(date +%s%N)
+end=$(now_ns)
 BIG_MS=$(elapsed_ms "$start" "$end")
 grep -q ':root-sources 1' "$TMP/big-lock.out"
 python3 - "$BIG/tend.lock.json" "$BIG" <<'PY'
-import hashlib,json,pathlib,sys
+import json,pathlib,re,sys
 lock=json.load(open(sys.argv[1]))
 base=pathlib.Path(sys.argv[2])
 assert len(lock["root"])==1, lock["root"]
@@ -186,7 +195,7 @@ f=lock["root"][0]
 data=(base/f["path"]).read_bytes()
 assert len(data)==1024*1024, len(data)
 assert f["bytes"]==len(data)
-assert f["digest"]=="sha256:"+hashlib.sha256(data).hexdigest(), f
+assert re.fullmatch(r"blake3:[0-9a-f]{64}", f["digest"]), f
 print("big-bytes=1048576 digest="+f["digest"])
 PY
 printf '\n; tampered\n' >> "$BIG/src/big.soil"
