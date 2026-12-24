@@ -1,0 +1,23 @@
+schema = 1
+
+[spore]
+id = "marbles.alpha.live.image"
+name = "marbles-alpha-live-image"
+version = "0.1.0"
+license = "MIT OR Apache-2.0"
+summary = "Soil Framework Alpha composed live image"
+
+[engine]
+soil = ">=0.1"
+target = "wasm32-wasip2"
+
+[module]
+path = "module.wasm"
+
+[launch]
+default = "canvas"
+surfaces = ["canvas"]
+
+[grants]
+"soil:records" = "read and compare-and-swap the bound task record"
+"loam:image" = "host-owned safe-point handler"

@@ -1,0 +1,148 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Soil Framework Alpha: the smallest real Marbles task provider.
+;
+; One task exists at the stable id `task/soil-alpha`. Its body is an ordinary
+; records JSON body. Create and transition use compare-and-swap so a second
+; writer cannot be silently overwritten. State values are:
+;   0 = open, 1 = in_progress, 2 = closed, 3 = missing/error.
+;
+; This is deliberately a scalar facade: the bootstrap compiler currently lowers
+; i32 exports and manual canonical-ABI imports, not general WIT record/string
+; arguments. The data model stays in the existing soil:records host.
+
+(package "marbles:facade@0.1.0")
+(world "provider")
+(interface "facets")
+
+(import "soil:records/records@0.1.0" "scan" records-scan
+  (i32 i32 i32 i32 i32 i32 i32) unit)
+(import "soil:records/records@0.1.0" "compare-and-swap" records-cas
+  (i32 i32) unit)
+(import "loam:image/handler@0.1.0" "override" handler-override () i32)
+(import "loam:image/handler@0.1.0" "value" handler-value () i32)
+
+
+;; scan returns a page at 4096: discriminant, entries.ptr at +4, count at +8.
+;; An entry is 64 bytes: revision at +24, origin at +40/+44, body at +52/+56.
+;; The task body starts with `{"state":"...` so four bytes at body+10 identify
+;; the state without a JSON decoder in the bootstrap component target.
+
+;; compare-and-swap has >16 flat params: one pointer to the parameter record
+;; plus the result pointer. Layout from 6000:
+;;   0 key (16), 16 option<version> (24), 40 entry (64)
+(defun-i32-void set-cas-params (expected origin-ptr origin-len body-ptr body-len)
+  (begin
+    (i32.store (i32.const 6000) (string-ptr "tasks"))
+    (i32.store (i32.const 6004) (string-len "tasks"))
+    (i32.store (i32.const 6008) (string-ptr "task/soil-alpha"))
+    (i32.store (i32.const 6012) (string-len "task/soil-alpha"))
+    (i32.store8 (i32.const 6016) expected)
+    (i32.store (i32.const 6032) origin-ptr)
+    (i32.store (i32.const 6036) origin-len)
+    (i32.store (i32.const 6040) (string-ptr "tasks"))
+    (i32.store (i32.const 6044) (string-len "tasks"))
+    (i32.store (i32.const 6048) (string-ptr "task/soil-alpha"))
+    (i32.store (i32.const 6052) (string-len "task/soil-alpha"))
+    (i32.store (i32.const 6056) (string-ptr "marbles/task"))
+    (i32.store (i32.const 6060) (string-len "marbles/task"))
+    (i32.store (i32.const 6064) (i32.const 0))
+    (i32.store (i32.const 6068) (i32.const 0))
+    (i32.store (i32.const 6072) (i32.const 0))
+    (i32.store (i32.const 6076) (i32.const 0))
+    (i32.store (i32.const 6080) (string-ptr "soil"))
+    (i32.store (i32.const 6084) (string-len "soil"))
+    (i32.store8 (i32.const 6088) (i32.const 0))
+    (i32.store (i32.const 6092) body-ptr)
+    (i32.store (i32.const 6096) body-len)))
+
+(defun-i32 task-state-at (body)
+  (if-i32
+    (i32.eq (i32.load (i32.add body (i32.const 10))) (i32.const 0x6e65706f))
+    (i32.const 0)
+    (if-i32
+      (i32.eq (i32.load (i32.add body (i32.const 10))) (i32.const 0x705f6e69))
+      (i32.const 1)
+      (i32.const 2))))
+
+(defun-i32 read-task ()
+  (if-i32
+    (i32.eq (handler-override) (i32.const -1))
+    (begin
+      (void-call
+        (records-scan
+          (string-ptr "tasks") (string-len "tasks")
+          (i32.const 0) (i32.const 0) (i32.const 0)
+          (i32.const 64)
+          (i32.const 4096)))
+      (if-i32
+        (i32.eq (i32.load (i32.const 4096)) (i32.const 0))
+        (if-i32
+          (i32.eq (i32.load (i32.const 4104)) (i32.const 0))
+          (i32.const 3)
+          (task-state-at
+            (i32.load (i32.add (i32.load (i32.const 4100)) (i32.const 52)))))
+        (i32.const 3)))
+    (handler-value)))
+;; Create with expected=none. An existing task, including one already closed,
+;; is not overwritten; the caller sees a refusal.
+(defun-i32 create-task ()
+  (begin
+    (void-call
+      (set-cas-params
+        (i32.const 0)
+        (i32.const 0) (i32.const 0)
+        (string-ptr "{\"state\":\"open\"}") (string-len "{\"state\":\"open\"}")))
+    (i64.store (i32.const 6024) (i64.const 0))
+    (void-call (records-cas (i32.const 6000) (i32.const 4096)))
+    (if-i32
+      (i32.eq (i32.load (i32.const 4096)) (i32.const 0))
+      (if-i32
+        (i32.eq (i32.load (i32.const 4104)) (i32.const 0))
+        (i32.const 1)
+        (i32.const 0))
+      (i32.const 1))))
+
+;; Close only the exact revision/origin just read from the scan page.
+(defun-i32 close-task ()
+  (begin
+    (void-call
+      (records-scan
+        (string-ptr "tasks") (string-len "tasks")
+        (i32.const 0) (i32.const 0) (i32.const 0)
+        (i32.const 64)
+        (i32.const 4096)))
+    (if-i32
+      (i32.eq (i32.load (i32.const 4096)) (i32.const 0))
+      (if-i32
+        (i32.eq (i32.load (i32.const 4104)) (i32.const 0))
+        (i32.const 1)
+        (begin
+          (void-call
+            (set-cas-params
+              (i32.const 1)
+              (i32.load (i32.add (i32.load (i32.const 4100)) (i32.const 40)))
+              (i32.load (i32.add (i32.load (i32.const 4100)) (i32.const 44)))
+              (string-ptr "{\"state\":\"closed\"}") (string-len "{\"state\":\"closed\"}")))
+          (i64.store (i32.const 6024)
+            (i64.load (i32.add (i32.load (i32.const 4100)) (i32.const 24))))
+          (void-call (records-cas (i32.const 6000) (i32.const 4096)))
+          (if-i32
+            (i32.eq (i32.load (i32.const 4096)) (i32.const 0))
+            (if-i32
+              (i32.eq (i32.load (i32.const 4104)) (i32.const 0))
+              (i32.const 1)
+              (i32.const 0))
+            (i32.const 1))))
+      (i32.const 1))))
+
+;; Keep the PR56 count probe for existing consumers; it is not the task API.
+(defun-export-i32 record-count (read-task))
+
+(defun-export-i32 task-create (create-task))
+(defun-export-i32 task-read (read-task))
+(defun-export-i32 task-transition (close-task))
+
+(export record-count -> u32)
+(export task-create -> u32)
+(export task-read -> u32)
+(export task-transition -> u32)
