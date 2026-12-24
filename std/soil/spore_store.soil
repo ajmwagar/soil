@@ -1,0 +1,141 @@
+; SPDX-License-Identifier: MIT OR Apache-2.0
+; Pure Spore Store catalog and desired-set resolution.
+;
+; This module owns no trust. It reads metadata that a native verifier has
+; already accepted and selects exact revisions. Verification, revocation
+; authority, package integrity and installation stay in the trusted host.
+;
+; The wire shape is the existing signed Store index; this file neither changes
+; it nor invents a second catalog.
+
+;;; Return true when this entry's publisher key has a revocation record.
+(defun spore-store/revoked-key? (entry revocations)
+  (any?
+    (lambda (revocation)
+      (and
+        (= (field entry :publisher) (field revocation :publisher))
+        (= (field entry :publisher_key) (field revocation :fingerprint))))
+    revocations))
+
+(defun spore-store/remove-id (id entries)
+  (filter (lambda (entry) (not (= (field entry :spore_id) id))) entries))
+
+(defun spore-store/put-entry (entry entries)
+  (cons entry (spore-store/remove-id (field entry :spore_id) entries)))
+
+;;; Project the append-only log to the installable set.
+;;;
+;;; This applies add/update/yank ordering and drops keys the index says are
+;;; revoked. The native verifier must still verify the index and its signatures.
+(defun spore-store/catalog (index)
+  (let ((revocations (or-empty (field index :revocations))))
+    (reduce
+      (lambda (entries entry)
+        (cond
+          ((spore-store/revoked-key? entry revocations) entries)
+          ((= (field entry :kind) "yank")
+            (spore-store/remove-id (field entry :spore_id) entries))
+          (else (spore-store/put-entry entry entries))))
+      nil
+      (or-empty (field index :entries)))))
+
+(defun spore-store/find-id (id entries)
+  (find (lambda (entry) (= (field entry :spore_id) id)) entries))
+
+(defun spore-store/device-admits? (device entry)
+  (let ((devices (field entry :devices)))
+    (if (nil? devices)
+        #t
+        (any? (lambda (candidate) (= candidate device)) devices))))
+
+(defun spore-store/skip (id reason extra)
+  (list
+    (list :spore_id id)
+    (list :reason reason)
+    (list :detail extra)))
+
+;;; Resolve one desired package against the projected catalog.
+(defun spore-store/resolve-one (want device catalog)
+  (let ((id (field want :spore_id))
+        (digest (field want :digest))
+        (version (field want :version)))
+    (let ((entry (spore-store/find-id id catalog)))
+      (cond
+        ((nil? entry)
+          (list :skip (spore-store/skip id "not-in-catalog" nil)))
+        ((not (= (field entry :digest) digest))
+          (list :skip
+            (spore-store/skip id "digest-mismatch" (field entry :digest))))
+        ((not (spore-store/device-admits? device entry))
+          (list :skip
+            (spore-store/skip id "wrong-device" (field entry :devices))))
+        ((and (not (nil? version)) (not (= version (field entry :version))))
+          (list :skip
+            (spore-store/skip id "version-mismatch" (field entry :version))))
+        (else (list :ok entry))))))
+
+(defun spore-store/resolve-packages (device wants catalog resolved skipped seen)
+  (if (nil? wants)
+      (list
+        (list :ok #t)
+        (list :packages (reverse resolved))
+        (list :skipped (reverse skipped)))
+      (let ((want (first wants))
+            (id (field (first wants) :spore_id)))
+        (cond
+          ((find (lambda (seen-id) (= seen-id id)) seen)
+            (list
+              (list :ok #f)
+              (list :error "duplicate-desired-package")
+              (list :packages (reverse resolved))
+              (list :skipped (reverse skipped))))
+          (else
+            (let ((result (spore-store/resolve-one want device catalog)))
+              (if (= (first result) :ok)
+                  (spore-store/resolve-packages
+                    device
+                    (rest wants)
+                    catalog
+                    (cons (nth 1 result) resolved)
+                    skipped
+                    (cons id seen))
+                  (spore-store/resolve-packages
+                    device
+                    (rest wants)
+                    catalog
+                    resolved
+                    (cons (nth 1 result) skipped)
+                    (cons id seen)))))))))
+
+;;; Resolve an owner-selected desired set.
+;;;
+;;; `verified` is the native verifier's result. An unverified index is never
+;;; authority: it returns an explicit error instead of selecting packages.
+(defun spore-store/resolve (desired index verified)
+  (cond
+    ((not verified)
+      (list (list :ok #f) (list :error "unverified-metadata")))
+    ((not (= (field desired :source) (field index :source)))
+      (list (list :ok #f) (list :error "source-mismatch")))
+    ((nil? (field desired :device))
+      (list (list :ok #f) (list :error "missing-device")))
+    (else
+      (spore-store/resolve-packages
+        (field desired :device)
+        (or-empty (field desired :packages))
+        (spore-store/catalog index)
+        nil
+        nil
+        nil))))
+
+;;; Return the selected entries from a successful result.
+(defun spore-store/selected (result)
+  (if (and (= (first result) (list :ok #t)) (field result :packages))
+      (field result :packages)
+      nil))
+
+;;; Return true when a result is a refusal rather than a selection.
+(defun spore-store/refused? (result)
+  (or
+    (= (first result) (list :ok #f))
+    (not (nil? (field result :error)))))
