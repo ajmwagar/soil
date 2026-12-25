@@ -17,6 +17,10 @@ use crate::{
 
 const PROTOCOL: &[u8] = b"BitTorrent protocol";
 const BLOCK_SIZE: usize = 16 * 1024;
+/// Outstanding block requests per peer. One request-wait round trip per
+/// 16 KiB block caps a peer at roughly block/RTT; pipelining keeps the
+/// peer's send queue full while blocks are in flight.
+const PIPELINE: usize = 8;
 const MAX_MESSAGE: usize = 2 * 1024 * 1024;
 const METADATA_PIECE: usize = 16 * 1024;
 const EXTENSION_BIT: usize = 5;
@@ -133,10 +137,24 @@ impl Peer {
         )))
     }
 
-    pub(crate) fn has_piece(&self, index: usize) -> bool {
-        !self.bitset_known || self.have.get(index).copied().unwrap_or(false)
+    /// Availability snapshot for the piece scheduler. A peer that never
+    /// sent a bitfield is treated as having every piece; `Have` updates
+    /// learned mid-flight are
+    /// included because callers re-snapshot between pieces.
+    pub(crate) fn have_snapshot(&self) -> Vec<bool> {
+        if self.bitset_known {
+            self.have.clone()
+        } else {
+            vec![true; self.have.len()]
+        }
     }
 
+    /// Fetch one piece with up to `PIPELINE` block requests outstanding.
+    /// Blocks may arrive out of order; each is validated (piece index,
+    /// block-aligned begin, exact expected length) and copied into the
+    /// piece buffer at its begin offset. `Have`/`Bitfield` updates and
+    /// choke are handled mid-flight. The caller still hash-verifies the
+    /// assembled piece before trusting it.
     pub(crate) fn fetch_piece(
         &mut self,
         index: usize,
@@ -146,63 +164,98 @@ impl Peer {
         if !self.unchoked {
             return Err(Error::Protocol("peer is choked".into()));
         }
-        let mut piece = Vec::with_capacity(length);
-        let mut begin = 0usize;
-        while begin < length {
-            let block_length = (length - begin).min(BLOCK_SIZE);
-            let mut request = Vec::with_capacity(12);
-            request.extend_from_slice(&(index as u32).to_be_bytes());
-            request.extend_from_slice(&(begin as u32).to_be_bytes());
-            request.extend_from_slice(&(block_length as u32).to_be_bytes());
-            self.send_message(6, &request)?; // request
-            loop {
-                if Instant::now() >= deadline {
-                    return Err(Error::Timeout(format!(
-                        "peer did not answer piece {index} block {begin}"
-                    )));
-                }
-                match self.read_message()? {
-                    Message::Piece {
-                        index: got_index,
-                        begin: got_begin,
-                        block,
-                    } => {
-                        if got_index as usize != index || got_begin as usize != begin {
-                            return Err(Error::Protocol(format!(
-                                "peer sent piece {got_index} block {got_begin}, wanted {index}/{begin}"
-                            )));
-                        }
-                        if block.len() != block_length {
-                            return Err(Error::Protocol(format!(
-                                "peer sent {} bytes, wanted {block_length}",
-                                block.len()
-                            )));
-                        }
-                        piece.extend_from_slice(&block);
-                        break;
-                    }
-                    Message::Choke => {
-                        self.unchoked = false;
-                        return Err(Error::Protocol("peer choked during piece".into()));
-                    }
-                    Message::Have(got) => {
-                        if let Some(slot) = self.have.get_mut(got as usize) {
-                            *slot = true;
-                        }
-                    }
-                    Message::Bitfield(bytes) => {
-                        self.bitset_known = true;
-                        set_bits(&mut self.have, &bytes);
-                    }
-                    Message::KeepAlive | Message::Extended(_, _) => {}
-                    other => {
+        let mut piece = vec![0u8; length];
+        let block_count = length.div_ceil(BLOCK_SIZE);
+        let mut filled = vec![false; block_count];
+        let mut outstanding = vec![false; block_count];
+        let mut outstanding_count = 0usize;
+        let mut next_block = 0usize;
+        let mut received = 0usize;
+        while received < length {
+            while outstanding_count < PIPELINE && next_block < block_count {
+                let begin = next_block * BLOCK_SIZE;
+                let block_length = (length - begin).min(BLOCK_SIZE);
+                let mut request = Vec::with_capacity(12);
+                request.extend_from_slice(&(index as u32).to_be_bytes());
+                request.extend_from_slice(&(begin as u32).to_be_bytes());
+                request.extend_from_slice(&(block_length as u32).to_be_bytes());
+                self.send_message(6, &request)?; // request
+                outstanding[next_block] = true;
+                outstanding_count += 1;
+                next_block += 1;
+            }
+            if Instant::now() >= deadline {
+                return Err(Error::Timeout(format!(
+                    "peer did not answer piece {index} ({received}/{length} bytes)"
+                )));
+            }
+            match self.read_message()? {
+                Message::Piece {
+                    index: got_index,
+                    begin: got_begin,
+                    block,
+                } => {
+                    let begin = got_begin as usize;
+                    if got_index as usize != index
+                        || begin >= length
+                        || !begin.is_multiple_of(BLOCK_SIZE)
+                    {
                         return Err(Error::Protocol(format!(
-                            "unexpected message while fetching piece: {other:?}"
+                            "peer sent piece {got_index} block {got_begin}, wanted piece {index}"
                         )));
                     }
+                    let expected = (length - begin).min(BLOCK_SIZE);
+                    if block.len() != expected {
+                        return Err(Error::Protocol(format!(
+                            "peer sent {} bytes at {begin}, wanted {expected}",
+                            block.len()
+                        )));
+                    }
+                    let slot = begin / BLOCK_SIZE;
+                    if filled[slot] {
+                        // Duplicate block (e.g. a late answer after a
+                        // re-request elsewhere); already validated above.
+                        continue;
+                    }
+                    piece[begin..begin + expected].copy_from_slice(&block);
+                    filled[slot] = true;
+                    if outstanding[slot] {
+                        outstanding[slot] = false;
+                        outstanding_count -= 1;
+                    }
+                    received += expected;
+                }
+                Message::Choke => {
+                    self.unchoked = false;
+                    return Err(Error::Protocol("peer choked during piece".into()));
+                }
+                Message::Unchoke => self.unchoked = true,
+                Message::Have(got) => {
+                    if let Some(slot) = self.have.get_mut(got as usize) {
+                        *slot = true;
+                    }
+                }
+                Message::Bitfield(bytes) => {
+                    self.bitset_known = true;
+                    set_bits(&mut self.have, &bytes);
+                }
+                // Download-only: we never serve pieces, so peer requests
+                // and interest are noted and ignored rather than failing
+                // the fetch. Upload/seeding (reciprocity) is out of scope
+                // for this adapter.
+                Message::KeepAlive
+                | Message::Extended(_, _)
+                | Message::Interested
+                | Message::NotInterested
+                | Message::Request
+                | Message::Cancel
+                | Message::Port => {}
+                other => {
+                    return Err(Error::Protocol(format!(
+                        "unexpected message while fetching piece: {other:?}"
+                    )));
                 }
             }
-            begin += block_length;
         }
         Ok(piece)
     }

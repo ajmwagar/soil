@@ -31,7 +31,7 @@ pub use transport::{
 };
 pub use types::{
     AcquiredFile, AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, DurabilityClass,
-    SourceKind, SourceProvenance, SourceSpec,
+    SourceKind, SourceProvenance, SourceSpec, StreamWindow,
 };
 
 #[cfg(feature = "vfs")]

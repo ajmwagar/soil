@@ -528,7 +528,10 @@ fn run_daemon() -> Result<(), String> {
         .set_nonblocking(true)
         .map_err(|error| error.to_string())?;
     let manager = paths.manager()?;
-    let mut draining = false;
+    // Self-start: jobs restored as Queued from the durable queue must drain
+    // on daemon boot, not wait for the next add/resume/start_pending verb.
+    // The loop below clears `draining` once nothing is active.
+    let mut draining = true;
     let mut last_activity = Instant::now();
     let result = loop {
         match listener.accept() {

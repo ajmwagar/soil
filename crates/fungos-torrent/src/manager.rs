@@ -1,16 +1,21 @@
 //! Bounded acquisition manager: typed sources go in, verified VFS entries come
-//! out. Downloads run on worker threads with a hard active-job cap. Pause,
-//! resume and cancel are flags observed between blocks, and every verified piece
-//! is journaled before the next request.
+//! out. Downloads run on worker threads with a hard active-job cap; inside a
+//! job, one worker thread per connected peer claims pieces from a shared
+//! scheduler (stream-window pieces in index order first, rarest-first
+//! outside it, duplicate claims only in the endgame) and refills its slot
+//! from untried peer addresses when a peer fails. Pause, resume and cancel
+//! are flags observed between pieces, and every verified piece is journaled
+//! before it is counted. Download-only: no upload/seeding, so no
+//! reciprocity; that remains out of scope for this adapter.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, VecDeque},
     fs::{self, File, OpenOptions},
     io::{Read, Seek, SeekFrom, Write},
     net::SocketAddr,
     path::{Path, PathBuf},
     sync::{
-        Arc, Mutex,
+        Arc, Mutex, MutexGuard,
         atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
     thread,
@@ -30,7 +35,7 @@ use crate::{
     transport::{SystemTunnelProbe, TransportProfile, TunnelProbe},
     types::{
         AcquiredFile, AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, SourceKind,
-        SourceProvenance, SourceSpec,
+        SourceProvenance, SourceSpec, StreamWindow,
     },
 };
 
@@ -743,7 +748,7 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     let mut provenance = provenance_for(&job.spec, &job.options, &config.transport);
     provenance.trackers = meta.trackers.clone();
     provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
-    let mut staging = Staging::open(&paths, &meta, provenance)?;
+    let staging = Staging::open(&paths, &meta, provenance)?;
     update_status(job, |status| {
         status.total_bytes = meta.total_length;
         status.piece_count = meta.piece_count();
@@ -757,65 +762,12 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     });
     write_json(&paths.provenance, &staging.state.source)?;
 
-    let mut pool = PeerPool::connect(
-        &all_peers,
-        &meta.info_hash,
-        &job.peer_id,
-        meta.piece_count(),
-        config,
-        job.options.max_peers.max(1),
-    )?;
-    update_status(job, |status| {
-        status.peers_connected = pool.len();
-    });
-
-    for index in 0..meta.piece_count() {
-        check_control(job)?;
-        // Re-check protected egress between pieces. A tunnel that disappears
-        // stops the next request instead of letting an existing socket carry
-        // unprotected bytes to completion.
-        ensure_transport(config)?;
-        if staging.state.have[index] {
-            continue;
-        }
-        let length = meta.piece_size(index);
-        let mut last_error = None;
-        for _ in 0..pool.len().max(1) {
-            let Some(peer_index) = pool.find_peer(index) else {
-                break;
-            };
-            let deadline = Instant::now() + config.io_timeout;
-            let piece = match pool.fetch(peer_index, index, length, deadline) {
-                Ok(piece) => piece,
-                Err(error) => {
-                    last_error = Some(error);
-                    pool.drop_peer(peer_index);
-                    continue;
-                }
-            };
-            if !meta.verify_piece(index, &piece) {
-                last_error = Some(Error::HashMismatch {
-                    piece: index,
-                    expected: hex::encode(&meta.pieces[index]),
-                });
-                pool.drop_peer(peer_index);
-                continue;
-            }
-            staging.write_piece(index, &piece)?;
-            check_control(job)?;
-            update_status(job, |status| {
-                status.downloaded_bytes = staging.state.downloaded_bytes;
-                status.verified_pieces = staging.state.have.iter().filter(|have| **have).count();
-                status.peers_connected = pool.len();
-            });
-            last_error = None;
-            break;
-        }
-        if !staging.state.have[index] {
-            return Err(last_error
-                .unwrap_or_else(|| Error::NoPeers(format!("no peer has verified piece {index}"))));
-        }
-    }
+    let staging = Mutex::new(staging);
+    let download = download_pieces(job, config, &meta, &all_peers, &staging);
+    let staging = staging
+        .into_inner()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    download?;
 
     check_control(job)?;
     set_phase(job, AcquisitionPhase::Verifying, None);
@@ -943,7 +895,8 @@ fn announce_trackers(
             left,
             uploaded,
             event,
-            max_peers: job.options.max_peers.max(1),
+            // Candidate pool for refill/churn, not the live-peer cap.
+            max_peers: job.options.max_peers.max(1).saturating_mul(4).min(256),
         };
         match tracker::announce(
             &request,
@@ -1109,78 +1062,496 @@ impl PartialState {
     }
 }
 
-struct PeerPool {
-    peers: Vec<Option<Peer>>,
+fn guard<'a, T>(mutex: &'a Mutex<T>) -> MutexGuard<'a, T> {
+    mutex
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
-impl PeerPool {
-    fn connect(
-        addresses: &[SocketAddr],
-        info_hash: &[u8; 20],
-        peer_id: &[u8; 20],
-        piece_count: usize,
-        config: &ManagerConfig,
-        max_peers: usize,
-    ) -> Result<Self, Error> {
-        let mut peers = Vec::new();
-        let mut errors = Vec::new();
-        for address in addresses.iter().take(max_peers) {
-            match Peer::connect(
-                *address,
-                info_hash,
-                peer_id,
-                &config.transport,
-                config.tunnel_probe.as_ref(),
-                config.connect_timeout,
-            ) {
-                Ok(mut peer) => {
-                    let deadline = Instant::now() + config.io_timeout;
-                    match peer.prepare(piece_count, deadline) {
-                        Ok(()) => peers.push(Some(peer)),
-                        Err(error) => errors.push(error.to_string()),
-                    }
-                }
-                Err(error) => errors.push(error.to_string()),
+/// What a peer worker should do next, decided under the scheduler lock.
+#[derive(Debug, PartialEq, Eq)]
+enum Claim {
+    /// Fetch this piece (claim count already incremented).
+    Piece(usize),
+    /// Every piece is verified.
+    Done,
+    /// This peer has remaining pieces, but all are claimed by others and
+    /// unclaimed work remains elsewhere; wait for endgame or a release.
+    Wait,
+    /// This peer has none of the remaining pieces; refill the slot.
+    Useless,
+}
+
+/// Shared piece scheduler for one job: verified set, per-piece claim
+/// counts, availability counts from peer bitfields, the optional stream
+/// window, and the untried-address queue used for refill. Total connect
+/// attempts are bounded by the address list: each address is popped once.
+struct Scheduler {
+    have: Vec<bool>,
+    claims: Vec<usize>,
+    availability: Vec<usize>,
+    stream_window: Option<StreamWindow>,
+    untried: VecDeque<SocketAddr>,
+    errors: Vec<String>,
+}
+
+impl Scheduler {
+    fn new(
+        have: Vec<bool>,
+        stream_window: Option<StreamWindow>,
+        untried: VecDeque<SocketAddr>,
+    ) -> Self {
+        let piece_count = have.len();
+        Self {
+            have,
+            claims: vec![0; piece_count],
+            availability: vec![0; piece_count],
+            stream_window,
+            untried,
+            errors: Vec::new(),
+        }
+    }
+
+    fn add_availability(&mut self, snapshot: &[bool]) {
+        for (count, has) in self.availability.iter_mut().zip(snapshot) {
+            if *has {
+                *count += 1;
             }
         }
-        if peers.is_empty() {
-            return Err(Error::NoPeers(if errors.is_empty() {
-                "no peer addresses supplied".into()
-            } else {
-                errors.join("; ")
-            }));
+    }
+
+    fn remove_availability(&mut self, snapshot: &[bool]) {
+        for (count, has) in self.availability.iter_mut().zip(snapshot) {
+            if *has {
+                *count = count.saturating_sub(1);
+            }
         }
-        Ok(Self { peers })
     }
 
-    fn len(&self) -> usize {
-        self.peers.iter().filter(|peer| peer.is_some()).count()
+    /// Claim the next piece for a peer with `peer_have` availability.
+    /// Stream-window pieces go first in index order (playback deadline);
+    /// outside the window the rarest piece wins, ties by lowest index.
+    /// Duplicate claims are allowed only in the endgame: pieces remain
+    /// but every remaining piece is already claimed.
+    fn claim(&mut self, peer_have: &[bool]) -> Claim {
+        if self.all_have() {
+            return Claim::Done;
+        }
+        let candidates: Vec<usize> = (0..self.have.len())
+            .filter(|&index| !self.have[index] && peer_have.get(index).copied().unwrap_or(false))
+            .collect();
+        if candidates.is_empty() {
+            return Claim::Useless;
+        }
+        let unclaimed: Vec<usize> = candidates
+            .iter()
+            .copied()
+            .filter(|&index| self.claims[index] == 0)
+            .collect();
+        let pool = if !unclaimed.is_empty() {
+            unclaimed
+        } else if (0..self.have.len()).any(|index| !self.have[index] && self.claims[index] == 0) {
+            return Claim::Wait;
+        } else {
+            candidates // endgame: duplicate claims, first verified write wins
+        };
+        let chosen = pool
+            .iter()
+            .copied()
+            .filter(|&index| {
+                self.stream_window
+                    .is_some_and(|window| window.contains(index))
+            })
+            .min()
+            .or_else(|| {
+                pool.iter()
+                    .copied()
+                    .min_by_key(|&index| (self.availability[index], index))
+            })
+            .expect("pool is non-empty");
+        self.claims[chosen] += 1;
+        Claim::Piece(chosen)
     }
 
-    fn find_peer(&self, index: usize) -> Option<usize> {
-        self.peers.iter().enumerate().find_map(|(offset, peer)| {
-            peer.as_ref()
-                .filter(|peer| peer.has_piece(index))
-                .map(|_| offset)
-        })
+    fn release(&mut self, index: usize) {
+        self.claims[index] = self.claims[index].saturating_sub(1);
     }
 
-    fn fetch(
-        &mut self,
-        peer: usize,
-        index: usize,
-        length: usize,
-        deadline: Instant,
-    ) -> Result<Vec<u8>, Error> {
-        self.peers[peer]
-            .as_mut()
-            .ok_or_else(|| Error::NoPeers("peer was dropped".into()))?
-            .fetch_piece(index, length, deadline)
+    fn complete(&mut self, index: usize) {
+        self.have[index] = true;
+        self.release(index);
     }
 
-    fn drop_peer(&mut self, index: usize) {
-        self.peers[index] = None;
+    fn all_have(&self) -> bool {
+        self.have.iter().all(|have| *have)
     }
+
+    fn record_error(&mut self, error: String) {
+        if self.errors.len() >= 16 {
+            self.errors.remove(0);
+        }
+        self.errors.push(error);
+    }
+}
+
+fn connect_one(
+    address: SocketAddr,
+    info_hash: &[u8; 20],
+    peer_id: &[u8; 20],
+    piece_count: usize,
+    config: &ManagerConfig,
+) -> Result<Peer, Error> {
+    let mut peer = Peer::connect(
+        address,
+        info_hash,
+        peer_id,
+        &config.transport,
+        config.tunnel_probe.as_ref(),
+        config.connect_timeout,
+    )?;
+    // Callers connect in parallel waves, so the unchoke wait keeps the
+    // full io_timeout without serializing wall time across peers.
+    peer.prepare(piece_count, Instant::now() + config.io_timeout)?;
+    Ok(peer)
+}
+
+/// Connect up to `max_peers` live peers in parallel waves (one scoped
+/// thread per candidate in the wave). Failed/choked candidates do not
+/// shrink the pool: the next wave tries fresh addresses until the pool
+/// is full or addresses run out. Returns live peers plus the untried
+/// addresses, which workers draw on for refill.
+fn connect_peers(
+    addresses: &[SocketAddr],
+    info_hash: &[u8; 20],
+    peer_id: &[u8; 20],
+    piece_count: usize,
+    config: &ManagerConfig,
+    max_peers: usize,
+) -> Result<(Vec<Peer>, VecDeque<SocketAddr>), Error> {
+    let mut peers = Vec::new();
+    let mut errors = Vec::new();
+    let mut next = 0usize;
+    while peers.len() < max_peers && next < addresses.len() {
+        let wave_len = (max_peers - peers.len()).min(addresses.len() - next);
+        let wave = &addresses[next..next + wave_len];
+        next += wave_len;
+        let results: Vec<(SocketAddr, Result<Peer, Error>)> = thread::scope(|scope| {
+            let handles: Vec<_> = wave
+                .iter()
+                .map(|address| {
+                    scope.spawn(move || {
+                        (
+                            *address,
+                            connect_one(*address, info_hash, peer_id, piece_count, config),
+                        )
+                    })
+                })
+                .collect();
+            handles
+                .into_iter()
+                .zip(wave.iter())
+                .map(|(handle, address)| {
+                    handle.join().unwrap_or_else(|_| {
+                        (
+                            *address,
+                            Err(Error::Internal("connect thread panicked".into())),
+                        )
+                    })
+                })
+                .collect()
+        });
+        for (address, result) in results {
+            match result {
+                Ok(peer) => peers.push(peer),
+                Err(error) => errors.push(format!("{address}: {error}")),
+            }
+        }
+    }
+    if peers.is_empty() {
+        return Err(Error::NoPeers(if errors.is_empty() {
+            "no peer addresses supplied".into()
+        } else {
+            errors.join("; ")
+        }));
+    }
+    Ok((peers, addresses[next..].iter().copied().collect()))
+}
+
+struct DownloadCtx<'a> {
+    job: &'a Job,
+    config: &'a ManagerConfig,
+    meta: &'a TorrentMeta,
+    scheduler: &'a Mutex<Scheduler>,
+    staging: &'a Mutex<Staging>,
+    live: &'a AtomicUsize,
+    stop: &'a AtomicBool,
+    fatal: &'a Mutex<Option<String>>,
+}
+
+/// Download every missing piece with one worker thread per live peer.
+/// Workers claim from the shared scheduler, hash-verify before writing,
+/// and refill their slot from untried addresses on peer failure, so the
+/// pool does not shrink to the first peer that happened to answer. If a
+/// whole candidate pool is exhausted with pieces remaining, re-announce
+/// to the trackers for fresh candidates (bounded rounds) instead of
+/// failing on the first peer list.
+fn download_pieces(
+    job: &Job,
+    config: &ManagerConfig,
+    meta: &TorrentMeta,
+    all_peers: &[SocketAddr],
+    staging: &Mutex<Staging>,
+) -> Result<(), Error> {
+    const MAX_REANNOUNCE_ROUNDS: usize = 2;
+    let mut candidates: Vec<SocketAddr> = all_peers.to_vec();
+    let mut seen: Vec<SocketAddr> = Vec::new();
+    let mut last_errors: Vec<String> = Vec::new();
+    for round in 0..=MAX_REANNOUNCE_ROUNDS {
+        let have = guard(staging).state.have.clone();
+        if have.iter().all(|have| *have) {
+            return Ok(()); // resumed complete (or zero pieces): no peers needed
+        }
+        seen.extend(candidates.iter().copied());
+        let connected = connect_peers(
+            &candidates,
+            &meta.info_hash,
+            &job.peer_id,
+            meta.piece_count(),
+            config,
+            job.options.max_peers.max(1),
+        );
+        let (peers, untried) = match connected {
+            Ok(connected) => connected,
+            Err(error) => {
+                last_errors.push(error.to_string());
+                (Vec::new(), VecDeque::new())
+            }
+        };
+        if !peers.is_empty() {
+            let scheduler =
+                Mutex::new(Scheduler::new(have, job.options.stream_window, untried));
+            {
+                let mut scheduler = guard(&scheduler);
+                for peer in &peers {
+                    scheduler.add_availability(&peer.have_snapshot());
+                }
+            }
+            let live = AtomicUsize::new(0);
+            let stop = AtomicBool::new(false);
+            let fatal = Mutex::new(None);
+            update_status(job, |status| {
+                status.peers_connected = peers.len();
+            });
+            let ctx = DownloadCtx {
+                job,
+                config,
+                meta,
+                scheduler: &scheduler,
+                staging,
+                live: &live,
+                stop: &stop,
+                fatal: &fatal,
+            };
+            thread::scope(|scope| {
+                for peer in peers {
+                    scope.spawn(|| peer_worker(&ctx, peer));
+                }
+            });
+            update_status(job, |status| {
+                status.peers_connected = 0;
+            });
+            if guard(&scheduler).all_have() {
+                return Ok(());
+            }
+            // Pause/cancel and transport loss are observed by workers
+            // between pieces; re-checking here returns the precise error.
+            check_control(job)?;
+            ensure_transport(config)?;
+            if let Some(fatal) = guard(&fatal).clone() {
+                return Err(Error::Internal(fatal));
+            }
+            last_errors.extend(guard(&scheduler).errors.iter().cloned());
+        }
+        if round == MAX_REANNOUNCE_ROUNDS || meta.trackers.is_empty() {
+            break;
+        }
+        check_control(job)?;
+        ensure_transport(config)?;
+        let downloaded = guard(staging).state.downloaded_bytes;
+        let (discovered, tracker_errors) = announce_trackers(
+            job,
+            config,
+            &meta.trackers,
+            &meta.info_hash,
+            meta.total_length.saturating_sub(downloaded),
+            downloaded,
+            0,
+            TrackerEvent::Started,
+        )?;
+        last_errors.extend(tracker_errors);
+        candidates = peers_for(job, &discovered)
+            .into_iter()
+            .filter(|address| !seen.contains(address))
+            .collect();
+        if candidates.is_empty() {
+            break;
+        }
+    }
+    let remaining = guard(staging)
+        .state
+        .have
+        .iter()
+        .filter(|have| !**have)
+        .count();
+    if remaining == 0 {
+        return Ok(());
+    }
+    check_control(job)?;
+    ensure_transport(config)?;
+    Err(Error::NoPeers(format!(
+        "{remaining} piece(s) remain and no live peer or refill candidate can serve them{}",
+        if last_errors.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", last_errors.join("; "))
+        }
+    )))
+}
+
+/// Replace a dead/useless peer from the untried-address queue. Each
+/// address is attempted at most once across all workers.
+fn refill_peer(ctx: &DownloadCtx, registered: &mut Option<Vec<bool>>) -> Option<Peer> {
+    if let Some(old) = registered.take() {
+        guard(ctx.scheduler).remove_availability(&old);
+    }
+    loop {
+        if ctx.stop.load(Ordering::SeqCst)
+            || check_control(ctx.job).is_err()
+            || ensure_transport(ctx.config).is_err()
+        {
+            return None;
+        }
+        let address = guard(ctx.scheduler).untried.pop_front()?;
+        match connect_one(
+            address,
+            &ctx.meta.info_hash,
+            &ctx.job.peer_id,
+            ctx.meta.piece_count(),
+            ctx.config,
+        ) {
+            Ok(peer) => {
+                let snapshot = peer.have_snapshot();
+                guard(ctx.scheduler).add_availability(&snapshot);
+                *registered = Some(snapshot);
+                return Some(peer);
+            }
+            Err(error) => {
+                guard(ctx.scheduler).record_error(format!("{address}: {error}"));
+            }
+        }
+    }
+}
+
+fn peer_worker(ctx: &DownloadCtx, mut peer: Peer) {
+    ctx.live.fetch_add(1, Ordering::SeqCst);
+    // Availability for the initial peers was registered by the caller.
+    let mut registered: Option<Vec<bool>> = Some(peer.have_snapshot());
+    'worker: loop {
+        if ctx.stop.load(Ordering::SeqCst)
+            || check_control(ctx.job).is_err()
+            || ensure_transport(ctx.config).is_err()
+        {
+            break;
+        }
+        // Re-snapshot between pieces so Have updates learned mid-flight
+        // feed the scheduler's availability counts.
+        let snapshot = peer.have_snapshot();
+        if registered.as_deref() != Some(snapshot.as_slice()) {
+            let mut scheduler = guard(ctx.scheduler);
+            if let Some(old) = &registered {
+                scheduler.remove_availability(old);
+            }
+            scheduler.add_availability(&snapshot);
+            drop(scheduler);
+            registered = Some(snapshot.clone());
+        }
+        // Bind first: a guard temporary in the match scrutinee would be
+        // held for the whole match and deadlock the arms below.
+        let claim = guard(ctx.scheduler).claim(&snapshot);
+        match claim {
+            Claim::Done => break,
+            Claim::Wait => thread::sleep(Duration::from_millis(10)),
+            Claim::Useless => match refill_peer(ctx, &mut registered) {
+                Some(replacement) => peer = replacement,
+                None => break,
+            },
+            Claim::Piece(index) => {
+                let length = ctx.meta.piece_size(index);
+                let deadline = Instant::now() + ctx.config.io_timeout;
+                match peer.fetch_piece(index, length, deadline) {
+                    Ok(piece) if ctx.meta.verify_piece(index, &piece) => {
+                        let mut status_update = None;
+                        {
+                            let mut staging = guard(ctx.staging);
+                            // Endgame duplicate: first verified write wins,
+                            // later copies are discarded without recounting.
+                            if !staging.state.have[index] {
+                                match staging.write_piece(index, &piece) {
+                                    Ok(()) => {
+                                        status_update = Some((
+                                            staging.state.downloaded_bytes,
+                                            staging.state.have.iter().filter(|have| **have).count(),
+                                        ));
+                                    }
+                                    Err(error) => {
+                                        *guard(ctx.fatal) = Some(error.to_string());
+                                        ctx.stop.store(true, Ordering::SeqCst);
+                                    }
+                                }
+                            }
+                        }
+                        guard(ctx.scheduler).complete(index);
+                        if let Some((downloaded, verified)) = status_update {
+                            update_status(ctx.job, |status| {
+                                status.downloaded_bytes = downloaded;
+                                status.verified_pieces = verified;
+                                status.peers_connected = ctx.live.load(Ordering::SeqCst);
+                            });
+                        }
+                        if ctx.stop.load(Ordering::SeqCst) {
+                            break 'worker;
+                        }
+                    }
+                    Ok(_) => {
+                        guard(ctx.scheduler).release(index);
+                        guard(ctx.scheduler).record_error(
+                            Error::HashMismatch {
+                                piece: index,
+                                expected: hex::encode(&ctx.meta.pieces[index]),
+                            }
+                            .to_string(),
+                        );
+                        match refill_peer(ctx, &mut registered) {
+                            Some(replacement) => peer = replacement,
+                            None => break,
+                        }
+                    }
+                    Err(error) => {
+                        guard(ctx.scheduler).release(index);
+                        guard(ctx.scheduler).record_error(error.to_string());
+                        match refill_peer(ctx, &mut registered) {
+                            Some(replacement) => peer = replacement,
+                            None => break,
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Some(old) = registered.take() {
+        guard(ctx.scheduler).remove_availability(&old);
+    }
+    ctx.live.fetch_sub(1, Ordering::SeqCst);
 }
 
 fn fetch_metadata(
@@ -1398,4 +1769,66 @@ fn now_ms() -> u64 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_millis() as u64)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod scheduler_tests {
+    use super::*;
+
+    fn scheduler(have: Vec<bool>, window: Option<StreamWindow>) -> Scheduler {
+        Scheduler::new(have, window, VecDeque::new())
+    }
+
+    #[test]
+    fn rarest_first_then_lowest_index() {
+        let mut scheduler = scheduler(vec![false; 4], None);
+        // Availability: piece0=3, piece1=1, piece2=2, piece3=1.
+        scheduler.add_availability(&[true, true, true, true]);
+        scheduler.add_availability(&[true, false, true, false]);
+        scheduler.add_availability(&[true, false, false, false]);
+        let all = [true; 4];
+        assert_eq!(scheduler.claim(&all), Claim::Piece(1));
+        assert_eq!(scheduler.claim(&all), Claim::Piece(3));
+        assert_eq!(scheduler.claim(&all), Claim::Piece(2));
+        assert_eq!(scheduler.claim(&all), Claim::Piece(0));
+    }
+
+    #[test]
+    fn stream_window_claimed_in_index_order_first() {
+        let mut scheduler = scheduler(vec![false; 6], Some(StreamWindow::new(2, 4)));
+        // Piece 0 is rarest, but the window deadline wins.
+        scheduler.add_availability(&[false, true, true, true, true, true]);
+        scheduler.add_availability(&[false, true, true, true, true, true]);
+        let all = [true; 6];
+        assert_eq!(scheduler.claim(&all), Claim::Piece(2));
+        assert_eq!(scheduler.claim(&all), Claim::Piece(3));
+        // Window exhausted: rarest-first resumes (piece 0, availability 0).
+        assert_eq!(scheduler.claim(&all), Claim::Piece(0));
+    }
+
+    #[test]
+    fn endgame_allows_duplicate_claims_only() {
+        let mut scheduler = scheduler(vec![false; 2], None);
+        scheduler.add_availability(&[true, true]);
+        let all = [true; 2];
+        assert_eq!(scheduler.claim(&all), Claim::Piece(0));
+        // Piece 1 is still unclaimed, so no duplicate of piece 0 yet for a
+        // peer that only has piece 0: it waits.
+        assert_eq!(scheduler.claim(&[true, false]), Claim::Wait);
+        assert_eq!(scheduler.claim(&all), Claim::Piece(1));
+        // Endgame: everything remaining is claimed, duplicates allowed.
+        assert_eq!(scheduler.claim(&[true, false]), Claim::Piece(0));
+        scheduler.complete(0);
+        scheduler.complete(1);
+        assert_eq!(scheduler.claim(&all), Claim::Done);
+    }
+
+    #[test]
+    fn released_claim_is_claimable_again() {
+        let mut scheduler = scheduler(vec![false; 1], None);
+        assert_eq!(scheduler.claim(&[true]), Claim::Piece(0));
+        scheduler.release(0);
+        assert_eq!(scheduler.claim(&[true]), Claim::Piece(0));
+        assert_eq!(scheduler.claim(&[false]), Claim::Useless);
+    }
 }

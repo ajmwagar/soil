@@ -102,6 +102,30 @@ pub struct AcquisitionStatus {
     pub files: Vec<AcquiredFile>,
 }
 
+/// Deadline window for streaming playback: pieces in
+/// `start_piece..end_piece` (end exclusive) are claimed in index order
+/// ahead of rarest-first selection outside the window. This is the
+/// scheduler hook only; the set-profile / set-playhead control verbs that
+/// move the window during a download are a separate (s0) surface.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StreamWindow {
+    pub start_piece: usize,
+    pub end_piece: usize,
+}
+
+impl StreamWindow {
+    pub fn new(start_piece: usize, end_piece: usize) -> Self {
+        Self {
+            start_piece,
+            end_piece: end_piece.max(start_piece),
+        }
+    }
+
+    pub fn contains(&self, index: usize) -> bool {
+        index >= self.start_piece && index < self.end_piece
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct AcquisitionOptions {
     /// Explicit peers. A magnet may also carry `x.pe`; these are added to it.
@@ -123,6 +147,9 @@ pub struct AcquisitionOptions {
     /// used; callers that need an auditable profile set it explicitly.
     #[serde(default)]
     pub transport: Option<TransportProfile>,
+    /// Optional streaming deadline window; `None` is plain rarest-first.
+    #[serde(default)]
+    pub stream_window: Option<StreamWindow>,
 }
 
 impl AcquisitionOptions {
@@ -140,6 +167,7 @@ impl AcquisitionOptions {
             source_health: "source_unverified".into(),
             max_peers: 4,
             transport: None,
+            stream_window: None,
         }
     }
 
@@ -160,6 +188,11 @@ impl AcquisitionOptions {
 
     pub fn with_transport(mut self, transport: TransportProfile) -> Self {
         self.transport = Some(transport);
+        self
+    }
+
+    pub fn with_stream_window(mut self, window: StreamWindow) -> Self {
+        self.stream_window = Some(window);
         self
     }
 }

@@ -17,15 +17,19 @@ use sha1::{Digest, Sha1};
 use crate::{
     AcquisitionManager, AcquisitionOptions, AcquisitionPhase, ContentRegistrar, DurabilityClass,
     Error, FixtureTunnel, ManagerConfig, ProtectedTransport, RegisterOutcome, SourceProvenance,
-    TransportProfile, bencode, hex, parse_magnet, parse_torrent,
+    StreamWindow, TransportProfile, bencode, hex, parse_magnet, parse_torrent,
 };
 use fungos_content::ContentId;
 
 const PIECE_LENGTH: u32 = 32 * 1024;
 
 fn payload() -> Vec<u8> {
+    payload_of(100_000)
+}
+
+fn payload_of(length: usize) -> Vec<u8> {
     let mut state = 0x1234_5678u32;
-    (0..100_000)
+    (0..length)
         .map(|_| {
             state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
             (state >> 24) as u8
@@ -1208,6 +1212,127 @@ fn vfs_registrar_streams_large_file_with_bounded_ingest() {
     let entry = vfs.file("library/stream.bin").unwrap().unwrap();
     assert_eq!(entry.content_id.0, status.content_id.unwrap().to_string());
     assert_eq!(entry.hydration, fungos_vfs::Hydration::Present);
+}
+
+#[test]
+fn parallel_peers_download_faster_than_single_peer() {
+    // 16 pieces x 32 KiB = 512 KiB, 2 blocks per piece. Each seed delays
+    // 20 ms per block on its connection, so one peer needs ~640 ms of
+    // delay alone while four peers in parallel need ~160 ms.
+    let payload = payload_of(16 * PIECE_LENGTH as usize);
+    let run = |max_peers: usize| {
+        let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "parallel.bin");
+        let seeds: Vec<Seed> = (0..4)
+            .map(|_| {
+                Seed::start(
+                    payload.clone(),
+                    info_bytes.clone(),
+                    Duration::from_millis(20),
+                )
+            })
+            .collect();
+        let root = tempdir();
+        let registrar = RecordingRegistrar::default();
+        let manager = manager(&root, registrar.clone());
+        let mut options = AcquisitionOptions::new("/library/parallel.bin")
+            .with_stream_window(StreamWindow::new(0, 4));
+        for seed in &seeds {
+            options = options.with_peer(seed.addr);
+        }
+        options.max_peers = max_peers;
+        let id = manager.add_torrent(&torrent_bytes, options).unwrap();
+        let started = Instant::now();
+        manager.start_pending().unwrap();
+        let mut max_peers_seen = 0usize;
+        let status = loop {
+            let status = manager.status(&id).unwrap();
+            max_peers_seen = max_peers_seen.max(status.peers_connected);
+            if status.phase.is_terminal() {
+                break status;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(20),
+                "download stalled: {status:?}"
+            );
+            thread::sleep(Duration::from_millis(2));
+        };
+        let elapsed = started.elapsed();
+        let accepts: Vec<usize> = seeds
+            .iter()
+            .map(|seed| seed.accepts.load(Ordering::SeqCst))
+            .collect();
+        assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+        assert_eq!(status.verified_pieces, 16);
+        assert_eq!(status.piece_count, 16);
+        assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+        let records = registrar.records.lock().unwrap();
+        assert_eq!(records.len(), 1);
+        assert_eq!(records[0].1, payload);
+        drop(records);
+        (elapsed, max_peers_seen, accepts)
+    };
+
+    let (single_elapsed, single_peers, _single_accepts) = run(1);
+    let (parallel_elapsed, parallel_peers, parallel_accepts) = run(4);
+    let rate = |elapsed: Duration| payload.len() as f64 / elapsed.as_secs_f64() / 1024.0;
+    eprintln!(
+        "parallel-peers harness: payload={} pieces=16 seeds=4 delay=20ms/block \
+         single={single_elapsed:?} ({:.1} KiB/s, peers={single_peers}) \
+         parallel={parallel_elapsed:?} ({:.1} KiB/s, peers={parallel_peers}, accepts={parallel_accepts:?})",
+        payload.len(),
+        rate(single_elapsed),
+        rate(parallel_elapsed),
+    );
+    assert!(
+        single_peers <= 1,
+        "single-peer run saw {single_peers} peers"
+    );
+    assert!(
+        parallel_peers > 1,
+        "parallel run never saw >1 peer connected"
+    );
+    assert!(
+        parallel_accepts.iter().all(|accepts| *accepts >= 1),
+        "not every seed served: {parallel_accepts:?}"
+    );
+    assert!(
+        parallel_elapsed < single_elapsed.mul_f64(0.6),
+        "parallel {parallel_elapsed:?} not < 60% of single {single_elapsed:?}"
+    );
+}
+
+#[test]
+fn restored_queued_job_self_starts_via_start_pending() {
+    // The daemon boots with draining=true, which calls start_pending on
+    // its first loop iterations; a job restored as Queued after a restart
+    // must therefore drain without any add/resume verb.
+    let payload = payload();
+    let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "restored.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let mut config = ManagerConfig::new(&root);
+    config.max_active = 1;
+    config.registrar = Arc::new(registrar.clone());
+    let id = {
+        let manager = AcquisitionManager::new(config.clone());
+        manager
+            .add_torrent(
+                &torrent_bytes,
+                AcquisitionOptions::new("/library/restored.bin").with_peer(seed.addr),
+            )
+            .unwrap()
+        // Dropped without starting: the durable queue holds it as Queued.
+    };
+    let restored = AcquisitionManager::new(config);
+    assert_eq!(
+        restored.status(&id).unwrap().phase,
+        AcquisitionPhase::Queued
+    );
+    assert_eq!(restored.start_pending().unwrap(), 1);
+    let status = restored.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
 }
 
 fn tempdir() -> std::path::PathBuf {
