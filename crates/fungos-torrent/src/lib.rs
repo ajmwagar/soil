@@ -24,7 +24,7 @@ mod types;
 pub mod vpn;
 mod webseed;
 
-pub use manager::{AcquisitionManager, ManagerConfig};
+pub use manager::{AcquisitionManager, AddOutcome, ManagerConfig};
 pub use metainfo::{Magnet, PieceExtent, TorrentFile, TorrentMeta};
 pub use registrar::{ContentRegistrar, RegisterOutcome, UnavailableRegistrar};
 pub use tracker::{AnnounceRequest, TrackerEvent};

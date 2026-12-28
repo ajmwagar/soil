@@ -59,10 +59,8 @@ impl RuntimePaths {
             "ACQUISITION_DAEMON_IDLE_SECS",
             DEFAULT_IDLE_SECS,
         )?);
-        let connect_timeout = Duration::from_millis(env_parse(
-            "ACQUISITION_CONNECT_TIMEOUT_MS",
-            5000u64,
-        )?);
+        let connect_timeout =
+            Duration::from_millis(env_parse("ACQUISITION_CONNECT_TIMEOUT_MS", 5000u64)?);
         let io_timeout = Duration::from_millis(env_parse("ACQUISITION_IO_TIMEOUT_MS", 10000u64)?);
         Ok(Self {
             socket_path: state_root.join("daemon.sock"),
@@ -107,7 +105,10 @@ where
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.first().is_some_and(|arg| arg == "--version" || arg == "-V") {
+    if args
+        .first()
+        .is_some_and(|arg| arg == "--version" || arg == "-V")
+    {
         println!("soil-acquisition {VERSION}");
         return;
     }
@@ -130,11 +131,12 @@ fn run_provider() -> Result<(), String> {
     std::io::stdin()
         .read_to_string(&mut raw)
         .map_err(|error| format!("read request: {error}"))?;
-    let request_line = raw.lines().find(|line| !line.trim().is_empty()).ok_or_else(|| {
-        "empty provider request".to_owned()
-    })?;
-    let request: Value =
-        serde_json::from_str(request_line).map_err(|error| format!("invalid request JSON: {error}"))?;
+    let request_line = raw
+        .lines()
+        .find(|line| !line.trim().is_empty())
+        .ok_or_else(|| "empty provider request".to_owned())?;
+    let request: Value = serde_json::from_str(request_line)
+        .map_err(|error| format!("invalid request JSON: {error}"))?;
     let method = request
         .get("method")
         .and_then(Value::as_str)
@@ -164,6 +166,9 @@ fn dispatch(paths: &RuntimePaths, method: &str, payload: Value) -> Result<Value,
             "max_active": paths.max_active,
             "explicit_action_required": true,
             "automatic_text_recognition": false,
+            "add_torrent": true,
+            "requeue_on_readd": true,
+            "https_trackers": true,
         })),
         "capabilities" => Ok(operations_catalog()),
         "status" => {
@@ -184,7 +189,7 @@ fn dispatch(paths: &RuntimePaths, method: &str, payload: Value) -> Result<Value,
             jobs.truncate(limit);
             Ok(json!({"jobs": jobs, "total": total, "limit": limit}))
         }
-        "add" | "pause" | "resume" | "cancel" | "start_pending" => {
+        "add" | "add_torrent" | "pause" | "resume" | "cancel" | "start_pending" => {
             request_daemon(paths, method, payload)
         }
         other => Err(format!("unknown method: {other}")),
@@ -199,6 +204,7 @@ fn operations_catalog() -> Value {
             {"id": "identity", "effect": "read"},
             {"id": "capabilities", "effect": "read"},
             {"id": "add", "effect": "write", "requires": ["magnet_uri", "profile", "durability"]},
+            {"id": "add_torrent", "effect": "write", "requires": ["torrent_base64", "profile", "durability"]},
             {"id": "status", "effect": "read"},
             {"id": "list", "effect": "read"},
             {"id": "pause", "effect": "write"},
@@ -209,7 +215,8 @@ fn operations_catalog() -> Value {
         "rules": [
             "explicit action only; text recognition never fetches",
             "profile and durability are required on add; profile=vpn requires explicit vpn_profile, configured host provider, and qualified isolated namespace",
-            "dedupe by infohash across the persistent queue",
+            "dedupe by infohash across the persistent queue; re-adding a Failed job merges trackers/webseeds/peers and requeues it, resume also requeues Failed",
+            "add_torrent accepts a base64 .torrent payload (url-list webseeds carried, no metadata peer needed); https trackers announce via rustls",
             "max_active is enforced by one state-root daemon",
             "verified VFS registration precedes Complete"
         ]
@@ -254,7 +261,9 @@ fn parse_profile(payload: &Value) -> Result<TransportProfile, String> {
             let raw = payload
                 .get("protected_transport")
                 .or_else(|| payload.get("protectedTransport"))
-                .ok_or_else(|| "protected_transport is required for profile=protected".to_owned())?;
+                .ok_or_else(|| {
+                    "protected_transport is required for profile=protected".to_owned()
+                })?;
             let interface = raw
                 .get("interface")
                 .or_else(|| raw.get("network_interface"))
@@ -268,9 +277,9 @@ fn parse_profile(payload: &Value) -> Result<TransportProfile, String> {
                 .and_then(Value::as_str)
                 .filter(|value| !value.trim().is_empty())
                 .ok_or_else(|| "protected_transport.bind_address is required".to_owned())?;
-            let bind_address = bind_address
-                .parse()
-                .map_err(|_| format!("protected_transport.bind_address is invalid: {bind_address}"))?;
+            let bind_address = bind_address.parse().map_err(|_| {
+                format!("protected_transport.bind_address is invalid: {bind_address}")
+            })?;
             let label = raw
                 .get("label")
                 .and_then(Value::as_str)
@@ -282,7 +291,9 @@ fn parse_profile(payload: &Value) -> Result<TransportProfile, String> {
                 label: label.to_owned(),
             }))
         }
-        other => Err(format!("unknown profile {other:?}; expected direct, protected, or vpn")),
+        other => Err(format!(
+            "unknown profile {other:?}; expected direct, protected, or vpn"
+        )),
     }
 }
 
@@ -329,13 +340,13 @@ fn default_output_path(magnet_uri: &str) -> String {
     }
 }
 
-fn build_options(payload: &Value, magnet_uri: &str) -> Result<AcquisitionOptions, String> {
+fn build_options(payload: &Value, default_output: String) -> Result<AcquisitionOptions, String> {
     let output_path = payload
         .get("output_path")
         .and_then(Value::as_str)
         .filter(|value| !value.trim().is_empty())
         .map(ToOwned::to_owned)
-        .unwrap_or_else(|| default_output_path(magnet_uri));
+        .unwrap_or(default_output);
     let mut options = AcquisitionOptions::new(output_path);
     options.media_type = payload
         .get("media_type")
@@ -400,25 +411,122 @@ fn handle_add(manager: &AcquisitionManager, payload: &Value) -> Result<Value, St
     if !magnet_uri.starts_with("magnet:?") {
         return Err("magnet_uri must start with magnet:?".to_owned());
     }
-    let options = build_options(payload, magnet_uri)?;
+    let options = build_options(payload, default_output_path(magnet_uri))?;
     let info_hash = fungos_torrent::parse_magnet(magnet_uri)
         .map_err(display_error)?
         .info_hash_hex();
-    let (id, deduped) = match manager.add_magnet(magnet_uri, options) {
-        Ok(id) => (id, false),
-        Err(Error::AlreadyExists(id)) => (id, true),
-        Err(error) => return Err(display_error(error)),
-    };
-    if !deduped {
+    let outcome = manager
+        .add_magnet_with_outcome(magnet_uri, options)
+        .map_err(display_error)?;
+    if !outcome.deduped {
         manager.start_pending().map_err(display_error)?;
     }
-    let status = manager.status(&id).map_err(display_error)?;
+    let status = manager.status(&outcome.id).map_err(display_error)?;
     Ok(json!({
-        "job_id": id,
+        "job_id": outcome.id,
         "info_hash": info_hash,
-        "deduped": deduped,
+        "deduped": outcome.deduped,
+        "requeued": outcome.requeued,
         "status": status,
     }))
+}
+
+/// Explicit `.torrent` add: base64 payload, same profile/durability
+/// requirements as magnet add. The torrent's `url-list` webseeds and
+/// announce trackers are carried by the library, so no metadata peer is
+/// needed (the IA shape). Re-adding a Failed job requeues it merged.
+fn handle_add_torrent(manager: &AcquisitionManager, payload: &Value) -> Result<Value, String> {
+    let encoded = payload
+        .get("torrent_base64")
+        .or_else(|| payload.get("torrent_b64"))
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+        .ok_or_else(|| "torrent_base64 is required".to_owned())?;
+    let bytes = decode_base64_capped(encoded, 16 * 1024 * 1024)?;
+    let meta = fungos_torrent::parse_torrent(&bytes).map_err(display_error)?;
+    let info_hash = meta.info_hash_hex();
+    let default_output = format!("library/{}", clean_name(&meta.name, &info_hash));
+    let options = build_options(payload, default_output)?;
+    let outcome = manager
+        .add_torrent_with_outcome(&bytes, options)
+        .map_err(display_error)?;
+    if !outcome.deduped {
+        manager.start_pending().map_err(display_error)?;
+    }
+    let status = manager.status(&outcome.id).map_err(display_error)?;
+    Ok(json!({
+        "job_id": outcome.id,
+        "info_hash": info_hash,
+        "deduped": outcome.deduped,
+        "requeued": outcome.requeued,
+        "status": status,
+    }))
+}
+
+fn clean_name(name: &str, fallback: &str) -> String {
+    let cleaned: String = name
+        .chars()
+        .map(|character| {
+            if character.is_ascii_alphanumeric() || matches!(character, '.' | '-' | '_') {
+                character
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let cleaned = cleaned.trim_matches('.').trim_matches('_');
+    if cleaned.is_empty() {
+        fallback.to_owned()
+    } else {
+        cleaned.to_owned()
+    }
+}
+
+/// Bounded standard-alphabet base64 decoder (no new dependency for one
+/// verb). Rejects whitespace-padded, unpadded-length and oversize input.
+fn decode_base64_capped(encoded: &str, max_bytes: usize) -> Result<Vec<u8>, String> {
+    let encoded = encoded.trim();
+    if encoded.is_empty() || !encoded.len().is_multiple_of(4) {
+        return Err("torrent_base64 is not valid base64 length".to_owned());
+    }
+    if encoded.len() / 4 * 3 > max_bytes + 3 {
+        return Err(format!("torrent_base64 exceeds {max_bytes} byte cap"));
+    }
+    fn value(byte: u8) -> Result<u32, String> {
+        match byte {
+            b'A'..=b'Z' => Ok(u32::from(byte - b'A')),
+            b'a'..=b'z' => Ok(u32::from(byte - b'a') + 26),
+            b'0'..=b'9' => Ok(u32::from(byte - b'0') + 52),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            _ => Err("torrent_base64 contains a non-base64 character".to_owned()),
+        }
+    }
+    let bytes = encoded.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len() / 4 * 3);
+    for (index, chunk) in bytes.chunks_exact(4).enumerate() {
+        let last = (index + 1) * 4 == bytes.len();
+        let padding = chunk.iter().filter(|byte| **byte == b'=').count();
+        if padding > 0 && (!last || padding > 2 || chunk[..4 - padding].contains(&b'=')) {
+            return Err("torrent_base64 has invalid padding".to_owned());
+        }
+        let mut acc = 0u32;
+        for byte in &chunk[..4 - padding] {
+            acc = (acc << 6) | value(*byte)?;
+        }
+        acc <<= 6 * padding;
+        out.push((acc >> 16) as u8);
+        if padding < 2 {
+            out.push((acc >> 8) as u8);
+        }
+        if padding < 1 {
+            out.push(acc as u8);
+        }
+    }
+    if out.len() > max_bytes {
+        return Err(format!("torrent_base64 exceeds {max_bytes} byte cap"));
+    }
+    Ok(out)
 }
 
 fn handle_control(
@@ -601,6 +709,13 @@ fn serve_request(
                     }
                     result
                 }
+                "add_torrent" => {
+                    let result = handle_add_torrent(manager, &payload);
+                    if result.is_ok() {
+                        *draining = true;
+                    }
+                    result
+                }
                 "pause" | "resume" | "cancel" | "start_pending" => {
                     let result = handle_control(manager, method, &payload);
                     if result.is_ok() && matches!(method, "resume" | "start_pending") {
@@ -630,4 +745,20 @@ fn serve_request(
 #[allow(dead_code)]
 fn _status_is_serializable(status: &AcquisitionStatus) -> Result<String, serde_json::Error> {
     serde_json::to_string(status)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_base64_capped;
+
+    #[test]
+    fn decode_base64_capped_round_trips_and_rejects_bad_input() {
+        assert_eq!(decode_base64_capped("aGVsbG8=", 16).unwrap(), b"hello");
+        assert_eq!(decode_base64_capped("aGk=", 16).unwrap(), b"hi");
+        assert_eq!(decode_base64_capped("aA==", 16).unwrap(), b"h");
+        assert!(decode_base64_capped("aGVsbG8", 16).is_err());
+        assert!(decode_base64_capped("aGVs bG8=", 16).is_err());
+        assert!(decode_base64_capped("aGVsbG8=", 4).is_err());
+        assert!(decode_base64_capped("====", 16).is_err());
+    }
 }

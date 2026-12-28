@@ -100,6 +100,17 @@ impl ManagerConfig {
     }
 }
 
+/// Outcome of an explicit add. `deduped` means an existing non-failed job
+/// was returned unchanged; `requeued` means a terminally `Failed` job was
+/// merged with the new trackers/webseeds/peers and returned to `Queued`
+/// (verified staging pieces are retained and rehashed on the next run).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AddOutcome {
+    pub id: String,
+    pub deduped: bool,
+    pub requeued: bool,
+}
+
 pub struct AcquisitionManager {
     config: ManagerConfig,
     jobs: Mutex<BTreeMap<String, Arc<Job>>>,
@@ -208,7 +219,8 @@ impl AcquisitionManager {
                 continue;
             }
             let source = match persisted.source_kind.as_str() {
-                "magnet" => Magnet::parse(&persisted.source_value).map(|magnet| SourceSpec::Magnet { magnet }),
+                "magnet" => Magnet::parse(&persisted.source_value)
+                    .map(|magnet| SourceSpec::Magnet { magnet }),
                 "torrent" => fs::read(dir.join(&persisted.source_value))
                     .map_err(Error::Io)
                     .and_then(|info_bytes| {
@@ -273,8 +285,23 @@ impl AcquisitionManager {
     pub fn add_torrent(
         &self,
         bytes: impl AsRef<[u8]>,
-        mut options: AcquisitionOptions,
+        options: AcquisitionOptions,
     ) -> Result<String, Error> {
+        // Compat: plain add keeps the AlreadyExists dedupe error;
+        // outcome callers distinguish deduped vs requeued.
+        let outcome = self.add_torrent_with_outcome(bytes, options)?;
+        if outcome.deduped {
+            Err(Error::AlreadyExists(outcome.id))
+        } else {
+            Ok(outcome.id)
+        }
+    }
+
+    pub fn add_torrent_with_outcome(
+        &self,
+        bytes: impl AsRef<[u8]>,
+        mut options: AcquisitionOptions,
+    ) -> Result<AddOutcome, Error> {
         let meta = Arc::new(TorrentMeta::parse(bytes.as_ref())?);
         if options.trackers.is_empty() {
             options.trackers = meta.trackers.clone();
@@ -286,7 +313,20 @@ impl AcquisitionManager {
         self.insert(spec, options)
     }
 
-    pub fn add_magnet(&self, uri: &str, mut options: AcquisitionOptions) -> Result<String, Error> {
+    pub fn add_magnet(&self, uri: &str, options: AcquisitionOptions) -> Result<String, Error> {
+        let outcome = self.add_magnet_with_outcome(uri, options)?;
+        if outcome.deduped {
+            Err(Error::AlreadyExists(outcome.id))
+        } else {
+            Ok(outcome.id)
+        }
+    }
+
+    pub fn add_magnet_with_outcome(
+        &self,
+        uri: &str,
+        mut options: AcquisitionOptions,
+    ) -> Result<AddOutcome, Error> {
         let magnet = Magnet::parse(uri)?;
         if options.trackers.is_empty() {
             options.trackers = magnet.trackers.clone();
@@ -298,14 +338,81 @@ impl AcquisitionManager {
         self.insert(spec, options)
     }
 
-    fn insert(&self, spec: SourceSpec, options: AcquisitionOptions) -> Result<String, Error> {
+    fn insert(&self, spec: SourceSpec, options: AcquisitionOptions) -> Result<AddOutcome, Error> {
         let id = hex::encode(&spec.info_hash());
         let mut jobs = self
             .jobs
             .lock()
             .map_err(|_| Error::Internal("job table poisoned".into()))?;
-        if jobs.contains_key(&id) {
-            return Err(Error::AlreadyExists(id));
+        if let Some(existing) = jobs.get(&id).cloned() {
+            let phase = existing
+                .status
+                .lock()
+                .map_err(|_| Error::Internal("job status poisoned".into()))?
+                .phase;
+            // Dedupe by infohash, except a terminally Failed job: a
+            // transient peer/tracker failure must not brick the infohash
+            // forever. Re-adding merges the new trackers/webseeds/peers
+            // into the retained job (staging verified pieces stay on disk
+            // and are rehashed before use) and requeues it. Complete,
+            // Cancelled, Paused and in-flight jobs dedupe unchanged.
+            if phase != AcquisitionPhase::Failed || existing.running.load(Ordering::SeqCst) {
+                return Ok(AddOutcome {
+                    id,
+                    deduped: true,
+                    requeued: false,
+                });
+            }
+            let merged_options = merge_options(&existing.options, options);
+            let merged_spec = merge_spec(&existing.spec, spec);
+            let queue_dir = existing.queue_dir.clone();
+            fs::create_dir_all(&queue_dir)?;
+            if let SourceSpec::Torrent { meta } = &merged_spec {
+                write_atomic(&queue_dir.join("source.torrent"), &meta.info_bytes)?;
+            }
+            let mut status = existing
+                .status
+                .lock()
+                .map_err(|_| Error::Internal("job status poisoned".into()))?
+                .clone();
+            status.phase = AcquisitionPhase::Queued;
+            status.peers_connected = 0;
+            status.detail = Some(
+                "requeued after failure; merged trackers/webseeds/peers, verified pieces retained"
+                    .into(),
+            );
+            status.updated_at_ms = now_ms();
+            if let SourceSpec::Torrent { meta } = &merged_spec {
+                status.total_bytes = meta.total_length;
+                status.piece_count = meta.piece_count();
+                status.name = meta.name.clone();
+            }
+            status.provenance =
+                provenance_for(&merged_spec, &merged_options, &self.config.transport);
+            // Preserve the staging pointer so status keeps naming the
+            // retained partial state until the next run reopens it.
+            if status.provenance.partial_state.is_none() {
+                status.provenance.partial_state =
+                    Some(self.config.staging_root.join(&id).join("state.json"));
+            }
+            let job = Arc::new(Job {
+                id: id.clone(),
+                spec: merged_spec,
+                options: merged_options,
+                peer_id: crate::peer::local_peer_id(),
+                queue_dir,
+                status: Mutex::new(status),
+                pause: AtomicBool::new(false),
+                cancel: AtomicBool::new(false),
+                running: AtomicBool::new(false),
+            });
+            job.persist()?;
+            jobs.insert(id.clone(), job);
+            return Ok(AddOutcome {
+                id,
+                deduped: false,
+                requeued: true,
+            });
         }
         let queue_dir = self.config.queue_root.join(&id);
         fs::create_dir_all(&queue_dir)?;
@@ -349,7 +456,11 @@ impl AcquisitionManager {
         });
         job.persist()?;
         jobs.insert(id.clone(), job);
-        Ok(id)
+        Ok(AddOutcome {
+            id,
+            deduped: false,
+            requeued: false,
+        })
     }
 
     /// Look up an existing job by infohash (the job id) without adding it.
@@ -499,14 +610,22 @@ impl AcquisitionManager {
                 .status
                 .lock()
                 .map_err(|_| Error::Internal("job status poisoned".into()))?;
-            if status.phase != AcquisitionPhase::Paused {
+            // Resume requeues Paused and terminally Failed jobs alike:
+            // Failed is a transient outcome (peer/tracker timeout), not a
+            // permanent verdict, and verified pieces are retained.
+            if !matches!(
+                status.phase,
+                AcquisitionPhase::Paused | AcquisitionPhase::Failed
+            ) {
                 return Err(Error::InvalidState(format!(
                     "cannot resume job in {:?}",
                     status.phase
                 )));
             }
+            let was_failed = status.phase == AcquisitionPhase::Failed;
             status.phase = AcquisitionPhase::Queued;
-            status.detail = None;
+            status.detail =
+                was_failed.then(|| "requeued after failure; verified pieces retained".to_owned());
             status.updated_at_ms = now_ms();
         }
         job.pause.store(false, Ordering::SeqCst);
@@ -602,6 +721,62 @@ fn cleanup_staging(paths: &StagingPaths) -> std::io::Result<()> {
         fs::remove_dir(&paths.dir)?;
     }
     Ok(())
+}
+
+/// Merge a re-add's options into a Failed job's retained options.
+/// Trackers, webseeds and peers union (the new sources are the point of
+/// the re-add); every other field takes the incoming explicit value.
+fn merge_options(
+    existing: &AcquisitionOptions,
+    mut incoming: AcquisitionOptions,
+) -> AcquisitionOptions {
+    incoming.trackers = merged_trackers(&existing.trackers, &incoming.trackers);
+    incoming.webseeds = webseed::merged_webseeds(&[&existing.webseeds, &incoming.webseeds]);
+    let mut peers = existing.peers.clone();
+    peers.extend(incoming.peers.iter().copied());
+    peers.sort();
+    peers.dedup();
+    incoming.peers = peers;
+    incoming.max_peers = incoming.max_peers.max(existing.max_peers);
+    incoming
+}
+
+/// Merge a re-add's source into a Failed job's retained source. A torrent
+/// payload upgrades a magnet (metadata no longer needs a peer); a magnet
+/// re-add never downgrades a retained torrent; two magnets union their
+/// trackers/webseeds/peers.
+fn merge_spec(existing: &SourceSpec, incoming: SourceSpec) -> SourceSpec {
+    match (existing, incoming) {
+        (_, SourceSpec::Torrent { meta }) => SourceSpec::Torrent { meta },
+        (SourceSpec::Torrent { meta }, SourceSpec::Magnet { .. }) => SourceSpec::Torrent {
+            meta: Arc::clone(meta),
+        },
+        (SourceSpec::Magnet { magnet: old }, SourceSpec::Magnet { mut magnet }) => {
+            magnet.trackers = merged_trackers(&old.trackers, &magnet.trackers);
+            magnet.webseeds = webseed::merged_webseeds(&[&old.webseeds, &magnet.webseeds]);
+            let mut peers = old.peers.clone();
+            peers.extend(magnet.peers.iter().copied());
+            peers.sort();
+            peers.dedup();
+            magnet.peers = peers;
+            if magnet.display_name.is_none() {
+                magnet.display_name = old.display_name.clone();
+            }
+            SourceSpec::Magnet { magnet }
+        }
+    }
+}
+
+/// Per-piece fetch budget. A flat io_timeout kills large pieces from slow
+/// seeds (a 32 MiB piece at ~125 KiB/s needs ~4 minutes, not 10 s), so
+/// the budget scales with piece size at a 64 KiB/s floor rate, bounded
+/// above so a stalled peer still releases its claim in finite time.
+/// Stall detection remains the socket io_timeout between blocks.
+fn piece_budget(length: usize, io_timeout: Duration) -> Duration {
+    const MIN_RATE_BYTES_PER_SEC: u64 = 64 * 1024;
+    const MAX_BUDGET: Duration = Duration::from_secs(600);
+    let scaled = Duration::from_secs((length as u64).div_ceil(MIN_RATE_BYTES_PER_SEC));
+    io_timeout.max(scaled).min(MAX_BUDGET.max(io_timeout))
 }
 
 fn provenance_for(
@@ -709,24 +884,28 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
             discovery_peers = peers;
             tracker_errors = errors;
             let peers = peers_for(job, &discovery_peers);
-            if peers.is_empty() {
-                // BEP 19 webseeds serve files, not the info dictionary:
-                // a magnet still needs a peer (or tracker-found peer) for
-                // metadata before any webseed piece can be verified.
-                let webseed_note = if magnet.webseeds.is_empty() {
-                    String::new()
-                } else {
-                    format!(
-                        "; {} webseed(s) carried but BEP 19 cannot supply magnet metadata",
-                        magnet.webseeds.len()
-                    )
-                };
-                return Err(Error::NoPeers(format!(
-                    "magnet has no usable peers{}{webseed_note}",
-                    format_tracker_errors(&tracker_errors)
-                )));
-            }
-            let metadata = fetch_metadata(job, config, &peers, &magnet.info_hash)?;
+            // BEP 19 webseeds serve files, not the info dictionary: a
+            // magnet still needs a peer (or tracker-found peer) for
+            // metadata before any webseed piece can be verified.
+            // fetch_metadata re-announces in bounded rounds before
+            // giving up, so one refused/stale peer is not terminal.
+            let webseed_note = if magnet.webseeds.is_empty() && job.options.webseeds.is_empty() {
+                String::new()
+            } else {
+                format!(
+                    "; {} webseed(s) carried but BEP 19 cannot supply magnet metadata",
+                    magnet.webseeds.len() + job.options.webseeds.len()
+                )
+            };
+            let metadata = fetch_metadata(
+                job,
+                config,
+                &peers,
+                &trackers,
+                &magnet.info_hash,
+                &tracker_errors,
+                &webseed_note,
+            )?;
             check_control(job)?;
             let mut meta = TorrentMeta::from_info(
                 metadata,
@@ -1241,6 +1420,7 @@ fn connect_one(
         config.tunnel_probe.as_ref(),
         config.connect_timeout,
     )?;
+    peer.set_io_timeout(config.io_timeout);
     // Callers connect in parallel waves, so the unchoke wait keeps the
     // full io_timeout without serializing wall time across peers.
     peer.prepare(piece_count, Instant::now() + config.io_timeout)?;
@@ -1335,20 +1515,23 @@ fn download_pieces(
     webseeds: &[String],
     staging: &Mutex<Staging>,
 ) -> Result<(), Error> {
-    const MAX_REANNOUNCE_ROUNDS: usize = 2;
+    // Bounded rounds: progress resets the no-progress counter, so a job
+    // that keeps verifying pieces keeps refilling/re-announcing, while a
+    // job making no progress fails after a small bounded number of
+    // rounds instead of on the first peer timeout.
+    const MAX_ROUNDS: usize = 8;
+    const MAX_NO_PROGRESS_ROUNDS: usize = 3;
     let mut candidates: Vec<SocketAddr> = all_peers.to_vec();
     let mut seen: Vec<SocketAddr> = Vec::new();
     let mut last_errors: Vec<String> = Vec::new();
-    // Webseed workers run in the first round alongside any peers. A seed
-    // that failed or poisoned a piece is not respawned on re-announce
-    // rounds; tracker rounds exist to find fresh peers, not to retry a
-    // mirror that already answered badly.
-    let mut webseeds_attempted = false;
-    for round in 0..=MAX_REANNOUNCE_ROUNDS {
+    let mut no_progress_rounds = 0usize;
+    let mut round = 0usize;
+    loop {
         let have = guard(staging).state.have.clone();
         if have.iter().all(|have| *have) {
             return Ok(()); // resumed complete (or zero pieces): no peers needed
         }
+        let verified_before = have.iter().filter(|have| **have).count();
         seen.extend(candidates.iter().copied());
         let (peers, untried) = if candidates.is_empty() {
             (Vec::new(), VecDeque::new())
@@ -1368,15 +1551,13 @@ fn download_pieces(
                 }
             }
         };
-        let webseed_workers = if webseeds_attempted {
-            0
-        } else {
-            webseeds_attempted = true;
-            webseeds.len().min(webseed::MAX_WEBSEED_WORKERS)
-        };
+        // Webseed workers join every round (bounded by the round caps):
+        // a mirror that transiently errored gets another chance after
+        // re-announce, and a poisoned seed is re-dropped on hash
+        // mismatch each round without ever committing unverified bytes.
+        let webseed_workers = webseeds.len().min(webseed::MAX_WEBSEED_WORKERS);
         if !peers.is_empty() || webseed_workers > 0 {
-            let scheduler =
-                Mutex::new(Scheduler::new(have, job.options.stream_window, untried));
+            let scheduler = Mutex::new(Scheduler::new(have, job.options.stream_window, untried));
             {
                 let mut scheduler = guard(&scheduler);
                 for peer in &peers {
@@ -1424,11 +1605,34 @@ fn download_pieces(
             }
             last_errors.extend(guard(&scheduler).errors.iter().cloned());
         }
-        if round == MAX_REANNOUNCE_ROUNDS || meta.trackers.is_empty() {
+        let verified_after = guard(staging)
+            .state
+            .have
+            .iter()
+            .filter(|have| **have)
+            .count();
+        if verified_after > verified_before {
+            no_progress_rounds = 0;
+        } else {
+            no_progress_rounds += 1;
+        }
+        round += 1;
+        if round >= MAX_ROUNDS || no_progress_rounds >= MAX_NO_PROGRESS_ROUNDS {
             break;
         }
         check_control(job)?;
         ensure_transport(config)?;
+        // Backoff between refill/re-announce rounds, bounded.
+        thread::sleep(Duration::from_millis(500 * round.min(4) as u64));
+        if meta.trackers.is_empty() {
+            // No tracker to re-announce to: retry the explicit peer set
+            // (a choked/timed-out peer may serve on a fresh connection).
+            candidates = all_peers.to_vec();
+            if candidates.is_empty() && webseeds.is_empty() {
+                break;
+            }
+            continue;
+        }
         let downloaded = guard(staging).state.downloaded_bytes;
         let (discovered, tracker_errors) = announce_trackers(
             job,
@@ -1441,11 +1645,16 @@ fn download_pieces(
             TrackerEvent::Started,
         )?;
         last_errors.extend(tracker_errors);
-        candidates = peers_for(job, &discovered)
-            .into_iter()
+        let discovered = peers_for(job, &discovered);
+        let fresh: Vec<SocketAddr> = discovered
+            .iter()
+            .copied()
             .filter(|address| !seen.contains(address))
             .collect();
-        if candidates.is_empty() {
+        // Prefer untried addresses; if the tracker only returns known
+        // peers, retry them rather than failing while a seed exists.
+        candidates = if fresh.is_empty() { discovered } else { fresh };
+        if candidates.is_empty() && webseeds.is_empty() {
             break;
         }
     }
@@ -1539,7 +1748,7 @@ fn peer_worker(ctx: &DownloadCtx, mut peer: Peer) {
             },
             Claim::Piece(index) => {
                 let length = ctx.meta.piece_size(index);
-                let deadline = Instant::now() + ctx.config.io_timeout;
+                let deadline = Instant::now() + piece_budget(length, ctx.config.io_timeout);
                 match peer.fetch_piece(index, length, deadline) {
                     Ok(piece) if ctx.meta.verify_piece(index, &piece) => {
                         if commit_piece(ctx, index, &piece) {
@@ -1652,7 +1861,8 @@ fn webseed_worker(ctx: &DownloadCtx, seed_queue: &Mutex<VecDeque<String>>) {
                 Claim::Done | Claim::Useless => break 'seeds,
                 Claim::Wait => thread::sleep(Duration::from_millis(10)),
                 Claim::Piece(index) => {
-                    let deadline = Instant::now() + ctx.config.io_timeout;
+                    let deadline = Instant::now()
+                        + piece_budget(ctx.meta.piece_size(index), ctx.config.io_timeout);
                     let fetched = client.fetch_piece(
                         ctx.meta,
                         index,
@@ -1703,37 +1913,86 @@ fn fetch_metadata(
     job: &Job,
     config: &ManagerConfig,
     peers: &[SocketAddr],
+    trackers: &[String],
     info_hash: &[u8; 20],
+    initial_tracker_errors: &[String],
+    webseed_note: &str,
 ) -> Result<Vec<u8>, Error> {
-    let mut errors = Vec::new();
-    for address in peers.iter().take(job.options.max_peers.max(1)) {
-        check_control(job)?;
-        match Peer::connect(
-            *address,
-            info_hash,
-            &job.peer_id,
-            &config.transport,
-            config.tunnel_probe.as_ref(),
-            config.connect_timeout,
-        ) {
-            Ok(mut peer) => {
-                let deadline = Instant::now() + config.io_timeout;
-                match peer.fetch_metadata(config.metadata_limit, deadline) {
-                    Ok(metadata) if peer.metadata_hash_matches(&metadata, info_hash) => {
-                        return Ok(metadata);
-                    }
-                    Ok(_) => errors.push(format!("{address}: metadata does not match info hash")),
-                    Err(error) => errors.push(format!("{address}: {error}")),
-                }
+    // Bounded re-announce rounds: one refused/stale metadata peer (the
+    // IA failure shape) must not terminally fail the job while trackers
+    // may return a fresh peer. Fresh addresses are tried first; known
+    // addresses are retried only when the tracker returns nothing new.
+    const MAX_METADATA_ROUNDS: usize = 3;
+    let mut errors: Vec<String> = initial_tracker_errors.to_vec();
+    let mut tried: Vec<SocketAddr> = Vec::new();
+    let mut candidates: Vec<SocketAddr> = peers.to_vec();
+    for round in 0..MAX_METADATA_ROUNDS {
+        for address in candidates.iter().take(job.options.max_peers.max(1)) {
+            check_control(job)?;
+            ensure_transport(config)?;
+            if !tried.contains(address) {
+                tried.push(*address);
             }
-            Err(error) => errors.push(format!("{address}: {error}")),
+            match Peer::connect(
+                *address,
+                info_hash,
+                &job.peer_id,
+                &config.transport,
+                config.tunnel_probe.as_ref(),
+                config.connect_timeout,
+            ) {
+                Ok(mut peer) => {
+                    peer.set_io_timeout(config.io_timeout);
+                    let deadline = Instant::now() + config.io_timeout;
+                    match peer.fetch_metadata(config.metadata_limit, deadline) {
+                        Ok(metadata) if peer.metadata_hash_matches(&metadata, info_hash) => {
+                            return Ok(metadata);
+                        }
+                        Ok(_) => {
+                            errors.push(format!("{address}: metadata does not match info hash"))
+                        }
+                        Err(error) => errors.push(format!("{address}: {error}")),
+                    }
+                }
+                Err(error) => errors.push(format!("{address}: {error}")),
+            }
+        }
+        if round + 1 >= MAX_METADATA_ROUNDS || trackers.is_empty() {
+            break;
+        }
+        check_control(job)?;
+        ensure_transport(config)?;
+        thread::sleep(Duration::from_millis(500 * (round + 1) as u64));
+        let (discovered, tracker_errors) = announce_trackers(
+            job,
+            config,
+            trackers,
+            info_hash,
+            0,
+            0,
+            0,
+            TrackerEvent::Started,
+        )?;
+        errors.extend(tracker_errors);
+        let discovered = peers_for(job, &discovered);
+        let fresh: Vec<SocketAddr> = discovered
+            .iter()
+            .copied()
+            .filter(|address| !tried.contains(address))
+            .collect();
+        candidates = if fresh.is_empty() { discovered } else { fresh };
+        if candidates.is_empty() {
+            break;
         }
     }
-    Err(Error::NoPeers(if errors.is_empty() {
-        "no peers to fetch magnet metadata".into()
-    } else {
-        errors.join("; ")
-    }))
+    Err(Error::NoPeers(format!(
+        "magnet has no usable peers{}{webseed_note}",
+        if errors.is_empty() {
+            String::new()
+        } else {
+            format!(" ({})", errors.join("; "))
+        }
+    )))
 }
 
 fn peers_for(job: &Job, discovered: &[SocketAddr]) -> Vec<SocketAddr> {
@@ -1975,5 +2234,22 @@ mod scheduler_tests {
         scheduler.release(0);
         assert_eq!(scheduler.claim(&[true]), Claim::Piece(0));
         assert_eq!(scheduler.claim(&[false]), Claim::Useless);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn piece_budget_scales_for_large_pieces_and_stays_bounded() {
+        let io = Duration::from_secs(10);
+        // Small pieces keep the io_timeout floor.
+        assert_eq!(piece_budget(256 * 1024, io), io);
+        // A 32 MiB piece (AT shape) gets minutes, not 10 s: 32 MiB at
+        // the 64 KiB/s floor rate is 512 s.
+        assert_eq!(piece_budget(32 * 1024 * 1024, io), Duration::from_secs(512));
+        // Bounded above even for absurd piece sizes.
+        assert_eq!(piece_budget(usize::MAX / 2, io), Duration::from_secs(600));
     }
 }

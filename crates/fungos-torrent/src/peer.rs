@@ -98,6 +98,14 @@ impl Peer {
         })
     }
 
+    /// Stall tolerance for piece/metadata reads. Connect uses its own
+    /// (shorter) timeout; once connected, a slow seed serving a large
+    /// piece must not be killed by the connect budget.
+    pub(crate) fn set_io_timeout(&self, timeout: Duration) {
+        let _ = self.stream.set_read_timeout(Some(timeout));
+        let _ = self.stream.set_write_timeout(Some(timeout));
+    }
+
     pub(crate) fn supports_extensions(&self) -> bool {
         self.reserved[EXTENSION_BIT] & EXTENSION_FLAG != 0
     }

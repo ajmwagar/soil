@@ -1,11 +1,13 @@
-//! Tracker discovery over the standard HTTP (BEP 3/7/12/23) and UDP (BEP 15)
-//! announce protocols. Every request goes through the configured egress
+//! Tracker discovery over the standard HTTP/HTTPS (BEP 3/7/12/23, TLS via
+//! rustls with webpki roots, same configuration as BEP 19 webseeds) and
+//! UDP (BEP 15) announce protocols. Every request goes through the configured egress
 //! profile: a protected profile is verified before name resolution/connect and
 //! sockets are bound to the tunnel address. There is no direct fallback.
 
 use std::{
     io::{Read, Write},
     net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr, ToSocketAddrs},
+    sync::{Arc, OnceLock},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
 
@@ -75,7 +77,17 @@ struct TrackerUrl {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum TrackerScheme {
     Http,
+    Https,
     Udp,
+}
+
+impl TrackerScheme {
+    fn default_port(self) -> u16 {
+        match self {
+            TrackerScheme::Https => 443,
+            TrackerScheme::Http | TrackerScheme::Udp => 80,
+        }
+    }
 }
 
 impl TrackerUrl {
@@ -88,14 +100,12 @@ impl TrackerUrl {
         {
             return Err(Error::Transport(format!("invalid tracker URL {raw:?}")));
         }
-        let (scheme, rest) = if let Some(rest) = raw.strip_prefix("http://") {
+        let (scheme, rest) = if let Some(rest) = raw.strip_prefix("https://") {
+            (TrackerScheme::Https, rest)
+        } else if let Some(rest) = raw.strip_prefix("http://") {
             (TrackerScheme::Http, rest)
         } else if let Some(rest) = raw.strip_prefix("udp://") {
             (TrackerScheme::Udp, rest)
-        } else if raw.starts_with("https://") {
-            return Err(Error::Unsupported(
-                "HTTPS trackers are not supported by this bounded HTTP/UDP adapter".into(),
-            ));
         } else {
             return Err(Error::Transport(format!(
                 "unsupported tracker scheme in {raw:?}"
@@ -118,7 +128,7 @@ impl TrackerUrl {
             let port = if let Some(port) = after.strip_prefix(':') {
                 parse_port(port, raw)?
             } else if after.is_empty() {
-                80
+                scheme.default_port()
             } else {
                 return Err(Error::Transport(format!("bad tracker authority {raw:?}")));
             };
@@ -131,7 +141,7 @@ impl TrackerUrl {
             }
             (host.to_owned(), parse_port(port, raw)?)
         } else {
-            (authority.to_owned(), 80)
+            (authority.to_owned(), scheme.default_port())
         };
         if host.is_empty() {
             return Err(Error::Transport(format!(
@@ -210,7 +220,9 @@ pub(crate) fn announce(
     let mut last_error = None;
     for address in addresses {
         let result = match url.scheme {
-            TrackerScheme::Http => announce_http(&url, address, request, profile, probe, timeout),
+            TrackerScheme::Http | TrackerScheme::Https => {
+                announce_http(&url, address, request, profile, probe, timeout)
+            }
             TrackerScheme::Udp => announce_udp(&url, address, request, profile, probe, timeout),
         };
         match result {
@@ -229,7 +241,7 @@ fn announce_http(
     probe: &dyn TunnelProbe,
     timeout: Duration,
 ) -> Result<TrackerResponse, Error> {
-    let mut stream = transport::connect(profile, probe, address, timeout)?;
+    let tcp = transport::connect(profile, probe, address, timeout)?;
     let separator = if url.path_and_query.contains('?') {
         '&'
     } else {
@@ -254,9 +266,47 @@ fn announce_http(
         "GET {}{}{} HTTP/1.1\r\nHost: {}\r\nUser-Agent: fungos-torrent/0.1\r\nAccept: */*\r\nConnection: close\r\n\r\n",
         url.path_and_query, separator, query, host_header
     );
-    stream.write_all(http_request.as_bytes())?;
-    let body = read_http_body(&mut stream)?;
+    // HTTPS trackers (e.g. Academic Torrents' primary announce) speak the
+    // same BEP 3 HTTP exchange inside TLS. Certificate verification uses
+    // webpki roots and the URL host as server name; a protected profile
+    // still requires a literal IP host (see resolve), so no DNS leak and
+    // no direct fallback is introduced here.
+    let body = if url.scheme == TrackerScheme::Https {
+        let server_name =
+            rustls::pki_types::ServerName::try_from(url.host.clone()).map_err(|_| {
+                Error::Transport(format!(
+                    "tracker host {:?} is not a valid TLS server name",
+                    url.host
+                ))
+            })?;
+        let connection =
+            rustls::ClientConnection::new(tls_config(), server_name).map_err(|error| {
+                Error::Transport(format!("tracker {} TLS setup failed: {error}", url.host))
+            })?;
+        let mut stream = rustls::StreamOwned::new(connection, tcp);
+        stream.write_all(http_request.as_bytes())?;
+        read_http_body(&mut stream)?
+    } else {
+        let mut stream = tcp;
+        stream.write_all(http_request.as_bytes())?;
+        read_http_body(&mut stream)?
+    };
     parse_http_response(request.tracker_url, &body, request.max_peers)
+}
+
+fn tls_config() -> Arc<rustls::ClientConfig> {
+    static CONFIG: OnceLock<Arc<rustls::ClientConfig>> = OnceLock::new();
+    CONFIG
+        .get_or_init(|| {
+            let mut roots = rustls::RootCertStore::empty();
+            roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+            Arc::new(
+                rustls::ClientConfig::builder()
+                    .with_root_certificates(roots)
+                    .with_no_client_auth(),
+            )
+        })
+        .clone()
 }
 
 fn read_http_body(stream: &mut impl Read) -> Result<Vec<u8>, Error> {
@@ -554,6 +604,9 @@ fn announce_udp(
 fn url_string(url: &TrackerUrl) -> String {
     match url.scheme {
         TrackerScheme::Http => format!("http://{}:{}{}", url.host, url.port, url.path_and_query),
+        TrackerScheme::Https => {
+            format!("https://{}:{}{}", url.host, url.port, url.path_and_query)
+        }
         TrackerScheme::Udp => format!("udp://{}:{}", url.host, url.port),
     }
 }
@@ -596,10 +649,25 @@ mod tests {
         assert_eq!(udp.scheme, TrackerScheme::Udp);
         assert_eq!(udp.host, "::1");
         assert_eq!(udp.port, 6969);
-        assert!(matches!(
-            TrackerUrl::parse("https://tracker.example/announce"),
-            Err(Error::Unsupported(_))
-        ));
+        let https = TrackerUrl::parse("https://academictorrents.com/announce.php").unwrap();
+        assert_eq!(https.scheme, TrackerScheme::Https);
+        assert_eq!(https.host, "academictorrents.com");
+        assert_eq!(https.port, 443);
+        assert_eq!(https.path_and_query, "/announce.php");
+        let https_port = TrackerUrl::parse("https://tracker.example:8443/announce?x=1").unwrap();
+        assert_eq!(https_port.port, 8443);
+        assert_eq!(https_port.path_and_query, "/announce?x=1");
+        // HTTPS uses the same BEP 3 response parser as HTTP.
+        let compact = bencode::encoded(&bencode::dict([
+            (b"interval".to_vec(), bencode::int(1800)),
+            (
+                b"peers".to_vec(),
+                bencode::bytes(vec![127, 0, 0, 1, 0x1a, 0xe1]),
+            ),
+        ]));
+        let response =
+            parse_http_response("https://academictorrents.com/announce.php", &compact, 8).unwrap();
+        assert_eq!(response.peers, vec!["127.0.0.1:6881".parse().unwrap()]);
         assert!(matches!(
             TrackerUrl::parse("udp://user:pass@tracker.example:6969"),
             Err(Error::Transport(_))

@@ -1126,9 +1126,14 @@ fn persistent_queue_survives_restart_with_pause_resume_and_dedupe() {
     assert_eq!(status.phase, AcquisitionPhase::Paused);
     assert_eq!(status.provenance.durability, DurabilityClass::D2);
     let duplicate = restored
-        .add_torrent(&torrent_bytes, AcquisitionOptions::new("/library/other.bin"))
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/other.bin"),
+        )
         .unwrap_err();
-    assert!(matches!(duplicate, Error::AlreadyExists(ref existing) if existing == &hex::encode(&info_hash)));
+    assert!(
+        matches!(duplicate, Error::AlreadyExists(ref existing) if existing == &hex::encode(&info_hash))
+    );
     restored.resume(&id).unwrap();
     let complete = restored.wait(&id, Duration::from_secs(10)).unwrap();
     assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
@@ -1139,7 +1144,10 @@ fn persistent_queue_survives_restart_with_pause_resume_and_dedupe() {
     assert!(third.find_by_infohash(&hex::encode(&info_hash)).is_some());
     assert!(matches!(
         third.add_magnet(
-            &format!("magnet:?xt=urn:btih:{}&dn=persist.bin", hex::encode(&info_hash)),
+            &format!(
+                "magnet:?xt=urn:btih:{}&dn=persist.bin",
+                hex::encode(&info_hash)
+            ),
             AcquisitionOptions::new("/library/elsewhere.bin"),
         ),
         Err(Error::AlreadyExists(_))
@@ -1891,4 +1899,185 @@ fn protected_literal_ip_webseed_downloads_bound_to_tunnel() {
     let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
     assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
     assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+}
+
+#[derive(Clone, Default)]
+struct FlakyRegistrar {
+    inner: RecordingRegistrar,
+    fail_next: Arc<AtomicBool>,
+}
+
+impl ContentRegistrar for FlakyRegistrar {
+    fn register(
+        &self,
+        path: &str,
+        staged_file: &std::path::Path,
+        content_id: &ContentId,
+        media_type: &str,
+        provenance: &SourceProvenance,
+    ) -> Result<RegisterOutcome, Error> {
+        if self.fail_next.swap(false, Ordering::SeqCst) {
+            return Err(Error::Registration("fixture registrar outage".into()));
+        }
+        self.inner
+            .register(path, staged_file, content_id, media_type, provenance)
+    }
+}
+
+fn manager_with_registrar(
+    staging: &std::path::Path,
+    registrar: FlakyRegistrar,
+) -> AcquisitionManager {
+    let mut config = ManagerConfig::new(staging);
+    config.max_active = 1;
+    config.registrar = Arc::new(registrar);
+    AcquisitionManager::new(config)
+}
+
+#[test]
+fn failed_job_requeues_on_readd_merging_sources_and_retains_verified() {
+    let payload = payload();
+    let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "requeue.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    let root = tempdir();
+    let registrar = FlakyRegistrar::default();
+    registrar.fail_next.store(true, Ordering::SeqCst);
+    let manager = manager_with_registrar(&root, registrar.clone());
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/requeue.bin").with_peer(seed.addr),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let failed = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(failed.phase, AcquisitionPhase::Failed, "{failed:?}");
+    assert_eq!(failed.verified_pieces, failed.piece_count);
+    let accepts_before = seed.accepts.load(Ordering::SeqCst);
+
+    // Re-add with new tracker/webseed and no peer: merged + requeued,
+    // retained verified pieces complete without contacting the seed.
+    let mut options = AcquisitionOptions::new("/library/requeue.bin");
+    options.trackers = vec!["https://127.0.0.1:1/announce".into()];
+    options.webseeds = vec!["http://127.0.0.1:1/".into()];
+    let outcome = manager
+        .add_torrent_with_outcome(&torrent_bytes, options)
+        .unwrap();
+    assert_eq!(outcome.id, id);
+    assert!(outcome.requeued, "{outcome:?}");
+    assert!(!outcome.deduped);
+    let queued = manager.status(&id).unwrap();
+    assert_eq!(queued.phase, AcquisitionPhase::Queued);
+    assert_eq!(queued.verified_pieces, queued.piece_count);
+    assert!(
+        queued
+            .provenance
+            .trackers
+            .contains(&"https://127.0.0.1:1/announce".to_owned()),
+        "{queued:?}"
+    );
+    assert!(
+        queued
+            .provenance
+            .webseeds
+            .contains(&"http://127.0.0.1:1/".to_owned()),
+        "{queued:?}"
+    );
+    manager.start_pending().unwrap();
+    let complete = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
+    assert_eq!(complete.content_id, Some(ContentId::from_bytes(&payload)));
+    assert_eq!(
+        seed.accepts.load(Ordering::SeqCst),
+        accepts_before,
+        "retained verified pieces must not be re-fetched"
+    );
+    // A Complete job dedupes unchanged on re-add.
+    let again = manager
+        .add_torrent_with_outcome(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/requeue.bin"),
+        )
+        .unwrap();
+    assert!(again.deduped && !again.requeued, "{again:?}");
+}
+
+#[test]
+fn resume_requeues_failed_job() {
+    let payload = payload();
+    let (torrent_bytes, _hash, info_bytes) = torrent(&payload, "resume-failed.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    let root = tempdir();
+    let registrar = FlakyRegistrar::default();
+    registrar.fail_next.store(true, Ordering::SeqCst);
+    let manager = manager_with_registrar(&root, registrar.clone());
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/resume-failed.bin").with_peer(seed.addr),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let failed = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(failed.phase, AcquisitionPhase::Failed, "{failed:?}");
+    manager.resume(&id).unwrap();
+    let complete = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
+    assert_eq!(complete.content_id, Some(ContentId::from_bytes(&payload)));
+}
+
+#[test]
+fn failed_magnet_requeues_on_readd_with_new_peer_tracker_webseed() {
+    let payload = payload();
+    let (_torrent_bytes, info_hash, info_bytes) = torrent(&payload, "magnet-requeue.bin");
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::ZERO);
+    // A refused loopback port: metadata peer unreachable, job fails.
+    let dead = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    let dead_addr = dead.local_addr().unwrap();
+    drop(dead);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let uri = format!(
+        "magnet:?xt=urn:btih:{}&dn=magnet-requeue.bin&x.pe={dead_addr}",
+        hex::encode(&info_hash)
+    );
+    let id = manager
+        .add_magnet(&uri, AcquisitionOptions::new("/library/magnet-requeue.bin"))
+        .unwrap();
+    manager.start_pending().unwrap();
+    let failed = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(failed.phase, AcquisitionPhase::Failed, "{failed:?}");
+
+    let ws = "http://127.0.0.1:1/";
+    let ws_encoded = ws.replace(':', "%3A").replace('/', "%2F");
+    let tr_encoded = "https%3A%2F%2F127.0.0.1%3A1%2Fannounce";
+    let uri2 = format!(
+        "magnet:?xt=urn:btih:{}&dn=magnet-requeue.bin&x.pe={}&tr={tr_encoded}&ws={ws_encoded}",
+        hex::encode(&info_hash),
+        seed.addr
+    );
+    let outcome = manager
+        .add_magnet_with_outcome(
+            &uri2,
+            AcquisitionOptions::new("/library/magnet-requeue.bin"),
+        )
+        .unwrap();
+    assert!(outcome.requeued, "{outcome:?}");
+    let queued = manager.status(&id).unwrap();
+    assert!(
+        queued
+            .provenance
+            .trackers
+            .contains(&"https://127.0.0.1:1/announce".to_owned()),
+        "{queued:?}"
+    );
+    assert!(
+        queued.provenance.webseeds.contains(&ws.to_owned()),
+        "{queued:?}"
+    );
+    manager.start_pending().unwrap();
+    let complete = manager.wait(&id, Duration::from_secs(15)).unwrap();
+    assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
+    assert_eq!(complete.content_id, Some(ContentId::from_bytes(&payload)));
 }
