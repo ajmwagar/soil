@@ -37,6 +37,7 @@ use crate::{
         AcquiredFile, AcquisitionOptions, AcquisitionPhase, AcquisitionStatus, SourceKind,
         SourceProvenance, SourceSpec, StreamWindow,
     },
+    webseed::{self, WebSeedClient},
 };
 
 const PARTIAL_VERSION: u32 = 1;
@@ -219,7 +220,12 @@ impl AcquisitionManager {
                             persisted.status.provenance.display_name.clone(),
                         )
                     })
-                    .map(|meta| SourceSpec::Torrent { meta: Arc::new(meta) }),
+                    .map(|mut meta| {
+                        meta.webseeds = persisted.status.provenance.webseeds.clone();
+                        SourceSpec::Torrent {
+                            meta: Arc::new(meta),
+                        }
+                    }),
                 _ => continue,
             };
             let Ok(spec) = source else {
@@ -273,6 +279,9 @@ impl AcquisitionManager {
         if options.trackers.is_empty() {
             options.trackers = meta.trackers.clone();
         }
+        if options.webseeds.is_empty() {
+            options.webseeds = meta.webseeds.clone();
+        }
         let spec = SourceSpec::Torrent { meta };
         self.insert(spec, options)
     }
@@ -281,6 +290,9 @@ impl AcquisitionManager {
         let magnet = Magnet::parse(uri)?;
         if options.trackers.is_empty() {
             options.trackers = magnet.trackers.clone();
+        }
+        if options.webseeds.is_empty() {
+            options.webseeds = magnet.webseeds.clone();
         }
         let spec = SourceSpec::Magnet { magnet };
         self.insert(spec, options)
@@ -597,20 +609,23 @@ fn provenance_for(
     options: &AcquisitionOptions,
     default_transport: &TransportProfile,
 ) -> SourceProvenance {
-    let (source_kind, name, trackers, magnet_peers) = match spec {
+    let (source_kind, name, trackers, magnet_peers, source_webseeds) = match spec {
         SourceSpec::Torrent { meta } => (
             SourceKind::TorrentFile,
             Some(meta.name.clone()),
             meta.trackers.clone(),
             Vec::new(),
+            meta.webseeds.clone(),
         ),
         SourceSpec::Magnet { magnet } => (
             SourceKind::Magnet,
             magnet.display_name.clone(),
             magnet.trackers.clone(),
             magnet.peers.clone(),
+            magnet.webseeds.clone(),
         ),
     };
+    let webseeds = webseed::merged_webseeds(&[&source_webseeds, &options.webseeds]);
     let mut trackers = trackers;
     trackers.extend(options.trackers.iter().cloned());
     trackers.sort();
@@ -625,6 +640,7 @@ fn provenance_for(
         display_name: name,
         trackers,
         peers: peers.into_iter().map(|peer| peer.to_string()).collect(),
+        webseeds,
         license: options.license.clone(),
         durability: options.durability,
         independent_sources: options.independent_sources,
@@ -694,24 +710,38 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
             tracker_errors = errors;
             let peers = peers_for(job, &discovery_peers);
             if peers.is_empty() {
+                // BEP 19 webseeds serve files, not the info dictionary:
+                // a magnet still needs a peer (or tracker-found peer) for
+                // metadata before any webseed piece can be verified.
+                let webseed_note = if magnet.webseeds.is_empty() {
+                    String::new()
+                } else {
+                    format!(
+                        "; {} webseed(s) carried but BEP 19 cannot supply magnet metadata",
+                        magnet.webseeds.len()
+                    )
+                };
                 return Err(Error::NoPeers(format!(
-                    "magnet has no usable peers{}",
+                    "magnet has no usable peers{}{webseed_note}",
                     format_tracker_errors(&tracker_errors)
                 )));
             }
             let metadata = fetch_metadata(job, config, &peers, &magnet.info_hash)?;
             check_control(job)?;
-            TorrentMeta::from_info(
+            let mut meta = TorrentMeta::from_info(
                 metadata,
                 magnet.info_hash,
                 magnet.trackers.clone(),
                 magnet.display_name.clone(),
-            )?
+            )?;
+            meta.webseeds = magnet.webseeds.clone();
+            meta
         }
     };
     // Keep the caller's trackers in provenance even when a magnet or torrent
     // supplied its own list.
     meta.trackers = merged_trackers(&meta.trackers, &job.options.trackers);
+    meta.webseeds = webseed::merged_webseeds(&[&meta.webseeds, &job.options.webseeds]);
     if !started_announced {
         let (peers, errors) = announce_trackers(
             job,
@@ -727,9 +757,9 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
         tracker_errors = errors;
     }
     let all_peers = peers_for(job, &discovery_peers);
-    if all_peers.is_empty() {
+    if all_peers.is_empty() && meta.webseeds.is_empty() {
         return Err(Error::NoPeers(format!(
-            "no peers supplied or discovered{}",
+            "no peers supplied or discovered and no webseeds{}",
             format_tracker_errors(&tracker_errors)
         )));
     }
@@ -748,6 +778,7 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
     let mut provenance = provenance_for(&job.spec, &job.options, &config.transport);
     provenance.trackers = meta.trackers.clone();
     provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
+    provenance.webseeds = meta.webseeds.clone();
     let staging = Staging::open(&paths, &meta, provenance)?;
     update_status(job, |status| {
         status.total_bytes = meta.total_length;
@@ -757,13 +788,14 @@ fn run_job(job: &Job, config: &ManagerConfig) -> Result<(), Error> {
         status.provenance.partial_state = Some(paths.state.clone());
         status.provenance.trackers = meta.trackers.clone();
         status.provenance.peers = all_peers.iter().map(|peer| peer.to_string()).collect();
+        status.provenance.webseeds = meta.webseeds.clone();
         status.phase = AcquisitionPhase::Downloading;
         status.detail = Some("downloading verified pieces".into());
     });
     write_json(&paths.provenance, &staging.state.source)?;
 
     let staging = Mutex::new(staging);
-    let download = download_pieces(job, config, &meta, &all_peers, &staging);
+    let download = download_pieces(job, config, &meta, &all_peers, &meta.webseeds, &staging);
     let staging = staging
         .into_inner()
         .unwrap_or_else(|poisoned| poisoned.into_inner());
@@ -1300,34 +1332,49 @@ fn download_pieces(
     config: &ManagerConfig,
     meta: &TorrentMeta,
     all_peers: &[SocketAddr],
+    webseeds: &[String],
     staging: &Mutex<Staging>,
 ) -> Result<(), Error> {
     const MAX_REANNOUNCE_ROUNDS: usize = 2;
     let mut candidates: Vec<SocketAddr> = all_peers.to_vec();
     let mut seen: Vec<SocketAddr> = Vec::new();
     let mut last_errors: Vec<String> = Vec::new();
+    // Webseed workers run in the first round alongside any peers. A seed
+    // that failed or poisoned a piece is not respawned on re-announce
+    // rounds; tracker rounds exist to find fresh peers, not to retry a
+    // mirror that already answered badly.
+    let mut webseeds_attempted = false;
     for round in 0..=MAX_REANNOUNCE_ROUNDS {
         let have = guard(staging).state.have.clone();
         if have.iter().all(|have| *have) {
             return Ok(()); // resumed complete (or zero pieces): no peers needed
         }
         seen.extend(candidates.iter().copied());
-        let connected = connect_peers(
-            &candidates,
-            &meta.info_hash,
-            &job.peer_id,
-            meta.piece_count(),
-            config,
-            job.options.max_peers.max(1),
-        );
-        let (peers, untried) = match connected {
-            Ok(connected) => connected,
-            Err(error) => {
-                last_errors.push(error.to_string());
-                (Vec::new(), VecDeque::new())
+        let (peers, untried) = if candidates.is_empty() {
+            (Vec::new(), VecDeque::new())
+        } else {
+            match connect_peers(
+                &candidates,
+                &meta.info_hash,
+                &job.peer_id,
+                meta.piece_count(),
+                config,
+                job.options.max_peers.max(1),
+            ) {
+                Ok(connected) => connected,
+                Err(error) => {
+                    last_errors.push(error.to_string());
+                    (Vec::new(), VecDeque::new())
+                }
             }
         };
-        if !peers.is_empty() {
+        let webseed_workers = if webseeds_attempted {
+            0
+        } else {
+            webseeds_attempted = true;
+            webseeds.len().min(webseed::MAX_WEBSEED_WORKERS)
+        };
+        if !peers.is_empty() || webseed_workers > 0 {
             let scheduler =
                 Mutex::new(Scheduler::new(have, job.options.stream_window, untried));
             {
@@ -1340,8 +1387,10 @@ fn download_pieces(
             let stop = AtomicBool::new(false);
             let fatal = Mutex::new(None);
             update_status(job, |status| {
-                status.peers_connected = peers.len();
+                status.peers_connected = peers.len() + webseed_workers;
             });
+            let seed_queue: Mutex<VecDeque<String>> =
+                Mutex::new(webseeds.iter().cloned().collect());
             let ctx = DownloadCtx {
                 job,
                 config,
@@ -1355,6 +1404,9 @@ fn download_pieces(
             thread::scope(|scope| {
                 for peer in peers {
                     scope.spawn(|| peer_worker(&ctx, peer));
+                }
+                for _ in 0..webseed_workers {
+                    scope.spawn(|| webseed_worker(&ctx, &seed_queue));
                 }
             });
             update_status(job, |status| {
@@ -1409,7 +1461,7 @@ fn download_pieces(
     check_control(job)?;
     ensure_transport(config)?;
     Err(Error::NoPeers(format!(
-        "{remaining} piece(s) remain and no live peer or refill candidate can serve them{}",
+        "{remaining} piece(s) remain and no live peer, refill candidate or webseed can serve them{}",
         if last_errors.is_empty() {
             String::new()
         } else {
@@ -1490,35 +1542,7 @@ fn peer_worker(ctx: &DownloadCtx, mut peer: Peer) {
                 let deadline = Instant::now() + ctx.config.io_timeout;
                 match peer.fetch_piece(index, length, deadline) {
                     Ok(piece) if ctx.meta.verify_piece(index, &piece) => {
-                        let mut status_update = None;
-                        {
-                            let mut staging = guard(ctx.staging);
-                            // Endgame duplicate: first verified write wins,
-                            // later copies are discarded without recounting.
-                            if !staging.state.have[index] {
-                                match staging.write_piece(index, &piece) {
-                                    Ok(()) => {
-                                        status_update = Some((
-                                            staging.state.downloaded_bytes,
-                                            staging.state.have.iter().filter(|have| **have).count(),
-                                        ));
-                                    }
-                                    Err(error) => {
-                                        *guard(ctx.fatal) = Some(error.to_string());
-                                        ctx.stop.store(true, Ordering::SeqCst);
-                                    }
-                                }
-                            }
-                        }
-                        guard(ctx.scheduler).complete(index);
-                        if let Some((downloaded, verified)) = status_update {
-                            update_status(ctx.job, |status| {
-                                status.downloaded_bytes = downloaded;
-                                status.verified_pieces = verified;
-                                status.peers_connected = ctx.live.load(Ordering::SeqCst);
-                            });
-                        }
-                        if ctx.stop.load(Ordering::SeqCst) {
+                        if commit_piece(ctx, index, &piece) {
                             break 'worker;
                         }
                     }
@@ -1551,6 +1575,127 @@ fn peer_worker(ctx: &DownloadCtx, mut peer: Peer) {
     if let Some(old) = registered.take() {
         guard(ctx.scheduler).remove_availability(&old);
     }
+    ctx.live.fetch_sub(1, Ordering::SeqCst);
+}
+
+/// Write one hash-verified piece and mark the claim complete. Shared by
+/// peer and webseed workers so both sources get identical journaling,
+/// endgame-duplicate and status semantics. Returns true when the worker
+/// must stop (fatal staging error or a stop request).
+fn commit_piece(ctx: &DownloadCtx, index: usize, piece: &[u8]) -> bool {
+    let mut status_update = None;
+    {
+        let mut staging = guard(ctx.staging);
+        // Endgame duplicate: first verified write wins,
+        // later copies are discarded without recounting.
+        if !staging.state.have[index] {
+            match staging.write_piece(index, piece) {
+                Ok(()) => {
+                    status_update = Some((
+                        staging.state.downloaded_bytes,
+                        staging.state.have.iter().filter(|have| **have).count(),
+                    ));
+                }
+                Err(error) => {
+                    *guard(ctx.fatal) = Some(error.to_string());
+                    ctx.stop.store(true, Ordering::SeqCst);
+                }
+            }
+        }
+    }
+    guard(ctx.scheduler).complete(index);
+    if let Some((downloaded, verified)) = status_update {
+        update_status(ctx.job, |status| {
+            status.downloaded_bytes = downloaded;
+            status.verified_pieces = verified;
+            status.peers_connected = ctx.live.load(Ordering::SeqCst);
+        });
+    }
+    ctx.stop.load(Ordering::SeqCst)
+}
+
+/// One BEP 19 webseed worker: a peer-equivalent scheduler participant
+/// with all-pieces availability. It claims pieces like a peer, fetches
+/// them as per-file range requests through the job's transport profile,
+/// and only hash-verified pieces are committed. A seed that serves a
+/// hash-mismatching piece is dropped as poisoned; a seed that errors
+/// three times in a row is dropped; either way the worker moves to the
+/// next seed in the queue and peers keep serving released claims.
+fn webseed_worker(ctx: &DownloadCtx, seed_queue: &Mutex<VecDeque<String>>) {
+    const MAX_CONSECUTIVE_FAILURES: usize = 3;
+    ctx.live.fetch_add(1, Ordering::SeqCst);
+    let all_have = vec![true; ctx.meta.piece_count()];
+    guard(ctx.scheduler).add_availability(&all_have);
+    'seeds: loop {
+        let Some(seed) = guard(seed_queue).pop_front() else {
+            break;
+        };
+        let mut client = match WebSeedClient::new(&seed) {
+            Ok(client) => client,
+            Err(error) => {
+                guard(ctx.scheduler).record_error(error.to_string());
+                continue;
+            }
+        };
+        let mut failures = 0usize;
+        loop {
+            if ctx.stop.load(Ordering::SeqCst)
+                || check_control(ctx.job).is_err()
+                || ensure_transport(ctx.config).is_err()
+            {
+                break 'seeds;
+            }
+            // Bind first: a guard temporary in the match scrutinee would
+            // be held for the whole match and deadlock the arms below.
+            let claim = guard(ctx.scheduler).claim(&all_have);
+            match claim {
+                Claim::Done | Claim::Useless => break 'seeds,
+                Claim::Wait => thread::sleep(Duration::from_millis(10)),
+                Claim::Piece(index) => {
+                    let deadline = Instant::now() + ctx.config.io_timeout;
+                    let fetched = client.fetch_piece(
+                        ctx.meta,
+                        index,
+                        &ctx.config.transport,
+                        ctx.config.tunnel_probe.as_ref(),
+                        ctx.config.connect_timeout,
+                        ctx.config.io_timeout,
+                        deadline,
+                    );
+                    match fetched {
+                        Ok(piece) if ctx.meta.verify_piece(index, &piece) => {
+                            failures = 0;
+                            if commit_piece(ctx, index, &piece) {
+                                break 'seeds;
+                            }
+                        }
+                        Ok(_) => {
+                            guard(ctx.scheduler).release(index);
+                            guard(ctx.scheduler).record_error(
+                                Error::HashMismatch {
+                                    piece: index,
+                                    expected: hex::encode(&ctx.meta.pieces[index]),
+                                }
+                                .to_string(),
+                            );
+                            break; // poisoned seed: next mirror, if any
+                        }
+                        Err(error) => {
+                            guard(ctx.scheduler).release(index);
+                            guard(ctx.scheduler)
+                                .record_error(format!("webseed {}: {error}", client.origin()));
+                            failures += 1;
+                            if failures >= MAX_CONSECUTIVE_FAILURES {
+                                break;
+                            }
+                            thread::sleep(Duration::from_millis(50 * failures as u64));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    guard(ctx.scheduler).remove_availability(&all_have);
     ctx.live.fetch_sub(1, Ordering::SeqCst);
 }
 

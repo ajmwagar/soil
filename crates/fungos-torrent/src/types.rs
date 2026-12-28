@@ -38,6 +38,10 @@ pub struct SourceProvenance {
     pub trackers: Vec<String>,
     /// Peer addresses used or supplied for this acquisition. Never credentials.
     pub peers: Vec<String>,
+    /// BEP 19 webseed base URLs carried by the source or supplied
+    /// explicitly. Recorded as supplied; error strings use origin only.
+    #[serde(default)]
+    pub webseeds: Vec<String>,
     pub license: Option<String>,
     pub durability: DurabilityClass,
     /// Count of independent sources the host believes exist, when known.
@@ -133,6 +137,10 @@ pub struct AcquisitionOptions {
     /// Additional tracker URLs. HTTP (BEP 3/7/23) and UDP (BEP 15) trackers
     /// are announced through the configured egress profile.
     pub trackers: Vec<String>,
+    /// Explicit BEP 19 webseed base URLs, added to any the torrent
+    /// `url-list` or magnet `ws=` already carries.
+    #[serde(default)]
+    pub webseeds: Vec<String>,
     /// VFS namespace path to register after whole-file verification.
     pub output_path: String,
     pub media_type: String,
@@ -157,6 +165,7 @@ impl AcquisitionOptions {
         Self {
             peers: Vec::new(),
             trackers: Vec::new(),
+            webseeds: Vec::new(),
             output_path: output_path.into(),
             media_type: "application/octet-stream".into(),
             expected_content_id: None,
@@ -173,6 +182,11 @@ impl AcquisitionOptions {
 
     pub fn with_peer(mut self, peer: SocketAddr) -> Self {
         self.peers.push(peer);
+        self
+    }
+
+    pub fn with_webseed(mut self, webseed: impl Into<String>) -> Self {
+        self.webseeds.push(webseed.into());
         self
     }
 

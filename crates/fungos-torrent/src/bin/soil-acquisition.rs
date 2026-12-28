@@ -372,6 +372,14 @@ fn build_options(payload: &Value, magnet_uri: &str) -> Result<AcquisitionOptions
             options.trackers.push(text.to_owned());
         }
     }
+    if let Some(webseeds) = payload.get("webseeds").and_then(Value::as_array) {
+        for webseed in webseeds {
+            let text = webseed
+                .as_str()
+                .ok_or_else(|| "webseeds entries must be strings".to_owned())?;
+            options.webseeds.push(text.to_owned());
+        }
+    }
     if let Some(max_peers) = payload.get("max_peers").and_then(Value::as_u64) {
         options.max_peers = (max_peers as usize).clamp(1, 64);
     }

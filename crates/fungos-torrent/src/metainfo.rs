@@ -45,6 +45,10 @@ pub struct TorrentMeta {
     pub pieces: Vec<[u8; 20]>,
     pub total_length: u64,
     pub trackers: Vec<String>,
+    /// BEP 19 webseed base URLs from the torrent root `url-list`
+    /// (string or list form), or a magnet's `ws=` parameters carried
+    /// across metadata fetch. Preference order is preserved.
+    pub webseeds: Vec<String>,
     /// The single file's name, or the root directory name for a multi-file
     /// torrent. Staging uses a sanitized version of this value.
     pub file_name: String,
@@ -63,7 +67,10 @@ impl TorrentMeta {
         let info_bytes = bytes[info.start..info.end].to_vec();
         let info_hash = hash_info(&info_bytes);
         let trackers = trackers_from_root(&root);
-        Self::from_info(info_bytes, info_hash, trackers, None)
+        let webseeds = webseeds_from_root(&root);
+        let mut meta = Self::from_info(info_bytes, info_hash, trackers, None)?;
+        meta.webseeds = webseeds;
+        Ok(meta)
     }
 
     pub fn from_info(
@@ -145,6 +152,7 @@ impl TorrentMeta {
             pieces,
             total_length,
             trackers,
+            webseeds: Vec::new(),
             file_name,
             multi_file,
             files,
@@ -328,6 +336,41 @@ fn trackers_from_root(root: &bencode::Spanned) -> Vec<String> {
     trackers
 }
 
+/// BEP 19 `url-list` at the torrent root: one string, or a list of
+/// strings. Junk entries are dropped here; scheme/egress validation
+/// happens in the webseed client at fetch time, fail-closed.
+fn webseeds_from_root(root: &bencode::Spanned) -> Vec<String> {
+    let mut webseeds: Vec<String> = Vec::new();
+    let mut push = |bytes: &[u8]| {
+        if let Ok(value) = std::str::from_utf8(bytes) {
+            let value = value.trim();
+            if !value.is_empty()
+                && value.len() <= 2048
+                && !webseeds.iter().any(|known| known == value)
+                && webseeds.len() < 16
+            {
+                webseeds.push(value.to_owned());
+            }
+        }
+    };
+    match root.get(b"url-list") {
+        Some(value) if value.as_bytes().is_some() => {
+            push(value.as_bytes().unwrap_or_default());
+        }
+        Some(value) => {
+            if let bencode::Value::List(list) = &value.value {
+                for seed in list {
+                    if let Some(bytes) = seed.as_bytes() {
+                        push(bytes);
+                    }
+                }
+            }
+        }
+        None => {}
+    }
+    webseeds
+}
+
 fn unsigned(value: Option<&bencode::Spanned>, field: &str) -> Result<u64, Error> {
     let Some(bencode::Value::Int(value)) = value.map(|value| &value.value) else {
         return Err(Error::InvalidTorrent(format!("{field} is not an integer")));
@@ -350,6 +393,8 @@ pub struct Magnet {
     pub display_name: Option<String>,
     pub trackers: Vec<String>,
     pub peers: Vec<SocketAddr>,
+    /// BEP 19 webseed base URLs from `ws=` parameters, in order.
+    pub webseeds: Vec<String>,
 }
 
 impl Magnet {
@@ -361,6 +406,7 @@ impl Magnet {
         let mut display_name = None;
         let mut trackers = Vec::new();
         let mut peers = Vec::new();
+        let mut webseeds: Vec<String> = Vec::new();
         for pair in query.split('&') {
             let (key, value) = pair.split_once('=').unwrap_or((pair, ""));
             let value = percent_decode(value)?;
@@ -389,6 +435,18 @@ impl Magnet {
                         peers.push(addr);
                     }
                 }
+                "ws" => {
+                    let text = String::from_utf8(value)
+                        .map_err(|_| Error::InvalidMagnet("ws is not utf-8".into()))?;
+                    let text = text.trim();
+                    if !text.is_empty()
+                        && text.len() <= 2048
+                        && !webseeds.iter().any(|known| known == text)
+                        && webseeds.len() < 16
+                    {
+                        webseeds.push(text.to_owned());
+                    }
+                }
                 _ => {}
             }
         }
@@ -402,6 +460,7 @@ impl Magnet {
             display_name,
             trackers,
             peers,
+            webseeds,
         })
     }
 

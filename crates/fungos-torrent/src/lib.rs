@@ -1,7 +1,8 @@
 //! A small, bounded BitTorrent acquisition adapter for the Soil content layer.
 //!
 //! Scope is deliberately narrow: single-file torrents, explicit/local peers,
-//! magnet metadata over BEP 9/10, verified pieces, resumable staging, and a
+//! magnet metadata over BEP 9/10, BEP 19 webseed mirrors as peer-equivalent
+//! piece sources, verified pieces, resumable staging, and a
 //! final VFS registration. There is no DHT, no public seeding, no global route
 //! or firewall mutation, and no direct fallback from a protected profile.
 //!
@@ -21,6 +22,7 @@ mod tracker;
 mod transport;
 mod types;
 pub mod vpn;
+mod webseed;
 
 pub use manager::{AcquisitionManager, ManagerConfig};
 pub use metainfo::{Magnet, PieceExtent, TorrentFile, TorrentMeta};

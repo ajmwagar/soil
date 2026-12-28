@@ -1413,3 +1413,482 @@ fn vfs_registrar_stores_each_multi_file_path() {
     assert_eq!(vfs.get("library/multi/dir/a.bin").unwrap(), files[0].1);
     assert_eq!(vfs.get("library/multi/b.bin").unwrap(), files[1].1);
 }
+// ---------------------------------------------------------------------
+// BEP 19 webseed tests. A local HTTP seed serves torrent files by path
+// with Range support; no clearnet, tracker or DHT is involved.
+// ---------------------------------------------------------------------
+
+fn torrent_with_url_list(
+    payload: &[u8],
+    name: &str,
+    url_list: &str,
+) -> (Vec<u8>, [u8; 20], Vec<u8>) {
+    let mut pieces = Vec::new();
+    for chunk in payload.chunks(PIECE_LENGTH as usize) {
+        pieces.extend_from_slice(Sha1::digest(chunk).as_slice());
+    }
+    let info = bencode::dict([
+        (b"length".to_vec(), bencode::int(payload.len() as i64)),
+        (b"name".to_vec(), bencode::bytes(name.as_bytes().to_vec())),
+        (
+            b"piece length".to_vec(),
+            bencode::int(i64::from(PIECE_LENGTH)),
+        ),
+        (b"pieces".to_vec(), bencode::bytes(pieces)),
+    ]);
+    let info_bytes = bencode::encoded(&info);
+    let info_hash: [u8; 20] = Sha1::digest(&info_bytes).into();
+    let root = bencode::dict([
+        (b"info".to_vec(), info),
+        (
+            b"url-list".to_vec(),
+            bencode::bytes(url_list.as_bytes().to_vec()),
+        ),
+    ]);
+    (bencode::encoded(&root), info_hash, info_bytes)
+}
+
+fn multi_torrent_with_url_list(
+    files: &[(&str, Vec<u8>)],
+    url_list: &[&str],
+) -> (Vec<u8>, [u8; 20], Vec<u8>) {
+    let mut payload = Vec::new();
+    let mut file_entries = Vec::new();
+    for (path, bytes) in files {
+        payload.extend_from_slice(bytes);
+        let components = path
+            .split('/')
+            .map(|component| bencode::Spanned {
+                value: bencode::bytes(component.as_bytes().to_vec()),
+                start: 0,
+                end: 0,
+            })
+            .collect();
+        file_entries.push(bencode::Spanned {
+            value: bencode::dict([
+                (b"length".to_vec(), bencode::int(bytes.len() as i64)),
+                (b"path".to_vec(), bencode::Value::List(components)),
+            ]),
+            start: 0,
+            end: 0,
+        });
+    }
+    let mut pieces = Vec::new();
+    for chunk in payload.chunks(PIECE_LENGTH as usize) {
+        pieces.extend_from_slice(Sha1::digest(chunk).as_slice());
+    }
+    let info = bencode::dict([
+        (b"files".to_vec(), bencode::Value::List(file_entries)),
+        (b"name".to_vec(), bencode::bytes(b"bundle".to_vec())),
+        (
+            b"piece length".to_vec(),
+            bencode::int(i64::from(PIECE_LENGTH)),
+        ),
+        (b"pieces".to_vec(), bencode::bytes(pieces)),
+    ]);
+    let info_bytes = bencode::encoded(&info);
+    let info_hash: [u8; 20] = Sha1::digest(&info_bytes).into();
+    let seeds = url_list
+        .iter()
+        .map(|seed| bencode::Spanned {
+            value: bencode::bytes(seed.as_bytes().to_vec()),
+            start: 0,
+            end: 0,
+        })
+        .collect();
+    let root = bencode::dict([
+        (b"info".to_vec(), info),
+        (b"url-list".to_vec(), bencode::Value::List(seeds)),
+    ]);
+    (bencode::encoded(&root), info_hash, info_bytes)
+}
+
+struct HttpSeed {
+    base: String,
+    requests: Arc<Mutex<Vec<String>>>,
+    stop: Arc<AtomicBool>,
+    handle: Option<thread::JoinHandle<()>>,
+}
+
+impl HttpSeed {
+    fn start(files: Vec<(String, Vec<u8>)>) -> Self {
+        Self::start_mode(files, false, None)
+    }
+
+    fn start_mode(
+        files: Vec<(String, Vec<u8>)>,
+        corrupt: bool,
+        redirect: Option<(String, String)>,
+    ) -> Self {
+        let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+        listener.set_nonblocking(true).unwrap();
+        let addr = listener.local_addr().unwrap();
+        let requests = Arc::new(Mutex::new(Vec::new()));
+        let stop = Arc::new(AtomicBool::new(false));
+        let requests_thread = Arc::clone(&requests);
+        let stop_thread = Arc::clone(&stop);
+        let files = Arc::new(files);
+        let handle = thread::spawn(move || {
+            while !stop_thread.load(Ordering::SeqCst) {
+                match listener.accept() {
+                    Ok((stream, _)) => {
+                        let files = Arc::clone(&files);
+                        let requests = Arc::clone(&requests_thread);
+                        let redirect = redirect.clone();
+                        thread::spawn(move || {
+                            serve_http_seed(stream, &files, &requests, corrupt, redirect, addr);
+                        });
+                    }
+                    Err(error) if error.kind() == std::io::ErrorKind::WouldBlock => {
+                        thread::sleep(Duration::from_millis(2));
+                    }
+                    Err(_) => break,
+                }
+            }
+        });
+        Self {
+            base: format!("http://{addr}"),
+            requests,
+            stop,
+            handle: Some(handle),
+        }
+    }
+
+    fn request_count(&self) -> usize {
+        self.requests.lock().unwrap().len()
+    }
+}
+
+impl Drop for HttpSeed {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn serve_http_seed(
+    stream: TcpStream,
+    files: &[(String, Vec<u8>)],
+    requests: &Mutex<Vec<String>>,
+    corrupt: bool,
+    redirect: Option<(String, String)>,
+    addr: SocketAddr,
+) {
+    use std::io::{BufRead, BufReader};
+    let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+    let mut reader = BufReader::new(stream);
+    loop {
+        let mut request_line = String::new();
+        match reader.read_line(&mut request_line) {
+            Ok(0) | Err(_) => return,
+            Ok(_) => {}
+        }
+        let mut range = None;
+        loop {
+            let mut line = String::new();
+            match reader.read_line(&mut line) {
+                Ok(0) | Err(_) => return,
+                Ok(_) => {}
+            }
+            let line = line.trim();
+            if line.is_empty() {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':')
+                && name.eq_ignore_ascii_case("range")
+            {
+                range = Some(value.trim().to_owned());
+            }
+        }
+        let target = request_line
+            .split_whitespace()
+            .nth(1)
+            .unwrap_or("/")
+            .split('?')
+            .next()
+            .unwrap_or("/")
+            .to_owned();
+        requests
+            .lock()
+            .unwrap()
+            .push(format!("{target} range={range:?}"));
+        let stream = reader.get_mut();
+        if let Some((from, to)) = &redirect
+            && let Some(rest) = target.strip_prefix(from.as_str())
+        {
+            let location = format!("http://{addr}{to}{rest}");
+            let response = format!(
+                "HTTP/1.1 302 Found\r\nLocation: {location}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
+            let _ = stream.write_all(response.as_bytes());
+            let _ = stream.flush();
+            return;
+        }
+        let Some((_, bytes)) = files.iter().find(|(path, _)| *path == target) else {
+            let _ = stream.write_all(
+                b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+            );
+            let _ = stream.flush();
+            return;
+        };
+        let (start, end) = match range
+            .as_deref()
+            .and_then(|value| value.strip_prefix("bytes="))
+            .and_then(|span| span.split_once('-'))
+            .and_then(|(first, last)| {
+                Some((first.parse::<usize>().ok()?, last.parse::<usize>().ok()?))
+            }) {
+            Some((start, end)) if end < bytes.len() && start <= end => (start, end),
+            _ => {
+                let _ = stream.write_all(
+                    b"HTTP/1.1 416 Range Not Satisfiable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+                let _ = stream.flush();
+                return;
+            }
+        };
+        let mut slice = bytes[start..=end].to_vec();
+        if corrupt && !slice.is_empty() {
+            slice[0] ^= 0xff;
+        }
+        let header = format!(
+            "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes {start}-{end}/{}\r\nContent-Length: {}\r\nConnection: keep-alive\r\n\r\n",
+            bytes.len(),
+            slice.len()
+        );
+        if stream.write_all(header.as_bytes()).is_err()
+            || stream.write_all(&slice).is_err()
+            || stream.flush().is_err()
+        {
+            return;
+        }
+    }
+}
+
+#[test]
+fn webseed_only_single_file_downloads_without_peers() {
+    let payload = payload();
+    let seed = HttpSeed::start(vec![("/payload.bin".into(), payload.clone())]);
+    let base = format!("{}/", seed.base);
+    let (torrent_bytes, _hash, _info) = torrent_with_url_list(&payload, "payload.bin", &base);
+    let meta = parse_torrent(&torrent_bytes).unwrap();
+    assert_eq!(meta.webseeds, vec![base.clone()]);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/payload.bin"),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+    assert_eq!(status.provenance.webseeds, vec![base]);
+    assert_eq!(registrar.records.lock().unwrap().len(), 1);
+    // One piece-aligned range request per piece, nothing else.
+    assert_eq!(seed.request_count(), status.piece_count);
+    for request in seed.requests.lock().unwrap().iter() {
+        assert!(
+            request.starts_with("/payload.bin range=Some(\"bytes="),
+            "{request}"
+        );
+    }
+}
+
+#[test]
+fn webseed_multi_file_piece_spanning_files() {
+    let first = payload_of(40_000);
+    let second: Vec<u8> = payload_of(40_000).into_iter().rev().collect();
+    let seed = HttpSeed::start(vec![
+        ("/mirror/bundle/a.bin".into(), first.clone()),
+        ("/mirror/bundle/dir/b.bin".into(), second.clone()),
+    ]);
+    let base = format!("{}/mirror/", seed.base);
+    let (torrent_bytes, _hash, _info) = multi_torrent_with_url_list(
+        &[("a.bin", first.clone()), ("dir/b.bin", second.clone())],
+        &[&base],
+    );
+    let meta = parse_torrent(&torrent_bytes).unwrap();
+    assert_eq!(meta.webseeds, vec![base]);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let id = manager
+        .add_torrent(&torrent_bytes, AcquisitionOptions::new("/library/bundle"))
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.verified_pieces, status.piece_count);
+    let records = registrar.records.lock().unwrap();
+    assert_eq!(records.len(), 2);
+    assert!(records.iter().any(|record| record.1 == first));
+    assert!(records.iter().any(|record| record.1 == second));
+    let requests = seed.requests.lock().unwrap();
+    assert!(
+        requests
+            .iter()
+            .any(|r| r.starts_with("/mirror/bundle/a.bin "))
+    );
+    assert!(
+        requests
+            .iter()
+            .any(|r| r.starts_with("/mirror/bundle/dir/b.bin "))
+    );
+}
+
+#[test]
+fn webseed_redirect_is_followed() {
+    let payload = payload();
+    let seed = HttpSeed::start_mode(
+        vec![("/files/payload.bin".into(), payload.clone())],
+        false,
+        Some(("/redir/".into(), "/files/".into())),
+    );
+    let base = format!("{}/redir/", seed.base);
+    let (torrent_bytes, _hash, _info) = torrent_with_url_list(&payload, "payload.bin", &base);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/payload.bin"),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+}
+
+#[test]
+fn corrupt_webseed_is_dropped_and_peer_completes() {
+    let payload = payload();
+    let http = HttpSeed::start_mode(vec![("/payload.bin".into(), payload.clone())], true, None);
+    let base = format!("{}/", http.base);
+    let (torrent_bytes, _hash, info_bytes) = torrent_with_url_list(&payload, "payload.bin", &base);
+    // Slow peer so the webseed worker certainly claims (and poisons) a
+    // piece before the peer can finish the whole torrent alone.
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::from_millis(20));
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/payload.bin").with_peer(seed.addr),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+    assert!(http.request_count() >= 1, "webseed was never tried");
+}
+
+#[test]
+fn magnet_ws_is_carried_and_used_after_metadata() {
+    let payload = payload();
+    let http = HttpSeed::start(vec![("/magnet.bin".into(), payload.clone())]);
+    let (torrent_bytes, info_hash, info_bytes) = torrent(&payload, "magnet.bin");
+    let _ = torrent_bytes;
+    let seed = Seed::start(payload.clone(), info_bytes, Duration::from_millis(20));
+    let ws = format!("{}/", http.base);
+    let ws_encoded = ws.replace(':', "%3A").replace('/', "%2F");
+    let uri = format!(
+        "magnet:?xt=urn:btih:{}&dn=magnet.bin&x.pe={}&ws={ws_encoded}",
+        hex::encode(&info_hash),
+        seed.addr
+    );
+    let parsed = parse_magnet(&uri).unwrap();
+    assert_eq!(parsed.webseeds, vec![ws.clone()]);
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let manager = manager(&root, registrar.clone());
+    let id = manager
+        .add_magnet(&uri, AcquisitionOptions::new("/library/magnet.bin"))
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.provenance.webseeds, vec![ws]);
+    assert!(http.request_count() >= 1, "magnet ws= was never fetched");
+}
+
+#[test]
+fn protected_hostname_webseed_is_refused_without_connecting() {
+    let payload = payload();
+    let http = HttpSeed::start(vec![("/payload.bin".into(), payload.clone())]);
+    // Same server, hostname form: under a protected profile this must be
+    // refused before any DNS lookup or socket, never resolved direct.
+    let hostname_base = format!("{}/", http.base.replace("127.0.0.1", "localhost"));
+    let (torrent_bytes, _hash, _info) =
+        torrent_with_url_list(&payload, "payload.bin", &hostname_base);
+    let protected = ProtectedTransport {
+        interface: "fixturewg0".into(),
+        bind_address: Ipv4Addr::LOCALHOST.into(),
+        label: "fixture-vpn".into(),
+    };
+    let fixture = FixtureTunnel::new(protected.clone());
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let mut config = ManagerConfig::new(&root);
+    config.max_active = 1;
+    config.transport = TransportProfile::Protected(protected);
+    config.tunnel_probe = Arc::new(fixture);
+    config.registrar = Arc::new(registrar.clone());
+    let manager = AcquisitionManager::new(config);
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/payload.bin"),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Failed, "{status:?}");
+    assert!(
+        status.detail.unwrap().contains("literal webseed IP"),
+        "hostname webseed refusal must be the typed reason"
+    );
+    assert_eq!(http.request_count(), 0, "refused webseed still connected");
+    assert!(registrar.records.lock().unwrap().is_empty());
+}
+
+#[test]
+fn protected_literal_ip_webseed_downloads_bound_to_tunnel() {
+    let payload = payload();
+    let http = HttpSeed::start(vec![("/payload.bin".into(), payload.clone())]);
+    let base = format!("{}/", http.base);
+    let (torrent_bytes, _hash, _info) = torrent_with_url_list(&payload, "payload.bin", &base);
+    let protected = ProtectedTransport {
+        interface: "fixturewg0".into(),
+        bind_address: Ipv4Addr::LOCALHOST.into(),
+        label: "fixture-vpn".into(),
+    };
+    let fixture = FixtureTunnel::new(protected.clone());
+    let root = tempdir();
+    let registrar = RecordingRegistrar::default();
+    let mut config = ManagerConfig::new(&root);
+    config.max_active = 1;
+    config.transport = TransportProfile::Protected(protected);
+    config.tunnel_probe = Arc::new(fixture);
+    config.registrar = Arc::new(registrar.clone());
+    let manager = AcquisitionManager::new(config);
+    let id = manager
+        .add_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("/library/payload.bin"),
+        )
+        .unwrap();
+    manager.start_pending().unwrap();
+    let status = manager.wait(&id, Duration::from_secs(10)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.content_id, Some(ContentId::from_bytes(&payload)));
+}

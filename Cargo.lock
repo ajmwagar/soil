@@ -2591,11 +2591,13 @@ dependencies = [
  "fungos-content",
  "fungos-vfs 0.1.0 (git+https://github.com/mycelium-linux/fungos-vfs.git?rev=51037e02467614a32c5efdb40297e9313f9b4824)",
  "nix 0.29.0",
+ "rustls",
  "serde",
  "serde_json",
  "sha1 0.10.7",
  "socket2",
  "thiserror 2.0.21",
+ "webpki-roots 1.0.11",
 ]
 
 [[package]]
