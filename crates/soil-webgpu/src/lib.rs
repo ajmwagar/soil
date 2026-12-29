@@ -69,9 +69,6 @@ wasmtime::component::bindgen!({
         "soil:git/git@0.1.0": ::soil::git_host::git,
         "soil:vfs-mut/vfs-mut@0.1.0": ::soil::vfs_host::vfs_mut,
         "soil:desktops/desktops@0.1.0": ::soil::desktops::desktops,
-        // A subscription is host state, not a generated shadow type: the
-        // backend keeps the position, so two subscriptions cannot disagree.
-        "soil:agents/observe.subscription": AgentSubscription,
     },
     require_store_data_send: true,
 });
@@ -1883,9 +1880,6 @@ fn catalog_error(error: CatalogError) -> soil::spore::catalog::Error {
     }
 }
 
-/// One per `observe.subscribe`.
-pub struct AgentSubscription;
-
 fn agent_error(error: soil_agent_host::Error) -> soil::agents::types::Error {
     use crate::soil::agents::types::Error;
     match error {
@@ -1998,6 +1992,9 @@ fn agent_record(agent: soil_agent_host::Agent) -> soil::agents::types::Agent {
         workspace: agent.workspace,
         model: agent.model,
         device: agent.device,
+        // The backend carries no harness icon yet; a view draws its
+        // deterministic fallback rather than the host inventing one.
+        avatar: None,
         phase: agent_phase(agent.phase),
         goal: agent.goal.map(|goal| soil::agents::types::Goal {
             text: goal.text,
@@ -2047,6 +2044,11 @@ fn agent_record(agent: soil_agent_host::Agent) -> soil::agents::types::Agent {
             input_tokens: agent.usage.input_tokens,
             output_tokens: agent.usage.output_tokens,
             turns: agent.usage.turns,
+            // Not measured by the backend yet: zero is the contract's
+            // "unknown" for model time, and no tool count is claimed.
+            tool_calls: 0,
+            tool_errors: 0,
+            model_time_ms: 0,
         },
         revision: agent.revision,
         started_at_ms: agent.started_at_ms,
@@ -2084,6 +2086,31 @@ impl soil::agents::observe::Host for WebGpuHost {
         // answer. Nothing polls a harness in the background.
         self.dispatch.pump(&mut *self.agents);
         Ok(self.agents.list().into_iter().map(agent_record).collect())
+    }
+
+    fn escalations(
+        &mut self,
+    ) -> std::result::Result<Vec<soil::agents::types::Escalation>, soil::agents::types::Error>
+    {
+        // A flat view over the same roster `agents()` returns, pumped the
+        // same way, so the queue and the wall cannot disagree.
+        self.dispatch.pump(&mut *self.agents);
+        Ok(self
+            .agents
+            .list()
+            .into_iter()
+            .flat_map(|agent| {
+                let agent_id = agent.id.clone();
+                let agent_title = agent.title.clone();
+                agent_record(agent).prompts.into_iter().map(move |prompt| {
+                    soil::agents::types::Escalation {
+                        agent_id: agent_id.clone(),
+                        agent_title: agent_title.clone(),
+                        prompt,
+                    }
+                })
+            })
+            .collect())
     }
 
     fn get(
@@ -2134,45 +2161,6 @@ impl soil::agents::observe::Host for WebGpuHost {
             .map_err(agent_error)
     }
 
-    fn subscribe(
-        &mut self,
-    ) -> std::result::Result<
-        wasmtime::component::Resource<AgentSubscription>,
-        soil::agents::types::Error,
-    > {
-        self.table
-            .push(AgentSubscription)
-            .map_err(|_| soil::agents::types::Error::Io)
-    }
-}
-
-impl soil::agents::observe::HostSubscription for WebGpuHost {
-    fn next(
-        &mut self,
-        subscription: wasmtime::component::Resource<AgentSubscription>,
-        timeout_ms: u32,
-    ) -> std::result::Result<Option<soil::agents::observe::Change>, soil::agents::types::Error>
-    {
-        self.dispatch.pump(&mut *self.agents);
-        // A handle the guest already dropped is `stale`, not an empty poll.
-        self.table
-            .get(&subscription)
-            .map_err(|_| soil::agents::types::Error::Stale)?;
-        Ok(self.agents.next(timeout_ms).map(|change| match change {
-            soil_agent_host::Change::Upserted(agent) => {
-                soil::agents::observe::Change::Upserted(agent_record(*agent))
-            }
-            soil_agent_host::Change::Removed(id) => soil::agents::observe::Change::Removed(id),
-        }))
-    }
-
-    fn drop(
-        &mut self,
-        subscription: wasmtime::component::Resource<AgentSubscription>,
-    ) -> std::result::Result<(), wasmtime::Error> {
-        let _ = self.table.delete(subscription);
-        Ok(())
-    }
 }
 
 impl soil::agents::control::Host for WebGpuHost {
@@ -2786,8 +2774,12 @@ mod tests {
         // The point of the surface is that it can watch and answer. Spawning a
         // harness, choosing a model, or reading a credential is not here, and
         // dropping this assertion is how one of them would quietly arrive.
-        assert!(RUNNER_WIT.contains("import soil:agents/observe@0.1.0;"));
-        assert!(RUNNER_WIT.contains("import soil:agents/control@0.1.0;"));
+        assert!(RUNNER_WIT.contains("import soil:agents/observe@0.2.0;"));
+        assert!(RUNNER_WIT.contains("import soil:agents/control@0.2.0;"));
+        // 0.2 splits spawning and aggregates into their own interfaces;
+        // this surface imports neither.
+        assert!(!RUNNER_WIT.contains("soil:agents/dispatch"));
+        assert!(!RUNNER_WIT.contains("soil:agents/metrics"));
         for forbidden in ["spawn", "config", "credential", "secrets"] {
             assert!(
                 !RUNNER_WIT.contains(forbidden),
