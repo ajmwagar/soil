@@ -3,10 +3,10 @@ schema = 1
 [spore]
 id = "dev.fungos.acquisition"
 name = "acquisition"
-version = "0.1.0"
+version = "0.1.5"
 license = "Apache-2.0 OR MIT"
-summary = "Explicit torrent/magnet acquisition queue with bounded workers and verified VFS registration"
-description = "Accepts a magnet URI only through an explicit typed action with an explicit egress profile and durability class. Maintains a persistent queue, dedupes by infohash, bounds active workers, supports pause/resume/cancel, and registers only piece- and BLAKE3-verified bytes in the existing VFS."
+summary = "Explicit torrent/magnet acquisition queue with bounded workers, verified VFS registration, labelled seeding, and aggregate metrics"
+description = "Accepts a magnet URI only through an explicit typed action with an explicit egress profile and durability class. Maintains a persistent queue, dedupes by infohash, bounds active workers, supports pause/resume/cancel, and registers only piece- and BLAKE3-verified bytes in the existing VFS. Seeding held torrents is a separate explicit seed_start action: license allowlist, terms-gated refused, clearnet-explicit labelled, max 4 seeders at 20 Mbit/s aggregate, inference auto-pause, aggregate receipts only. The daemon exports bounded Prometheus series on /metrics (default 127.0.0.1:39094) for soil:metrics scraping."
 homepage = "https://github.com/mycelium-linux/soil"
 
 [docs]
@@ -86,6 +86,38 @@ input = "acquisition/job-ref@1"
 callers = ["human", "agent"]
 expose = ["mcp"]
 idempotent = false
+
+[[actions]]
+id = "acquisition.seed_start"
+title = "Seed held torrent explicitly"
+input = "acquisition/seed-start@1"
+callers = ["human", "agent"]
+expose = ["mcp"]
+idempotent = true
+
+[[actions]]
+id = "acquisition.seed_pause"
+title = "Pause seeding"
+input = "acquisition/job-ref@1"
+callers = ["human", "agent"]
+expose = ["mcp"]
+idempotent = false
+
+[[actions]]
+id = "acquisition.seed_stop"
+title = "Stop seeding"
+input = "acquisition/job-ref@1"
+callers = ["human", "agent"]
+expose = ["mcp"]
+idempotent = false
+
+[[actions]]
+id = "acquisition.seed_status"
+title = "Read seed receipt"
+input = "acquisition/job-ref@1"
+callers = ["human", "agent"]
+expose = ["mcp"]
+idempotent = true
 
 [presentation]
 badge = "Ac"

@@ -68,11 +68,46 @@ pub enum AcquisitionPhase {
     Paused,
     Cancelled,
     Failed,
+    /// Serving pieces to peers under an explicit seed policy.
+    Seeding,
+    /// Seed set retained, listener/peers down (operator or guard pause).
+    SeedPaused,
 }
 
 impl AcquisitionPhase {
     pub fn is_terminal(self) -> bool {
         matches!(self, Self::Complete | Self::Cancelled | Self::Failed)
+    }
+
+    /// Bounded metric label for `acquisition_jobs{state=...}`.
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Queued => "queued",
+            Self::FetchingMetadata => "fetching_metadata",
+            Self::Downloading => "downloading",
+            Self::Verifying => "verifying",
+            Self::Complete => "complete",
+            Self::Paused => "paused",
+            Self::Cancelled => "cancelled",
+            Self::Failed => "failed",
+            Self::Seeding => "seeding",
+            Self::SeedPaused => "seed_paused",
+        }
+    }
+
+    pub fn all() -> [Self; 10] {
+        [
+            Self::Queued,
+            Self::FetchingMetadata,
+            Self::Downloading,
+            Self::Verifying,
+            Self::Complete,
+            Self::Paused,
+            Self::Cancelled,
+            Self::Failed,
+            Self::Seeding,
+            Self::SeedPaused,
+        ]
     }
 }
 
@@ -95,6 +130,9 @@ pub struct AcquisitionStatus {
     pub vfs_path: Option<String>,
     pub total_bytes: u64,
     pub downloaded_bytes: u64,
+    /// Aggregate bytes served to peers while seeding (monotonic per job).
+    #[serde(default)]
+    pub uploaded_bytes: u64,
     pub verified_pieces: usize,
     pub piece_count: usize,
     pub peers_connected: usize,

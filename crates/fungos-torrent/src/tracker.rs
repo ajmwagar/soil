@@ -25,6 +25,8 @@ pub enum TrackerEvent {
     Started,
     Completed,
     Stopped,
+    /// Periodic re-announce (no event parameter / UDP code 0).
+    None,
 }
 
 impl TrackerEvent {
@@ -33,6 +35,7 @@ impl TrackerEvent {
             Self::Started => "started",
             Self::Completed => "completed",
             Self::Stopped => "stopped",
+            Self::None => "",
         }
     }
 
@@ -41,6 +44,7 @@ impl TrackerEvent {
             Self::Started => 2,
             Self::Completed => 1,
             Self::Stopped => 3,
+            Self::None => 0,
         }
     }
 }
@@ -247,16 +251,19 @@ fn announce_http(
     } else {
         '?'
     };
-    let query = format!(
-        "info_hash={}&peer_id={}&port={}&uploaded={}&downloaded={}&left={}&compact=1&event={}",
+    let mut query = format!(
+        "info_hash={}&peer_id={}&port={}&uploaded={}&downloaded={}&left={}&compact=1",
         percent_encode(request.info_hash),
         percent_encode(request.peer_id),
         request.port,
         request.uploaded,
         request.downloaded,
         request.left,
-        request.event.name(),
     );
+    if request.event != TrackerEvent::None {
+        query.push_str("&event=");
+        query.push_str(request.event.name());
+    }
     let host_header = if url.host.contains(':') {
         format!("[{}]:{}", url.host, url.port)
     } else {

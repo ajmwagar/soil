@@ -16,8 +16,9 @@ use sha1::{Digest, Sha1};
 
 use crate::{
     AcquisitionManager, AcquisitionOptions, AcquisitionPhase, ContentRegistrar, DurabilityClass,
-    Error, FixtureTunnel, ManagerConfig, ProtectedTransport, RegisterOutcome, SourceProvenance,
-    StreamWindow, TransportProfile, bencode, hex, parse_magnet, parse_torrent,
+    Error, FixtureTunnel, ManagerConfig, ProtectedTransport, RegisterOutcome, SeedConfig,
+    SeedRequest, SourceProvenance, StreamWindow, TransportProfile, bencode, hex, parse_magnet,
+    parse_torrent,
 };
 use fungos_content::ContentId;
 
@@ -2080,4 +2081,369 @@ fn failed_magnet_requeues_on_readd_with_new_peer_tracker_webseed() {
     let complete = manager.wait(&id, Duration::from_secs(15)).unwrap();
     assert_eq!(complete.phase, AcquisitionPhase::Complete, "{complete:?}");
     assert_eq!(complete.content_id, Some(ContentId::from_bytes(&payload)));
+}
+
+// ---- Seeding + metrics loopback proofs -------------------------------------
+// Our seeder serves our leecher over loopback only: no tracker, no DHT, no
+// clearnet. Caps, pause/resume/stop, ut_metadata serve, link-farm extents
+// (including synthesized .pad zeros), policy refusal, inference auto-pause,
+// and the /metrics series moving are all proven here.
+
+fn seed_config() -> SeedConfig {
+    SeedConfig {
+        listen_addr: "127.0.0.1:0".parse().unwrap(),
+        disk_limit_percent: 100,
+        choke_interval_ms: 200,
+        announce_interval_secs: 3600,
+        ..SeedConfig::default()
+    }
+}
+
+fn seed_request(source_root: &std::path::Path) -> SeedRequest {
+    SeedRequest {
+        source_root: source_root.to_path_buf(),
+        license: "MIT".into(),
+        egress: "clearnet-explicit".into(),
+        terms_gated: false,
+        trackers: Vec::new(),
+        config: seed_config(),
+    }
+}
+
+fn wait_seed_running(manager: &AcquisitionManager, id: &str) -> crate::SeedReceipt {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while Instant::now() < deadline {
+        if let Some(receipt) = manager.seed_receipt(id)
+            && receipt.state == "running"
+        {
+            return receipt;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    panic!(
+        "seeder {id} never reached running: {:?}",
+        manager.seed_receipt(id)
+    );
+}
+
+fn staging_view(root: &std::path::Path, files: &[(&str, &[u8])]) -> std::path::PathBuf {
+    let view = root.join("link-farm");
+    for (path, bytes) in files {
+        let target = view.join(path);
+        std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+        std::fs::write(&target, bytes).unwrap();
+    }
+    view
+}
+
+#[test]
+fn seed_serves_leecher_loopback_pause_resume_stop_and_metrics_move() {
+    let payload = payload_of(1024 * 1024);
+    let (torrent_bytes, info_hash, _info) = torrent(&payload, "seed.bin");
+    let id = hex::encode(&info_hash);
+    let root = tempdir();
+    let view = staging_view(&root, &[("seed.bin", &payload)]);
+
+    let seeder = manager(&root.join("seeder"), RecordingRegistrar::default());
+    let before = seeder.metrics_text();
+    assert!(
+        before.contains("fungos_torrent_upload_bytes_total 0"),
+        "{before}"
+    );
+    assert!(before.contains("acquisition_seeding 0"), "{before}");
+    let receipt = seeder
+        .seed_start_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/seed"),
+            seed_request(&view),
+        )
+        .unwrap();
+    assert_eq!(receipt.egress, "clearnet-explicit");
+    assert_eq!(receipt.license, "MIT");
+    let receipt = wait_seed_running(&seeder, &id);
+    let listen: SocketAddr = receipt.listen_addr.parse().unwrap();
+    assert_eq!(seeder.status(&id).unwrap().phase, AcquisitionPhase::Seeding);
+    assert!(seeder.metrics_text().contains("acquisition_seeding 1"));
+
+    let registrar = RecordingRegistrar::default();
+    let leecher = manager(&root.join("leecher"), registrar.clone());
+    let options = AcquisitionOptions::new("library/seed-copy").with_peer(listen);
+    let leecher_id = leecher.add_torrent(&torrent_bytes, options).unwrap();
+    leecher.start(&leecher_id).unwrap();
+    let status = leecher.wait(&leecher_id, Duration::from_secs(60)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(status.downloaded_bytes, payload.len() as u64);
+    assert_eq!(registrar.records.lock().unwrap()[0].1, payload);
+
+    let receipt = seeder.seed_receipt(&id).unwrap();
+    assert!(
+        receipt.uploaded_bytes >= payload.len() as u64,
+        "{receipt:?}"
+    );
+    assert!(receipt.peers_peak >= 1, "{receipt:?}");
+    let during = seeder.metrics_text();
+    assert!(
+        !during.contains("fungos_torrent_upload_bytes_total 0"),
+        "upload counter must move: {during}"
+    );
+    assert!(
+        during.contains("acquisition_jobs{state=\"seeding\"} 1"),
+        "{during}"
+    );
+    assert!(
+        during.contains("acquisition_egress_bytes_total{profile=\"clearnet-explicit\"}"),
+        "{during}"
+    );
+    let leecher_metrics = leecher.metrics_text();
+    assert!(
+        !leecher_metrics.contains("fungos_torrent_download_bytes_total 0"),
+        "download counter must move: {leecher_metrics}"
+    );
+
+    // Pause: peers drop to 0 and the listener closes.
+    let receipt = seeder.seed_pause(&id).unwrap();
+    assert_eq!(receipt.state, "paused");
+    assert_eq!(receipt.peers_connected, 0);
+    let status = seeder.status(&id).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::SeedPaused);
+    assert_eq!(status.peers_connected, 0);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while TcpStream::connect_timeout(&listen, Duration::from_millis(200)).is_ok() {
+        assert!(
+            Instant::now() < deadline,
+            "listener still accepting after pause"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+
+    // Resume via the generic verb, then stop for good.
+    seeder.resume(&id).unwrap();
+    let receipt = wait_seed_running(&seeder, &id);
+    assert!(receipt.uploaded_bytes >= payload.len() as u64);
+    let receipt = seeder.seed_stop(&id).unwrap();
+    assert_eq!(receipt.state, "stopped");
+    assert_eq!(receipt.peers_connected, 0);
+    assert_eq!(
+        seeder.status(&id).unwrap().phase,
+        AcquisitionPhase::Complete
+    );
+    assert!(seeder.metrics_text().contains("acquisition_seeding 0"));
+}
+
+#[test]
+fn seed_rate_cap_is_measured_on_loopback() {
+    let payload = payload_of(512 * 1024);
+    let (torrent_bytes, info_hash, _info) = torrent(&payload, "capped.bin");
+    let id = hex::encode(&info_hash);
+    let root = tempdir();
+    let view = staging_view(&root, &[("capped.bin", &payload)]);
+    let seeder = manager(&root.join("seeder"), RecordingRegistrar::default());
+    let mut request = seed_request(&view);
+    request.config.aggregate_upload_bps = 200_000;
+    request.config.per_torrent_upload_bps = 200_000;
+    request.config.per_peer_upload_bps = 200_000;
+    seeder
+        .seed_start_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/capped"),
+            request,
+        )
+        .unwrap();
+    let receipt = wait_seed_running(&seeder, &id);
+    let listen: SocketAddr = receipt.listen_addr.parse().unwrap();
+
+    let leecher = manager(&root.join("leecher"), RecordingRegistrar::default());
+    let options = AcquisitionOptions::new("library/capped-copy").with_peer(listen);
+    let leecher_id = leecher.add_torrent(&torrent_bytes, options).unwrap();
+    let started = Instant::now();
+    leecher.start(&leecher_id).unwrap();
+    // Peers gauge must be live while the capped transfer runs.
+    let mut saw_peer = false;
+    while started.elapsed() < Duration::from_secs(30) {
+        if seeder
+            .metrics_text()
+            .contains("fungos_torrent_peers_connected 1")
+        {
+            saw_peer = true;
+            break;
+        }
+        if leecher.status(&leecher_id).unwrap().phase == AcquisitionPhase::Complete {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let status = leecher.wait(&leecher_id, Duration::from_secs(60)).unwrap();
+    let elapsed = started.elapsed();
+    assert_eq!(status.phase, AcquisitionPhase::Complete);
+    assert!(saw_peer, "peers_connected never showed the leecher");
+    // 512 KiB at 200_000 B/s with a 50_000 burst cannot finish under ~2.3s.
+    assert!(
+        elapsed >= Duration::from_millis(1800),
+        "cap not enforced: {elapsed:?} for {} bytes",
+        payload.len()
+    );
+    seeder.seed_stop(&id).unwrap();
+}
+
+#[test]
+fn seed_serves_ut_metadata_to_magnet_leecher() {
+    let payload = payload_of(200_000);
+    let (torrent_bytes, info_hash, _info) = torrent(&payload, "magnet-seed.bin");
+    let id = hex::encode(&info_hash);
+    let root = tempdir();
+    let view = staging_view(&root, &[("magnet-seed.bin", &payload)]);
+    let seeder = manager(&root.join("seeder"), RecordingRegistrar::default());
+    seeder
+        .seed_start_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/magnet-seed"),
+            seed_request(&view),
+        )
+        .unwrap();
+    let receipt = wait_seed_running(&seeder, &id);
+    let listen: SocketAddr = receipt.listen_addr.parse().unwrap();
+
+    let registrar = RecordingRegistrar::default();
+    let leecher = manager(&root.join("leecher"), registrar.clone());
+    let magnet = format!("magnet:?xt=urn:btih:{id}&dn=magnet-seed.bin");
+    let options = AcquisitionOptions::new("library/magnet-copy").with_peer(listen);
+    let leecher_id = leecher.add_magnet(&magnet, options).unwrap();
+    leecher.start(&leecher_id).unwrap();
+    let status = leecher.wait(&leecher_id, Duration::from_secs(60)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    assert_eq!(registrar.records.lock().unwrap()[0].1, payload);
+    seeder.seed_stop(&id).unwrap();
+}
+
+#[test]
+fn seed_multi_file_link_farm_synthesizes_pad_extents() {
+    let a = payload_of(70_000);
+    let b = payload_of(90_000);
+    let pad = vec![0u8; 100];
+    let (torrent_bytes, info_hash, _info, _concat) = multi_torrent(
+        &[
+            ("a.bin", a.clone()),
+            (".pad/1-100", pad),
+            ("dir/b.bin", b.clone()),
+        ],
+        None,
+    );
+    let id = hex::encode(&info_hash);
+    let root = tempdir();
+    // Link-farm view excludes .pad (synthesized) and any dotfiles.
+    let view = staging_view(&root, &[("a.bin", &a), ("dir/b.bin", &b)]);
+    let seeder = manager(&root.join("seeder"), RecordingRegistrar::default());
+    seeder
+        .seed_start_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/multi"),
+            seed_request(&view),
+        )
+        .unwrap();
+    let receipt = wait_seed_running(&seeder, &id);
+    let listen: SocketAddr = receipt.listen_addr.parse().unwrap();
+
+    let registrar = RecordingRegistrar::default();
+    let leecher = manager(&root.join("leecher"), registrar.clone());
+    let options = AcquisitionOptions::new("library/multi-copy").with_peer(listen);
+    let leecher_id = leecher.add_torrent(&torrent_bytes, options).unwrap();
+    leecher.start(&leecher_id).unwrap();
+    let status = leecher.wait(&leecher_id, Duration::from_secs(60)).unwrap();
+    assert_eq!(status.phase, AcquisitionPhase::Complete, "{status:?}");
+    let records = registrar.records.lock().unwrap();
+    assert!(records.iter().any(|record| record.1 == a));
+    assert!(records.iter().any(|record| record.1 == b));
+    seeder.seed_stop(&id).unwrap();
+}
+
+#[test]
+fn seed_policy_refuses_unlisted_license_terms_and_unlabelled_egress() {
+    let payload = payload_of(50_000);
+    let (torrent_bytes, _hash, _info) = torrent(&payload, "policy.bin");
+    let root = tempdir();
+    let view = staging_view(&root, &[("policy.bin", &payload)]);
+    let seeder = manager(&root.join("seeder"), RecordingRegistrar::default());
+
+    let mut request = seed_request(&view);
+    request.license = "GPL-3.0".into();
+    assert!(
+        seeder
+            .seed_start_torrent(
+                &torrent_bytes,
+                AcquisitionOptions::new("library/p"),
+                request
+            )
+            .is_err()
+    );
+    let mut request = seed_request(&view);
+    request.terms_gated = true;
+    assert!(
+        seeder
+            .seed_start_torrent(
+                &torrent_bytes,
+                AcquisitionOptions::new("library/p"),
+                request
+            )
+            .is_err()
+    );
+    let mut request = seed_request(&view);
+    request.egress = "direct".into();
+    assert!(
+        seeder
+            .seed_start_torrent(
+                &torrent_bytes,
+                AcquisitionOptions::new("library/p"),
+                request
+            )
+            .is_err()
+    );
+    let mut request = seed_request(&view);
+    request.config.aggregate_upload_bps = crate::AGGREGATE_UPLOAD_BPS + 1;
+    assert!(
+        seeder
+            .seed_start_torrent(
+                &torrent_bytes,
+                AcquisitionOptions::new("library/p"),
+                request
+            )
+            .is_err()
+    );
+    assert!(!seeder.any_seeding());
+}
+
+#[test]
+fn seed_inference_hook_auto_pauses_to_zero_peers() {
+    let payload = payload_of(100_000);
+    let (torrent_bytes, info_hash, _info) = torrent(&payload, "infer.bin");
+    let id = hex::encode(&info_hash);
+    let root = tempdir();
+    let view = staging_view(&root, &[("infer.bin", &payload)]);
+    let busy = Arc::new(AtomicBool::new(false));
+    let hook = Arc::clone(&busy);
+    let mut config = ManagerConfig::new(root.join("seeder"));
+    config.registrar = Arc::new(RecordingRegistrar::default());
+    config.seed_inference_busy = Arc::new(move || hook.load(Ordering::SeqCst));
+    let seeder = AcquisitionManager::new(config);
+    seeder
+        .seed_start_torrent(
+            &torrent_bytes,
+            AcquisitionOptions::new("library/infer"),
+            seed_request(&view),
+        )
+        .unwrap();
+    wait_seed_running(&seeder, &id);
+    busy.store(true, Ordering::SeqCst);
+    wait_for(
+        &seeder,
+        &id,
+        |phase| phase == AcquisitionPhase::SeedPaused,
+        Duration::from_secs(10),
+    );
+    let receipt = seeder.seed_receipt(&id).unwrap();
+    assert_eq!(receipt.peers_connected, 0);
+    assert_eq!(receipt.reason.as_deref(), Some("inference_active"));
+    busy.store(false, Ordering::SeqCst);
+    seeder.resume(&id).unwrap();
+    wait_seed_running(&seeder, &id);
+    seeder.seed_stop(&id).unwrap();
 }

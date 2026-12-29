@@ -5,8 +5,8 @@
 //! outside it, duplicate claims only in the endgame) and refills its slot
 //! from untried peer addresses when a peer fails. Pause, resume and cancel
 //! are flags observed between pieces, and every verified piece is journaled
-//! before it is counted. Download-only: no upload/seeding, so no
-//! reciprocity; that remains out of scope for this adapter.
+//! before it is counted. Seeding is a separate explicit verb
+//! (`seed_start`) under a labelled policy; see `seed.rs`.
 
 use std::{
     collections::{BTreeMap, VecDeque},
@@ -29,8 +29,10 @@ use sha1::{Digest, Sha1};
 use crate::{
     Error, hex,
     metainfo::{Magnet, TorrentMeta},
+    metrics::{EgressProfile, Metrics},
     peer::Peer,
     registrar::{ContentRegistrar, RegisterOutcome, UnavailableRegistrar},
+    seed::{SeedManager, SeedReceipt, SeedRequest},
     tracker::{self, AnnounceRequest, TrackerEvent},
     transport::{SystemTunnelProbe, TransportProfile, TunnelProbe},
     types::{
@@ -57,9 +59,13 @@ pub struct ManagerConfig {
     pub connect_timeout: Duration,
     pub io_timeout: Duration,
     pub metadata_limit: usize,
-    /// Port advertised to trackers. This adapter downloads only; it does not
-    /// listen for inbound peer connections.
+    /// Port advertised to trackers for downloads. Seeding listens on the
+    /// seed config's listen address and advertises that port instead.
     pub announce_port: u16,
+    /// Aggregate counters behind the `/metrics` exporter.
+    pub metrics: Arc<Metrics>,
+    /// Inference auto-pause hook for seeding: true while inference is busy.
+    pub seed_inference_busy: Arc<dyn Fn() -> bool + Send + Sync>,
 }
 
 impl ManagerConfig {
@@ -76,6 +82,8 @@ impl ManagerConfig {
             io_timeout: Duration::from_secs(10),
             metadata_limit: 4 * 1024 * 1024,
             announce_port: 6881,
+            metrics: Metrics::new(),
+            seed_inference_busy: Arc::new(|| false),
         }
     }
 
@@ -98,6 +106,16 @@ impl ManagerConfig {
         self.registrar = registrar;
         self
     }
+
+    pub fn with_metrics(mut self, metrics: Arc<Metrics>) -> Self {
+        self.metrics = metrics;
+        self
+    }
+
+    pub fn with_seed_inference_busy(mut self, hook: Arc<dyn Fn() -> bool + Send + Sync>) -> Self {
+        self.seed_inference_busy = hook;
+        self
+    }
 }
 
 /// Outcome of an explicit add. `deduped` means an existing non-failed job
@@ -115,6 +133,7 @@ pub struct AcquisitionManager {
     config: ManagerConfig,
     jobs: Mutex<BTreeMap<String, Arc<Job>>>,
     active: Arc<AtomicUsize>,
+    seed: Arc<SeedManager>,
 }
 
 struct Job {
@@ -124,6 +143,7 @@ struct Job {
     peer_id: [u8; 20],
     queue_dir: PathBuf,
     status: Mutex<AcquisitionStatus>,
+    seed_request: Mutex<Option<SeedRequest>>,
     pause: AtomicBool,
     cancel: AtomicBool,
     running: AtomicBool,
@@ -167,6 +187,15 @@ impl Job {
 }
 
 #[derive(Serialize, Deserialize)]
+struct PersistedSeed {
+    request: SeedRequest,
+    /// running | paused | stopped at last transition; a `running` record
+    /// found at boot is what `resume_seeds` restarts after a crash.
+    state: String,
+    uploaded_bytes: u64,
+}
+
+#[derive(Serialize, Deserialize)]
 struct PartialState {
     version: u32,
     info_hash: String,
@@ -186,10 +215,15 @@ struct Staging {
 
 impl AcquisitionManager {
     pub fn new(config: ManagerConfig) -> Self {
+        let seed = SeedManager::new(
+            Arc::clone(&config.metrics),
+            Arc::clone(&config.seed_inference_busy),
+        );
         let manager = Self {
             config,
             jobs: Mutex::new(BTreeMap::new()),
             active: Arc::new(AtomicUsize::new(0)),
+            seed,
         };
         manager.restore_persisted();
         manager
@@ -244,6 +278,16 @@ impl AcquisitionManager {
                 continue;
             };
             let mut status = persisted.status;
+            let seed_record: Option<PersistedSeed> = fs::read(dir.join("seed.json"))
+                .ok()
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+            if status.phase == AcquisitionPhase::Seeding {
+                status.phase = AcquisitionPhase::SeedPaused;
+                status.peers_connected = 0;
+                status.detail =
+                    Some("recovered after restart; seeding paused until resume_seeds".into());
+                status.updated_at_ms = now_ms();
+            }
             let recovered = matches!(
                 status.phase,
                 AcquisitionPhase::FetchingMetadata
@@ -262,10 +306,16 @@ impl AcquisitionManager {
                 peer_id: crate::peer::local_peer_id(),
                 queue_dir: dir.clone(),
                 status: Mutex::new(status),
+                seed_request: Mutex::new(None),
                 pause: AtomicBool::new(false),
                 cancel: AtomicBool::new(false),
                 running: AtomicBool::new(false),
             });
+            if let Some(record) = seed_record
+                && let Ok(mut slot) = job.seed_request.lock()
+            {
+                *slot = Some(record.request);
+            }
             if let Ok(mut jobs) = self.jobs.lock() {
                 if jobs.contains_key(&persisted.id) {
                     continue;
@@ -402,6 +452,7 @@ impl AcquisitionManager {
                 peer_id: crate::peer::local_peer_id(),
                 queue_dir,
                 status: Mutex::new(status),
+                seed_request: Mutex::new(None),
                 pause: AtomicBool::new(false),
                 cancel: AtomicBool::new(false),
                 running: AtomicBool::new(false),
@@ -432,6 +483,7 @@ impl AcquisitionManager {
                 SourceSpec::Magnet { .. } => 0,
             },
             downloaded_bytes: 0,
+            uploaded_bytes: 0,
             verified_pieces: 0,
             piece_count: match &spec {
                 SourceSpec::Torrent { meta } => meta.piece_count(),
@@ -450,6 +502,7 @@ impl AcquisitionManager {
             peer_id: crate::peer::local_peer_id(),
             queue_dir,
             status: Mutex::new(status),
+            seed_request: Mutex::new(None),
             pause: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
             running: AtomicBool::new(false),
@@ -470,6 +523,7 @@ impl AcquisitionManager {
 
     pub fn status(&self, id: &str) -> Result<AcquisitionStatus, Error> {
         let job = self.job(id)?;
+        self.sync_seed_status(&job);
         job.status
             .lock()
             .map(|status| status.clone())
@@ -477,6 +531,7 @@ impl AcquisitionManager {
     }
 
     pub fn list(&self) -> Result<Vec<AcquisitionStatus>, Error> {
+        self.sync_all_seed_statuses();
         let jobs = self
             .jobs
             .lock()
@@ -583,6 +638,15 @@ impl AcquisitionManager {
 
     pub fn pause(&self, id: &str) -> Result<(), Error> {
         let job = self.job(id)?;
+        self.sync_seed_status(&job);
+        if job
+            .status
+            .lock()
+            .map(|status| status.phase == AcquisitionPhase::Seeding)
+            .unwrap_or(false)
+        {
+            return self.seed_pause(id).map(|_| ());
+        }
         {
             let status = job
                 .status
@@ -605,6 +669,23 @@ impl AcquisitionManager {
 
     pub fn resume(&self, id: &str) -> Result<(), Error> {
         let job = self.job(id)?;
+        self.sync_seed_status(&job);
+        if job
+            .status
+            .lock()
+            .map(|status| status.phase == AcquisitionPhase::SeedPaused)
+            .unwrap_or(false)
+        {
+            let request = job
+                .seed_request
+                .lock()
+                .ok()
+                .and_then(|slot| slot.clone())
+                .ok_or_else(|| {
+                    Error::InvalidState("seed_paused job has no stored seed request".into())
+                })?;
+            return self.seed_start(id, request).map(|_| ());
+        }
         {
             let mut status = job
                 .status
@@ -639,6 +720,22 @@ impl AcquisitionManager {
 
     pub fn cancel(&self, id: &str) -> Result<(), Error> {
         let job = self.job(id)?;
+        self.sync_seed_status(&job);
+        if job
+            .status
+            .lock()
+            .map(|status| {
+                matches!(
+                    status.phase,
+                    AcquisitionPhase::Seeding | AcquisitionPhase::SeedPaused
+                )
+            })
+            .unwrap_or(false)
+        {
+            let _ = self.seed_stop(id);
+            set_phase(&job, AcquisitionPhase::Cancelled, None);
+            return job.persist();
+        }
         {
             let status = job
                 .status
@@ -674,6 +771,292 @@ impl AcquisitionManager {
                 return Err(Error::Timeout(format!("job {id} did not settle")));
             }
             thread::sleep(Duration::from_millis(10));
+        }
+    }
+
+    /// Start seeding a known torrent from a link-farm staging view under
+    /// an explicit policy. The job must already hold metainfo (torrent
+    /// add or completed download); magnet-only jobs refuse until metadata
+    /// is fetched. Verification runs in the background (receipt state
+    /// `verifying` -> `running`); peers are accepted only after it passes.
+    pub fn seed_start(&self, id: &str, request: SeedRequest) -> Result<SeedReceipt, Error> {
+        let job = self.job(id)?;
+        let meta = match &job.spec {
+            SourceSpec::Torrent { meta } => Arc::clone(meta),
+            SourceSpec::Magnet { .. } => {
+                return Err(Error::InvalidState(
+                    "seed_start needs torrent metainfo; magnet-only job has none yet".into(),
+                ));
+            }
+        };
+        {
+            let status = job
+                .status
+                .lock()
+                .map_err(|_| Error::Internal("job status poisoned".into()))?;
+            if job.running.load(Ordering::SeqCst)
+                || matches!(
+                    status.phase,
+                    AcquisitionPhase::Downloading
+                        | AcquisitionPhase::FetchingMetadata
+                        | AcquisitionPhase::Verifying
+                        | AcquisitionPhase::Queued
+                )
+            {
+                return Err(Error::InvalidState(format!(
+                    "cannot seed job in {:?}; download must complete first",
+                    status.phase
+                )));
+            }
+        }
+        let uploaded_so_far = job
+            .status
+            .lock()
+            .map(|status| status.uploaded_bytes)
+            .unwrap_or(0);
+        let receipt = self.seed.start(meta, request.clone(), uploaded_so_far)?;
+        if let Ok(mut slot) = job.seed_request.lock() {
+            *slot = Some(request);
+        }
+        self.persist_seed(&job, "running");
+        update_status(&job, |status| {
+            status.phase = AcquisitionPhase::Seeding;
+            status.detail = Some(format!(
+                "seeding {} egress={} license={} listen={}",
+                receipt.state, receipt.egress, receipt.license, receipt.listen_addr
+            ));
+            status.provenance.license = Some(receipt.license.clone());
+            status.provenance.transport_profile = receipt.egress.clone();
+        });
+        let _ = job.persist();
+        Ok(receipt)
+    }
+
+    /// Register a held torrent (metainfo only, no download) and seed it.
+    /// This is the Spark shape: bytes already on disk in a link-farm view,
+    /// indexed and hash-verified, never re-downloaded or duplicated.
+    pub fn seed_start_torrent(
+        &self,
+        bytes: impl AsRef<[u8]>,
+        mut options: AcquisitionOptions,
+        request: SeedRequest,
+    ) -> Result<SeedReceipt, Error> {
+        request.validate()?;
+        let meta = Arc::new(TorrentMeta::parse(bytes.as_ref())?);
+        if options.trackers.is_empty() {
+            options.trackers = meta.trackers.clone();
+        }
+        options.license = Some(request.license.clone());
+        let id = meta.info_hash_hex();
+        let total = meta.total_length;
+        let pieces = meta.piece_count();
+        match self.insert(SourceSpec::Torrent { meta }, options) {
+            Ok(_) => {}
+            Err(error) => return Err(error),
+        }
+        let job = self.job(&id)?;
+        {
+            let status = job
+                .status
+                .lock()
+                .map_err(|_| Error::Internal("job status poisoned".into()))?;
+            if matches!(
+                status.phase,
+                AcquisitionPhase::Downloading
+                    | AcquisitionPhase::FetchingMetadata
+                    | AcquisitionPhase::Verifying
+            ) || job.running.load(Ordering::SeqCst)
+            {
+                return Err(Error::InvalidState(format!(
+                    "cannot seed job in {:?}; download in flight",
+                    status.phase
+                )));
+            }
+        }
+        update_status(&job, |status| {
+            if status.phase == AcquisitionPhase::Queued {
+                status.phase = AcquisitionPhase::Complete;
+                status.downloaded_bytes = total;
+                status.verified_pieces = pieces;
+                status.detail = Some("held torrent registered for seeding; no download".into());
+            }
+        });
+        let _ = job.persist();
+        self.seed_start(&id, request)
+    }
+
+    pub fn seed_pause(&self, id: &str) -> Result<SeedReceipt, Error> {
+        let job = self.job(id)?;
+        let receipt = self.seed.pause(id, "paused_by_operator")?;
+        self.persist_seed(&job, "paused");
+        update_status(&job, |status| {
+            status.phase = AcquisitionPhase::SeedPaused;
+            status.peers_connected = 0;
+            status.uploaded_bytes = receipt.uploaded_bytes;
+            status.detail = Some("seeding paused by operator; peers 0".into());
+        });
+        let _ = job.persist();
+        Ok(receipt)
+    }
+
+    pub fn seed_stop(&self, id: &str) -> Result<SeedReceipt, Error> {
+        let job = self.job(id)?;
+        let receipt = self.seed.stop(id)?;
+        self.persist_seed(&job, "stopped");
+        update_status(&job, |status| {
+            status.phase = AcquisitionPhase::Complete;
+            status.peers_connected = 0;
+            status.uploaded_bytes = receipt.uploaded_bytes;
+            status.detail = Some(format!(
+                "seeding stopped; uploaded {} bytes aggregate",
+                receipt.uploaded_bytes
+            ));
+        });
+        let _ = job.persist();
+        Ok(receipt)
+    }
+
+    pub fn seed_receipt(&self, id: &str) -> Option<SeedReceipt> {
+        self.seed.receipt(id)
+    }
+
+    pub fn any_seeding(&self) -> bool {
+        self.seed.any_running()
+    }
+
+    /// Restart seeders that were running when the process died. Operator
+    /// pauses/stops are persisted as such and are never auto-resumed.
+    pub fn resume_seeds(&self) -> usize {
+        let jobs: Vec<Arc<Job>> = self
+            .jobs
+            .lock()
+            .map(|jobs| jobs.values().cloned().collect())
+            .unwrap_or_default();
+        let mut resumed = 0;
+        for job in jobs {
+            let record: Option<PersistedSeed> = fs::read(job.queue_dir.join("seed.json"))
+                .ok()
+                .and_then(|bytes| serde_json::from_slice(&bytes).ok());
+            let Some(record) = record else { continue };
+            if record.state != "running" {
+                continue;
+            }
+            if self.seed_start(&job.id, record.request).is_ok() {
+                resumed += 1;
+            }
+        }
+        resumed
+    }
+
+    pub fn metrics(&self) -> Arc<Metrics> {
+        Arc::clone(&self.config.metrics)
+    }
+
+    /// Prometheus exposition: exact bounded series, aggregate only.
+    pub fn metrics_text(&self) -> String {
+        let statuses = self.list().unwrap_or_default();
+        let peers: usize = statuses.iter().map(|status| status.peers_connected).sum();
+        let seeding = statuses
+            .iter()
+            .any(|status| status.phase == AcquisitionPhase::Seeding);
+        let mut counts: Vec<(AcquisitionPhase, usize)> = Vec::new();
+        for phase in AcquisitionPhase::all() {
+            counts.push((
+                phase,
+                statuses
+                    .iter()
+                    .filter(|status| status.phase == phase)
+                    .count(),
+            ));
+        }
+        self.config.metrics.render(peers, seeding, &counts)
+    }
+
+    /// Checkpoint every live seed record (uploaded totals survive a crash
+    /// to within one checkpoint interval).
+    pub fn persist_seed_states(&self) {
+        let jobs: Vec<Arc<Job>> = self
+            .jobs
+            .lock()
+            .map(|jobs| jobs.values().cloned().collect())
+            .unwrap_or_default();
+        for job in jobs {
+            if let Some(receipt) = self.seed.receipt(&job.id) {
+                let state = match receipt.state.as_str() {
+                    "running" | "verifying" => "running",
+                    "paused" => "paused",
+                    _ => "stopped",
+                };
+                self.persist_seed(&job, state);
+                let _ = job.persist();
+            }
+        }
+    }
+
+    fn persist_seed(&self, job: &Job, state: &str) {
+        let request = job.seed_request.lock().ok().and_then(|slot| slot.clone());
+        let Some(request) = request else { return };
+        let uploaded = self
+            .seed
+            .receipt(&job.id)
+            .map(|receipt| receipt.uploaded_bytes)
+            .unwrap_or(0);
+        let record = PersistedSeed {
+            request,
+            state: state.to_owned(),
+            uploaded_bytes: uploaded,
+        };
+        let _ = write_json(&job.queue_dir.join("seed.json"), &record);
+    }
+
+    fn sync_all_seed_statuses(&self) {
+        let jobs: Vec<Arc<Job>> = self
+            .jobs
+            .lock()
+            .map(|jobs| jobs.values().cloned().collect())
+            .unwrap_or_default();
+        for job in jobs {
+            self.sync_seed_status(&job);
+        }
+    }
+
+    /// Fold live seed state (peers, uploaded, guard pauses) into status.
+    fn sync_seed_status(&self, job: &Job) {
+        let Some(receipt) = self.seed.receipt(&job.id) else {
+            return;
+        };
+        let mut changed = false;
+        update_status(job, |status| {
+            // Counters sync in memory only; persisting every uploaded-byte
+            // delta would rewrite job.json at scrape frequency. Phase
+            // transitions below persist immediately, and the daemon
+            // checkpoints seed state periodically.
+            status.uploaded_bytes = receipt.uploaded_bytes;
+            status.peers_connected = receipt.peers_connected;
+            match receipt.state.as_str() {
+                "running" | "verifying" => {
+                    if status.phase != AcquisitionPhase::Seeding {
+                        status.phase = AcquisitionPhase::Seeding;
+                        changed = true;
+                    }
+                }
+                "paused" if status.phase == AcquisitionPhase::Seeding => {
+                    status.phase = AcquisitionPhase::SeedPaused;
+                    status.peers_connected = 0;
+                    status.detail = Some(format!(
+                        "seeding auto-paused: {}",
+                        receipt.reason.as_deref().unwrap_or("paused")
+                    ));
+                    changed = true;
+                }
+                _ => {}
+            }
+        });
+        if changed {
+            let _ = job.persist();
+            if receipt.state == "paused" {
+                self.persist_seed(job, "paused");
+            }
         }
     }
 
@@ -1800,6 +2183,10 @@ fn commit_piece(ctx: &DownloadCtx, index: usize, piece: &[u8]) -> bool {
         if !staging.state.have[index] {
             match staging.write_piece(index, piece) {
                 Ok(()) => {
+                    ctx.config.metrics.record_download(
+                        piece.len() as u64,
+                        EgressProfile::from_transport(&ctx.config.transport),
+                    );
                     status_update = Some((
                         staging.state.downloaded_bytes,
                         staging.state.have.iter().filter(|have| **have).count(),

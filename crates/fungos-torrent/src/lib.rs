@@ -1,10 +1,12 @@
 //! A small, bounded BitTorrent acquisition adapter for the Soil content layer.
 //!
-//! Scope is deliberately narrow: single-file torrents, explicit/local peers,
-//! magnet metadata over BEP 9/10, BEP 19 webseed mirrors as peer-equivalent
-//! piece sources, verified pieces, resumable staging, and a
-//! final VFS registration. There is no DHT, no public seeding, no global route
-//! or firewall mutation, and no direct fallback from a protected profile.
+//! Scope is deliberately narrow: explicit/local peers, magnet metadata over
+//! BEP 9/10, BEP 19 webseed mirrors as peer-equivalent piece sources,
+//! verified pieces, resumable staging, a final VFS registration, and —
+//! under an explicit, labelled seed policy (license allowlist,
+//! clearnet-explicit, hard caps) — public seeding of held torrents from a
+//! link-farm staging view. There is no DHT, no global route or firewall
+//! mutation, and no direct fallback from a protected profile.
 //!
 //! The adapter is a host component, not a guest capability. It accepts typed
 //! sources and returns a [`AcquisitionStatus`] whose provenance records the
@@ -16,8 +18,10 @@ mod bencode;
 mod hex;
 mod manager;
 mod metainfo;
+pub mod metrics;
 mod peer;
 mod registrar;
+mod seed;
 mod tracker;
 mod transport;
 mod types;
@@ -26,7 +30,12 @@ mod webseed;
 
 pub use manager::{AcquisitionManager, AddOutcome, ManagerConfig};
 pub use metainfo::{Magnet, PieceExtent, TorrentFile, TorrentMeta};
+pub use metrics::{EgressProfile, Metrics, MetricsExporter};
 pub use registrar::{ContentRegistrar, RegisterOutcome, UnavailableRegistrar};
+pub use seed::{
+    AGGREGATE_UPLOAD_BPS, LICENSE_ALLOWLIST, MAX_SEED_PEERS, MAX_SEEDERS, PER_TORRENT_UPLOAD_BPS,
+    SeedConfig, SeedManager, SeedReceipt, SeedRequest,
+};
 pub use tracker::{AnnounceRequest, TrackerEvent};
 pub use transport::{
     FixtureTunnel, ProtectedTransport, SystemTunnelProbe, TransportProfile, TunnelProbe,

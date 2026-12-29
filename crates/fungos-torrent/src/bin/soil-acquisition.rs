@@ -11,6 +11,7 @@
 use std::{
     fs::{self, OpenOptions},
     io::{BufRead, BufReader, Read, Write},
+    net::{SocketAddr, TcpStream},
     os::unix::net::{UnixListener, UnixStream},
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -22,7 +23,8 @@ use std::{
 use fungos_content::ContentId;
 use fungos_torrent::{
     AcquisitionManager, AcquisitionOptions, AcquisitionStatus, DurabilityClass, Error,
-    ManagerConfig, ProtectedTransport, TransportProfile, VfsRegistrar,
+    ManagerConfig, MetricsExporter, ProtectedTransport, SeedConfig, SeedRequest, TransportProfile,
+    VfsRegistrar,
 };
 use serde_json::{Value, json};
 
@@ -39,6 +41,11 @@ struct RuntimePaths {
     idle_timeout: Duration,
     connect_timeout: Duration,
     io_timeout: Duration,
+    /// `/metrics` scrape endpoint; `None` when ACQUISITION_METRICS_ADDR=off.
+    metrics_addr: Option<SocketAddr>,
+    seed_listen_addr: SocketAddr,
+    inference_probe_url: Option<String>,
+    seed_autopause_file: Option<PathBuf>,
 }
 
 impl RuntimePaths {
@@ -62,6 +69,28 @@ impl RuntimePaths {
         let connect_timeout =
             Duration::from_millis(env_parse("ACQUISITION_CONNECT_TIMEOUT_MS", 5000u64)?);
         let io_timeout = Duration::from_millis(env_parse("ACQUISITION_IO_TIMEOUT_MS", 10000u64)?);
+        let metrics_addr = match std::env::var("ACQUISITION_METRICS_ADDR") {
+            Ok(value) if value.trim() == "off" => None,
+            Ok(value) if !value.trim().is_empty() => Some(
+                value
+                    .trim()
+                    .parse()
+                    .map_err(|_| format!("ACQUISITION_METRICS_ADDR invalid: {value:?}"))?,
+            ),
+            _ => Some("127.0.0.1:39094".parse().expect("static addr")),
+        };
+        let seed_listen_addr = match std::env::var("ACQUISITION_SEED_LISTEN_ADDR") {
+            Ok(value) if !value.trim().is_empty() => value
+                .trim()
+                .parse()
+                .map_err(|_| format!("ACQUISITION_SEED_LISTEN_ADDR invalid: {value:?}"))?,
+            _ => "0.0.0.0:6881".parse().expect("static addr"),
+        };
+        let inference_probe_url = std::env::var("ACQUISITION_INFERENCE_PROBE_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty());
+        let seed_autopause_file =
+            std::env::var_os("ACQUISITION_SEED_AUTOPAUSE_FILE").map(PathBuf::from);
         Ok(Self {
             socket_path: state_root.join("daemon.sock"),
             state_root,
@@ -72,6 +101,10 @@ impl RuntimePaths {
             idle_timeout,
             connect_timeout,
             io_timeout,
+            metrics_addr,
+            seed_listen_addr,
+            inference_probe_url,
+            seed_autopause_file,
         })
     }
 
@@ -86,6 +119,19 @@ impl RuntimePaths {
         config.registrar = Arc::new(registrar);
         config.connect_timeout = self.connect_timeout;
         config.io_timeout = self.io_timeout;
+        let probe_url = self.inference_probe_url.clone();
+        let autopause_file = self.seed_autopause_file.clone();
+        config.seed_inference_busy = Arc::new(move || {
+            if let Some(path) = &autopause_file
+                && path.exists()
+            {
+                return true;
+            }
+            match &probe_url {
+                Some(url) => inference_busy(url),
+                None => false,
+            }
+        });
         Ok(AcquisitionManager::new(config))
     }
 }
@@ -101,6 +147,53 @@ where
             .map_err(|error| format!("{name}: {error}")),
         _ => Ok(default),
     }
+}
+
+/// Inference auto-pause probe: true while the inference server reports
+/// running requests (vLLM `num_requests_running` in /metrics text, or a
+/// JSON `num_requests_running` field). Fail-closed: a configured probe
+/// that cannot be read pauses seeding rather than competing blind.
+fn inference_busy(url: &str) -> bool {
+    let Some(rest) = url.strip_prefix("http://") else {
+        return true;
+    };
+    let (host_port, path) = match rest.split_once('/') {
+        Some((host_port, path)) => (host_port, format!("/{path}")),
+        None => (rest, "/".to_owned()),
+    };
+    let Ok(addr) = host_port.parse::<SocketAddr>() else {
+        return true;
+    };
+    let Ok(mut stream) = TcpStream::connect_timeout(&addr, Duration::from_millis(500)) else {
+        return true;
+    };
+    let _ = stream.set_read_timeout(Some(Duration::from_millis(500)));
+    let _ = stream.set_write_timeout(Some(Duration::from_millis(500)));
+    let request = format!("GET {path} HTTP/1.1\r\nHost: {host_port}\r\nConnection: close\r\n\r\n");
+    if stream.write_all(request.as_bytes()).is_err() {
+        return true;
+    }
+    let mut body = String::new();
+    if stream.read_to_string(&mut body).is_err() {
+        return true;
+    }
+    for line in body.lines() {
+        if let Some(value) = line
+            .split("num_requests_running")
+            .nth(1)
+            .map(|rest| rest.rsplit('}').next().unwrap_or(rest))
+            .and_then(|rest| {
+                rest.split(|c: char| !(c.is_ascii_digit() || c == '.'))
+                    .find(|part| !part.is_empty())
+            })
+            && let Ok(running) = value.parse::<f64>()
+        {
+            return running > 0.0;
+        }
+    }
+    // Probe answered but carries no running-request gauge: treat a 200 as
+    // idle only when the body says so, otherwise fail closed.
+    !body.contains("200") || body.contains("\"busy\":true") || body.contains("\"busy\": true")
 }
 
 fn main() {
@@ -169,14 +262,29 @@ fn dispatch(paths: &RuntimePaths, method: &str, payload: Value) -> Result<Value,
             "add_torrent": true,
             "requeue_on_readd": true,
             "https_trackers": true,
+            "seeding": true,
+            "seed_max_seeders": fungos_torrent::MAX_SEEDERS,
+            "seed_aggregate_upload_bps": fungos_torrent::AGGREGATE_UPLOAD_BPS,
+            "seed_per_torrent_upload_bps": fungos_torrent::PER_TORRENT_UPLOAD_BPS,
+            "seed_license_allowlist": fungos_torrent::LICENSE_ALLOWLIST,
+            "metrics_addr": paths.metrics_addr.map(|addr| addr.to_string()),
+            "seed_listen_addr": paths.seed_listen_addr.to_string(),
         })),
         "capabilities" => Ok(operations_catalog()),
         "status" => {
+            let request = json!({"method": "status", "payload": payload});
+            if let Some(response) = try_send(&paths.socket_path, &request)? {
+                return Ok(response);
+            }
             let id = required_str(&payload, "id")?;
             let manager = paths.manager()?;
             to_value(manager.status(id).map_err(display_error)?)
         }
         "list" => {
+            let request = json!({"method": "list", "payload": payload});
+            if let Some(response) = try_send(&paths.socket_path, &request)? {
+                return Ok(response);
+            }
             let manager = paths.manager()?;
             let mut jobs = manager.list().map_err(display_error)?;
             jobs.sort_by(|a, b| b.updated_at_ms.cmp(&a.updated_at_ms).then(a.id.cmp(&b.id)));
@@ -189,8 +297,16 @@ fn dispatch(paths: &RuntimePaths, method: &str, payload: Value) -> Result<Value,
             jobs.truncate(limit);
             Ok(json!({"jobs": jobs, "total": total, "limit": limit}))
         }
-        "add" | "add_torrent" | "pause" | "resume" | "cancel" | "start_pending" => {
-            request_daemon(paths, method, payload)
+        "add" | "add_torrent" | "pause" | "resume" | "cancel" | "start_pending" | "seed_start"
+        | "seed_pause" | "seed_stop" => request_daemon(paths, method, payload),
+        "seed_status" => {
+            let request = json!({"method": "seed_status", "payload": payload});
+            if let Some(response) = try_send(&paths.socket_path, &request)? {
+                return Ok(response);
+            }
+            let id = required_str(&payload, "id")?;
+            let manager = paths.manager()?;
+            Ok(json!({"job_id": id, "receipt": manager.seed_receipt(id)}))
         }
         other => Err(format!("unknown method: {other}")),
     }
@@ -210,7 +326,11 @@ fn operations_catalog() -> Value {
             {"id": "pause", "effect": "write"},
             {"id": "resume", "effect": "write"},
             {"id": "cancel", "effect": "write"},
-            {"id": "start_pending", "effect": "write"}
+            {"id": "start_pending", "effect": "write"},
+            {"id": "seed_start", "effect": "write", "requires": ["source_root", "license", "egress"]},
+            {"id": "seed_pause", "effect": "write"},
+            {"id": "seed_stop", "effect": "write"},
+            {"id": "seed_status", "effect": "read"}
         ],
         "rules": [
             "explicit action only; text recognition never fetches",
@@ -218,7 +338,9 @@ fn operations_catalog() -> Value {
             "dedupe by infohash across the persistent queue; re-adding a Failed job merges trackers/webseeds/peers and requeues it, resume also requeues Failed",
             "add_torrent accepts a base64 .torrent payload (url-list webseeds carried, no metadata peer needed); https trackers announce via rustls",
             "max_active is enforced by one state-root daemon",
-            "verified VFS registration precedes Complete"
+            "verified VFS registration precedes Complete",
+            "seeding is explicit seed_start only: license allowlist, terms-gated refused, egress=clearnet-explicit labelled, max 4 seeders, 20 Mbit/s aggregate / 10 Mbit/s per torrent, 32 peers, inference auto-pause, disk hard stop, 7d/500GB review budget; aggregate counters only, no peer retention",
+            "metrics: GET /metrics on ACQUISITION_METRICS_ADDR (default 127.0.0.1:39094) exports fungos_torrent_download_bytes_total, fungos_torrent_upload_bytes_total, fungos_torrent_peers_connected, acquisition_jobs{state}, acquisition_seeding, acquisition_egress_bytes_total{profile}"
         ]
     })
 }
@@ -529,6 +651,131 @@ fn decode_base64_capped(encoded: &str, max_bytes: usize) -> Result<Vec<u8>, Stri
     Ok(out)
 }
 
+/// Explicit seed start. Either `id` (known job with metainfo) or
+/// `torrent_base64` (held torrent registered without downloading).
+/// `source_root` is the link-farm staging view; license/egress are
+/// required and validated fail-closed by the engine.
+fn handle_seed_start(
+    paths: &RuntimePaths,
+    manager: &AcquisitionManager,
+    payload: &Value,
+) -> Result<Value, String> {
+    let source_root = required_str(payload, "source_root")?;
+    let license = required_str(payload, "license")?;
+    let egress = required_str(payload, "egress")?;
+    let mut config = SeedConfig {
+        listen_addr: paths.seed_listen_addr,
+        ..SeedConfig::default()
+    };
+    if let Some(overrides) = payload.get("config") {
+        apply_seed_config(&mut config, overrides)?;
+    }
+    let trackers = payload
+        .get("trackers")
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(Value::as_str)
+                .map(ToOwned::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
+    let request = SeedRequest {
+        source_root: PathBuf::from(source_root),
+        license: license.to_owned(),
+        egress: egress.to_owned(),
+        terms_gated: payload
+            .get("terms_gated")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
+        trackers,
+        config,
+    };
+    let receipt = if let Some(encoded) = payload
+        .get("torrent_base64")
+        .or_else(|| payload.get("torrent_b64"))
+        .and_then(Value::as_str)
+        .filter(|value| !value.trim().is_empty())
+    {
+        let bytes = decode_base64_capped(encoded, 16 * 1024 * 1024)?;
+        let meta = fungos_torrent::parse_torrent(&bytes).map_err(display_error)?;
+        let output = payload
+            .get("output_path")
+            .and_then(Value::as_str)
+            .map(ToOwned::to_owned)
+            .unwrap_or_else(|| {
+                format!("library/{}", clean_name(&meta.name, &meta.info_hash_hex()))
+            });
+        manager
+            .seed_start_torrent(&bytes, AcquisitionOptions::new(output), request)
+            .map_err(display_error)?
+    } else {
+        let id = required_str(payload, "id")?;
+        manager.seed_start(id, request).map_err(display_error)?
+    };
+    Ok(json!({"receipt": receipt}))
+}
+
+fn apply_seed_config(config: &mut SeedConfig, overrides: &Value) -> Result<(), String> {
+    let get_u64 = |key: &str| overrides.get(key).and_then(Value::as_u64);
+    if let Some(addr) = overrides.get("listen_addr").and_then(Value::as_str) {
+        config.listen_addr = addr
+            .parse()
+            .map_err(|_| format!("seed listen_addr invalid: {addr:?}"))?;
+    }
+    if let Some(value) = get_u64("max_peers") {
+        config.max_peers = value as usize;
+    }
+    if let Some(value) = get_u64("max_unchoked") {
+        config.max_unchoked = value as usize;
+    }
+    if let Some(value) = get_u64("aggregate_upload_bps") {
+        config.aggregate_upload_bps = value;
+    }
+    if let Some(value) = get_u64("per_torrent_upload_bps") {
+        config.per_torrent_upload_bps = value;
+    }
+    if let Some(value) = get_u64("per_peer_upload_bps") {
+        config.per_peer_upload_bps = value;
+    }
+    if let Some(value) = get_u64("max_uploaded_bytes") {
+        config.max_uploaded_bytes = value;
+    }
+    if let Some(value) = get_u64("max_duration_secs") {
+        config.max_duration_secs = value;
+    }
+    if let Some(value) = get_u64("disk_limit_percent") {
+        config.disk_limit_percent = value.min(255) as u8;
+    }
+    if let Some(value) = get_u64("announce_interval_secs") {
+        config.announce_interval_secs = value;
+    }
+    if let Some(value) = overrides.get("verify_pieces").and_then(Value::as_bool) {
+        config.verify_pieces = value;
+    }
+    if let Some(value) = overrides.get("dial_tracker_peers").and_then(Value::as_bool) {
+        config.dial_tracker_peers = value;
+    }
+    Ok(())
+}
+
+fn handle_seed_control(
+    manager: &AcquisitionManager,
+    method: &str,
+    payload: &Value,
+) -> Result<Value, String> {
+    let id = required_str(payload, "id")?;
+    let receipt = match method {
+        "seed_pause" => manager.seed_pause(id).map_err(display_error)?,
+        "seed_stop" => manager.seed_stop(id).map_err(display_error)?,
+        _ => return Err(format!("unknown seed method: {method}")),
+    };
+    Ok(
+        json!({"job_id": id, "receipt": receipt, "status": manager.status(id).map_err(display_error)?}),
+    )
+}
+
 fn handle_control(
     manager: &AcquisitionManager,
     method: &str,
@@ -643,17 +890,40 @@ fn run_daemon() -> Result<(), String> {
     listener
         .set_nonblocking(true)
         .map_err(|error| error.to_string())?;
-    let manager = paths.manager()?;
+    let manager = Arc::new(paths.manager()?);
+    // Metrics exporter: resident while the daemon runs. With metrics
+    // enabled (the default) the daemon does not idle-exit, so the
+    // soil:metrics scrape target stays up between jobs.
+    let _exporter = match paths.metrics_addr {
+        Some(addr) => {
+            let manager = Arc::clone(&manager);
+            match MetricsExporter::start(addr, move || manager.metrics_text()) {
+                Ok(exporter) => Some(exporter),
+                Err(error) => {
+                    eprintln!("soil-acquisition metrics exporter {addr}: {error}");
+                    None
+                }
+            }
+        }
+        None => None,
+    };
+    // Crash recovery: seeders that were running resume; operator
+    // pauses/stops never do.
+    let resumed = manager.resume_seeds();
+    if resumed > 0 {
+        eprintln!("soil-acquisition resumed {resumed} seeder(s) after restart");
+    }
     // Self-start: jobs restored as Queued from the durable queue must drain
     // on daemon boot, not wait for the next add/resume/start_pending verb.
     // The loop below clears `draining` once nothing is active.
     let mut draining = true;
     let mut last_activity = Instant::now();
+    let mut last_checkpoint = Instant::now();
     let result = loop {
         match listener.accept() {
             Ok((stream, _)) => {
                 last_activity = Instant::now();
-                if let Err(error) = serve_request(&manager, stream, &mut draining) {
+                if let Err(error) = serve_request(&paths, &manager, stream, &mut draining) {
                     eprintln!("soil-acquisition request: {error}");
                 }
             }
@@ -676,7 +946,12 @@ fn run_daemon() -> Result<(), String> {
         if draining && !active {
             draining = false;
         }
-        if !active && last_activity.elapsed() >= paths.idle_timeout {
+        if last_checkpoint.elapsed() >= Duration::from_secs(30) {
+            last_checkpoint = Instant::now();
+            manager.persist_seed_states();
+        }
+        let resident = paths.metrics_addr.is_some() || manager.any_seeding();
+        if !active && !resident && last_activity.elapsed() >= paths.idle_timeout {
             break Ok(());
         }
         thread::sleep(Duration::from_millis(25));
@@ -686,7 +961,8 @@ fn run_daemon() -> Result<(), String> {
 }
 
 fn serve_request(
-    manager: &AcquisitionManager,
+    paths: &RuntimePaths,
+    manager: &Arc<AcquisitionManager>,
     mut stream: UnixStream,
     draining: &mut bool,
 ) -> Result<(), String> {
@@ -722,6 +998,30 @@ fn serve_request(
                         *draining = true;
                     }
                     result
+                }
+                "seed_start" => handle_seed_start(paths, manager, &payload),
+                "seed_pause" | "seed_stop" => handle_seed_control(manager, method, &payload),
+                "seed_status" => {
+                    let id = payload.get("id").and_then(Value::as_str).unwrap_or("");
+                    Ok(json!({"job_id": id, "receipt": manager.seed_receipt(id)}))
+                }
+                "status" => {
+                    let id = payload.get("id").and_then(Value::as_str).unwrap_or("");
+                    manager.status(id).map_err(display_error).and_then(to_value)
+                }
+                "list" => {
+                    let mut jobs = manager.list().map_err(display_error)?;
+                    jobs.sort_by(|a, b| {
+                        b.updated_at_ms.cmp(&a.updated_at_ms).then(a.id.cmp(&b.id))
+                    });
+                    let limit = payload
+                        .get("limit")
+                        .and_then(Value::as_u64)
+                        .unwrap_or(50)
+                        .clamp(1, 200) as usize;
+                    let total = jobs.len();
+                    jobs.truncate(limit);
+                    Ok(json!({"jobs": jobs, "total": total, "limit": limit}))
                 }
                 other => Err(format!("unknown daemon method: {other}")),
             };

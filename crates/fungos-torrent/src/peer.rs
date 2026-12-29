@@ -35,13 +35,21 @@ pub(crate) enum Message {
     NotInterested,
     Have(u32),
     Bitfield(Vec<u8>),
-    Request,
+    Request {
+        index: u32,
+        begin: u32,
+        length: u32,
+    },
     Piece {
         index: u32,
         begin: u32,
         block: Vec<u8>,
     },
-    Cancel,
+    Cancel {
+        index: u32,
+        begin: u32,
+        length: u32,
+    },
     Port,
     Extended(u8, Vec<u8>),
     Unknown,
@@ -65,30 +73,17 @@ impl Peer {
         timeout: Duration,
     ) -> Result<Self, Error> {
         let mut stream = transport::connect(profile, probe, peer, timeout)?;
-        let mut handshake = Vec::with_capacity(68);
-        handshake.push(PROTOCOL.len() as u8);
-        handshake.extend_from_slice(PROTOCOL);
-        let mut reserved = [0u8; 8];
-        reserved[EXTENSION_BIT] |= EXTENSION_FLAG;
-        handshake.extend_from_slice(&reserved);
-        handshake.extend_from_slice(info_hash);
-        handshake.extend_from_slice(peer_id);
-        stream.write_all(&handshake)?;
-
-        let mut response = [0u8; 68];
-        stream.read_exact(&mut response)?;
-        if response[0] as usize != PROTOCOL.len() || &response[1..20] != PROTOCOL {
-            return Err(Error::Protocol(format!("peer {peer} is not BitTorrent")));
-        }
-        if response[28..48] != info_hash[..] {
+        write_handshake(&mut stream, info_hash, peer_id)?;
+        let (answered_hash, _answered_peer, reserved) =
+            read_handshake_full(&mut stream).map_err(|error| match error {
+                Error::Protocol(_) => Error::Protocol(format!("peer {peer} is not BitTorrent")),
+                other => other,
+            })?;
+        if answered_hash != *info_hash {
             return Err(Error::Protocol(format!(
                 "peer {peer} answered for a different info hash"
             )));
         }
-        let mut reserved = [0u8; 8];
-        reserved.copy_from_slice(&response[20..28]);
-        let mut peer_id = [0u8; 20];
-        peer_id.copy_from_slice(&response[48..68]);
         Ok(Self {
             stream,
             reserved,
@@ -255,8 +250,8 @@ impl Peer {
                 | Message::Extended(_, _)
                 | Message::Interested
                 | Message::NotInterested
-                | Message::Request
-                | Message::Cancel
+                | Message::Request { .. }
+                | Message::Cancel { .. }
                 | Message::Port => {}
                 other => {
                     return Err(Error::Protocol(format!(
@@ -385,56 +380,115 @@ impl Peer {
     }
 
     fn send_message(&mut self, id: u8, payload: &[u8]) -> Result<(), Error> {
-        let length = (payload.len() + 1) as u32;
-        let mut frame = Vec::with_capacity(4 + length as usize);
-        frame.extend_from_slice(&length.to_be_bytes());
-        frame.push(id);
-        frame.extend_from_slice(payload);
-        self.stream.write_all(&frame)?;
-        Ok(())
+        write_message(&mut self.stream, id, payload)
     }
 
     pub(crate) fn read_message(&mut self) -> Result<Message, Error> {
-        let mut length = [0u8; 4];
-        self.stream.read_exact(&mut length)?;
-        let length = u32::from_be_bytes(length) as usize;
-        if length == 0 {
-            return Ok(Message::KeepAlive);
-        }
-        if length > MAX_MESSAGE {
-            return Err(Error::Protocol(format!(
-                "peer message of {length} bytes exceeds cap"
-            )));
-        }
-        let mut body = vec![0u8; length];
-        self.stream.read_exact(&mut body)?;
-        let id = body[0];
-        let payload = &body[1..];
-        Ok(match id {
-            0 => Message::Choke,
-            1 => Message::Unchoke,
-            2 => Message::Interested,
-            3 => Message::NotInterested,
-            4 if payload.len() == 4 => Message::Have(u32::from_be_bytes([
-                payload[0], payload[1], payload[2], payload[3],
-            ])),
-            5 => Message::Bitfield(payload.to_vec()),
-            6 => Message::Request,
-            7 if payload.len() >= 8 => {
-                let index = u32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
-                let begin = u32::from_be_bytes([payload[4], payload[5], payload[6], payload[7]]);
-                Message::Piece {
-                    index,
-                    begin,
-                    block: payload[8..].to_vec(),
-                }
-            }
-            8 => Message::Cancel,
-            9 => Message::Port,
-            20 if !payload.is_empty() => Message::Extended(payload[0], payload[1..].to_vec()),
-            _ => Message::Unknown,
-        })
+        read_message_from(&mut self.stream)
     }
+}
+
+/// Write the BEP 3 handshake with the BEP 10 extension bit set.
+pub(crate) fn write_handshake(
+    stream: &mut TcpStream,
+    info_hash: &[u8; 20],
+    peer_id: &[u8; 20],
+) -> Result<(), Error> {
+    let mut handshake = Vec::with_capacity(68);
+    handshake.push(PROTOCOL.len() as u8);
+    handshake.extend_from_slice(PROTOCOL);
+    let mut reserved = [0u8; 8];
+    reserved[EXTENSION_BIT] |= EXTENSION_FLAG;
+    handshake.extend_from_slice(&reserved);
+    handshake.extend_from_slice(info_hash);
+    handshake.extend_from_slice(peer_id);
+    stream.write_all(&handshake)?;
+    Ok(())
+}
+
+/// Read a handshake, returning (info_hash, peer_id).
+pub(crate) fn read_handshake(stream: &mut TcpStream) -> Result<([u8; 20], [u8; 20]), Error> {
+    let (info_hash, peer_id, _reserved) = read_handshake_full(stream)?;
+    Ok((info_hash, peer_id))
+}
+
+type Handshake = ([u8; 20], [u8; 20], [u8; 8]);
+
+fn read_handshake_full(stream: &mut TcpStream) -> Result<Handshake, Error> {
+    let mut response = [0u8; 68];
+    stream.read_exact(&mut response)?;
+    if response[0] as usize != PROTOCOL.len() || &response[1..20] != PROTOCOL {
+        return Err(Error::Protocol("peer is not BitTorrent".into()));
+    }
+    let mut reserved = [0u8; 8];
+    reserved.copy_from_slice(&response[20..28]);
+    let mut info_hash = [0u8; 20];
+    info_hash.copy_from_slice(&response[28..48]);
+    let mut peer_id = [0u8; 20];
+    peer_id.copy_from_slice(&response[48..68]);
+    Ok((info_hash, peer_id, reserved))
+}
+
+pub(crate) fn write_message(stream: &mut TcpStream, id: u8, payload: &[u8]) -> Result<(), Error> {
+    let length = (payload.len() + 1) as u32;
+    let mut frame = Vec::with_capacity(4 + length as usize);
+    frame.extend_from_slice(&length.to_be_bytes());
+    frame.push(id);
+    frame.extend_from_slice(payload);
+    stream.write_all(&frame)?;
+    Ok(())
+}
+
+pub(crate) fn read_message_from(stream: &mut TcpStream) -> Result<Message, Error> {
+    let mut length = [0u8; 4];
+    stream.read_exact(&mut length)?;
+    let length = u32::from_be_bytes(length) as usize;
+    if length == 0 {
+        return Ok(Message::KeepAlive);
+    }
+    if length > MAX_MESSAGE {
+        return Err(Error::Protocol(format!(
+            "peer message of {length} bytes exceeds cap"
+        )));
+    }
+    let mut body = vec![0u8; length];
+    stream.read_exact(&mut body)?;
+    let id = body[0];
+    let payload = &body[1..];
+    let be32 = |offset: usize| {
+        u32::from_be_bytes([
+            payload[offset],
+            payload[offset + 1],
+            payload[offset + 2],
+            payload[offset + 3],
+        ])
+    };
+    Ok(match id {
+        0 => Message::Choke,
+        1 => Message::Unchoke,
+        2 => Message::Interested,
+        3 => Message::NotInterested,
+        4 if payload.len() == 4 => Message::Have(be32(0)),
+        5 => Message::Bitfield(payload.to_vec()),
+        6 if payload.len() == 12 => Message::Request {
+            index: be32(0),
+            begin: be32(4),
+            length: be32(8),
+        },
+        7 if payload.len() >= 8 => Message::Piece {
+            index: be32(0),
+            begin: be32(4),
+            block: payload[8..].to_vec(),
+        },
+        8 if payload.len() == 12 => Message::Cancel {
+            index: be32(0),
+            begin: be32(4),
+            length: be32(8),
+        },
+        9 => Message::Port,
+        20 if !payload.is_empty() => Message::Extended(payload[0], payload[1..].to_vec()),
+        _ => Message::Unknown,
+    })
 }
 
 fn set_bits(have: &mut [bool], bytes: &[u8]) {

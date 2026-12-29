@@ -1,8 +1,8 @@
 {
   "schema": "mycelium.mcp.provider.v1",
   "id": "acquisition",
-  "version": "0.1.0",
-  "summary": "Explicit magnet acquisition queue with persistence, bounded workers, and verified VFS ingest",
+  "version": "0.1.5",
+  "summary": "Explicit magnet/torrent acquisition queue with persistence, bounded workers, verified VFS ingest, labelled public seeding, and aggregate Prometheus metrics",
   "spore": {
     "id": "dev.fungos.acquisition",
     "command": "bin/acquisition-sidecar",
@@ -13,7 +13,9 @@
     "ACQUISITION_MAX_ACTIVE": "2",
     "ACQUISITION_CONNECT_TIMEOUT_MS": "5000",
     "ACQUISITION_IO_TIMEOUT_MS": "10000",
-    "ACQUISITION_DAEMON_IDLE_SECS": "120"
+    "ACQUISITION_DAEMON_IDLE_SECS": "120",
+    "ACQUISITION_METRICS_ADDR": "127.0.0.1:39094",
+    "ACQUISITION_SEED_LISTEN_ADDR": "0.0.0.0:6881"
   },
   "credential": { "required": false },
   "operations": [
@@ -59,6 +61,7 @@
           "license": { "type": "string" },
           "expected_content_id": { "type": "string" },
           "trackers": { "type": "array", "items": { "type": "string" }, "maxItems": 32 },
+          "webseeds": { "type": "array", "items": { "type": "string" }, "maxItems": 16, "description": "Explicit BEP 19 webseed base URLs" },
           "peers": { "type": "array", "items": { "type": "string" }, "maxItems": 64 },
           "max_peers": { "type": "integer", "minimum": 1, "maximum": 64 },
           "independent_sources": { "type": "integer", "minimum": 0 },
@@ -128,6 +131,103 @@
       "effect": "write",
       "description": "Explicitly drain queued jobs up to the bounded active-job limit",
       "input_schema": { "type": "object", "properties": {} }
+    }    ,
+    {
+      "id": "add_torrent",
+      "method": "add_torrent",
+      "effect": "write",
+      "description": "Explicitly enqueue a .torrent payload (torrent_base64) with required egress profile and durability; dedupes by infohash, re-adding a Failed job requeues it merged. url-list webseeds and announce trackers are carried; HTTPS trackers announce via rustls.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "torrent_base64": { "type": "string" },
+          "profile": { "type": "string", "enum": ["direct", "protected", "vpn"] },
+          "vpn_profile": { "type": "string" },
+          "durability": { "type": "string", "enum": ["d0", "d1", "d2", "d3", "d4"] },
+          "output_path": { "type": "string" },
+          "media_type": { "type": "string" },
+          "license": { "type": "string" },
+          "trackers": { "type": "array", "items": { "type": "string" }, "maxItems": 32 },
+          "webseeds": { "type": "array", "items": { "type": "string" }, "maxItems": 16 },
+          "peers": { "type": "array", "items": { "type": "string" }, "maxItems": 64 },
+          "max_peers": { "type": "integer", "minimum": 1, "maximum": 64 },
+          "source_health": { "type": "string" }
+        },
+        "required": ["torrent_base64", "profile", "durability"]
+      }
+    },
+    {
+      "id": "seed_start",
+      "method": "seed_start",
+      "effect": "write",
+      "description": "Explicitly seed a held torrent from a link-farm staging view (id for a known job, or torrent_base64 to register without downloading). License allowlist, terms-gated refused, egress=clearnet-explicit labelled, max 4 seeders, 20 Mbit/s aggregate / 10 Mbit/s per torrent, 32 peers, inference auto-pause hook, disk hard stop, 7d/500GB review budget. Aggregate receipts only; no peer retention.",
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "torrent_base64": { "type": "string" },
+          "source_root": { "type": "string", "description": "Link-farm staging view: torrent files at torrent-relative paths, .pad synthesized, dotfiles excluded" },
+          "license": { "type": "string", "enum": ["MIT", "Apache-2.0", "CC0-1.0", "CC-BY-4.0", "BSD-2-Clause", "BSD-3-Clause"] },
+          "egress": { "type": "string", "enum": ["clearnet-explicit"] },
+          "terms_gated": { "type": "boolean" },
+          "trackers": { "type": "array", "items": { "type": "string" }, "maxItems": 32 },
+          "output_path": { "type": "string" },
+          "config": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "listen_addr": { "type": "string" },
+              "max_peers": { "type": "integer", "minimum": 1, "maximum": 32 },
+              "max_unchoked": { "type": "integer", "minimum": 1, "maximum": 32 },
+              "aggregate_upload_bps": { "type": "integer", "minimum": 1, "maximum": 2500000 },
+              "per_torrent_upload_bps": { "type": "integer", "minimum": 1, "maximum": 1250000 },
+              "per_peer_upload_bps": { "type": "integer", "minimum": 1, "maximum": 1250000 },
+              "max_uploaded_bytes": { "type": "integer", "minimum": 1 },
+              "max_duration_secs": { "type": "integer", "minimum": 1 },
+              "disk_limit_percent": { "type": "integer", "minimum": 1, "maximum": 100 },
+              "announce_interval_secs": { "type": "integer", "minimum": 30 },
+              "verify_pieces": { "type": "boolean" },
+              "dial_tracker_peers": { "type": "boolean" }
+            }
+          }
+        },
+        "required": ["source_root", "license", "egress"]
+      }
+    },
+    {
+      "id": "seed_pause",
+      "method": "seed_pause",
+      "effect": "write",
+      "description": "Pause seeding: disconnect peers (peers 0), announce stopped, retain seed set",
+      "input_schema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      }
+    },
+    {
+      "id": "seed_stop",
+      "method": "seed_stop",
+      "effect": "write",
+      "description": "Stop seeding and return the aggregate receipt (uploaded bytes, peers peak)",
+      "input_schema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      }
+    },
+    {
+      "id": "seed_status",
+      "method": "seed_status",
+      "effect": "read",
+      "description": "Read the aggregate seed receipt for one job; no peer addresses",
+      "input_schema": {
+        "type": "object",
+        "properties": { "id": { "type": "string" } },
+        "required": ["id"]
+      }
     }
   ],
   "mcp": {
@@ -161,6 +261,26 @@
         "name": "acquisition_cancel",
         "operation": "cancel",
         "description": "Cancel an acquisition job and remove partial staging; completed VFS entries are untouched."
+      }      ,
+      {
+        "name": "acquisition_seed_start",
+        "operation": "seed_start",
+        "description": "Explicit user action: seed a held, indexed torrent from a link-farm staging view under the labelled clearnet-explicit policy (license allowlist, caps, inference auto-pause). Never invoked automatically."
+      },
+      {
+        "name": "acquisition_seed_pause",
+        "operation": "seed_pause",
+        "description": "Pause seeding; peers drop to 0 and the seed set is retained."
+      },
+      {
+        "name": "acquisition_seed_stop",
+        "operation": "seed_stop",
+        "description": "Stop seeding; returns the aggregate uploaded/peers receipt."
+      },
+      {
+        "name": "acquisition_seed_status",
+        "operation": "seed_status",
+        "description": "Read aggregate seed state (peers, uploaded, caps, reason); no peer addresses."
       }
     ]
   }
