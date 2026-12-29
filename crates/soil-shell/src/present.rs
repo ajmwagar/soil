@@ -1,8 +1,11 @@
 //! Which surfaces a Spore is shown on.
 //!
 //! A Spore is one component; a machine can offer several ways to watch it: a
-//! window, a browser through the web bridge, a framebuffer, or one captured
-//! frame. `soil` is the only runner, so it picks the set rather than shipping a
+//! window, a browser through the web bridge, a framebuffer, one captured
+//! frame, or a DockCanvas tile (`--surface tile`: frames handed to the
+//! Canvas host as BGRA IOSurfaces, input back over stdin — see tile.rs).
+//! The tile is explicit-only; no default plan ever seats a Spore in
+//! Canvas on its own, and there is no HTML fallback behind it. `soil` is the only runner, so it picks the set rather than shipping a
 //! binary per presentation. Two facts decide the default — what the package says
 //! it can be rendered as (`[launch] surfaces`) and what this machine can
 //! actually provide — and `--surface` overrides the guess.
@@ -29,6 +32,8 @@ pub enum Surface {
     Headless,
     /// Straight onto a framebuffer device.
     Framebuffer,
+    /// Into a DockCanvas tile on this machine (macOS IOSurface).
+    Tile,
 }
 
 impl Surface {
@@ -39,7 +44,8 @@ impl Surface {
             "web" | "bridge" => Self::Web,
             "frame" | "headless" => Self::Headless,
             "framebuffer" | "fb" => Self::Framebuffer,
-            other => bail!("unknown surface {other:?} (http, window, web, frame, framebuffer)"),
+            "tile" => Self::Tile,
+            other => bail!("unknown surface {other:?} (http, window, web, frame, framebuffer, tile)"),
         })
     }
 
@@ -50,6 +56,7 @@ impl Surface {
             Self::Web => "web",
             Self::Headless => "frame",
             Self::Framebuffer => "framebuffer",
+            Self::Tile => "tile",
         }
     }
 }
@@ -189,7 +196,7 @@ pub fn plan(request: &Request, manifest: &Manifest) -> Result<Vec<Surface>> {
     if chosen.is_empty() {
         bail!(
             "{} declares no surface this machine can provide: \
-             pass --surface window|web|frame|framebuffer",
+             pass --surface window|web|frame|framebuffer|tile",
             manifest.spore.id
         );
     }
@@ -459,7 +466,9 @@ pub fn show(
         servers.push(Box::new(served) as Box<dyn std::any::Any>);
     }
 
-    if surfaces.contains(&Surface::Window) {
+    if surfaces.contains(&Surface::Tile) {
+        present_tile(&module, manifest, request, http)?;
+    } else if surfaces.contains(&Surface::Window) {
         // A geode purpose without a socket is not a grant, and the window
         // refuses a half pair: hand it both or neither.
         let geode = http.and_then(|run| {
@@ -529,7 +538,7 @@ pub fn show(
     let one_shot = surfaces.iter().any(|surface| {
         matches!(
             surface,
-            Surface::Window | Surface::Framebuffer | Surface::Headless
+            Surface::Window | Surface::Framebuffer | Surface::Headless | Surface::Tile
         )
     });
     if !one_shot && (serving || !servers.is_empty()) {
@@ -628,6 +637,65 @@ fn capture(
         captured.width,
         captured.height
     );
+    Ok(())
+}
+
+/// Present into a DockCanvas tile: the guest renders GPUI/wasm as
+/// usual, frames leave as BGRA IOSurfaces to the Canvas host hub,
+/// input arrives on stdin. Grants mirror the window/capture branch
+/// exactly — the run's http origins + credential and appdata book —
+/// because a tile that refused `soil:http` or `soil:appdata` while
+/// a window allowed them would make the same Spore behave
+/// differently depending on where it was watched. Interactive: the
+/// guest keeps polling until the host cancels the tile.
+fn present_tile(
+    module: &Path,
+    manifest: &Manifest,
+    request: &Request,
+    run: Option<&crate::spore::Run>,
+) -> Result<()> {
+    let bytes = std::fs::read(module).with_context(|| format!("read {}", module.display()))?;
+    let config = crate::tile::TileConfig::from_env();
+    let presenter = crate::tile::TilePresenter::new(request.size, config.clone())?;
+    let runtime = soil_webgpu::WebGpuRuntime::new()?
+        .with_component_cache(component_cache(request));
+    let mut setup = soil_webgpu::HostSetup::capture(Box::new(presenter));
+    let input = crate::tile::input_queue();
+    crate::tile::spawn_input_thread(input.clone());
+    setup.input = input;
+    setup.interactive = true;
+
+    let grants = grants(request, manifest)?;
+    setup.vfs = grants.vfs;
+    setup.records = grants.records;
+    setup.principal = grants.principal;
+    setup.catalog = grants.catalog.unwrap_or(setup.catalog);
+    setup.agents = grants.agents.unwrap_or(setup.agents);
+    if let Some(run) = run {
+        setup.http = canvas_winit::http_access(
+            &run.allow_origins,
+            run.credential_env.as_deref(),
+            None,
+            None,
+        )?;
+        setup.appdata = run
+            .appdata_root
+            .clone()
+            .map(|root| soil_webgpu::AppDataGrant {
+                root,
+                app_id: manifest.spore.id.clone(),
+            });
+    }
+    eprintln!(
+        "soil: tile screen={} size={}x{} hub=127.0.0.1:{}{}",
+        config.screen,
+        request.size.0,
+        request.size.1,
+        config.port,
+        if config.fake_sink { " sink=fake" } else { "" }
+    );
+    let status = pollster::block_on(runtime.run_component_with(&bytes, setup))?;
+    anyhow::ensure!(status == 0, "guest returned status {status}");
     Ok(())
 }
 
@@ -820,6 +888,13 @@ mod tests {
             vec![0, 0, 255, 255, 0, 0],
             "a framebuffer takes blue first"
         );
+    }
+
+    #[test]
+    fn tile_surface_parses_and_is_explicit_only() {
+        assert_eq!(Surface::parse("tile").unwrap(), Surface::Tile);
+        assert_eq!(Surface::Tile.name(), "tile");
+        assert!(Surface::parse("html").is_err());
     }
 
     #[test]

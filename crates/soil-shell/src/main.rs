@@ -18,6 +18,7 @@ use fungos_vfs::Vfs;
 
 mod evdev;
 mod present;
+mod tile;
 mod spore;
 mod wss;
 
@@ -33,7 +34,7 @@ fn usage() -> &'static str {
      commands:\n\
        spore run <dir|package.spore> [--mode command|http|ui|web|bridge] [--listen ADDR]...\n\
                                     [--bridge ADDR] [--bridge-wait SECS] [--allow-origin URL]...\n\
-                                    [--credential-env NAME] [--appdata-root DIR] [--hue-bridge URL] [--surface window|web|frame|fb]...\n\
+                                    [--credential-env NAME] [--appdata-root DIR] [--hue-bridge URL] [--surface window|web|frame|fb|tile]...\n\
                                     [--announce-endpoint URI]... [--announce-unsigned-dev]\n\
        spore exec <dir|package.spore> [--vfs-root DIR] [--records-root DIR] [--book NAME]\n\
                                     [--unibus-config FILE] [--hub ADDR]... -- <args...>\n\
